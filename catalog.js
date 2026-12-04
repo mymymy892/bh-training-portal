@@ -8,7 +8,7 @@ window.CATALOG=[
   blurb:"Benevolent House's Treatment Model. Four modules: The Alarm System, Find the Pattern, In the Moment, Safe and Responsive."},
  {code:"TST-OV", renew:12, aud:"billing", title:"TST-FC Overview for Contracted Billing Staff", hours:1, who:"Contracted billing staff (Back Office)", freq:"Before billing a T3C Service Package, then every 12 months", status:"record", group:"T3C Credential", req:true,
   blurb:"One hour: what TST-FC is and why Benevolent House uses it (40 minutes, from the opening and Module 1), and the Service Packages and billing requirements (20 minutes), which is the billing portion of the T3C Policy and Procedure Training."},
-{code:"TST-Q", renew:3, cycle:"quarter", window:45, aud:"both", title:"TST-FC Ongoing Training (Quarterly Sessions)", hours:1, who:"All caregivers and staff", freq:"Four 1-hour sessions a year, one each quarter", status:"soon", group:"T3C Credential", req:true,
+{code:"TST-Q", renew:3, cycle:"quarter", start:"2027-01-01", window:45, aud:"both", title:"TST-FC Ongoing Training (Quarterly Sessions)", hours:1, who:"All caregivers and staff", freq:"Four 1-hour sessions a year, one each quarter", status:"soon", group:"T3C Credential", req:true,
   blurb:"Q1 The Alarm System · Q2 Find the Pattern · Q3 In the Moment · Q4 Safe and Responsive. One session each quarter."},
  {code:"CWB", renew:3, cycle:"quarter", window:45, aud:"caregiver", link:"https://form.jotform.com/252847200087052", linkNote:"Fill it out any time during the quarter, by the last day of March, June, September or December.", linkLabel:"Open the check-in", title:"Quarterly Caregiver Well-Being and Support Check-In", hours:0, who:"All caregivers", freq:"Once each quarter, same cycle for every family", status:"record", group:"T3C Credential", req:true,
   blurb:"A short check-in on how you and your household are doing, so Benevolent House can support you."},
@@ -24,7 +24,7 @@ window.CATALOG=[
   blurb:"Safe responses in the moment, in TST-FC language."},
  {code:"SP", renew:12, aud:"both", title:"Suicide Prevention and Screening", hours:1, who:"All caregivers and staff", freq:"Annual", status:"soon", group:"Required Annual",
   blurb:"Warning signs, how to ask, and what to do next."},
- {code:"ASK", renew:12, aud:"both", link:"https://texassuicideprevention.org/training/ask-basic-gatekeeper/", linkNote:"After you register, choose the AS+K? Basic Gatekeeper Training.", title:"AS+K (Ask about Suicide to Save a Life)", hours:1, who:"All caregivers and staff", freq:"As required", status:"record", group:"Required Annual",
+ {code:"ASK", renew:24, aud:"both", link:"https://texassuicideprevention.org/training/ask-basic-gatekeeper/", linkNote:"After you register, choose the AS+K? Basic Gatekeeper Training.", title:"AS+K (Ask about Suicide to Save a Life)", hours:1, who:"All caregivers and staff", freq:"As required", status:"record", group:"Required Annual",
   blurb:"Outside training. Upload your certificate to record it."},
  {code:"CC", renew:12, aud:"both", title:"Cultural Competence", hours:3, who:"All caregivers and staff", freq:"Annual", status:"soon", group:"Required Annual",
   blurb:"Serving every child and family with respect for culture, language, faith, and identity."},
@@ -75,7 +75,9 @@ window.BH_QEND=function(d){const t=window.BH_CT(d);return new Date(t.y,Math.floo
 window.BH_DUE=function(c,iso,now){now=now||new Date();
  /* quarterly items keep every family on the same calendar quarter. Never done: due by the end of this quarter.
     Done: due by the end of the quarter after the one it was done in, so a missed quarter shows as past due. */
- if(c&&c.cycle==="quarter"){if(iso){const t=new Date(iso);if(!isNaN(t)){const q=window.BH_QEND(t);return new Date(q.getFullYear(),q.getMonth()+4,0,12)}}return window.BH_QEND(now)}
+ if(c&&c.cycle==="quarter"){const st=c.start?new Date(c.start+"T12:00:00"):null;
+  /* a quarterly item with a start date is first due at the end of its first quarter; anything done before then counts for that first quarter */
+  if(iso){let t=new Date(iso);if(!isNaN(t)){if(st&&t<st)t=st;const q=window.BH_QEND(t);return new Date(q.getFullYear(),q.getMonth()+4,0,12)}}return window.BH_QEND(st&&now<st?st:now)}
  if(!c||!iso)return null;const m=+c.renew||0;if(!m)return null;const t=new Date(iso);if(isNaN(t))return null;const n=new Date(t);n.setMonth(n.getMonth()+m);return n};
 /* Which trainings a person sees: caregivers see caregiver trainings, staff see staff trainings,
    contracted providers see their orientation and the T3C core session. */
