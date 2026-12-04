@@ -279,7 +279,7 @@ function renderPerson(id){sel=PEOPLE.find(p=>p.id===id);if(!sel)return;const p=s
  $("#ppSend")&&($("#ppSend").onclick=()=>sendPaper(p));document.querySelectorAll("[data-ppopen]").forEach(a=>a.onclick=e=>{e.preventDefault();openPaper(+a.dataset.ppopen)});
  $("#back").onclick=renderList;
  const rc=$("#rc"),rh=$("#rh"),rt=$("#rt");if(rc){let lastT="";const setH=()=>{const c=CAT.find(x=>x.code===rc.value);rh.value=c?c.hours:1;if(rt&&(!rt.value||rt.value===lastT)){lastT=trainerFor(c);rt.value=lastT}};rc.onchange=setH;setH()}
- $("#rsave")&&($("#rsave").onclick=async()=>{const c=CAT.find(x=>x.code===rc.value),d=$("#rd").value,t=$("#rt").value.trim(),hrs=parseFloat(rh.value);
+ $("#rsave")&&($("#rsave").onclick=async()=>{const c=CAT.find(x=>x.code===rc.value),d=$("#rd").value,t=fixTrainer($("#rt").value),hrs=parseFloat(rh.value);
   if(!d||d>todayStr()){toast("Enter a date that is not in the future");return}if(!(hrs>0&&hrs<=12)){toast("Hours must be between 0.25 and 12");return}if(!t){toast("Enter the trainer or provider");return}
   const f=$("#rf").files[0];if(f&&f.size>10*1024*1024){toast("That file is over 10 MB");return}const b=$("#rsave");b.disabled=true;let fp=null;if(f){try{fp=await BHC.uploadCert(f,c.code,p.legacy?"records/"+nm(p.full_name).replace(/[^a-z0-9]+/g,"-"):p.id)}catch(e){b.disabled=false;toast("The file did not upload: "+(e.message||e));return}}
   if(p.legacy){const{error}=await BHC.client().from("legacy_training").insert({person_name:p.full_name,home_label:p.home_label||null,course_code:c.code,course_title:c.title,completed_on:d,hours:hrs,trainer:t,source:"staff entry",file_path:fp,recorded_by:ME.id});b.disabled=false;if(error){toast("Could not save: "+error.message);return}BHC.log("record_live",c.code);await load();toast("Saved");renderPerson(p.id);return}
@@ -349,12 +349,14 @@ function editComp(cid){const r=COMPS.find(x=>x.id===cid);if(!r)return;const p=PE
  <p class="small muted">${r.legacy?"This record came from "+(/tracker/i.test(r.record_src||"")?"the BH tracker":"the Drive training record")+". If the paper file shows something different, correct it here. ":"Example: a training taken in person on 11/5 and entered in the portal on 11/9 can be changed to 11/5. "}Your name and the time of the change are saved with the record.</p>
  <p><button class="btn" id="esave">Save changes</button> <button class="btn ghost" id="ecancel">Cancel</button></p></div>`;
  const back=()=>renderPerson(p.id);$("#back").onclick=back;$("#ecancel").onclick=back;
- $("#esave").onclick=async()=>{const nd=$("#ed").value,nh=parseFloat($("#eh").value),nt=$("#et").value.trim(),nv=$("#ev").checked;
+ $("#esave").onclick=async()=>{const nd=$("#ed").value,nh=parseFloat($("#eh").value),nt=fixTrainer($("#et").value),nv=$("#ev").checked;
   if(!nd||nd>todayStr()){toast("Enter a date that is not in the future");return}if(!(nh>0&&nh<=12)){toast("Hours must be between 0.25 and 12");return}
   const upd={};const newIso=new Date(nd+"T12:00:00").toISOString();if(nd!==d)upd.completed_at=newIso;if(nh!==+r.hours)upd.hours=nh;if(nt!==(r.trainer||(r.answers&&r.answers.trainer)||""))upd.trainer=nt||null;if(nv)upd.voided=true;
   if(!Object.keys(upd).length){back();return}if(nv&&!confirmRemove(r.id))return;const sb=$("#esave");sb.disabled=true;
   let error;if(r.legacy){const lu={};if(upd.completed_at)lu.completed_on=nd;if("hours" in upd)lu.hours=upd.hours;if("trainer" in upd)lu.trainer=upd.trainer;if(upd.voided)lu.voided=true;({error}=await BHC.client().from("legacy_training").update(lu).eq("id",r.legacyId))}
   else({error}=await BHC.client().from("completions").update(upd).eq("id",r.id));sb.disabled=false;if(error){toast("Could not save: "+error.message);return}BHC.log("edit_record",r.id);await load();toast("Saved");back()}}
+/* Benevolent House trainer names are always saved with the correct spelling. */
+function fixTrainer(v){const t=String(v||"").trim();if(/ha[dt]+ie|mashb|ashb/i.test(t))return "Haddie Mashburn";if(/tanya/i.test(t))return "Tanya J. Orr";if(/christopher|chris\b|mr\.? orr/i.test(t))return "Christopher R. Orr";return t}
 let removeArmed={id:null,t:0};function confirmRemove(id){if(removeArmed.id===id&&Date.now()-removeArmed.t<6000){removeArmed={id:null,t:0};return true}removeArmed={id,t:Date.now()};toast(String(id).startsWith("site:")?"Press Delete again to delete this site":String(id).startsWith("ev:")?"Press Remove again to remove this entry":"Press Save again to remove this entry");return false}
 function todayStr(){const t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}
 /* written responses from the course: the addendum takeaway, video reflections, the evaluation, and questions for the trainer */
