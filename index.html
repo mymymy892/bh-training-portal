@@ -507,10 +507,19 @@ async function cloudBoot(){if(!window.BHC||!BHC.available()){window.__bhChecked=
 function nextDue(c,d){if(!d)return c.cycle==="quarter"?window.BH_DUE(c,null):null;const t=d.iso?new Date(d.iso):(()=>{const m=(d.date||"").match(/(\d+)\/(\d+)\/(\d{4})/);return m?new Date(+m[3],+m[1]-1,+m[2]):null})();if(!t||isNaN(t))return null;return window.BH_DUE(c,t.toISOString())}
 
 /* ---------- record a live / outside completion ---------- */
+/* Trainer names come from a fixed list so Benevolent House trainers are always spelled correctly on records, logs and certificates. */
+const BH_TRAINERS=["Haddie Mashburn","Tanya J. Orr","Christopher R. Orr"];
+function trainerOptions(c){const dfps=/^DFPS/.test(c.code||"");const pick=dfps?"Texas Department of Family and Protective Services":(c.code==="HT"?"Haddie Mashburn":"");
+ const opts=[...BH_TRAINERS,"Texas Department of Family and Protective Services"];
+ return `<option value="">Choose the trainer</option>`+opts.map(n=>`<option value="${esc(n)}"${n===pick?" selected":""}>${esc(n)}</option>`).join("")+`<option value="__other">Another provider (type the name)</option>`}
+function readTrainer(){const v=($("#rTrainerSel")||{}).value||"";if(v==="__other"){const t=$("#rTrainer").value.trim();
+ // a Benevolent House trainer typed by hand is always saved with the correct spelling
+ if(/ha[dt]+ie|mashb|ashb/i.test(t))return "Haddie Mashburn";if(/tanya/i.test(t))return "Tanya J. Orr";if(/christopher|chris\b|mr\.? orr/i.test(t))return "Christopher R. Orr";return t}return v}
 function recordLive(code){const c=CATALOG.find(x=>x.code===code);
  $("#view-start").innerHTML=`<h1>Record a completion</h1><div class="card"><h3 style="margin-top:0">${esc(c.title)}</h3><p class="small">Use this when you completed the training with a Benevolent House trainer, on the DFPS site, or with an outside provider. Benevolent House checks the record against the sign-in sheet or certificate.</p>
  <div class="row"><div><label>Date completed</label><input type="date" id="rDate" max="2099-12-31"></div><div><label>Hours</label><input type="text" id="rHours" value="${c.hours}"></div></div>
- <label>Trainer or provider</label><input type="text" id="rTrainer" placeholder="e.g., Haddie Mashburn, or American Red Cross">
+ <label for="rTrainerSel">Trainer or provider</label><select id="rTrainerSel" onchange="document.getElementById('rTrainerOther').style.display=this.value==='__other'?'':'none'">${trainerOptions(c)}</select>
+ <div id="rTrainerOther" style="display:none"><label for="rTrainer">Name of the outside trainer or organization</label><input type="text" id="rTrainer" placeholder="e.g., American Red Cross"></div>
  ${c.link?`<p class="small"><a href="${esc(c.link)}" target="_blank" rel="noopener">Go to the training</a>${c.linkNote?" · "+esc(c.linkNote):""}</p>`:""}
  <label>Certificate or expiration note (optional)</label><input type="text" id="rNote" placeholder="e.g., CPR card expires 05/2028">
  ${S.user&&S.user.cloud?`<label for="rFile">Upload your certificate (optional, PDF or photo)</label><input type="file" id="rFile" accept="application/pdf,image/*"><p class="small">A photo of the certificate works. Benevolent House keeps it with your training record.</p>`:""}
@@ -519,7 +528,7 @@ async function askCpr(b){if(!window.BHC)return;b.disabled=true;b.textContent="Se
  if(!r.ok)throw 0;b.textContent="Request sent";toast("Thank you. Ms. Orr and Ms. Mashburn will contact you to schedule First Aid and CPR.")}catch(e){b.disabled=false;b.textContent="Schedule with Benevolent House";toast("That did not send. Please call (214) 774-4871.")}}
 let submittingLive=false;
 async function submitLive(code){if(submittingLive)return;const sbtn=document.querySelector('#view-start .btn');submittingLive=true;if(sbtn)sbtn.disabled=true;try{await submitLiveInner(code)}finally{submittingLive=false;if(sbtn)sbtn.disabled=false}}
-async function submitLiveInner(code){const c=CATALOG.find(x=>x.code===code);const d=$("#rDate").value.trim(),h=$("#rHours").value.trim(),t=$("#rTrainer").value.trim();
+async function submitLiveInner(code){const c=CATALOG.find(x=>x.code===code);const d=$("#rDate").value.trim(),h=$("#rHours").value.trim(),t=readTrainer();
  if(!d||!t){toast("Date and trainer are required");return}if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||new Date(d)>new Date()){toast("Please enter a valid date that is not in the future");return}if(!(parseFloat(h)>0)){toast("Please enter the hours as a number");return}const f0=$("#rFile")&&$("#rFile").files[0];if(f0&&f0.size>10*1024*1024){toast("That file is over 10 MB. Please take a smaller photo.");return}
  const now=new Date();const dd=d.split("-");const dUS=dd[1]+"/"+dd[2]+"/"+dd[0];
  await logToForms({title:c.title,code:c.code,score:"",pass:"Pass",date:dUS,time:fmtTime(now),hours:h,answers:"Recorded by participant: live/outside completion. "+($("#rNote").value.trim()),ack:"",sig:"",trainer:t});
