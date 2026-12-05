@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Sign a care request | Benevolent House</title>
+<style>
+:root{--brown:#7B4B2A;--brown-dk:#5E3920;--green:#2E7D4F;--green-dk:#226040;--cream:#FBF7F2;--ink:#2B2320;--muted:#6B5F58;--red:#B23A3A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.55}
+header{background:#fff;border-bottom:1px solid #E3D7C9}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;gap:12px;padding:10px 0}
+.top img{height:46px}
+.brand{font-weight:700;color:var(--brown);line-height:1.1}.brand small{display:block;color:var(--muted);font-weight:400;font-size:.8rem}
+main{padding:24px 0 60px}
+h1{color:var(--brown);font-size:1.6rem;margin:.2rem 0 .6rem;line-height:1.2}
+.card{background:#fff;border:1px solid #EAE2D8;border-radius:12px;padding:18px 20px;margin:12px 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}dt{color:var(--muted)}dd{margin:0;font-weight:600}
+label{display:block;font-weight:600;margin:14px 0 4px}
+input[type=text]{width:100%;font:inherit;padding:12px;border:1px solid #c9c2b4;border-radius:8px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;padding:.85rem 1.3rem;font:inherit;font-weight:700;background:var(--green);color:#fff;min-height:48px;cursor:pointer}
+.btn:disabled{opacity:.5}
+.err{color:var(--red);font-weight:600;min-height:1.2em}
+.ok{background:#E3F1E8;border-left:4px solid var(--green);border-radius:8px;padding:14px 16px}
+ul{padding-left:1.2rem}li{margin:4px 0}
+.fine{color:var(--muted);font-size:.88rem}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><img src="/bh-logo.png" alt="Benevolent House"><div class="brand">Benevolent House<small>Care request signature</small></div></div></header>
+<main class="wrap" id="app"><div class="card">Loading…</div></main>
+<script src="/vendor/supabase-2.117.3.js"></script>
+<script>
+const app=document.getElementById("app");
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=d=>new Date(d).toLocaleString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
+const token=new URLSearchParams(location.search).get("t")||"";
+const sb=window.supabase.createClient("https://vlnkonohruekslfoazzx.supabase.co","sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk",{auth:{persistSession:false,autoRefreshToken:false}});
+const CALL=`Questions? Call Benevolent House at (214) 774-4871, or Benevolent House on-call staff at (972) 268-1516 after hours.`;
+function msg(h){app.innerHTML=`<div class="card">${h}<p class="fine">${CALL}</p></div>`}
+async function boot(){
+ if(!/^[0-9a-f-]{36}$/i.test(token))return msg("<h1>This link is not complete</h1><p>Please ask the family to send the link again.</p>");
+ const{data,error}=await sb.rpc("ta_sign_get",{p_token:token});
+ if(error||!data)return msg("<h1>We could not find this request</h1><p>Please ask the family to send the link again.</p>");
+ const x=data;
+ if(x.signed_at)return msg(`<h1>Already signed</h1><p>This request was signed on ${esc(fmt(x.signed_at))}. Thank you.</p>`);
+ if(x.status!=="pending")return msg("<h1>This request is no longer open</h1><p>It may have been cancelled or already decided.</p>");
+ const agency=x.role==="agency";
+ const kind=x.care_type==="respite"?"respite":"overnight care";
+ const kids=(x.children||[]).map(k=>esc(k.name)).join(", ");
+ app.innerHTML=`<h1>${agency?"Agency approval":"Respite provider signature"}</h1>
+ <p>${esc(x.family||"A Benevolent House foster family")} asked you to sign for ${kind}.</p>
+ <div class="card"><dl>
+  <dt>Children</dt><dd>${kids}</dd>
+  <dt>Starts</dt><dd>${esc(fmt(x.start_at))}</dd>
+  <dt>Ends</dt><dd>${esc(fmt(x.end_at))}</dd>
+  <dt>Where</dt><dd>${esc(x.location||"")}</dd>
+  ${x.pay_terms?`<dt>Payment terms</dt><dd>${esc(x.pay_terms)}</dd>`:""}
+ </dl></div>
+ <div class="card">
+ ${agency?`<p>By signing, you confirm for your agency that this arrangement is consistent with your family's current verification, service level and capacity.</p>`:
+ `<p>By signing, you agree to:</p><ul>
+  <li>Care for the child or children during these dates and times, at this address.</li>
+  <li>Review the child's information from the family before care begins, including medications, allergies, supervision needs and any court orders or safety plan.</li>
+  <li>Follow the Benevolent House <a href="/files/BH-Respite-Care-Policy.pdf" target="_blank" rel="noopener">Respite Care Policy</a>, and call the family or Benevolent House with any concern.</li>
+  <li>Follow the payment terms shown above, if any.</li></ul>`}
+ <label for="nm">Type your full name to sign</label><input type="text" id="nm" autocomplete="name">
+ <label class="chk"><input type="checkbox" id="ok"> I agree, and I understand that typing my name is my signature.</label>
+ <p class="err" id="err" role="alert"></p>
+ <button class="btn" id="go">Sign</button></div>
+ <p class="fine">${CALL}</p>`;
+ document.getElementById("go").onclick=async()=>{const n=document.getElementById("nm").value.trim(),e=document.getElementById("err");e.textContent="";
+  if(n.length<3){e.textContent="Please type your full name.";return}
+  if(!document.getElementById("ok").checked){e.textContent="Please check the box to agree.";return}
+  const b=document.getElementById("go");b.disabled=true;
+  const r=await sb.rpc("ta_sign",{p_token:token,p_name:n});b.disabled=false;
+  if(r.error){e.textContent=r.error.message;return}
+  app.innerHTML=`<div class="ok"><h1 style="margin-top:0">Thank you, ${esc(n)}</h1><p>Your signature is saved. The care is approved once Benevolent House reviews it, and the family will see the update.</p></div><p class="fine">${CALL}</p>`};
+}
+boot();
+</script>
+</body>
+</html>

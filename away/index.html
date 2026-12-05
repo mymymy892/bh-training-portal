@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Away and Respite | Benevolent House</title>
+<style>
+:root{--brown:#7B4B2A;--brown-dk:#5E3920;--green:#2E7D4F;--green-dk:#226040;--cream:#FBF7F2;--sand:#F1E8DD;--ink:#2B2320;--muted:#6B5F58;--line:#E3D7C9;--red:#B23A3A;--gold:#C9A227}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.55}
+a{color:var(--green-dk)}
+button{font-family:inherit;font-size:1rem;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border:0;border-radius:10px;padding:.8rem 1.25rem;font-weight:700;background:var(--green);color:#fff;min-height:48px;text-decoration:none}
+.btn:hover{background:var(--green-dk)}
+.btn.ghost{background:#fff;color:var(--brown-dk);border:1.5px solid #8A6A50}
+.btn.ghost:hover{background:var(--sand)}
+.btn.sm{padding:.45rem .85rem;font-size:.92rem;min-height:44px}
+.btn.link{background:none;color:var(--green-dk);padding:.3rem .2rem;min-height:44px;text-decoration:underline;font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+header.top{background:#fff;border-bottom:1px solid var(--line)}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+.topbar{display:flex;align-items:center;gap:14px;padding:10px 0}
+.topbar img{height:48px}
+.brand{font-weight:700;color:var(--brown);font-size:1.1rem;line-height:1.1}
+.brand small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:3px}
+.spacer{flex:1}
+main{padding:24px 0 60px}
+h1{font-size:1.8rem;color:var(--brown);margin:.2rem 0 .4rem;line-height:1.2}
+h2{font-size:1.25rem;color:var(--brown-dk);margin:1.6rem 0 .5rem}
+.lead{color:var(--muted);margin:0 0 1rem;max-width:66ch}
+.card{background:#fff;border:1px solid #EAE2D8;border-radius:12px;padding:18px 20px;margin:12px 0}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.type{background:#fff;border:1px solid #EAE2D8;border-radius:12px;padding:16px 18px;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:4px;min-height:120px}
+.type:hover,.type:focus-visible{border-color:var(--green);box-shadow:0 4px 14px rgba(60,40,20,.08)}
+.type b{color:var(--brown-dk);font-size:1.05rem}
+.type span{color:var(--muted);font-size:.92rem}
+.type.em{border-left:4px solid var(--red)}
+label{display:block;font-weight:600;margin:12px 0 4px}
+.hint{font-weight:400;color:var(--muted);font-size:.88rem}
+input,select,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid #c9c2b4;border-radius:8px;background:#fff;color:var(--ink)}
+textarea{min-height:84px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:2fr 1fr 1.4fr auto;gap:10px;align-items:end}
+@media(max-width:640px){.row,.row3{grid-template-columns:1fr}}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:8px 0}
+.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+.radio{display:flex;flex-wrap:wrap;gap:8px}
+.radio label{display:flex;gap:8px;align-items:center;font-weight:400;border:1px solid #d8cfc2;border-radius:10px;padding:10px 14px;margin:0;background:#fff;min-height:48px}
+.radio input{width:20px;height:20px}
+.info{background:#F2F6F3;border-left:4px solid var(--green);border-radius:8px;padding:12px 14px;margin:12px 0}
+.warn{background:#FFF4D6;border-left:4px solid var(--gold);border-radius:8px;padding:12px 14px;margin:12px 0;color:#5c4500}
+.stop{background:#FBEAEA;border-left:4px solid var(--red);border-radius:8px;padding:12px 14px;margin:12px 0;color:#6d1f1f}
+.err{color:var(--red);font-weight:600;min-height:1.2em}
+.pill{display:inline-block;font-size:.78rem;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.pill.ok{background:#E3F1E8;color:#1f5a37}.pill.wait{background:#FFF1CC;color:#6b5100}.pill.no{background:#F6DCDC;color:#7a2222}.pill.note{background:#E8EEF6;color:#244a73}.pill.off{background:#eee;color:#555}
+.req{border-top:1px solid #F1EBE3;padding:14px 0}
+.req:first-child{border-top:0}
+.req h3{margin:0;font-size:1.05rem;color:var(--brown-dk)}
+.req .meta{color:var(--muted);font-size:.92rem;margin:2px 0}
+.sig{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px;font-size:.92rem}
+.kid{border:1px solid #EAE2D8;border-radius:10px;padding:4px 12px 10px;margin:8px 0}
+.foot{color:var(--muted);font-size:.85rem;margin-top:28px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast.show{opacity:1}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.preview{background:#FFF4D6;color:#5c4500;font-weight:700;text-align:center;padding:6px;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="preview" id="pvBar">Preview: Benevolent House is testing this page. Families do not see it yet.</div>
+<header class="top"><div class="wrap topbar">
+  <img src="/bh-logo.png" alt="Benevolent House">
+  <div class="brand">Benevolent House<small>Time Away and Respite</small></div>
+  <div class="spacer"></div>
+  <a class="btn ghost sm" href="/">Portal home</a>
+</div></header>
+<main class="wrap" id="app"><div class="card">Loading…</div></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/vendor/supabase-2.117.3.js"></script>
+<script src="/bh-cloud.js"></script>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2800)}
+const app=$("#app");
+const OFFICE="(214) 774-4871", ONCALL="(972) 268-1516";
+const SIGN_URL=t=>location.origin+"/sign/?t="+t;
+const fmtD=d=>new Date(d).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"});
+const fmtDT=d=>new Date(d).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+const nights=(a,b)=>{const s=new Date(a),e=new Date(b);s.setHours(0,0,0,0);e.setHours(0,0,0,0);return Math.max(0,Math.round((e-s)/864e5))};
+const hours=(a,b)=>(new Date(b)-new Date(a))/36e5;
+let ME=null, HOME="", MINE=[], SIGNERS=[], KIN=false;
+
+const TYPES={
+ trip:{t:"Trip with my child",d:"Your child travels with you overnight. Tell us first; some trips also need the caseworker's approval."},
+ sleepover:{t:"My child's sleepover",d:"Your child stays overnight with a friend or relative while you are available. Notice only."},
+ care:{t:"Overnight care or respite",d:"Someone else cares for your child overnight because you will be away. Needs approval."},
+ emergency:{t:"Emergency care",d:"Unplanned care on short notice. Call us first, then complete this within one business day."}
+};
+const INFO=[
+ ["info_photo","Child's full name, date of birth and a current photo"],
+ ["info_meds","Medication list with doses and times, the medications, and the medical consent form"],
+ ["info_allergy","Allergies and the emergency response (for example, where the EpiPen is)"],
+ ["info_medical","Doctor, therapist or psychiatrist, current treatments, insurance, Medicaid number and medical conditions"],
+ ["info_behavior","Behavior and daily care: supervision needs, discipline approach, high-risk behaviors, triggers and what helps the child calm"],
+ ["info_court","Court orders, visitation or contact rules, and any safety plan"],
+ ["info_contacts","Emergency contacts, including your case manager and Benevolent House on-call staff "+ONCALL]];
+const STATUS={notice:["note","Notice sent"],pending:["wait","Waiting for approval"],approved:["ok","Approved"],not_approved:["no","Not approved"],cancelled:["off","Cancelled"]};
+
+async function boot(){
+ if(!window.BHC||!BHC.available()){app.innerHTML=`<div class="card">The portal could not load. Please refresh, or call ${OFFICE}.</div>`;return}
+ const p=await BHC.profile();
+ if(!p||!p.full_name){app.innerHTML=`<div class="card" id="si"></div>`;BHSignIn($("#si"),()=>boot(),{message:"Sign in to send a time away or respite request."});return}
+ ME=p;KIN=/kinship/i.test(p.caregiver_type||"");
+ const c=BHC.client();const r=await c.rpc("my_home");HOME=r.data||"";
+ if(!HOME){app.innerHTML=`<div class="card"><h1>Time away and respite</h1><p>Your sign-in is not linked to a home yet, so requests cannot be sent from here. Please call Benevolent House at ${OFFICE}.</p></div>`;return}
+ await load();list();
+}
+async function load(){
+ const c=BHC.client();
+ const[a,b]=await Promise.all([c.from("time_away").select("*").order("start_at",{ascending:false}),c.from("time_away_signers").select("*")]);
+ MINE=a.data||[];SIGNERS=b.data||[];
+}
+
+/* ---------- my requests ---------- */
+function list(){
+ const now=Date.now();
+ const open=MINE.filter(x=>x.status!=="cancelled"&&new Date(x.end_at)>now);
+ const past=MINE.filter(x=>x.status!=="cancelled"&&new Date(x.end_at)<=now&&x.status!=="not_approved");
+ const yr=new Date().getFullYear();
+ const nightsThisYear=past.concat(open.filter(x=>new Date(x.start_at)<now)).filter(x=>new Date(x.start_at).getFullYear()===yr).reduce((s,x)=>s+nights(x.start_at,x.end_at),0);
+ app.innerHTML=`<h1>Time away and respite</h1>
+ <p class="lead">Planning a trip, a sleepover for your child, or a break while someone else cares for your child? Start here. Your case manager sees each request right away.</p>
+ <p><button class="btn" id="newBtn">New request</button></p>
+ <div class="info"><b>Emergency?</b> Call first: ${OFFICE} during office hours, or Benevolent House on-call staff ${ONCALL} after hours. Then complete an Emergency care request within one business day.</div>
+ <h2>Current and upcoming</h2>
+ <div class="card">${open.length?open.map(reqCard).join(""):`<p class="hint" style="margin:0">Nothing scheduled.</p>`}</div>
+ <h2>History</h2>
+ <div class="card">${past.length?`<p class="hint" style="margin-top:0">Nights away this year: <b>${nightsThisYear}</b></p>`+past.slice(0,20).map(reqCard).join(""):`<p class="hint" style="margin:0">No past requests yet.</p>`}</div>
+ <p class="foot">Questions? Call your case manager or the Benevolent House office at ${OFFICE}. The full rules are in the <a href="/files/BH-Respite-Care-Policy.pdf" target="_blank" rel="noopener">Respite Care Policy</a>.</p>`;
+ $("#newBtn").onclick=pickType;
+ wireCards();
+}
+function kidsText(x){return (x.children||[]).map(k=>esc(k.name)).join(", ")}
+function reqCard(x){
+ const st=STATUS[x.status]||["off",x.status];
+ const kind=x.kind==="care"||x.kind==="emergency"?(x.care_type==="respite"?"Respite":"Overnight care")+(x.kind==="emergency"?" (emergency)":""):TYPES[x.kind].t;
+ const sg=SIGNERS.filter(s=>s.request_id===x.id);
+ const open=x.status==="pending";
+ const sigs=sg.map(s=>{const who=s.role==="provider"?"Respite provider":"Other agency";
+  if(s.signed_at)return`<div class="sig"><span class="pill ok">Signed</span> ${who}: ${esc(s.signed_name)}</div>`;
+  if(!open)return"";
+  return`<div class="sig"><span class="pill wait">Needs signature</span> ${who}${s.name?": "+esc(s.name):""}
+   <button class="btn sm ghost" data-copy="${s.token}">Copy signing link</button>
+   <a class="btn sm ghost" href="sms:?&body=${encodeURIComponent("Please sign the Benevolent House care request for "+kidsText(x).replace(/&amp;/g,"&")+": "+SIGN_URL(s.token))}">Text the link</a></div>`}).join("");
+ const dfps=x.kind==="trip"&&x.dfps_needed?(x.dfps_approved?`<div class="sig"><span class="pill ok">Caseworker approved</span></div>`:`<div class="sig"><span class="pill wait">Caseworker approval needed</span> <button class="btn sm ghost" data-dfps="${x.id}">I have it in writing</button></div>`):"";
+ const canCancel=["notice","pending"].includes(x.status)&&new Date(x.start_at)>Date.now();
+ return`<div class="req"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>${esc(kind)}</h3><span class="pill ${st[0]}">${st[1]}</span></div>
+ <div class="meta">${fmtDT(x.start_at)} to ${fmtDT(x.end_at)}</div>
+ <div class="meta">${kidsText(x)}${x.destination?" · "+esc(x.destination):x.location?" · "+esc(x.location):""}</div>
+ ${x.decision_note&&x.status!=="pending"?`<div class="meta">Note from Benevolent House: ${esc(x.decision_note)}</div>`:""}
+ ${sigs}${dfps}
+ ${canCancel?`<button class="btn link" data-cancel="${x.id}">Cancel this request</button>`:""}</div>`}
+function wireCards(){
+ $$("[data-copy]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(SIGN_URL(b.dataset.copy));toast("Link copied. Send it to the person who needs to sign.")}catch(e){prompt("Copy this link:",SIGN_URL(b.dataset.copy))}});
+ $$("[data-cancel]").forEach(b=>b.onclick=async()=>{if(!confirm("Cancel this request?"))return;const{error}=await BHC.client().rpc("ta_cancel",{p_id:+b.dataset.cancel});if(error){toast(error.message);return}await load();list();toast("Cancelled")});
+ $$("[data-dfps]").forEach(b=>b.onclick=async()=>{if(!confirm("Confirm you have the caseworker's written approval for this trip. Keep the approval (text or email) with your records."))return;const{error}=await BHC.client().rpc("ta_dfps_ok",{p_id:+b.dataset.dfps});if(error){toast(error.message);return}await load();list();toast("Saved")});
+}
+
+/* ---------- new request ---------- */
+function pickType(){
+ app.innerHTML=`<p><button class="btn link" id="back">Back to my requests</button></p><h1>What is happening?</h1><p class="lead">Pick the one that fits. We will ask only what is needed.</p>
+ <div class="types">${Object.entries(TYPES).map(([k,v])=>`<button class="type ${k==="emergency"?"em":""}" data-k="${k}"><b>${v.t}</b><span>${v.d}</span></button>`).join("")}</div>`;
+ $("#back").onclick=list;
+ $$(".type").forEach(b=>b.onclick=()=>b.dataset.k==="emergency"?emergencyGate():form(b.dataset.k));
+ $("h1").focus&&window.scrollTo(0,0);
+}
+function emergencyGate(){
+ app.innerHTML=`<p><button class="btn link" id="back">Back</button></p><h1>Emergency care</h1>
+ <div class="stop"><b>Call first.</b> During office hours: <a href="tel:2147744871">${OFFICE}</a>. After hours, weekends and holidays: Benevolent House on-call staff <a href="tel:9722681516">${ONCALL}</a>. For a life-threatening emergency, call 911 first.</div>
+ <p>Benevolent House can approve emergency care by phone. Once you have that approval, complete this request within one business day.</p>
+ <p><button class="btn" id="go">I called and was approved. Continue</button></p>`;
+ $("#back").onclick=pickType;$("#go").onclick=()=>form("emergency");
+}
+function kidRow(i){return`<div class="kid" data-kid="${i}"><div class="row3">
+ <div><label>Child's full name</label><input class="k_name" autocomplete="off"></div>
+ <div><label>Date of birth</label><input class="k_dob" type="date"></div>
+ <div><label>Service level or T3C package <span class="hint">(if you know it)</span></label><input class="k_level"></div>
+ <div><label class="chk" style="margin-bottom:10px"><input type="checkbox" class="k_t3c"> Served under T3C</label></div></div>
+ ${i?`<button class="btn link k_rm" type="button">Remove this child</button>`:""}</div>`}
+
+function form(kind){
+ const care=kind==="care"||kind==="emergency";
+ const tip=kind==="trip"?`Tell us about every overnight trip, as early as you can.`:kind==="sleepover"?`A sleepover is notice only. Follow any limits in your child's service plan, and know who will supervise and how to reach them.`:kind==="emergency"?`Complete this within one business day of the phone approval.`:`Send this at least 10 days ahead whenever you can. It is approved once the respite provider signs (and their agency, if they have one) and Benevolent House approves.`;
+ app.innerHTML=`<p><button class="btn link" id="back">Back</button></p><h1>${TYPES[kind].t}</h1><p class="lead">${tip}</p>
+ <form id="f" novalidate>
+ <div class="card"><h2 style="margin-top:0">Children</h2><div id="kids">${kidRow(0)}</div><button class="btn sm ghost" type="button" id="addKid">Add another child</button></div>
+
+ <div class="card"><h2 style="margin-top:0">When</h2>
+  <div class="row"><div><label for="sd">Start date</label><input id="sd" type="date"></div><div><label for="stt">Start time</label><input id="stt" type="time"></div></div>
+  <div class="row"><div><label for="ed">Return date</label><input id="ed" type="date"></div><div><label for="ett">Return time</label><input id="ett" type="time"></div></div>
+  <div id="whenNote"></div>
+ </div>
+
+ ${kind==="trip"?`<div class="card"><h2 style="margin-top:0">Where</h2>
+  <label for="dest">Destination (city and state, or country)</label><input id="dest">
+  <label>Where is the trip?</label><div class="radio" id="region">
+   <label><input type="radio" name="rg" value="texas"> In Texas</label>
+   <label><input type="radio" name="rg" value="neighbor"> Louisiana, Arkansas, Oklahoma or New Mexico</label>
+   <label><input type="radio" name="rg" value="other_state"> Another state</label>
+   <label><input type="radio" name="rg" value="outside_us"> Outside the United States</label></div>
+  <div id="tripNote"></div>
+  <label for="loc">Where you will stay <span class="hint">(optional)</span></label><input id="loc"></div>`:""}
+
+ ${kind==="sleepover"?`<div class="card"><h2 style="margin-top:0">Where and with whom</h2>
+  <label for="loc">Address where your child will stay</label><input id="loc">
+  <div class="row"><div><label for="pn">Adult who will supervise</label><input id="pn"></div><div><label for="pp">Their phone</label><input id="pp" type="tel"></div></div></div>`:""}
+
+ ${care?`<div class="card"><h2 style="margin-top:0">Respite provider</h2>
+  <label for="loc">Address where your child will stay</label><input id="loc">
+  <div class="row"><div><label for="pn">Provider's name(s)</label><input id="pn"></div><div><label for="pp">Provider's phone</label><input id="pp" type="tel"></div></div>
+  <label for="pe">Provider's email <span class="hint">(optional)</span></label><input id="pe" type="email">
+  <label>Who is the provider?</label><div class="radio" id="ptype">
+   <label><input type="radio" name="pt" value="bh"> A verified Benevolent House foster home</label>
+   <label><input type="radio" name="pt" value="other_agency"> A verified home with another agency</label>
+   <label><input type="radio" name="pt" value="vetted"> An adult approved through Benevolent House</label></div>
+  <div id="agencyBox" hidden><div class="row"><div><label for="an">Agency name</label><input id="an"></div><div><label for="ac">Agency contact</label><input id="ac"></div></div>
+   <div class="row"><div><label for="aph">Contact phone</label><input id="aph" type="tel"></div><div><label for="aem">Contact email</label><input id="aem" type="email"></div></div></div>
+  <div id="t3cNote"></div>
+  ${kind==="emergency"?`<div class="row"><div><label for="pab">Who approved it by phone?</label><input id="pab"></div><div><label for="pat">When?</label><input id="pat" type="datetime-local"></div></div>`:""}
+ </div>
+ <div class="card"><h2 style="margin-top:0">Child information for the provider</h2><p class="hint">Check each item the provider has (or will have before care begins).</p>
+  ${INFO.map(([k,t])=>`<label class="chk"><input type="checkbox" class="info" value="${k}"> ${esc(t)}</label>`).join("")}</div>
+ <div class="card"><h2 style="margin-top:0">Payment terms</h2><p class="hint">Respite payment follows the Respite Care Policy and, for a child served under T3C, Policy T3C-12. Your case manager can explain how payment works for the child in your home. Write any terms you and the provider agreed to.</p>
+  <label for="pay" class="sr-only">Payment terms</label><textarea id="pay"></textarea></div>`:""}
+
+ <div class="card"><label for="notes" style="margin-top:0">Notes for Benevolent House <span class="hint">(optional)</span></label><textarea id="notes"></textarea>
+  <label for="sn">Your full name</label><input id="sn" value="${esc(ME.full_name||"")}" autocomplete="name">
+  <label class="chk"><input type="checkbox" id="ok"> I confirm this information is accurate${care?" and I will give the provider the child's information before care begins":""}.</label>
+  <p class="err" id="err" role="alert"></p>
+  <button class="btn" type="submit" id="send">${care?"Send for approval":"Send notice"}</button></div>
+ </form>`;
+ $("#back").onclick=()=>kind==="emergency"?emergencyGate():pickType();
+ let n=1;$("#addKid").onclick=()=>{$("#kids").insertAdjacentHTML("beforeend",kidRow(n++));wireKids();};
+ function wireKids(){$$(".k_rm").forEach(b=>b.onclick=()=>{b.closest(".kid").remove();check()});$$(".k_t3c").forEach(c=>c.onchange=check)}
+ wireKids();
+ $$("#f input").forEach(i=>i.addEventListener("change",check));
+ $$("input[name=pt]").forEach(i=>i.addEventListener("change",()=>{$("#agencyBox").hidden=val("pt")!=="other_agency";check()}));
+ function val(name){const r=$(`input[name=${name}]:checked`);return r?r.value:""}
+ function when(){const s=$("#sd").value,e=$("#ed").value;if(!s||!e)return null;const a=new Date(s+"T"+($("#stt").value||"12:00")),b=new Date(e+"T"+($("#ett").value||"12:00"));return{a,b}}
+ function check(){
+  const w=when();let msg="";
+  if(w&&w.b<=w.a)msg=`<div class="stop">The return must be after the start.</div>`;
+  else if(w&&care){const h=hours(w.a,w.b);msg=`<div class="info">This is <b>${h>72?"respite":"overnight care"}</b> (${Math.round(h)} hours).</div>`;
+   if(kind==="care"&&(w.a-Date.now())/864e5<10)msg+=`<div class="warn">This starts in less than 10 days. Please also call your case manager so there is time to review it.</div>`}
+  if($("#whenNote"))$("#whenNote").innerHTML=msg;
+  if(kind==="trip"&&$("#tripNote")){const rg=val("rg");let t="";const h=w?hours(w.a,w.b):0;
+   const need=dfpsNeeded(rg,h);
+   if(rg==="outside_us")t=`<div class="warn">Travel outside the United States needs special approval through the caseworker (DFPS Form 2069). Plan well ahead.</div>`;
+   else if(KIN&&rg&&rg!=="texas")t=`<div class="info">As a kinship caregiver, tell the caseworker and Benevolent House before leaving the state. DFPS approval is not required.</div>`;
+   else if(need)t=`<div class="warn">This trip needs written approval from the child's caseworker or the caseworker's supervisor${rg==="other_state"?", and the caseworker notifies the court":""}.</div><label class="chk"><input type="checkbox" id="dfpsOk"> I already have the caseworker's written approval</label>`;
+   else if(rg==="neighbor")t=`<div class="info">Also tell the caseworker by text, phone or email.</div>`;
+   else if(rg)t=`<div class="info">Notice only. Thank you for telling us.</div>`;
+   const keep=$("#dfpsOk")&&$("#dfpsOk").checked;$("#tripNote").innerHTML=t;if($("#dfpsOk"))$("#dfpsOk").checked=keep;
+   $$("input[name=rg]").forEach(i=>i.onchange=check)}
+  if(care&&$("#t3cNote")){const t3=$$(".k_t3c").some(c=>c.checked);const pt=val("pt");
+   $("#t3cNote").innerHTML=t3&&pt&&pt!=="bh"?`<div class="stop">A child served under T3C may stay only in a verified Benevolent House foster home whose caregivers have completed TST-FC training. Please choose a Benevolent House home or call your case manager.</div>`:t3?`<div class="info">For a child served under T3C, the provider must be a verified Benevolent House foster home whose caregivers have completed TST-FC training.</div>`:""}
+ }
+ function dfpsNeeded(rg,h){if(KIN)return rg==="outside_us";return rg==="other_state"||rg==="outside_us"||(rg==="texas"&&h>72)||(rg==="neighbor"&&h>=72)}
+ check();
+ $("#f").onsubmit=async e=>{e.preventDefault();const err=$("#err");err.textContent="";
+  const kids=$$(".kid").map(k=>({name:k.querySelector(".k_name").value.trim(),dob:k.querySelector(".k_dob").value,level:k.querySelector(".k_level").value.trim(),t3c:k.querySelector(".k_t3c").checked})).filter(k=>k.name);
+  const w=when();
+  const fail=(m,el)=>{err.textContent=m;if(el)el.focus();return};
+  if(!kids.length)return fail("Add at least one child's name.",$(".k_name"));
+  if(!w)return fail("Add the start and return dates.",$("#sd"));
+  if(w.b<=w.a)return fail("The return must be after the start.",$("#ed"));
+  const p={kind,children:kids,start_at:w.a.toISOString(),end_at:w.b.toISOString(),notes:$("#notes").value.trim(),submitted_name:$("#sn").value.trim()};
+  if(kind==="trip"){const rg=val("rg");if(!$("#dest").value.trim())return fail("Add the destination.",$("#dest"));if(!rg)return fail("Choose where the trip is.");
+   p.destination=$("#dest").value.trim();p.region=rg;p.location=$("#loc").value.trim();p.dfps_needed=dfpsNeeded(rg,hours(w.a,w.b));p.dfps_approved=!!($("#dfpsOk")&&$("#dfpsOk").checked)}
+  if(kind==="sleepover"){if(!$("#loc").value.trim()||!$("#pn").value.trim())return fail("Add where your child will stay and who will supervise.",$("#loc"));
+   p.location=$("#loc").value.trim();p.provider={names:$("#pn").value.trim(),phone:$("#pp").value.trim()}}
+  if(care){const pt=val("pt");
+   if(!$("#loc").value.trim())return fail("Add where your child will stay.",$("#loc"));
+   if(!$("#pn").value.trim())return fail("Add the provider's name.",$("#pn"));
+   if(!pt)return fail("Choose who the provider is.");
+   if(kids.some(k=>k.t3c)&&pt!=="bh")return fail("A child served under T3C may stay only in a verified Benevolent House foster home.");
+   if(pt==="other_agency"&&!$("#an").value.trim())return fail("Add the other agency's name.",$("#an"));
+   p.care_type=hours(w.a,w.b)>72?"respite":"overnight";p.location=$("#loc").value.trim();
+   p.provider={names:$("#pn").value.trim(),phone:$("#pp").value.trim(),email:$("#pe").value.trim(),type:pt,agency_name:pt==="other_agency"?$("#an").value.trim():"",agency_contact:pt==="other_agency"?$("#ac").value.trim():"",agency_phone:pt==="other_agency"?$("#aph").value.trim():"",agency_email:pt==="other_agency"?$("#aem").value.trim():""};
+   p.info_given=$$(".info:checked").map(c=>c.value);p.pay_terms=$("#pay").value.trim();
+   if(kind==="emergency"){if(!$("#pab").value.trim())return fail("Add who approved it by phone.",$("#pab"));p.phone_approved_by=$("#pab").value.trim();p.phone_approved_at=$("#pat").value?new Date($("#pat").value).toISOString():""}}
+  if(p.submitted_name.length<3)return fail("Type your full name.",$("#sn"));
+  if(!$("#ok").checked)return fail("Please check the box to confirm.",$("#ok"));
+  $("#send").disabled=true;
+  const{data,error}=await BHC.client().rpc("ta_submit",{p});
+  $("#send").disabled=false;
+  if(error)return fail("Could not send: "+error.message);
+  await load();done(data,kind);
+ };
+}
+function done(id,kind){
+ const x=MINE.find(r=>r.id===id);const sg=SIGNERS.filter(s=>s.request_id===id&&!s.signed_at);
+ app.innerHTML=`<h1>${kind==="trip"||kind==="sleepover"?"Notice sent":"Request sent"}</h1>
+ <div class="info">Your case manager can see it now.${x&&x.kind==="trip"&&x.dfps_needed&&!x.dfps_approved?" Remember to get the caseworker's written approval before you leave, then mark it on your request.":""}</div>
+ ${sg.length?`<div class="card"><h2 style="margin-top:0">Next: signatures</h2><p>Send this link to each person below. They sign on their phone or computer, with no account needed. The request is approved after they sign and Benevolent House approves it.</p>${x?reqCard(x):""}</div>`:""}
+ <p><button class="btn" id="back">Back to my requests</button></p>`;
+ $("#back").onclick=list;wireCards();
+}
+boot();
+</script>
+</body>
+</html>
