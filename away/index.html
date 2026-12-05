@@ -45,7 +45,7 @@ textarea{min-height:84px}
 @media(max-width:640px){.row,.row3{grid-template-columns:1fr}}
 .chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:8px 0}
 .chk input{width:22px;height:22px;flex:none;margin-top:2px}
-.radio{display:flex;flex-wrap:wrap;gap:8px}
+.radio{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:12px 0 0;min-width:0}.radio legend{font-weight:600;margin:0 0 6px;padding:0;width:100%}
 .radio label{display:flex;gap:8px;align-items:center;font-weight:400;border:1px solid #d8cfc2;border-radius:10px;padding:10px 14px;margin:0;background:#fff;min-height:48px}
 .radio input{width:20px;height:20px}
 .info{background:#F2F6F3;border-left:4px solid var(--green);border-radius:8px;padding:12px 14px;margin:12px 0}
@@ -90,10 +90,12 @@ const fmtD=d=>new Date(d).toLocaleDateString("en-US",{weekday:"short",month:"sho
 const fmtDT=d=>new Date(d).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
 const nights=(a,b)=>{const s=new Date(a),e=new Date(b);s.setHours(0,0,0,0);e.setHours(0,0,0,0);return Math.max(0,Math.round((e-s)/864e5))};
 const hours=(a,b)=>(new Date(b)-new Date(a))/36e5;
+const friendly=e=>{const m=(e&&e.message)||"";return !m||/permission|violates|syntax|invalid input|function|relation|column|null value|JWT|fetch/i.test(m)?"We could not save this. Please try again, or call your case manager or the office at "+OFFICE+".":m};
+function toTop(){const h=$("h1");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}window.scrollTo(0,0)}
 let ME=null, HOME="", MINE=[], SIGNERS=[], KIN=false;
 
 const TYPES={
- trip:{t:"Trip with my child",d:"Your child travels with you overnight. Tell us first; some trips also need the caseworker's approval."},
+ trip:{t:"Trip with my child",d:"Your child travels with you overnight. Tell us first; some trips also need approval from the child's CPS caseworker."},
  sleepover:{t:"My child's sleepover",d:"Your child stays overnight with a friend or relative while you are available. Notice only."},
  care:{t:"Overnight care or respite",d:"Someone else cares for your child overnight because you will be away. Needs approval."},
  emergency:{t:"Emergency care",d:"Unplanned care on short notice. Call us first, then complete this within one business day."}
@@ -128,8 +130,6 @@ function list(){
  const now=Date.now();
  const open=MINE.filter(x=>x.status!=="cancelled"&&new Date(x.end_at)>now);
  const past=MINE.filter(x=>x.status!=="cancelled"&&new Date(x.end_at)<=now&&x.status!=="not_approved");
- const yr=new Date().getFullYear();
- const nightsThisYear=past.concat(open.filter(x=>new Date(x.start_at)<now)).filter(x=>new Date(x.start_at).getFullYear()===yr).reduce((s,x)=>s+nights(x.start_at,x.end_at),0);
  app.innerHTML=`<h1>Time away and respite</h1>
  <p class="lead">Planning a trip, a sleepover for your child, or a break while someone else cares for your child? Start here. Your case manager sees each request right away.</p>
  <p><button class="btn" id="newBtn">New request</button></p>
@@ -137,14 +137,14 @@ function list(){
  <h2>Current and upcoming</h2>
  <div class="card">${open.length?open.map(reqCard).join(""):`<p class="hint" style="margin:0">Nothing scheduled.</p>`}</div>
  <h2>History</h2>
- <div class="card">${past.length?`<p class="hint" style="margin-top:0">Nights away this year: <b>${nightsThisYear}</b></p>`+past.slice(0,20).map(reqCard).join(""):`<p class="hint" style="margin:0">No past requests yet.</p>`}</div>
+ <div class="card">${past.length?past.slice(0,20).map(reqCard).join(""):`<p class="hint" style="margin:0">No past requests yet.</p>`}</div>
  <p class="foot">Questions? Call your case manager or the Benevolent House office at ${OFFICE}. The full rules are in the <a href="/files/BH-Respite-Care-Policy.pdf" target="_blank" rel="noopener">Respite Care Policy</a>.</p>`;
  $("#newBtn").onclick=pickType;
  wireCards();
 }
 function kidsText(x){return (x.children||[]).map(k=>esc(k.name)).join(", ")}
 function reqCard(x){
- const st=STATUS[x.status]||["off",x.status];
+ const st=x.kind==="emergency"&&x.status==="pending"?["ok","Approved by phone"]:(STATUS[x.status]||["off",x.status]);
  const kind=x.kind==="care"||x.kind==="emergency"?(x.care_type==="respite"?"Respite":"Overnight care")+(x.kind==="emergency"?" (emergency)":""):TYPES[x.kind].t;
  const sg=SIGNERS.filter(s=>s.request_id===x.id);
  const open=x.status==="pending";
@@ -164,8 +164,8 @@ function reqCard(x){
  ${canCancel?`<button class="btn link" data-cancel="${x.id}">Cancel this request</button>`:""}</div>`}
 function wireCards(){
  $$("[data-copy]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(SIGN_URL(b.dataset.copy));toast("Link copied. Send it to the person who needs to sign.")}catch(e){prompt("Copy this link:",SIGN_URL(b.dataset.copy))}});
- $$("[data-cancel]").forEach(b=>b.onclick=async()=>{if(!confirm("Cancel this request?"))return;const{error}=await BHC.client().rpc("ta_cancel",{p_id:+b.dataset.cancel});if(error){toast(error.message);return}await load();list();toast("Cancelled")});
- $$("[data-dfps]").forEach(b=>b.onclick=async()=>{if(!confirm("Confirm you have the caseworker's written approval for this trip. Keep the approval (text or email) with your records."))return;const{error}=await BHC.client().rpc("ta_dfps_ok",{p_id:+b.dataset.dfps});if(error){toast(error.message);return}await load();list();toast("Saved")});
+ $$("[data-cancel]").forEach(b=>b.onclick=async()=>{if(!confirm("Cancel this request?"))return;const{error}=await BHC.client().rpc("ta_cancel",{p_id:+b.dataset.cancel});if(error){toast(friendly(error));return}await load();list();toast("Cancelled")});
+ $$("[data-dfps]").forEach(b=>b.onclick=async()=>{if(!confirm("Confirm you have the CPS caseworker's written approval for this trip. Keep the approval (text or email) with your records."))return;const{error}=await BHC.client().rpc("ta_dfps_ok",{p_id:+b.dataset.dfps});if(error){toast(friendly(error));return}await load();list();toast("Saved")});
 }
 
 /* ---------- new request ---------- */
@@ -174,20 +174,21 @@ function pickType(){
  <div class="types">${Object.entries(TYPES).map(([k,v])=>`<button class="type ${k==="emergency"?"em":""}" data-k="${k}"><b>${v.t}</b><span>${v.d}</span></button>`).join("")}</div>`;
  $("#back").onclick=list;
  $$(".type").forEach(b=>b.onclick=()=>b.dataset.k==="emergency"?emergencyGate():form(b.dataset.k));
- $("h1").focus&&window.scrollTo(0,0);
+ toTop();
 }
 function emergencyGate(){
  app.innerHTML=`<p><button class="btn link" id="back">Back</button></p><h1>Emergency care</h1>
  <div class="stop"><b>Call first.</b> During office hours: <a href="tel:2147744871">${OFFICE}</a>. After hours, weekends and holidays: Benevolent House on-call staff <a href="tel:9722681516">${ONCALL}</a>. For a life-threatening emergency, call 911 first.</div>
  <p>Benevolent House can approve emergency care by phone. Once you have that approval, complete this request within one business day.</p>
- <p><button class="btn" id="go">I called and was approved. Continue</button></p>`;
- $("#back").onclick=pickType;$("#go").onclick=()=>form("emergency");
+ <p>If you could not reach anyone, keep calling on-call staff, and explain what happened in the notes.</p>
+ <p><button class="btn" id="go">I called Benevolent House. Continue</button></p>`;
+ $("#back").onclick=pickType;$("#go").onclick=()=>form("emergency");toTop();
 }
 function kidRow(i){return`<div class="kid" data-kid="${i}"><div class="row3">
- <div><label>Child's full name</label><input class="k_name" autocomplete="off"></div>
- <div><label>Date of birth</label><input class="k_dob" type="date"></div>
- <div><label>Service level or T3C package <span class="hint">(if you know it)</span></label><input class="k_level"></div>
- <div><label class="chk" style="margin-bottom:10px"><input type="checkbox" class="k_t3c"> Served under T3C</label></div></div>
+ <div><label>Child's full name<input class="k_name" autocomplete="off"></label></div>
+ <div><label>Date of birth<input class="k_dob" type="date"></label></div>
+ <div><label>Service level or T3C package <span class="hint">(if you know it)</span><input class="k_level"></label></div>
+ <div><label class="chk" style="margin-bottom:10px"><input type="checkbox" class="k_t3c"> Served under T3C <span class="hint">(ask your case manager if you are not sure)</span></label></div></div>
  ${i?`<button class="btn link k_rm" type="button">Remove this child</button>`:""}</div>`}
 
 function form(kind){
@@ -197,7 +198,7 @@ function form(kind){
  <form id="f" novalidate>
  <div class="card"><h2 style="margin-top:0">Children</h2><div id="kids">${kidRow(0)}</div><button class="btn sm ghost" type="button" id="addKid">Add another child</button></div>
 
- <div class="card"><h2 style="margin-top:0">When</h2>
+ <div class="card"><h2 style="margin-top:0">When <span class="hint">(Central time)</span></h2>
   <div class="row"><div><label for="sd">Start date</label><input id="sd" type="date"></div><div><label for="stt">Start time</label><input id="stt" type="time"></div></div>
   <div class="row"><div><label for="ed">Return date</label><input id="ed" type="date"></div><div><label for="ett">Return time</label><input id="ett" type="time"></div></div>
   <div id="whenNote"></div>
@@ -205,11 +206,11 @@ function form(kind){
 
  ${kind==="trip"?`<div class="card"><h2 style="margin-top:0">Where</h2>
   <label for="dest">Destination (city and state, or country)</label><input id="dest">
-  <label>Where is the trip?</label><div class="radio" id="region">
+  <fieldset class="radio" id="region"><legend>Where is the trip?</legend>
    <label><input type="radio" name="rg" value="texas"> In Texas</label>
    <label><input type="radio" name="rg" value="neighbor"> Louisiana, Arkansas, Oklahoma or New Mexico</label>
    <label><input type="radio" name="rg" value="other_state"> Another state</label>
-   <label><input type="radio" name="rg" value="outside_us"> Outside the United States</label></div>
+   <label><input type="radio" name="rg" value="outside_us"> Outside the United States</label></fieldset>
   <div id="tripNote"></div>
   <label for="loc">Where you will stay <span class="hint">(optional)</span></label><input id="loc"></div>`:""}
 
@@ -221,18 +222,18 @@ function form(kind){
   <label for="loc">Address where your child will stay</label><input id="loc">
   <div class="row"><div><label for="pn">Provider's name(s)</label><input id="pn"></div><div><label for="pp">Provider's phone</label><input id="pp" type="tel"></div></div>
   <label for="pe">Provider's email <span class="hint">(optional)</span></label><input id="pe" type="email">
-  <label>Who is the provider?</label><div class="radio" id="ptype">
+  <fieldset class="radio" id="ptype"><legend>Who is the provider?</legend>
    <label><input type="radio" name="pt" value="bh"> A verified Benevolent House foster home</label>
    <label><input type="radio" name="pt" value="other_agency"> A verified home with another agency</label>
-   <label><input type="radio" name="pt" value="vetted"> An adult approved through Benevolent House</label></div>
+   <label><input type="radio" name="pt" value="vetted"> An adult approved through Benevolent House</label></fieldset>
   <div id="agencyBox" hidden><div class="row"><div><label for="an">Agency name</label><input id="an"></div><div><label for="ac">Agency contact</label><input id="ac"></div></div>
    <div class="row"><div><label for="aph">Contact phone</label><input id="aph" type="tel"></div><div><label for="aem">Contact email</label><input id="aem" type="email"></div></div></div>
   <div id="t3cNote"></div>
   ${kind==="emergency"?`<div class="row"><div><label for="pab">Who approved it by phone?</label><input id="pab"></div><div><label for="pat">When?</label><input id="pat" type="datetime-local"></div></div>`:""}
  </div>
  <div class="card"><h2 style="margin-top:0">Child information for the provider</h2><p class="hint">Check each item the provider has (or will have before care begins).</p>
-  ${INFO.map(([k,t])=>`<label class="chk"><input type="checkbox" class="info" value="${k}"> ${esc(t)}</label>`).join("")}</div>
- <div class="card"><h2 style="margin-top:0">Payment terms</h2><p class="hint">Respite payment follows the Respite Care Policy and, for a child served under T3C, Policy T3C-12. Your case manager can explain how payment works for the child in your home. Write any terms you and the provider agreed to.</p>
+  ${INFO.map(([k,t])=>`<label class="chk"><input type="checkbox" class="infoChk" value="${k}"> ${esc(t)}</label>`).join("")}</div>
+ <div class="card"><h2 style="margin-top:0">Payment terms</h2><p class="hint">Respite payment follows the Respite Care Policy. Your case manager can explain how payment works for the child in your home. Write any terms you and the provider agreed to (optional).</p>
   <label for="pay" class="sr-only">Payment terms</label><textarea id="pay"></textarea></div>`:""}
 
  <div class="card"><label for="notes" style="margin-top:0">Notes for Benevolent House <span class="hint">(optional)</span></label><textarea id="notes"></textarea>
@@ -241,7 +242,7 @@ function form(kind){
   <p class="err" id="err" role="alert"></p>
   <button class="btn" type="submit" id="send">${care?"Send for approval":"Send notice"}</button></div>
  </form>`;
- $("#back").onclick=()=>kind==="emergency"?emergencyGate():pickType();
+ $("#back").onclick=()=>kind==="emergency"?emergencyGate():pickType();toTop();
  let n=1;$("#addKid").onclick=()=>{$("#kids").insertAdjacentHTML("beforeend",kidRow(n++));wireKids();};
  function wireKids(){$$(".k_rm").forEach(b=>b.onclick=()=>{b.closest(".kid").remove();check()});$$(".k_t3c").forEach(c=>c.onchange=check)}
  wireKids();
@@ -259,13 +260,13 @@ function form(kind){
    const need=dfpsNeeded(rg,h);
    if(rg==="outside_us")t=`<div class="warn">Travel outside the United States needs special approval through the caseworker (DFPS Form 2069). Plan well ahead.</div>`;
    else if(KIN&&rg&&rg!=="texas")t=`<div class="info">As a kinship caregiver, tell the caseworker and Benevolent House before leaving the state. DFPS approval is not required.</div>`;
-   else if(need)t=`<div class="warn">This trip needs written approval from the child's caseworker or the caseworker's supervisor${rg==="other_state"?", and the caseworker notifies the court":""}.</div><label class="chk"><input type="checkbox" id="dfpsOk"> I already have the caseworker's written approval</label>`;
-   else if(rg==="neighbor")t=`<div class="info">Also tell the caseworker by text, phone or email.</div>`;
+   else if(need)t=`<div class="warn">This trip needs written approval from the child's CPS caseworker or the caseworker's supervisor${rg==="other_state"?", and the caseworker notifies the court":""}.</div><label class="chk"><input type="checkbox" id="dfpsOk"> I already have the CPS caseworker's written approval</label>`;
+   else if(rg==="neighbor")t=`<div class="info">Also tell the child's CPS caseworker by text, phone or email.</div>`;
    else if(rg)t=`<div class="info">Notice only. Thank you for telling us.</div>`;
    const keep=$("#dfpsOk")&&$("#dfpsOk").checked;$("#tripNote").innerHTML=t;if($("#dfpsOk"))$("#dfpsOk").checked=keep;
    $$("input[name=rg]").forEach(i=>i.onchange=check)}
   if(care&&$("#t3cNote")){const t3=$$(".k_t3c").some(c=>c.checked);const pt=val("pt");
-   $("#t3cNote").innerHTML=t3&&pt&&pt!=="bh"?`<div class="stop">A child served under T3C may stay only in a verified Benevolent House foster home whose caregivers have completed TST-FC training. Please choose a Benevolent House home or call your case manager.</div>`:t3?`<div class="info">For a child served under T3C, the provider must be a verified Benevolent House foster home whose caregivers have completed TST-FC training.</div>`:""}
+   $("#t3cNote").innerHTML=t3&&pt&&pt!=="bh"?`<div class="stop">A child served under T3C may stay only in a verified Benevolent House foster home whose caregivers have completed TST-FC training. Your case manager can help you find a Benevolent House home.</div>`:t3?`<div class="info">For a child served under T3C, the provider must be a verified Benevolent House foster home whose caregivers have completed TST-FC training.</div>`:""}
  }
  function dfpsNeeded(rg,h){if(KIN)return rg==="outside_us";return rg==="other_state"||rg==="outside_us"||(rg==="texas"&&h>72)||(rg==="neighbor"&&h>=72)}
  check();
@@ -284,29 +285,32 @@ function form(kind){
   if(care){const pt=val("pt");
    if(!$("#loc").value.trim())return fail("Add where your child will stay.",$("#loc"));
    if(!$("#pn").value.trim())return fail("Add the provider's name.",$("#pn"));
+   if(!$("#pp").value.trim())return fail("Add the provider's phone.",$("#pp"));
+   if($("#sd").value>=$("#ed").value)return fail("Overnight care includes at least one night. For daytime care, no request is needed.",$("#ed"));
    if(!pt)return fail("Choose who the provider is.");
    if(kids.some(k=>k.t3c)&&pt!=="bh")return fail("A child served under T3C may stay only in a verified Benevolent House foster home.");
    if(pt==="other_agency"&&!$("#an").value.trim())return fail("Add the other agency's name.",$("#an"));
    p.care_type=hours(w.a,w.b)>72?"respite":"overnight";p.location=$("#loc").value.trim();
    p.provider={names:$("#pn").value.trim(),phone:$("#pp").value.trim(),email:$("#pe").value.trim(),type:pt,agency_name:pt==="other_agency"?$("#an").value.trim():"",agency_contact:pt==="other_agency"?$("#ac").value.trim():"",agency_phone:pt==="other_agency"?$("#aph").value.trim():"",agency_email:pt==="other_agency"?$("#aem").value.trim():""};
-   p.info_given=$$(".info:checked").map(c=>c.value);p.pay_terms=$("#pay").value.trim();
+   p.info_given=$$(".infoChk:checked").map(c=>c.value);p.pay_terms=$("#pay").value.trim();
    if(kind==="emergency"){if(!$("#pab").value.trim())return fail("Add who approved it by phone.",$("#pab"));p.phone_approved_by=$("#pab").value.trim();p.phone_approved_at=$("#pat").value?new Date($("#pat").value).toISOString():""}}
   if(p.submitted_name.length<3)return fail("Type your full name.",$("#sn"));
   if(!$("#ok").checked)return fail("Please check the box to confirm.",$("#ok"));
   $("#send").disabled=true;
   const{data,error}=await BHC.client().rpc("ta_submit",{p});
   $("#send").disabled=false;
-  if(error)return fail("Could not send: "+error.message);
+  if(error)return fail(friendly(error));
+  if(kind==="trip"&&$("#dfpsOk")&&$("#dfpsOk").checked){await BHC.client().rpc("ta_dfps_ok",{p_id:data})}
   await load();done(data,kind);
  };
 }
 function done(id,kind){
  const x=MINE.find(r=>r.id===id);const sg=SIGNERS.filter(s=>s.request_id===id&&!s.signed_at);
  app.innerHTML=`<h1>${kind==="trip"||kind==="sleepover"?"Notice sent":"Request sent"}</h1>
- <div class="info">Your case manager can see it now.${x&&x.kind==="trip"&&x.dfps_needed&&!x.dfps_approved?" Remember to get the caseworker's written approval before you leave, then mark it on your request.":""}</div>
+ <div class="info">Your case manager can see it now.${x&&x.kind==="trip"&&x.dfps_needed&&!x.dfps_approved?" Remember to get the CPS caseworker's written approval before you leave, then mark it on your request.":""}</div>
  ${sg.length?`<div class="card"><h2 style="margin-top:0">Next: signatures</h2><p>Send this link to each person below. They sign on their phone or computer, with no account needed. The request is approved after they sign and Benevolent House approves it.</p>${x?reqCard(x):""}</div>`:""}
  <p><button class="btn" id="back">Back to my requests</button></p>`;
- $("#back").onclick=list;wireCards();
+ $("#back").onclick=list;wireCards();toTop();
 }
 boot();
 </script>

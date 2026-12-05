@@ -2,7 +2,7 @@
 (function(){
 const OFFICE_CHECKS=[["ten_days","10 or more days notice"],["bgc","Provider background checks on file"],["t3c_home","T3C: provider is a verified BH home, TST-FC complete"],["mbh","Mental and Behavioral Health package: home verified for treatment services"],["parent","Respite: parent or caseworker informed; plan and length explained to child"],["conflict","No conflict of care with children already in the provider home"]];
 const STATUS={notice:["none","Notice"],pending:["due","Waiting"],approved:["ok","Approved"],not_approved:["over","Not approved"],cancelled:["none","Cancelled"]};
-let TA=[],TS=[],calMonth=null,openId=null,tab="queue";
+let TA=[],TS=[],OFF={},calMonth=null,openId=null,tab="queue";
 const dt=d=>new Date(d).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
 const day=d=>new Date(d).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
 const nightsOf=(a,b)=>{const s=new Date(a),e=new Date(b);s.setHours(0,0,0,0);e.setHours(0,0,0,0);return Math.max(0,Math.round((e-s)/864e5))};
@@ -15,11 +15,14 @@ function flags(x){const f=[];const now=Date.now(),start=new Date(x.start_at);
  if(x.kind==="care"&&(start-new Date(x.created_at))/864e5<10)f.push(["due","Under 10 days notice"]);
  if((x.children||[]).some(k=>k.t3c))f.push(["due","T3C"]);
  if(x.kind==="trip"&&x.region&&x.region!=="texas")f.push(["due",x.region==="outside_us"?"Outside the U.S.":"Out of state"]);
- if(x.kind==="trip"&&x.dfps_needed&&!x.dfps_approved)f.push(["due","Caseworker approval not confirmed"]);
+ if(x.kind==="trip"&&x.dfps_needed&&!x.dfps_approved&&x.status==="notice"){const late=start<now,soon=(start-now)/864e5<=3;f.push([late||soon?"over":"due",late?"Trip started, caseworker approval not confirmed":"Caseworker approval not confirmed"])}
+ if(x.kind==="trip"&&x.dfps_approved&&x.dfps_marked_role==="family")f.push(["none","Family says caseworker approved"]);
+ if(x.kind==="emergency"&&x.status==="pending")f.push(["due","Approved by phone, needs sign-off"]);
+ if(x.kind==="emergency"&&x.source==="portal"&&x.phone_approved_at&&bizDays(x.phone_approved_at)>1&&new Date(x.created_at)-new Date(x.phone_approved_at)>864e5)f.push(["over","Form filed late"]);
  if(x.status==="pending"){const b=bizDays(x.created_at);
-  if(start<now)f.push(["over","Started without approval"]);
-  else if((start-now)/864e5<=3)f.push(["over","Starts within 3 days"]);
-  if(b>=2)f.push(["over","Waiting "+b+" business days: supervisor"]);else if(b>=1)f.push(["due","Waiting 1 business day: case manager"]);
+  if(start<now&&x.kind!=="emergency")f.push(["over","Started without approval"]);
+  else if(start>=now&&(start-now)/864e5<=3)f.push(["over","Starts within 3 days"]);
+  if(b>=2)f.push(["over","Waiting "+b+" business days, supervisor follow-up"]);else if(b>=1)f.push(["due","Waiting 1 business day, case manager follow-up"]);
   const un=signersOf(x.id).filter(s=>!s.signed_at).length;if(un)f.push(["none",un+" signature"+(un>1?"s":"")+" missing"])}
  if(x.source!=="portal")f.push(["none","Logged from "+x.source]);
  return f}
@@ -27,7 +30,8 @@ const pills=f=>f.map(([k,t])=>`<span class="pill ${k}">${esc(t)}</span>`).join("
 
 window.renderAway=async function(){
  $("#view").innerHTML=nav("away")+`<div class="card">Loading…</div>`;wireNav();
- const c=BHC.client();const[a,b]=await Promise.all([c.from("time_away").select("*").order("start_at"),c.from("time_away_signers").select("*")]);
+ const c=BHC.client();const[a,b,o]=await Promise.all([c.from("time_away").select("*").order("start_at"),c.from("time_away_signers").select("*"),c.from("time_away_office").select("*")]);
+ OFF={};(o.data||[]).forEach(r=>OFF[r.request_id]=r.office||{});
  if(a.error){$("#view").innerHTML=nav("away")+`<div class="card">Could not load: ${esc(a.error.message)}</div>`;wireNav();return}
  TA=a.data||[];TS=b.data||[];draw()};
 window.awayPendingCount=()=>TA.filter(x=>x.status==="pending").length;
@@ -36,13 +40,15 @@ function draw(){
  const tabs=[["queue","Requests"],["cal","Calendar"],["days","T3C respite days"],["log","Log a paper or phone request"]];
  $("#view").innerHTML=nav("away")+`<h1>Time away and respite <span class="pill due" style="vertical-align:middle">Preview</span></h1>
  <p class="lead">Trips, sleepovers, overnight care and respite from every home, in one place. Only leadership sees this tab while it is a preview.</p>
+ ${(()=>{const now=Date.now(),pend=TA.filter(x=>x.status==="pending"),soon=pend.filter(x=>{const d=(new Date(x.start_at)-now)/864e5;return d>=0&&d<=3}).length,late=pend.filter(x=>new Date(x.start_at)<now&&x.kind!=="emergency").length,trips=TA.filter(x=>x.kind==="trip"&&x.status==="notice"&&x.dfps_needed&&!x.dfps_approved&&new Date(x.end_at)>now).length;
+   return `<div class="card" style="border-left:4px solid ${soon||late?"var(--red)":"var(--line)"}"><b>Needs action today:</b> ${pend.length} waiting for a decision, ${soon} starting within 3 days, ${late} started without approval, ${trips} ${trips===1?"trip":"trips"} without confirmed caseworker approval.</div>`})()}
  <style>.rtabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.rtabs button{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;min-height:44px}.rtabs button[aria-selected="true"]{background:var(--brown,#7B4B2A);border-color:var(--brown,#7B4B2A);color:#fff}</style><div class="rtabs" role="tablist">${tabs.map(([k,t])=>`<button role="tab" aria-selected="${tab===k}" data-tab="${k}">${t}</button>`).join("")}</div><div id="awayBody"></div>`;
  wireNav();document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;draw()});
  ({queue,cal,days,log})[tab]()}
 
 function card(x){
  const st=STATUS[x.status]||["none",x.status];const open=openId===x.id;const sg=signersOf(x.id);
- const head=`<button class="btn ghost sm" data-open="${x.id}" aria-expanded="${open}" style="width:100%;justify-content:space-between;text-align:left"><span><b>${esc(x.home_label)}</b> · ${esc(kindLabel(x))} · ${esc(day(x.start_at))} to ${esc(day(x.end_at))}</span><span class="pill ${st[0]}">${st[1]}</span></button>`;
+ const head=`<button class="btn ghost sm" data-open="${x.id}" aria-expanded="${open}" style="width:100%;justify-content:space-between;text-align:left"><span><b>${esc(x.home_label)}</b>&nbsp;&middot; ${esc(kindLabel(x))}&nbsp;&middot; ${esc(day(x.start_at))} to ${esc(day(x.end_at))}</span><span class="pill ${st[0]}">${st[1]}</span></button>`;
  const fl=pills(flags(x));
  if(!open)return`<div style="margin:8px 0">${head}${fl?`<div style="margin:4px 2px">${fl}</div>`:""}</div>`;
  const pv=x.provider||{};
@@ -54,19 +60,20 @@ function card(x){
  <tr><td>When</td><td>${esc(dt(x.start_at))} to ${esc(dt(x.end_at))} (${nightsOf(x.start_at,x.end_at)} nights)</td></tr>
  ${x.destination?`<tr><td>Destination</td><td>${esc(x.destination)}</td></tr>`:""}
  ${x.location?`<tr><td>Where</td><td>${esc(x.location)}</td></tr>`:""}
- ${pv.names?`<tr><td>${x.kind==="sleepover"?"Supervising adult":"Provider"}</td><td>${esc(pv.names)}${pv.phone?" · "+esc(pv.phone):""}${pv.email?" · "+esc(pv.email):""}${pv.type?"<br><span class='small muted'>"+({bh:"Verified BH foster home",other_agency:"Home with "+esc(pv.agency_name||"another agency"),vetted:"Adult approved through BH"}[pv.type]||"")+"</span>":""}</td></tr>`:""}
+ ${pv.names?`<tr><td>${x.kind==="sleepover"?"Supervising adult":"Provider"}</td><td>${esc(pv.names)}${pv.phone?"&nbsp;&middot; "+esc(pv.phone):""}${pv.email?"&nbsp;&middot; "+esc(pv.email):""}${pv.type?"<br><span class='small muted'>"+({bh:"Verified BH foster home",other_agency:"Home with "+esc(pv.agency_name||"another agency"),vetted:"Adult approved through BH"}[pv.type]||"")+"</span>":""}</td></tr>`:""}
  ${x.kind==="care"||x.kind==="emergency"?`<tr><td>Child information</td><td>${info} of 7 items checked by the family</td></tr>`:""}
  ${x.pay_terms?`<tr><td>Payment terms</td><td>${esc(x.pay_terms)}</td></tr>`:""}
  ${x.phone_approved_by?`<tr><td>Phone approval</td><td>${esc(x.phone_approved_by)}${x.phone_approved_at?", "+esc(dt(x.phone_approved_at)):""}</td></tr>`:""}
  ${x.notes?`<tr><td>Notes</td><td>${esc(x.notes)}</td></tr>`:""}
  <tr><td>Sent</td><td>${esc(dt(x.created_at))} by ${esc(x.submitted_name||nameOf(x.created_by)||"staff")}</td></tr>
  ${sg.map(s=>`<tr><td>${s.role==="provider"?"Provider signature":"Agency signature"}</td><td>${s.signed_at?`${esc(s.signed_name)}, ${esc(dt(s.signed_at))}${s.signed_how==="paper"?" (paper)":""}`:`<span class="pill due">Not signed</span> <button class="btn ghost sm" data-copy="${s.token}">Copy link</button> ${can("manage_families")&&x.status==="pending"?`<button class="btn ghost sm" data-paper="${s.id}">Signed on paper</button>`:""}`}</td></tr>`).join("")}
- ${x.decided_at?`<tr><td>Decision</td><td>${esc(STATUS[x.status][1])} by ${esc(nameOf(x.decided_by)||"staff")}, ${esc(dt(x.decided_at))}${x.decision_note?"<br>"+esc(x.decision_note):""}</td></tr>`:""}
+ ${x.decided_at?`<tr><td>Decision</td><td>${esc(STATUS[x.status][1])} by ${esc(nameOf(x.decided_by)||"staff")}, ${esc(dt(x.decided_at))}${x.decision_note?"<br>"+esc(x.decision_note):""}${OFF[x.id]?"<br><span class='small muted'>Office checks: "+(OFFICE_CHECKS.filter(([k])=>OFF[x.id][k]).map(([,t])=>esc(t)).join("; ")||"none checked")+"</span>":""}</td></tr>`:""}
+ ${x.kind==="trip"&&x.dfps_needed?`<tr><td>Caseworker approval</td><td>${x.dfps_approved?(x.dfps_marked_role==="family"?"Family says approved":"Confirmed by staff")+(x.dfps_marked_at?", "+esc(dt(x.dfps_marked_at)):""):"Not confirmed"}</td></tr>`:""}
  </tbody></table>
  ${x.status==="pending"&&can("manage_families")?`<h3>Office checks</h3>${OFFICE_CHECKS.map(([k,t])=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:6px 0"><input type="checkbox" class="oc" value="${k}" style="width:auto"> ${esc(t)}</label>`).join("")}
  <label for="dn">Note to the family <span class="small muted">(optional)</span></label><textarea id="dn" rows="2" style="width:100%"></textarea>
  <p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" data-dec="1">Approve</button><button class="btn ghost" data-dec="0">Not approved</button></p>`:""}
- ${x.kind==="trip"&&x.dfps_needed&&!x.dfps_approved&&can("manage_families")?`<p><button class="btn ghost sm" data-dfps="${x.id}">Caseworker approval received</button></p>`:""}
+ ${x.kind==="trip"&&x.dfps_needed&&(!x.dfps_approved||x.dfps_marked_role==="family")&&x.status==="notice"&&can("manage_families")?`<p><button class="btn ghost sm" data-dfps="${x.id}">Caseworker approval received</button></p>`:""}
  </div>`}
 
 function wireCards(){
@@ -81,10 +88,10 @@ function wireCards(){
 
 function queue(){
  const now=Date.now();
- const pending=TA.filter(x=>x.status==="pending").sort((a,b)=>new Date(a.start_at)-new Date(b.start_at));
- const upcoming=TA.filter(x=>["approved","notice"].includes(x.status)&&new Date(x.end_at)>now).sort((a,b)=>new Date(a.start_at)-new Date(b.start_at));
+ const pending=TA.filter(x=>x.status==="pending"||(x.kind==="trip"&&x.status==="notice"&&x.dfps_needed&&!x.dfps_approved&&new Date(x.end_at)>now)).sort((a,b)=>new Date(a.start_at)-new Date(b.start_at));
+ const upcoming=TA.filter(x=>["approved","notice"].includes(x.status)&&new Date(x.end_at)>now&&!pending.includes(x)).sort((a,b)=>new Date(a.start_at)-new Date(b.start_at));
  const recent=TA.filter(x=>!(x.status==="pending")&&new Date(x.end_at)<=now).sort((a,b)=>new Date(b.start_at)-new Date(a.start_at)).slice(0,25);
- $("#awayBody").innerHTML=`<h2>Waiting for a decision (${pending.length})</h2>${pending.length?pending.map(card).join(""):`<div class="card small muted">Nothing waiting.</div>`}
+ $("#awayBody").innerHTML=`<h2>Needs a decision or follow-up (${pending.length})</h2>${pending.length?pending.map(card).join(""):`<div class="card small muted">Nothing waiting.</div>`}
  <h2>Away now or coming up (${upcoming.length})</h2>${upcoming.length?upcoming.map(card).join(""):`<div class="card small muted">No one is scheduled to be away.</div>`}
  <h2>Recent</h2>${recent.length?recent.map(card).join(""):`<div class="card small muted">No past requests yet.</div>`}`;
  wireCards()}
@@ -108,8 +115,9 @@ function days(){
  const now=new Date();const fyStart=new Date(now.getMonth()>=8?now.getFullYear():now.getFullYear()-1,8,1);const fyEnd=new Date(fyStart.getFullYear()+1,7,31,23,59);
  const m={};TA.filter(x=>(x.kind==="care"||x.kind==="emergency")&&x.status==="approved").forEach(x=>{
   (x.children||[]).filter(k=>k.t3c).forEach(k=>{const s=new Date(Math.max(new Date(x.start_at),fyStart)),e=new Date(Math.min(new Date(x.end_at),fyEnd));if(e<=s)return;
-   const key=(k.name||"").trim().toLowerCase()+"|"+(k.dob||"");m[key]=m[key]||{name:k.name,dob:k.dob,home:x.home_label,n:0,list:[]};
-   const d=Math.max(1,Math.ceil((e-s)/864e5));m[key].n+=d;m[key].list.push(day(x.start_at)+" ("+d+")")})});
+   const key=(k.name||"").trim().toLowerCase()+"|"+(k.dob||"");m[key]=m[key]||{name:k.name,dob:k.dob,home:x.home_label,n:0,list:[],r:[]};
+   m[key].r.push([+s,+e]);m[key].list.push(day(x.start_at)+" to "+day(x.end_at))})});
+ Object.values(m).forEach(v=>{v.r.sort((a,b)=>a[0]-b[0]);let tot=0,cs=null,ce=null;v.r.forEach(([s,e])=>{if(cs===null){cs=s;ce=e}else if(s<=ce){ce=Math.max(ce,e)}else{tot+=ce-cs;cs=s;ce=e}});if(cs!==null)tot+=ce-cs;v.n=Math.max(1,Math.ceil(tot/864e5))});
  const rows=Object.values(m).sort((a,b)=>b.n-a.n);
  $("#awayBody").innerHTML=`<div class="card"><p style="margin-top:0"><b>Staff only.</b> Approved overnight care and respite days for children marked T3C, counted from September 1, ${fyStart.getFullYear()} to August 31, ${fyStart.getFullYear()+1}. Families never see this count.</p>
  ${rows.length?`<div class="tscroll"><table class="hometable"><thead><tr><th>Child</th><th>Home</th><th>Days</th><th>Stays</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.name)}</b>${r.dob?"<br><span class='small muted'>born "+esc(day(r.dob+"T12:00"))+"</span>":""}</td><td>${esc(r.home)}</td><td><b>${r.n}</b></td><td class="small">${r.list.map(esc).join("<br>")}</td></tr>`).join("")}</tbody></table></div>`:`<p class="small muted">No approved T3C respite yet this year.</p>`}</div>`}

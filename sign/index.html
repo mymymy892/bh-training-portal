@@ -40,14 +40,14 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const fmt=d=>new Date(d).toLocaleString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
 const token=new URLSearchParams(location.search).get("t")||"";
 const sb=window.supabase.createClient("https://vlnkonohruekslfoazzx.supabase.co","sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk",{auth:{persistSession:false,autoRefreshToken:false}});
-const CALL=`Questions? Call Benevolent House at (214) 774-4871, or Benevolent House on-call staff at (972) 268-1516 after hours.`;
+const CALL=`Questions? Call Benevolent House at (214) 774-4871, or after hours, Benevolent House on-call staff (972) 268-1516.`;
 function msg(h){app.innerHTML=`<div class="card">${h}<p class="fine">${CALL}</p></div>`}
 async function boot(){
  if(!/^[0-9a-f-]{36}$/i.test(token))return msg("<h1>This link is not complete</h1><p>Please ask the family to send the link again.</p>");
  const{data,error}=await sb.rpc("ta_sign_get",{p_token:token});
  if(error||!data)return msg("<h1>We could not find this request</h1><p>Please ask the family to send the link again.</p>");
  const x=data;
- if(x.signed_at)return msg(`<h1>Already signed</h1><p>This request was signed on ${esc(fmt(x.signed_at))}. Thank you.</p>`);
+ if(x.status==="signed")return msg(`<h1>Already signed</h1><p>This request was signed on ${esc(fmt(x.signed_at))}. Thank you.</p>`);
  if(x.status!=="pending")return msg("<h1>This request is no longer open</h1><p>It may have been cancelled or already decided.</p>");
  const agency=x.role==="agency";
  const kind=x.care_type==="respite"?"respite":"overnight care";
@@ -78,7 +78,7 @@ async function boot(){
   if(!document.getElementById("ok").checked){e.textContent="Please check the box to agree.";return}
   const b=document.getElementById("go");b.disabled=true;
   const r=await sb.rpc("ta_sign",{p_token:token,p_name:n});b.disabled=false;
-  if(r.error){e.textContent=r.error.message;return}
+  if(r.error){const m=r.error.message||"";e.textContent=/already|open|full name/i.test(m)?m:"We could not save your signature. Please try again, or call (214) 774-4871.";return}
   app.innerHTML=`<div class="ok"><h1 style="margin-top:0">Thank you, ${esc(n)}</h1><p>Your signature is saved. The care is approved once Benevolent House reviews it, and the family will see the update.</p></div><p class="fine">${CALL}</p>`};
 }
 boot();
