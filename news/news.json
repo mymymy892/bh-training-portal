@@ -9,7 +9,7 @@
    "who": "Everyone, especially leadership and case management",
    "summary": "DFPS's December T3C update repeats two dates. Starting March 1, 2027, DFPS and every SSCC will give T3C placement referrals priority. Starting September 1, 2027, a child-placing agency without at least one T3C Service Package Credential cannot receive new placements. This applies to paid foster care placements only. It does not change placements with unverified kinship caregivers, supervised independent living, or adoptive placements.",
    "means": "Our T3C credential work is not paperwork for later. It decides whether referrals keep coming to our homes in 2027. Every T3C requirement we put in place now (training, service packages, documentation) is part of staying open to new placements.",
-   "action": "Leadership: keep the Active T3C credential on track and watch the DFPS video on 2027 milestones linked on the T3C page. Staff: keep T3C documentation current in every file.",
+   "action": "Leadership: keep the Active T3C credential on track and watch the DFPS video on the 2027 milestones (linked on the DFPS T3C page). Staff: keep T3C documentation current in every file.",
    "action_by": "2027-03-01",
    "source_label": "DFPS Texas Child-Centered Care page",
    "source_url": "https://www.dfps.texas.gov/Texas_Child_Centered_Care/default.asp"
@@ -35,7 +35,7 @@
    "who": "Case managers and foster families",
    "summary": "A new state protocol (Special Provision 31 of the 2026 to 2027 state budget) sets up meetings that bring together the placement provider, the medical consenter, the CPS caseworker and the child's STAR Health Service Coordinator to line up the child's medical and behavioral health goals across every service plan. STAR Health Service Coordinators will contact placement agencies to join existing service planning meetings or to set one up. DFPS says providers are required to take part, under contract sections 3200 (participating in meetings) and 4220 (developing the service plan), and every T3C service package requires it too.",
    "means": "When a STAR Health Service Coordinator calls or emails about a child, we say yes and schedule. If we already have a service plan meeting coming up, we can invite them to it. Foster parents should expect these calls too and loop in their case manager.",
-   "action": "Case managers: invite the child's STAR Health Service Coordinator to service plan meetings, note their attendance in the plan, and tell families to expect contact. Watch the recorded HHSC and DFPS webinar from December 3rd.",
+   "action": "Case managers: invite the child's STAR Health Service Coordinator to service plan meetings, note their attendance in the plan, and tell families to expect contact. DFPS said the December 3rd webinar on this would be recorded and posted after December 4th; ask your STAR Health contact or check the DFPS Residential Child Care Contracts page for the recording.",
    "action_by": "2026-12-18",
    "source_label": "DFPS Residential Child Care Contracts",
    "source_url": "https://www.dfps.texas.gov/Doing_Business/Purchased_Client_Services/Residential_Child_Care_Contracts/default.asp"
@@ -47,11 +47,12 @@
    "title": "Free 30-minute Texas Health Steps training for case managers, Thursday, December 10th",
    "who": "Case managers",
    "summary": "STAR Health is holding a short online Texas Health Steps training made for child-placing agency case managers, on Thursday, December 10, 2026, from 2:00 to 2:30 PM Central. STAR Health staff will answer questions. Registration is required.",
-   "means": "Texas Health Steps checkups have firm deadlines (medical within 30 days of coming into care, dental by the rules in the new placement checklist), and missed checkups show up in reviews. This is a quick way to get answers straight from STAR Health.",
+   "means": "Texas Health Steps checkups have firm deadlines (the medical checkup is due within 30 days after a child comes into care), and missed checkups show up in reviews. This is a quick way to get answers straight from STAR Health.",
    "action": "Case managers: register and attend, and bring any questions about Texas Health Steps deadlines.",
    "action_by": "2026-12-10",
    "source_label": "Register for the STAR Health training",
-   "source_url": "https://centene.zoom.us/webinar/register/WN_hHfMfIVPRSOb9hO87JmZOg"
+   "source_url": "https://centene.zoom.us/webinar/register/WN_hHfMfIVPRSOb9hO87JmZOg",
+   "button": "Register for the training"
   },
   {
    "id": "2026-12-firearms-hb1403",
@@ -79,5 +80,6 @@
    "source_label": "DFPS 24-Hour RCC Requirements",
    "source_url": "https://www.dfps.texas.gov/Doing_Business/Purchased_Client_Services/Residential_Child_Care_Contracts/documents/24_Hour_RCC_Requirements.pdf"
   }
- ]
+ ],
+ "_note": "This file is public on the portal website. Never put confidential or child-identifying information here."
 }
