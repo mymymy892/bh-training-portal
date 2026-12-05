@@ -549,33 +549,12 @@ window.CERT_INFO={
 },
 "ORI": {
 "head": "Benevolent House Orientation",
-"sub": "Pre-service orientation",
+"sub": "Welcome to the Team",
 "kind": "pre-service orientation in",
 "cols": [
-[
-"The agency",
-[
-"Benevolent House mission and services",
-"Roles of Benevolent House staff and caseworkers",
-"Foster Parent Handbook and agency policies"
-]
-],
-[
-"Caring for children",
-[
-"Rights of children in care",
-"Discipline and supervision policies",
-"Confidentiality"
-]
-],
-[
-"Reporting and support",
-[
-"Serious incident and abuse reporting",
-"Contacting your case manager",
-"After-hours support"
-]
-]
+["The agency", ["Mission, values, services and programs", "Organization, roles and who to call", "Treatment model (TST-FC) and the children we serve"]],
+["Laws and standards (26 TAC 749.801)", ["Overview of Chapter 749 Minimum Standards and Texas law", "Reasonable and prudent parent standard", "Rights of children and youth in foster care"]],
+["Agreements and support", ["Benevolent House foster parent agreement", "HHSC Form 2907 rights and responsibilities", "Reporting, the first 30 days, grievances and appeals"]]
 ]
 },
 "LT-OR": {
