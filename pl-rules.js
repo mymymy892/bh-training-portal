@@ -28,7 +28,7 @@
   if(age!==null&&age<3)it({key:"eci",label:"Early Childhood Intervention (ECI)",info:"Ask the child's caseworker whether an ECI referral was made, and tell your case manager what they say.",noDue:true});
   it({key:"star_call",label:"Call STAR Health for a PCP change and a letter of eligibility",due:add(placed,3),info:"Step-by-step instructions are on the STAR Health page.",link:STAR,linkLabel:"Open the STAR Health steps"});
   const byVisit=p.seven_day_at?new Date(p.seven_day_at):add(placed,7);
-  it({key:"inventory",label:"Child's personal belongings inventory",due:byVisit,upload:true,info:"List the child's clothing and belongings as you unpack them together."});
+  it({key:"inventory",label:"Child's personal belongings inventory",due:byVisit,link:"/inventory/",linkLabel:"Fill in the inventory",info:"List the child's clothing and belongings as you unpack them together, then you and the child sign. It is checked off here when you sign."});
   it({key:"drills",label:"Fire drill and severe weather drill with the child",due:byVisit,link:DRILL,linkLabel:"Submit the drill report"});
   it({key:"pcp",label:"Doctor (PCP) the child will see",due:byVisit,note:true,info:"Type the doctor's name and office, or upload the PCP change confirmation."});
   if(age===null||age>=3)it({key:"school",label:"School or child care information",due:byVisit,note:true,upload:true,info:"School or child care name, grade, and enrollment date."});

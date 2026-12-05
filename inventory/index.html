@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Belongings inventory | Benevolent House</title>
+<style>
+:root{--brown:#7B4B2A;--brown-dk:#5E3920;--green:#2E7D4F;--green-dk:#226040;--cream:#FBF7F2;--ink:#2B2320;--muted:#6B5F58;--line:#E3D7C9;--red:#B23A3A}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.55}
+a{color:var(--green-dk)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;border:0;border-radius:10px;padding:.6rem 1rem;font-weight:700;background:var(--green);color:#fff;min-height:44px;text-decoration:none}
+.btn:hover{background:var(--green-dk)}
+.btn.ghost{background:#fff;color:var(--brown-dk);border:1.5px solid #8A6A50}
+.btn.sm{font-size:.9rem;padding:.4rem .8rem;min-height:38px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,label.ck:focus-within{outline:3px solid #C9A227;outline-offset:2px}
+header.top{background:#fff;border-bottom:1px solid var(--line)}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+.topbar{display:flex;align-items:center;gap:14px;padding:10px 0}.topbar img{height:48px}
+.brand{font-weight:700;color:var(--brown);font-size:1.1rem;line-height:1.1}.brand small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:3px}
+.spacer{flex:1}
+main{padding:24px 0 60px}
+h1{font-size:1.8rem;color:var(--brown);margin:.2rem 0 .4rem;line-height:1.2}
+h2{font-size:1.3rem;color:var(--brown-dk);margin:0 0 .2rem}
+h3{font-size:1.05rem;margin:1rem 0 .3rem}
+.lead{color:var(--muted);max-width:68ch;margin:0 0 1rem}
+.card{background:#fff;border:1px solid #EAE2D8;border-radius:12px;padding:18px 20px;margin:14px 0}
+.meta{color:var(--muted);font-size:.92rem}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-top:1px solid #F1EBE3;padding:10px 0}
+.row:first-of-type{border-top:0}
+.row .what{flex:1;min-width:220px}
+.pill{border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700;white-space:nowrap}
+.pill.done{background:#E3F1E8;color:#1f5a37}.pill.late{background:#FBE3E3;color:#8a1f1f}.pill.open{background:#FFF1CC;color:#6b4c00}
+.it{border:1px solid #EAE2D8;border-radius:10px;padding:10px 12px;margin:8px 0;display:grid;grid-template-columns:2fr 2fr 70px 1.3fr 1fr auto;gap:8px;align-items:end}
+.it.gone{background:#faf6f1}
+.it label{display:block;font-size:.78rem;color:var(--muted);font-weight:700}
+.it input,.it select,.f input,.f textarea{width:100%;padding:7px 9px;border:1px solid #b9b0a3;border-radius:8px;background:#fff}
+.it .full{grid-column:1/-1}
+.x{background:none;border:0;color:var(--red);font-weight:700;min-height:38px;padding:0 6px}
+.f{margin:10px 0}.f label{display:block;font-weight:700;margin-bottom:4px}
+label.ck{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:6px 0}
+label.ck input{width:20px;height:20px;margin-top:3px;flex:none}
+.err{color:var(--red);font-weight:700;margin:8px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast.show{opacity:1}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.preview{background:#FFF4D6;color:#5c4500;font-weight:700;text-align:center;padding:6px;font-size:.9rem}
+.invdoc{overflow-x:auto}table.list{width:100%;border-collapse:collapse;font-size:.95rem}
+table.list th,table.list td{border-bottom:1px solid #eee;padding:6px 8px;text-align:left;vertical-align:top}
+table.list th{background:#F6F0E8}
+@media(max-width:700px){.it{grid-template-columns:1fr 1fr}.it .nm,.it .dt{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="preview">Preview: Benevolent House is testing this page. Families do not see it yet.</div>
+<header class="top"><div class="wrap topbar"><img src="/bh-logo.png" alt="Benevolent House"><div class="brand">Benevolent House<small>Belongings inventory</small></div><div class="spacer"></div><a class="btn ghost sm" href="/placement/">My checklist</a><a class="btn ghost sm" href="/">Portal home</a></div></header>
+<main class="wrap" id="app"><div class="card">Loading…</div></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/vendor/supabase-2.117.3.js"></script>
+<script src="/bh-cloud.js"></script>
+<script src="/pl-rules.js"></script>
+<script src="/inv-rules.js"></script>
+<script src="/inv-print.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3000)}
+const app=$("#app");let PL=[],ME=null;
+const first=n=>{const s=String(n||"");return s.includes(",")?s.split(",")[1].trim().split(" ")[0]:s.split(" ")[0]};
+const fmt=d=>window.PL_FMT(d);
+const store={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+async function boot(){
+ if(!window.BHC||!BHC.available()){app.innerHTML=`<div class="card">The portal could not load. Please refresh, or call (214) 774-4871.</div>`;return}
+ ME=await BHC.profile();
+ if(!ME||!ME.full_name){app.innerHTML=`<div class="card" id="si"></div>`;BHSignIn($("#si"),()=>boot(),{message:"Sign in to see the belongings inventory."});return}
+ await load();route();
+}
+async function load(){const{data,error}=await BHC.client().rpc("inv_mine");PL=error?[]:(data||[])}
+function route(){const q=new URLSearchParams(location.search);const pid=q.get("p"),k=q.get("k"),per=q.get("q")||"";
+ const p=PL.find(x=>String(x.id)===pid);
+ if(p&&k){const inv=(p.inventories||[]).find(i=>i.kind===k&&(i.period||"")===per);
+  if(q.get("view")==="1"&&inv){drawView(p,inv);return}
+  drawForm(p,k,per);return}
+ drawList()}
+function go(params){history.pushState(null,"","?"+new URLSearchParams(params).toString());route();scrollTo(0,0)}
+window.onpopstate=route;
+
+function drawList(){
+ if(!PL.length){app.innerHTML=`<h1>Belongings inventory</h1><div class="card">There are no current placements on your account. When a child is placed with you, their inventory will appear here.</div>`;return}
+ app.innerHTML=`<h1>Belongings inventory</h1>
+ <p class="lead">Keep a list of each child's clothing and belongings that matter, whether for medical, money, or sentimental reasons. You complete it when the child arrives${PL.some(p=>!p.kinship_home)?", update it once each quarter (by the last day of March, June, September and December)":""}, and complete it one last time when the child leaves. Each update starts from your last list, so you only change what is different. The child signs too, if they are able.</p>`+
+ PL.map(p=>{const sch=window.INV_SCHEDULE(p,p.inventories);
+  return `<section class="card"><h2>${esc(first(p.child_name))}</h2><div class="meta">Placed ${esc(fmt(new Date(p.placement_date+"T12:00")))}${p.kinship_home?" · Kinship home: inventory at arrival and when the child leaves":""}</div>
+  ${sch.slice().reverse().map(s=>{const st=s.state;
+   return `<div class="row"><div class="what"><b>${esc(s.label)}</b><div class="meta">${s.done?("Signed "+esc(fmt(new Date(s.done.signed_at)))+(s.done.source==="paper"?" (paper copy on file)":"")):("Due "+esc(fmt(s.due)))}</div></div>
+   <span class="pill ${st}">${st==="done"?"Done":st==="late"?"Past due":"Due"}</span>
+   ${s.done&&s.done.source!=="paper"?`<button class="btn ghost sm" data-view="${p.id}|${s.kind}|${s.period}">View or print</button>`:""}
+   ${(!s.done||(!s.done.reviewed&&s.done.source!=="paper"))?`<button class="btn sm ${s.done?"ghost":""}" data-fill="${p.id}|${s.kind}|${s.period}">${s.done?"Make a change":"Fill it in"}</button>`:""}</div>`}).join("")}
+  <div class="row"><div class="what"><b>Is ${esc(first(p.child_name))} leaving your home?</b><div class="meta">Complete the discharge inventory before the child leaves. A copy goes with the child's caseworker.</div></div>
+   ${(p.inventories||[]).some(i=>i.kind==="discharge")?`<button class="btn ghost sm" data-view="${p.id}|discharge|">View discharge inventory</button>`:`<button class="btn ghost sm" data-fill="${p.id}|discharge|">Start the discharge inventory</button>`}</div>
+  </section>`}).join("")+
+ `<p class="meta">Prefer paper? The paper form is in the Daily Life for Children policy. Give it to your case manager and they will add it here. Questions? Call your case manager or the office at (214) 774-4871.</p>`;
+ $$("[data-fill]").forEach(b=>b.onclick=()=>{const[p,k,q]=b.dataset.fill.split("|");go({p,k,q})});
+ $$("[data-view]").forEach(b=>b.onclick=()=>{const[p,k,q]=b.dataset.view.split("|");go({p,k,q,view:"1"})});
+}
+
+function latestItems(p){const done=(p.inventories||[]).filter(i=>i.source!=="paper"&&Array.isArray(i.items)&&i.items.length).sort((a,b)=>new Date(b.signed_at)-new Date(a.signed_at));
+ return done.length?done[0].items.filter(x=>x.s!=="gone").map(x=>({n:x.n,d:x.d,q:x.q,k:x.k,c:x.c,s:"has",carried:true})):[]}
+
+function drawForm(p,kind,per){
+ const key="bhinv:"+p.id+":"+kind+":"+per;
+ const existing=(p.inventories||[]).find(i=>i.kind===kind&&(i.period||"")===per);
+ if(existing&&existing.reviewed){drawView(p,existing);return}
+ let rows=store.get(key)||(existing&&existing.items&&existing.items.length?existing.items.map(x=>Object.assign({},x)):(kind==="admission"?[]:latestItems(p)));
+ if(!rows.length)rows=[{n:"",d:"",q:1,k:"Clothing",c:"Good",s:"has"}];
+ const kid=first(p.child_name);
+ const title=kind==="quarterly"?"Quarterly update, "+window.INV_QLABEL(per):window.INV_KIND_LABEL[kind];
+ const intro=kind==="admission"?`List ${esc(kid)}'s clothing and belongings as you unpack them together. Include anything with medical, money, or sentimental value (for example glasses, a phone, a favorite blanket, photos, a stuffed animal). Group everyday clothing, such as "7 shirts".`
+  :kind==="quarterly"?`Here is the list from last time. Mark anything ${esc(kid)} no longer has and say what happened, then add anything new. It only takes a few minutes.`
+  :`This is the final list for when ${esc(kid)} leaves. Check it against what is packed. A copy goes with the child's caseworker.`;
+ const kinds=window.INV_ITEM_KINDS,conds=window.INV_CONDITIONS;
+ function rowHtml(r,i){return `<div class="it ${r.s==="gone"?"gone":""}" data-i="${i}">
+  <div class="nm"><label for="n${i}">Item</label><input id="n${i}" data-f="n" value="${esc(r.n)}" maxlength="80" placeholder="Example: winter coat"></div>
+  <div class="dt"><label for="d${i}">Details (color, size, brand)</label><input id="d${i}" data-f="d" value="${esc(r.d)}" maxlength="120"></div>
+  <div><label for="q${i}">How many</label><input id="q${i}" data-f="q" type="number" min="1" max="99" value="${esc(r.q||1)}"></div>
+  <div><label for="k${i}">Type</label><select id="k${i}" data-f="k">${kinds.map(k=>`<option ${r.k===k?"selected":""}>${k}</option>`).join("")}</select></div>
+  <div><label for="c${i}">Condition</label><select id="c${i}" data-f="c">${conds.map(k=>`<option ${r.c===k?"selected":""}>${k}</option>`).join("")}</select></div>
+  <div>${r.carried?"":`<button type="button" class="x" data-del="${i}" aria-label="Remove ${esc(r.n||"this item")}">Remove</button>`}</div>
+  ${r.carried?`<div class="full"><label class="ck"><input type="checkbox" data-gone="${i}" ${r.s==="gone"?"checked":""}> ${esc(kid)} no longer has this</label>
+   ${r.s==="gone"?`<label for="g${i}">What happened? (outgrown, worn out, lost, given away, sent with a family visit)</label><input id="g${i}" data-f="g" value="${esc(r.g||"")}" maxlength="160">`:""}</div>`:""}
+ </div>`}
+ app.innerHTML=`<p><a href="?" id="back">Back to the inventory list</a></p><h1>${esc(title)}</h1><div class="meta">${esc(p.child_name.includes(",")?first(p.child_name)+" "+p.child_name.split(",")[0].trim():p.child_name)} · Placed ${esc(fmt(new Date(p.placement_date+"T12:00")))}</div>
+ <p class="lead" style="margin-top:.6rem">${intro}</p>
+ <div class="card"><h2>Items</h2><div id="rows">${rows.map(rowHtml).join("")}</div><button class="btn ghost sm" id="addRow" type="button">Add another item</button></div>
+ <div class="card"><h2>Signatures</h2>
+  <div class="f"><label for="sgChild">${esc(kid)} types their name</label><input id="sgChild" maxlength="120" autocomplete="off"></div>
+  <label class="ck"><input type="checkbox" id="unable"> ${esc(kid)} is not able to sign</label>
+  <div class="f" id="whyBox" hidden><label for="why">Why not? (for example: an infant, too young to read, not available today)</label><input id="why" maxlength="300"></div>
+  <div class="f"><label for="sgMe">Your full name (caregiver)</label><input id="sgMe" maxlength="120" value="${esc(ME.full_name||"")}" autocomplete="name"></div>
+  <p class="meta">By typing your names and selecting Sign and send, you confirm this list is accurate as of today, ${esc(fmt(new Date()))}. Your case manager will review it.</p>
+  <div class="err" id="err" role="alert"></div>
+  <button class="btn" id="send" type="button">Sign and send</button>
+ </div>`;
+ $("#back").onclick=e=>{e.preventDefault();go({})};
+ const readRows=()=>{$$("#rows .it").forEach(el=>{const i=+el.dataset.i;el.querySelectorAll("[data-f]").forEach(f=>{rows[i][f.dataset.f]=f.dataset.f==="q"?Math.max(1,Math.min(99,parseInt(f.value)||1)):f.value})});store.set(key,rows)};
+ const redraw=()=>{$("#rows").innerHTML=rows.map(rowHtml).join("");wire()};
+ function wire(){
+  $$("#rows [data-f]").forEach(f=>f.oninput=readRows);
+  $$("#rows [data-del]").forEach(b=>b.onclick=()=>{readRows();rows.splice(+b.dataset.del,1);if(!rows.length)rows.push({n:"",d:"",q:1,k:"Clothing",c:"Good",s:"has"});redraw()});
+  $$("#rows [data-gone]").forEach(c=>c.onchange=()=>{readRows();rows[+c.dataset.gone].s=c.checked?"gone":"has";redraw();if(c.checked){const g=$("#g"+c.dataset.gone);g&&g.focus()}});
+ }
+ wire();
+ $("#addRow").onclick=()=>{readRows();rows.push({n:"",d:"",q:1,k:"Clothing",c:"Good",s:"has"});redraw();$("#n"+(rows.length-1)).focus()};
+ $("#unable").onchange=e=>{$("#whyBox").hidden=!e.target.checked;$("#sgChild").disabled=e.target.checked};
+ $("#send").onclick=async()=>{readRows();const err=$("#err");err.textContent="";
+  const list=rows.map(r=>({n:String(r.n||"").trim(),d:String(r.d||"").trim(),q:r.q||1,k:r.k,c:r.c,s:r.s||"has",g:r.s==="gone"?String(r.g||"").trim():undefined,carried:r.carried||undefined})).filter(r=>r.n);
+  if(!list.length){err.textContent="Add at least one item.";return}
+  const noWhy=list.find(r=>r.s==="gone"&&!r.g);if(noWhy){err.textContent="Say what happened to: "+noWhy.n+".";return}
+  const unable=$("#unable").checked;
+  if(!unable&&!$("#sgChild").value.trim()){err.textContent="Have "+kid+" type their name, or check that "+kid+" is not able to sign.";$("#sgChild").focus();return}
+  if(unable&&!$("#why").value.trim()){err.textContent="Say why "+kid+" is not able to sign.";$("#why").focus();return}
+  if(!$("#sgMe").value.trim()){err.textContent="Type your full name to sign.";$("#sgMe").focus();return}
+  const b=$("#send");b.disabled=true;b.textContent="Sending…";
+  const{error}=await BHC.client().rpc("inv_sign",{p_placement:p.id,p_kind:kind,p_period:per,p_items:list,p_child:$("#sgChild").value,p_child_unable:unable,p_child_reason:$("#why").value,p_caregiver:$("#sgMe").value});
+  b.disabled=false;b.textContent="Sign and send";
+  if(error){err.textContent=/[a-z]/.test(error.message||"")&&!/function|violat|permission/i.test(error.message)?error.message:"Could not send. Please try again, or call (214) 774-4871.";return}
+  store.del(key);await load();toast("Signed and sent. Thank you.");go({});
+ };
+}
+
+function drawView(p,inv){
+ app.innerHTML=`<p><a href="?" id="back">Back to the inventory list</a></p><div class="card" id="doc"></div><button class="btn" id="pr" type="button">Print or save as PDF</button>`;
+ $("#doc").innerHTML=window.INV_DOC(p,inv);
+ $("#back").onclick=e=>{e.preventDefault();go({})};
+ $("#pr").onclick=()=>window.INV_PRINT(p,inv);
+}
+boot();
+</script>
+</body>
+</html>

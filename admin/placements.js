@@ -2,7 +2,7 @@
    time in placement, age, region), the New placement form, each child's first-30-days status, the referral log
    (sent date, entered date and who, completed date), and the two placement emails. */
 (function(){
-let PLS=[],ITEMS=[],REFS=[],openPl=null,mode="list",editing=null;
+let PLS=[],ITEMS=[],REFS=[],INVS=[],openPl=null,mode="list",editing=null;
 const MAILFN="https://vlnkonohruekslfoazzx.supabase.co/functions/v1/placement-mail";
 const CMS=["Haddie Mashburn","Tanya Orr","Christopher Orr"];
 const SSCCS=["TFCN","OCOK","EMPOWER","DFPS","Texans Together","Other"];
@@ -29,9 +29,11 @@ window.renderPlacements=async function(){
  $("#view").innerHTML=nav("placements")+`<div class="card">Loading…</div>`;wireNav();
  const c=BHC.client();
  if(!APP().length){try{await loadApproved()}catch(e){}}
- const[a,b,r]=await Promise.all([c.from("placements").select("*").order("placement_date",{ascending:false}),c.from("placement_items").select("*"),c.from("placement_referrals").select("*").order("sent_on")]);
+ const[a,b,r,iv]=await Promise.all([c.from("placements").select("*").order("placement_date",{ascending:false}),c.from("placement_items").select("*"),c.from("placement_referrals").select("*").order("sent_on"),c.from("placement_inventories").select("*")]);
  if(a.error){$("#view").innerHTML=nav("placements")+`<div class="card">Could not load: ${esc(a.error.message)}</div>`;wireNav();return}
- PLS=a.data||[];ITEMS=b.data||[];REFS=r.data||[];draw()};
+ PLS=a.data||[];ITEMS=b.data||[];REFS=r.data||[];INVS=iv.data||[];draw()};
+const invsOf=id=>INVS.filter(i=>i.placement_id===id);
+const invLate=p=>{if(!window.INV_SCHEDULE)return 0;const adm=!!((itemsOf(p.id).inventory||{}).done_at);return window.INV_SCHEDULE(p,invsOf(p.id)).filter(x=>x.state==="late"&&!(x.kind==="admission"&&adm)).length};
 
 function status30(p){
  const it=window.PL_ITEMS(p),done=itemsOf(p.id),now=new Date();
@@ -39,14 +41,14 @@ function status30(p){
  const fam=it.filter(i=>!i.noDue&&!i.optional&&!i.later);
  const late=fam.filter(i=>!done[i.key]?.done_at&&i.due&&i.due<now).length,left=fam.filter(i=>!done[i.key]?.done_at).length;
  return{late,left,total:fam.length,old}}
-const needsAction=p=>{if(p.discharge_date)return false;const s=status30(p);return (s.late>0&&!s.old)||(!s.old&&(!p.welcome_sent_at||!p.records_sent_at)&&p.source==="portal")};
+const needsAction=p=>{if(p.discharge_date)return false;const s=status30(p);return invLate(p)>0||(s.late>0&&!s.old)||(!s.old&&(!p.welcome_sent_at||!p.records_sent_at)&&p.source==="portal")};
 
 function census(){
  const open=PLS.filter(p=>!p.discharge_date),now=new Date(),m0=new Date(now.getFullYear(),now.getMonth(),1);
  const homesWith=new Set(open.map(p=>p.home_label)),act=homesActive();
  const tile=(n,l,sub,warn)=>`<div class="pt${warn?" warn":""}"><div class="pn">${n}</div><div class="pl">${l}</div>${sub?`<div class="ps">${sub}</div>`:""}</div>`;
  const na=open.filter(needsAction).length;
- return `<div class="ptiles">${tile(act.length,"Active homes",`${act.filter(h=>homesWith.has(h)).length} with children, ${act.filter(h=>!homesWith.has(h)).length} open`)}${tile(open.length,"Children placed",`${open.filter(p=>p.t3c).length} served under T3C`)}${tile(PLS.filter(p=>D(p.placement_date)>=m0).length,"Placed this month","")}${tile(PLS.filter(p=>p.discharge_date&&D(p.discharge_date)>=m0).length,"Discharged this month","")}${tile(na,"Need action",na?"past-due items or unsent emails":"nothing slipping",na>0)}</div>`}
+ return `<div class="ptiles">${tile(act.length,"Active homes",`${act.filter(h=>homesWith.has(h)).length} with children, ${act.filter(h=>!homesWith.has(h)).length} open`)}${tile(open.length,"Children placed",`${open.filter(p=>p.t3c).length} served under T3C`)}${tile(PLS.filter(p=>D(p.placement_date)>=m0).length,"Placed this month","")}${tile(PLS.filter(p=>p.discharge_date&&D(p.discharge_date)>=m0).length,"Discharged this month","")}${tile(na,"Need action",na?"past-due items, inventories or unsent emails":"nothing slipping",na>0)}</div>`}
 
 const CSS=`<style>.ptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:10px 0 16px}.pt{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}.pt.warn{border-left:4px solid var(--red)}.pn{font-size:2rem;font-weight:700;color:var(--brown-dk);line-height:1}.pl{font-weight:600;margin-top:4px}.ps{font-size:.85rem;color:var(--muted)}.kid{background:none;border:0;padding:0;font:inherit;cursor:pointer;color:inherit;text-align:left}.kid:hover b,.kid:focus-visible b{text-decoration:underline}.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 16px}.pgrid label{font-weight:600;font-size:.9rem;display:block;margin:0 0 3px}.pgrid label.chk2,label.chk2{display:flex;gap:8px;align-items:center;font-weight:400}.pgrid input,.pgrid select{width:100%}.chk2 input{width:auto!important}.req{color:var(--red);font-weight:400}.homeh{background:var(--sand);font-weight:700}.homeh td{padding-top:10px!important}</style>`;
 
@@ -57,12 +59,13 @@ function draw(){
  const openHomes=homesActive().filter(h=>!byHome[h]).sort();
  const row=p=>{const s=status30(p);const st=s.old&&!s.left?`<span class="muted">Past 30 days</span>`:(s.late?`<span class="pill over">${s.late} past due</span> `:"")+(s.left?`<span class="pill due">${s.left} of ${s.total} open</span>`:`<span class="pill ok">Complete</span>`);
   const em=p.source==="portal"?(!p.welcome_sent_at?` <span class="pill over">Welcome not sent</span>`:"")+(!p.records_sent_at?` <span class="pill over">Records request not sent</span>`:""):"";
+  const il=invLate(p);const invp=il?` <span class="pill over">${il} inventor${il>1?"ies":"y"} past due</span>`:"";
   return `<tr><td data-l="Child"><button class="kid" data-pl="${p.id}"><b>${esc(p.child_name)}</b></button><br><span class="small muted">${esc(ageTxt(p.child_dob))}${p.child_dob?" · born "+esc(dshort(p.child_dob)):""}</span></td>
   <td data-l="Placed">${esc(dshort(p.placement_date))}<br><span class="small muted">${daysBetween(p.placement_date,new Date().toISOString())} days (${esc(span(p.placement_date))})</span></td>
   <td data-l="Region">${esc(region(p.county)||"?")}<br><span class="small muted">${esc(p.county||"")}</span></td>
   <td data-l="SSCC and level">${esc(p.sscc||"")}<br><span class="small muted">${esc(p.service_level||"")}${p.t3c?" · T3C":""}</span></td>
   <td data-l="Case manager" class="small">${esc(p.case_manager||"")}</td>
-  <td data-l="First 30 days" class="small">${st}${em}</td></tr>`};
+  <td data-l="First 30 days" class="small">${st}${em}${invp}</td></tr>`};
  $("#view").innerHTML=nav("placements")+CSS+`<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><h1 style="margin-bottom:0">Placements <span class="pill due" style="vertical-align:middle">Preview</span></h1><p class="lead" style="margin-top:4px">Always current. The math is done for you, as of today.</p></div><button class="btn" id="plNew">New placement</button></div>
  ${census()}
  <div class="tscroll"><table class="hometable"><thead><tr><th>Child</th><th>Placed</th><th>Region</th><th>SSCC and level</th><th>Case manager</th><th>First 30 days</th></tr></thead><tbody>
@@ -115,6 +118,8 @@ function detail(){
   <div><label for="r_n">Note</label><input id="r_n"></div></div>
   <p class="small muted">The portal records the date and time you enter this and your name, next to the date sent.</p>
   <button class="btn sm" id="r_save">Save referral</button></details>`}
+ <h3>Belongings inventory</h3>
+ ${invSection(p)}
  <h3>First 30 days</h3>
  <table class="hometable"><thead><tr><th>Item</th><th>Due</th><th>Status</th></tr></thead><tbody>
  ${it.map(i=>{const d=done[i.key];const isDone=!!(d&&d.done_at);const late=!isDone&&i.due&&i.due<now&&!i.noDue&&!i.optional;
@@ -123,14 +128,34 @@ function detail(){
  $("#plCard").scrollIntoView({block:"start"});
  $("#plClose").onclick=()=>{openPl=null;box.innerHTML=""};
  $("#plEdit").onclick=()=>{editing=p;mode="form";draw()};
- $("#plDis")&&($("#plDis").onclick=async()=>{const d=prompt("Discharge date (MM/DD/YYYY):",new Date().toLocaleDateString("en-US"));if(!d)return;const m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(!m){toast("Use MM/DD/YYYY");return}const r=prompt("Reason (optional):","")||"";
+ $("#plDis")&&($("#plDis").onclick=async()=>{if(!invsOf(p.id).some(i=>i.kind==="discharge")&&!confirm("There is no discharge inventory yet. The contract requires one to go with the caseworker at discharge. Discharge anyway?"))return;const d=prompt("Discharge date (MM/DD/YYYY):",new Date().toLocaleDateString("en-US"));if(!d)return;const m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(!m){toast("Use MM/DD/YYYY");return}const r=prompt("Reason (optional):","")||"";
   const{error}=await BHC.client().rpc("pl_discharge",{p_id:p.id,p_date:`${m[3]}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`,p_reason:r});if(error){toast(error.message);return}toast("Discharge saved");openPl=null;renderPlacements()});
+ wireInv(p);
  document.querySelectorAll("[data-mail]").forEach(b=>b.onclick=()=>sendMail(p,b.dataset.mail));
  document.querySelectorAll("[data-tog]").forEach(b=>b.onclick=async()=>{const[k,on]=b.dataset.tog.split("|");const{error}=await BHC.client().rpc("pl_item",{p_id:p.id,p_item:k,p_file:null,p_note:null,p_done:on==="1"});if(error){toast(error.message);return}renderPlacements()});
  document.querySelectorAll("[data-file]").forEach(b=>b.onclick=async()=>{const w=window.open("","_blank");const{data,error}=await BHC.client().storage.from("certificates").createSignedUrl(b.dataset.file,300);if(error||!data){if(w)w.close();toast("Could not open the file");return}w.location=data.signedUrl});
  document.querySelectorAll("[data-refdone]").forEach(b=>b.onclick=async()=>{const d=prompt("Date completed (MM/DD/YYYY):",new Date().toLocaleDateString("en-US"));if(!d)return;const m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(!m){toast("Use MM/DD/YYYY");return}
   const{error}=await BHC.client().rpc("pl_ref_done",{p_id:+b.dataset.refdone,p_done:`${m[3]}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`});if(error){toast(error.message);return}toast("Saved");renderPlacements()});
  $("#r_save")&&($("#r_save").onclick=async()=>{const{error}=await BHC.client().rpc("pl_ref_add",{p_placement:p.id,p_kind:$("#r_k").value,p_other:$("#r_o").value,p_sent:$("#r_s").value||null,p_to:$("#r_t").value,p_note:$("#r_n").value});if(error){toast(error.message);return}toast("Referral saved");renderPlacements()});
+}
+
+function invSection(p){
+ const sch=window.INV_SCHEDULE(p,invsOf(p.id));const hasDis=invsOf(p.id).some(i=>i.kind==="discharge");
+ if(!hasDis&&!p.discharge_date)sch.push({kind:"discharge",period:"",label:"Discharge inventory (when the child leaves)",due:null,done:null,state:"open"});
+ const disc=invsOf(p.id).find(i=>i.kind==="discharge");if(disc&&!p.discharge_date)sch.push({kind:"discharge",period:"",label:"Discharge inventory",done:disc,state:"done"});
+ return `<p class="small muted">${p.kinship_home?"Kinship home: admission and discharge only.":"Foster home: admission, every quarter (same quarters as TST-FC), and discharge."} <label class="chk2" style="display:inline-flex;margin-left:8px"><input type="checkbox" id="kinTog" ${p.kinship_home?"checked":""}> Verified kinship home</label></p>
+ <table class="hometable"><thead><tr><th>Inventory</th><th>Due</th><th>Status</th></tr></thead><tbody>${sch.map(s=>{const d=s.done;
+  const st=d?(d.source==="paper"?`<span class="pill ok">Paper copy on file</span>`:`<span class="pill ok">Signed ${esc(dshort(d.signed_at))}</span>`+(d.reviewed_at?` <span class="small muted">reviewed by ${esc(nameOf(d.reviewed_by))}</span>`:` <button class="btn ghost sm" data-invrev="${d.id}">Mark reviewed</button>`))
+   :s.state==="late"?`<span class="pill over">Past due</span>`:`<span class="pill due">${s.due?"Open":"When needed"}</span>`;
+  return `<tr><td>${esc(s.label)}${d&&d.source!=="paper"?`<br><span class="small muted">${(d.items||[]).filter(i=>i.s!=="gone").length} items · child: ${d.child_unable?"not able to sign":esc(d.child_signed)} · caregiver: ${esc(d.caregiver_signed)}</span>`:""}</td>
+  <td>${s.due?esc(window.PL_FMT(s.due)):""}</td>
+  <td>${st}${d&&d.source!=="paper"?` <button class="btn ghost sm" data-invview="${d.id}">View or print</button>`:""}${d&&d.paper_file?` <button class="btn ghost sm" data-file="${esc(d.paper_file)}">Open paper copy</button>`:""}${d?"":` <label class="btn ghost sm">Upload paper copy<input type="file" accept=".pdf,image/*" style="display:none" data-invpaper="${s.kind}|${s.period}"></label>`}</td></tr>`}).join("")}</tbody></table>`}
+function wireInv(p){
+ const k=$("#kinTog");k&&(k.onchange=async()=>{const{error}=await BHC.client().rpc("pl_kinship",{p_id:p.id,p_on:k.checked});if(error){toast(error.message);return}toast("Saved");renderPlacements()});
+ document.querySelectorAll("[data-invrev]").forEach(b=>b.onclick=async()=>{const{error}=await BHC.client().rpc("inv_review",{p_id:+b.dataset.invrev});if(error){toast(error.message);return}toast("Marked reviewed");renderPlacements()});
+ document.querySelectorAll("[data-invview]").forEach(b=>b.onclick=()=>{const inv=INVS.find(i=>i.id===+b.dataset.invview);if(inv)window.INV_PRINT(p,inv)});
+ document.querySelectorAll("[data-invpaper]").forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const[kind,per]=inp.dataset.invpaper.split("|");toast("Uploading…");
+  try{const path=await BHC.uploadCert(f,"INV"+p.id+"-"+kind+(per?"-"+per:""));const{error}=await BHC.client().rpc("inv_paper",{p_placement:p.id,p_kind:kind,p_period:per,p_file:path});if(error)throw error;toast("Paper copy saved");renderPlacements()}catch(e){toast(e&&e.message?e.message:"Could not upload")}});
 }
 
 async function sendMail(p,kind){

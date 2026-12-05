@@ -1,0 +1,34 @@
+/* Benevolent House: belongings inventory schedule. Shared by the family page and the Staff Dashboard.
+   Rule: DFPS 24-Hour Residential Child Care Requirements, Section 4620 Clothing and Personal Items: inventory at admission,
+   updated quarterly and at discharge, signed and dated by the Child (if able) and the provider, sent with the CPS
+   Caseworker at discharge. Verified Kinship Homes: admission and discharge only (January 2026).
+   Quarters are calendar quarters, the same as TST-FC: due by the last day of March, June, September and December. */
+(function(){
+ const D=s=>{if(!s)return null;const d=new Date(String(s).slice(0,10)+"T12:00:00");return isNaN(d)?null:d};
+ const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+ const qOf=d=>Math.floor(d.getMonth()/3)+1;
+ const qEnd=(y,q)=>new Date(y,q*3,0,12);
+ window.INV_KIND_LABEL={admission:"Admission inventory",quarterly:"Quarterly update",discharge:"Discharge inventory"};
+ window.INV_QLABEL=per=>{const m=/^(\d{4})-Q([1-4])$/.exec(per||"");if(!m)return per||"";return ["January to March","April to June","July to September","October to December"][+m[2]-1]+" "+m[1]};
+ /* Returns the inventories this placement needs up to today, oldest first:
+    [{kind, period, label, due, done (inventory or null), state: done|late|open}] */
+ window.INV_SCHEDULE=function(p,invs,today){
+  today=today||new Date();
+  const placed=D(p.placement_date);if(!placed)return[];
+  const have=(k,per)=>(invs||[]).find(i=>i.kind===k&&(i.period||"")===(per||""))||null;
+  const out=[];const push=(kind,period,due,label)=>{const d=have(kind,period);
+   out.push({kind,period,due,label,done:d,state:d?"done":(due&&due<today?"late":"open")})};
+  const byVisit=p.seven_day_at?new Date(p.seven_day_at):add(placed,7);
+  push("admission","",byVisit,"Admission inventory");
+  const end=D(p.discharge_date)||today;
+  if(!p.kinship_home){
+   let y=placed.getFullYear(),q=qOf(placed);
+   for(let k=0;k<60;k++){q++;if(q>4){q=1;y++}
+    const qs=new Date(y,(q-1)*3,1,12);if(qs>end||(p.discharge_date&&qEnd(y,q)>end))break;
+    push("quarterly",y+"-Q"+q,qEnd(y,q),"Quarterly update, "+window.INV_QLABEL(y+"-Q"+q))}
+  }
+  if(p.discharge_date)push("discharge","",D(p.discharge_date),"Discharge inventory");
+  return out};
+ window.INV_ITEM_KINDS=["Clothing","Shoes","Personal item","Toy or game","Electronics","Medical item","Keepsake","Money or gift card","Document","Other"];
+ window.INV_CONDITIONS=["New","Good","Fair","Worn"];
+})();
