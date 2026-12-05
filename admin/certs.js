@@ -460,34 +460,12 @@ window.CERT_INFO={
 },
 "DOC": {
 "head": "Documentation and STAR Health",
-"sub": "Pre-service training",
+"sub": "If It Isn't Written Down",
 "kind": "pre-service training in",
 "cols": [
-[
-"Documentation",
-[
-"Best practices for managing documentation",
-"Parent agreement forms",
-"Foster Parent Handbook",
-"Frequently accessed forms"
-]
-],
-[
-"STAR Health",
-[
-"STAR Health overview",
-"Texas Health Steps",
-"Benefits and prescriptions"
-]
-],
-[
-"Support",
-[
-"Health Passport",
-"Complaints",
-"Member Services hotline"
-]
-]
+["Documentation", ["Writing factual notes and incident notes", "Monthly Caregiver Progress Note, medication log, inventory and allowance ledger", "Confidentiality, photos and social media"]],
+["STAR Health", ["Coverage, cards and Member Services", "Medical consent and the Health Passport", "3 in 30, Texas Health Steps checkups and dental"]],
+["Records that follow the child", ["Education portfolio, IEP and ARD meetings", "Court updates and caseworker visits", "Life book and moving records"]]
 ]
 },
 "EDP": {
