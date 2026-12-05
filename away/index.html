@@ -233,7 +233,7 @@ function form(kind){
  </div>
  <div class="card"><h2 style="margin-top:0">Child information for the provider</h2><p class="hint">Check each item the provider has (or will have before care begins).</p>
   ${INFO.map(([k,t])=>`<label class="chk"><input type="checkbox" class="infoChk" value="${k}"> ${esc(t)}</label>`).join("")}</div>
- <div class="card"><h2 style="margin-top:0">Payment terms</h2><p class="hint">Respite payment follows the Respite Care Policy. Your case manager can explain how payment works for the child in your home. Write any terms you and the provider agreed to (optional).</p>
+ <div class="card"><h2 style="margin-top:0">Payment terms</h2><p class="hint">Write any payment terms you and the provider agreed to (optional).</p>
   <label for="pay" class="sr-only">Payment terms</label><textarea id="pay"></textarea></div>`:""}
 
  <div class="card"><label for="notes" style="margin-top:0">Notes for Benevolent House <span class="hint">(optional)</span></label><textarea id="notes"></textarea>
