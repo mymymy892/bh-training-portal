@@ -85,6 +85,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2800)}
 const app=$("#app");
 const OFFICE="(214) 774-4871", ONCALL="(972) 268-1516";
+const F2069="https://dfps.texas.gov/Application/Forms/showFile.aspx?NAME=2069.pdf", MAILFN="https://vlnkonohruekslfoazzx.supabase.co/functions/v1/time-away-mail";
 const SIGN_URL=t=>location.origin+"/sign/?t="+t;
 const fmtD=d=>new Date(d).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"});
 const fmtDT=d=>new Date(d).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
@@ -92,7 +93,7 @@ const nights=(a,b)=>{const s=new Date(a),e=new Date(b);s.setHours(0,0,0,0);e.set
 const hours=(a,b)=>(new Date(b)-new Date(a))/36e5;
 const friendly=e=>{const m=(e&&e.message)||"";return !m||/permission|violates|syntax|invalid input|function|relation|column|null value|JWT|fetch/i.test(m)?"We could not save this. Please try again, or call your case manager or the office at "+OFFICE+".":m};
 function toTop(){const h=$("h1");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}window.scrollTo(0,0)}
-let ME=null, HOME="", MINE=[], SIGNERS=[], KIN=false;
+let ME=null, HOME="", MINE=[], SIGNERS=[];
 
 const TYPES={
  trip:{t:"Trip with my child",d:"Your child travels with you overnight. Tell us first; some trips also need approval from the child's CPS caseworker."},
@@ -114,7 +115,7 @@ async function boot(){
  if(!window.BHC||!BHC.available()){app.innerHTML=`<div class="card">The portal could not load. Please refresh, or call ${OFFICE}.</div>`;return}
  const p=await BHC.profile();
  if(!p||!p.full_name){app.innerHTML=`<div class="card" id="si"></div>`;BHSignIn($("#si"),()=>boot(),{message:"Sign in to send a time away or respite request."});return}
- ME=p;KIN=/kinship/i.test(p.caregiver_type||"");
+ ME=p;
  const c=BHC.client();const r=await c.rpc("my_home");HOME=r.data||"";
  if(!HOME){app.innerHTML=`<div class="card"><h1>Time away and respite</h1><p>Your sign-in is not linked to a home yet, so requests cannot be sent from here. Please call Benevolent House at ${OFFICE}.</p></div>`;return}
  await load();list();
@@ -125,6 +126,7 @@ async function load(){
  MINE=a.data||[];SIGNERS=b.data||[];
 }
 
+async function mailSigners(id){try{const ses=await BHC.session();const r=await fetch(MAILFN,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({request_id:id})});return r.ok?await r.json():null}catch(e){return null}}
 /* ---------- my requests ---------- */
 function list(){
  const now=Date.now();
@@ -151,7 +153,9 @@ function reqCard(x){
  const sigs=sg.map(s=>{const who=s.role==="provider"?"Respite provider":"Other agency";
   if(s.signed_at)return`<div class="sig"><span class="pill ok">Signed</span> ${who}: ${esc(s.signed_name)}</div>`;
   if(!open)return"";
-  return`<div class="sig"><span class="pill wait">Needs signature</span> ${who}${s.name?": "+esc(s.name):""}
+  const em=s.email?(s.emailed_at?`Emailed to ${esc(s.email)}`:s.email_error?`Email to ${esc(s.email)} did not go through`:`Email to ${esc(s.email)} is being sent`):"No email on file";
+  return`<div class="sig"><span class="pill wait">Needs signature</span> ${who}${s.name?": "+esc(s.name):""}<span class="hint" style="flex-basis:100%">${em}</span>
+   <button class="btn sm ghost" data-resend="${s.id}" data-req="${x.id}" data-email="${esc(s.email||"")}">Send the email again</button>
    <button class="btn sm ghost" data-copy="${s.token}">Copy signing link</button>
    <a class="btn sm ghost" href="sms:?&body=${encodeURIComponent("Please sign the Benevolent House care request for "+kidsText(x).replace(/&amp;/g,"&")+": "+SIGN_URL(s.token))}">Text the link</a></div>`}).join("");
  const dfps=x.kind==="trip"&&x.dfps_needed?(x.dfps_approved?`<div class="sig"><span class="pill ok">Caseworker approved</span></div>`:`<div class="sig"><span class="pill wait">Caseworker approval needed</span> <button class="btn sm ghost" data-dfps="${x.id}">I have it in writing</button></div>`):"";
@@ -164,6 +168,7 @@ function reqCard(x){
  ${canCancel?`<button class="btn link" data-cancel="${x.id}">Cancel this request</button>`:""}</div>`}
 function wireCards(){
  $$("[data-copy]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(SIGN_URL(b.dataset.copy));toast("Link copied. Send it to the person who needs to sign.")}catch(e){prompt("Copy this link:",SIGN_URL(b.dataset.copy))}});
+ $$("[data-resend]").forEach(b=>b.onclick=async()=>{const e=prompt("Send the signing email to this address (change it if needed):",b.dataset.email||"");if(e===null)return;const{error}=await BHC.client().rpc("ta_resend",{p_signer:+b.dataset.resend,p_email:e.trim()});if(error){toast(friendly(error));return}const r=await mailSigners(+b.dataset.req);await load();list();toast(r&&r.sent?"Email sent":"We could not send the email. Use Copy signing link instead.")});
  $$("[data-cancel]").forEach(b=>b.onclick=async()=>{if(!confirm("Cancel this request?"))return;const{error}=await BHC.client().rpc("ta_cancel",{p_id:+b.dataset.cancel});if(error){toast(friendly(error));return}await load();list();toast("Cancelled")});
  $$("[data-dfps]").forEach(b=>b.onclick=async()=>{if(!confirm("Confirm you have the CPS caseworker's written approval for this trip. Keep the approval (text or email) with your records."))return;const{error}=await BHC.client().rpc("ta_dfps_ok",{p_id:+b.dataset.dfps});if(error){toast(friendly(error));return}await load();list();toast("Saved")});
 }
@@ -221,13 +226,13 @@ function form(kind){
  ${care?`<div class="card"><h2 style="margin-top:0">Respite provider</h2>
   <label for="loc">Address where your child will stay</label><input id="loc">
   <div class="row"><div><label for="pn">Provider's name(s)</label><input id="pn"></div><div><label for="pp">Provider's phone</label><input id="pp" type="tel"></div></div>
-  <label for="pe">Provider's email <span class="hint">(optional)</span></label><input id="pe" type="email">
+  <label for="pe">Provider's email <span class="hint">(we email them a link to sign)</span></label><input id="pe" type="email" autocomplete="off">
   <fieldset class="radio" id="ptype"><legend>Who is the provider?</legend>
    <label><input type="radio" name="pt" value="bh"> A verified Benevolent House foster home</label>
    <label><input type="radio" name="pt" value="other_agency"> A verified home with another agency</label>
    <label><input type="radio" name="pt" value="vetted"> An adult approved through Benevolent House</label></fieldset>
   <div id="agencyBox" hidden><div class="row"><div><label for="an">Agency name</label><input id="an"></div><div><label for="ac">Agency contact</label><input id="ac"></div></div>
-   <div class="row"><div><label for="aph">Contact phone</label><input id="aph" type="tel"></div><div><label for="aem">Contact email</label><input id="aem" type="email"></div></div></div>
+   <div class="row"><div><label for="aph">Contact phone</label><input id="aph" type="tel"></div><div><label for="aem">Contact email <span class="hint">(we email them a link to approve)</span></label><input id="aem" type="email"></div></div></div>
   <div id="t3cNote"></div>
   ${kind==="emergency"?`<div class="row"><div><label for="pab">Who approved it by phone?</label><input id="pab"></div><div><label for="pat">When?</label><input id="pat" type="datetime-local"></div></div>`:""}
  </div>
@@ -258,8 +263,7 @@ function form(kind){
   if($("#whenNote"))$("#whenNote").innerHTML=msg;
   if(kind==="trip"&&$("#tripNote")){const rg=val("rg");let t="";const h=w?hours(w.a,w.b):0;
    const need=dfpsNeeded(rg,h);
-   if(rg==="outside_us")t=`<div class="warn">Travel outside the United States needs special approval through the caseworker (DFPS Form 2069). Plan well ahead.</div>`;
-   else if(KIN&&rg&&rg!=="texas")t=`<div class="info">As a kinship caregiver, tell the caseworker and Benevolent House before leaving the state. DFPS approval is not required.</div>`;
+   if(rg==="outside_us")t=`<div class="warn">The court must approve travel outside the United States. Fill out <a href="${F2069}" target="_blank" rel="noopener">DFPS Form 2069, Caregiver Declaration Regarding Out-of-Country Travel</a>, and give it to the child's CPS caseworker. Plan well ahead.</div><label class="chk"><input type="checkbox" id="dfpsOk"> The court has already approved this trip</label>`;
    else if(need)t=`<div class="warn">This trip needs written approval from the child's CPS caseworker or the caseworker's supervisor${rg==="other_state"?", and the caseworker notifies the court":""}.</div><label class="chk"><input type="checkbox" id="dfpsOk"> I already have the CPS caseworker's written approval</label>`;
    else if(rg==="neighbor")t=`<div class="info">Also tell the child's CPS caseworker by text, phone or email.</div>`;
    else if(rg)t=`<div class="info">Notice only. Thank you for telling us.</div>`;
@@ -268,7 +272,7 @@ function form(kind){
   if(care&&$("#t3cNote")){const t3=$$(".k_t3c").some(c=>c.checked);const pt=val("pt");
    $("#t3cNote").innerHTML=t3&&pt&&pt!=="bh"?`<div class="stop">A child served under T3C may stay only in a verified Benevolent House foster home whose caregivers have completed TST-FC training. Your case manager can help you find a Benevolent House home.</div>`:t3?`<div class="info">For a child served under T3C, the provider must be a verified Benevolent House foster home whose caregivers have completed TST-FC training.</div>`:""}
  }
- function dfpsNeeded(rg,h){if(KIN)return rg==="outside_us";return rg==="other_state"||rg==="outside_us"||(rg==="texas"&&h>72)||(rg==="neighbor"&&h>=72)}
+ function dfpsNeeded(rg,h){return rg==="other_state"||rg==="outside_us"||(rg==="texas"&&h>72)||(rg==="neighbor"&&h>=72)}
  check();
  $("#f").onsubmit=async e=>{e.preventDefault();const err=$("#err");err.textContent="";
   const kids=$$(".kid").map(k=>({name:k.querySelector(".k_name").value.trim(),dob:k.querySelector(".k_dob").value,level:k.querySelector(".k_level").value.trim(),t3c:k.querySelector(".k_t3c").checked})).filter(k=>k.name);
@@ -286,10 +290,13 @@ function form(kind){
    if(!$("#loc").value.trim())return fail("Add where your child will stay.",$("#loc"));
    if(!$("#pn").value.trim())return fail("Add the provider's name.",$("#pn"));
    if(!$("#pp").value.trim())return fail("Add the provider's phone.",$("#pp"));
+   const okEmail=v=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
+   if(!okEmail($("#pe").value.trim()))return fail("Add the provider's email so we can send them the link to sign.",$("#pe"));
    if($("#sd").value>=$("#ed").value)return fail("Overnight care includes at least one night. For daytime care, no request is needed.",$("#ed"));
    if(!pt)return fail("Choose who the provider is.");
    if(kids.some(k=>k.t3c)&&pt!=="bh")return fail("A child served under T3C may stay only in a verified Benevolent House foster home.");
    if(pt==="other_agency"&&!$("#an").value.trim())return fail("Add the other agency's name.",$("#an"));
+   if(pt==="other_agency"&&!okEmail($("#aem").value.trim()))return fail("Add the agency contact's email so we can send them the link.",$("#aem"));
    p.care_type=hours(w.a,w.b)>72?"respite":"overnight";p.location=$("#loc").value.trim();
    p.provider={names:$("#pn").value.trim(),phone:$("#pp").value.trim(),email:$("#pe").value.trim(),type:pt,agency_name:pt==="other_agency"?$("#an").value.trim():"",agency_contact:pt==="other_agency"?$("#ac").value.trim():"",agency_phone:pt==="other_agency"?$("#aph").value.trim():"",agency_email:pt==="other_agency"?$("#aem").value.trim():""};
    p.info_given=$$(".infoChk:checked").map(c=>c.value);p.pay_terms=$("#pay").value.trim();
@@ -301,6 +308,7 @@ function form(kind){
   $("#send").disabled=false;
   if(error)return fail(friendly(error));
   if(kind==="trip"&&$("#dfpsOk")&&$("#dfpsOk").checked){await BHC.client().rpc("ta_dfps_ok",{p_id:data})}
+  if(care)await mailSigners(data);
   await load();done(data,kind);
  };
 }
@@ -308,7 +316,7 @@ function done(id,kind){
  const x=MINE.find(r=>r.id===id);const sg=SIGNERS.filter(s=>s.request_id===id&&!s.signed_at);
  app.innerHTML=`<h1>${kind==="trip"||kind==="sleepover"?"Notice sent":"Request sent"}</h1>
  <div class="info">Your case manager can see it now.${x&&x.kind==="trip"&&x.dfps_needed&&!x.dfps_approved?" Remember to get the CPS caseworker's written approval before you leave, then mark it on your request.":""}</div>
- ${sg.length?`<div class="card"><h2 style="margin-top:0">Next: signatures</h2><p>Send this link to each person below. They sign on their phone or computer, with no account needed. The request is approved after they sign and Benevolent House approves it.</p>${x?reqCard(x):""}</div>`:""}
+ ${sg.length?`<div class="card"><h2 style="margin-top:0">Next: signatures</h2><p>We emailed each person below a link to sign. They sign on their phone or computer, with no account needed. Benevolent House will also call the provider to confirm. The request is approved after they sign and Benevolent House approves it. If someone did not get the email, send it again or text them the link.</p>${x?reqCard(x):""}</div>`:""}
  <p><button class="btn" id="back">Back to my requests</button></p>`;
  $("#back").onclick=list;wireCards();toTop();
 }

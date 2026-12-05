@@ -1,0 +1,65 @@
+// Benevolent House: emails a respite provider (and another agency, if any) a link to review and sign a care request.
+// Called by the portal right after a family sends a request, or when a family or staff member presses "Send the email again".
+// The caller must be signed in and able to see the request (the database rules decide that). Nothing is sent twice
+// unless someone asks to resend.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+const FROM = "Benevolent House <respite@notify.benevolenthouse.org>";
+const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.org", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const esc = (x: unknown) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
+const day = (d: string) => new Date(d).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "use POST" }, 405);
+  let body: any = {};
+  try { body = await req.json(); } catch (_) { body = {}; }
+  const id = Number(body.request_id);
+  if (!id) return json({ error: "missing request" }, 400);
+  const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") || "sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk";
+  let admin = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!admin) { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); admin = k.default || Object.values(k)[0] as string || ""; } catch (_) { /* none */ } }
+  const key = Deno.env.get("RESEND_API_KEY") || "";
+  if (!key) return json({ error: "email is not set up" }, 500);
+
+  // 1. The caller must be able to see this request under the normal database rules.
+  const asUser = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
+  const { data: t } = await asUser.from("time_away").select("id,status,care_type,start_at,end_at,submitted_name,home_label").eq("id", id).maybeSingle();
+  if (!t) return json({ error: "not found" }, 404);
+  if (t.status !== "pending" || new Date(t.end_at) <= new Date()) return json({ error: "this request is closed" }, 409);
+
+  const sb = createClient(url, admin, { auth: { persistSession: false } });
+  const { data: set } = await sb.from("reminder_settings").select("reply_to").eq("id", 1).maybeSingle();
+  const replyTo: string[] = set?.reply_to || ["torr@benevolenthouse.org", "hmashburn@benevolenthouse.org"];
+  const { data: signers } = await sb.from("time_away_signers").select("id,role,name,email,token,emailed_at,signed_at").eq("request_id", id);
+  let sent = 0; const errors: string[] = [];
+  for (const s of signers || []) {
+    if (s.signed_at || !s.email || s.emailed_at) continue;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.email)) { errors.push("bad email"); continue; }
+    // claim it first so two clicks never send twice
+    const { data: mine } = await sb.from("time_away_signers").update({ emailed_at: new Date().toISOString(), email_error: null }).eq("id", s.id).is("emailed_at", null).select("id");
+    if (!mine || !mine.length) continue;
+    const link = "https://portal.benevolenthouse.org/sign/?t=" + s.token;
+    const agency = s.role === "agency";
+    const kind = t.care_type === "respite" ? "respite" : "overnight care";
+    const who = t.submitted_name || "A Benevolent House foster family";
+    const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#2B2320;max-width:600px">
+<p>Hello${s.name ? " " + esc(s.name) : ""},</p>
+<p>${esc(who)} asked ${agency ? "your agency to approve" : "you to provide"} ${kind} for the children in their care, from <b>${esc(day(t.start_at))}</b> to <b>${esc(day(t.end_at))}</b>.</p>
+<p>Please review the details and sign online. It takes about two minutes, and no account is needed.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td style="background:#226040;border-radius:8px">
+<a href="${link}" style="display:inline-block;padding:14px 26px;font-size:17px;font-weight:bold;color:#ffffff;background:#226040;border-radius:8px;text-decoration:none">Review and sign</a></td></tr></table>
+<p style="font-size:14px;color:#555">This link is only for you. Please do not forward it.</p>
+<p style="font-size:14px;color:#555">Questions? Call Benevolent House at (214) 774-4871, or after hours, Benevolent House on-call staff (972) 268-1516.</p>
+</div>`;
+    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: FROM, to: [s.email], reply_to: replyTo, subject: agency ? "Please approve a Benevolent House respite request" : "Please review and sign a Benevolent House care request", html }) });
+    if (r.ok) { sent++; continue; }
+    const err = ("Email " + r.status + ": " + (await r.text())).slice(0, 300);
+    await sb.from("time_away_signers").update({ emailed_at: null, email_error: err }).eq("id", s.id);
+    errors.push(err);
+  }
+  return json({ sent, errors });
+});
