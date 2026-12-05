@@ -1,0 +1,83 @@
+{
+ "updated": "2026-12-05",
+ "items": [
+  {
+   "id": "2026-12-t3c-2027-deadlines",
+   "date": "2026-12-01",
+   "category": "t3c",
+   "title": "T3C: two 2027 dates that decide who gets new placements",
+   "who": "Everyone, especially leadership and case management",
+   "summary": "DFPS's December T3C update repeats two dates. Starting March 1, 2027, DFPS and every SSCC will give T3C placement referrals priority. Starting September 1, 2027, a child-placing agency without at least one T3C Service Package Credential cannot receive new placements. This applies to paid foster care placements only. It does not change placements with unverified kinship caregivers, supervised independent living, or adoptive placements.",
+   "means": "Our T3C credential work is not paperwork for later. It decides whether referrals keep coming to our homes in 2027. Every T3C requirement we put in place now (training, service packages, documentation) is part of staying open to new placements.",
+   "action": "Leadership: keep the Active T3C credential on track and watch the DFPS video on 2027 milestones linked on the T3C page. Staff: keep T3C documentation current in every file.",
+   "action_by": "2027-03-01",
+   "source_label": "DFPS Texas Child-Centered Care page",
+   "source_url": "https://www.dfps.texas.gov/Texas_Child_Centered_Care/default.asp"
+  },
+  {
+   "id": "2026-12-t3c-ci-webinar",
+   "date": "2026-12-01",
+   "category": "t3c",
+   "title": "T3C Continuous Improvement webinar moved to Tuesday, December 15th",
+   "who": "Leadership",
+   "summary": "DFPS rescheduled the T3C Continuous Improvement Initiative Cycle 2 webinar to Tuesday, December 15, 2026, at 11:00 AM. Anyone who registered before it was postponed is still registered.",
+   "means": "This is where DFPS explains what it will look at in the next round of T3C reviews, so it helps us prepare before a review instead of after.",
+   "action": "Leadership: one person attends and posts a short summary here for the team.",
+   "action_by": "2026-12-15",
+   "source_label": "DFPS T3C What's New",
+   "source_url": "https://www.dfps.texas.gov/Texas_Child_Centered_Care/whats_new.asp"
+  },
+  {
+   "id": "2026-12-sp31-star-health-coordination",
+   "date": "2026-11-20",
+   "category": "dfps",
+   "title": "STAR Health Service Coordinators will join service planning (Special Provision 31)",
+   "who": "Case managers and foster families",
+   "summary": "A new state protocol (Special Provision 31 of the 2026 to 2027 state budget) sets up meetings that bring together the placement provider, the medical consenter, the CPS caseworker and the child's STAR Health Service Coordinator to line up the child's medical and behavioral health goals across every service plan. STAR Health Service Coordinators will contact placement agencies to join existing service planning meetings or to set one up. DFPS says providers are required to take part, under contract sections 3200 (participating in meetings) and 4220 (developing the service plan), and every T3C service package requires it too.",
+   "means": "When a STAR Health Service Coordinator calls or emails about a child, we say yes and schedule. If we already have a service plan meeting coming up, we can invite them to it. Foster parents should expect these calls too and loop in their case manager.",
+   "action": "Case managers: invite the child's STAR Health Service Coordinator to service plan meetings, note their attendance in the plan, and tell families to expect contact. Watch the recorded HHSC and DFPS webinar from December 3rd.",
+   "action_by": "2026-12-18",
+   "source_label": "DFPS Residential Child Care Contracts",
+   "source_url": "https://www.dfps.texas.gov/Doing_Business/Purchased_Client_Services/Residential_Child_Care_Contracts/default.asp"
+  },
+  {
+   "id": "2026-12-thsteps-training-dec10",
+   "date": "2026-12-02",
+   "category": "training",
+   "title": "Free 30-minute Texas Health Steps training for case managers, Thursday, December 10th",
+   "who": "Case managers",
+   "summary": "STAR Health is holding a short online Texas Health Steps training made for child-placing agency case managers, on Thursday, December 10, 2026, from 2:00 to 2:30 PM Central. STAR Health staff will answer questions. Registration is required.",
+   "means": "Texas Health Steps checkups have firm deadlines (medical within 30 days of coming into care, dental by the rules in the new placement checklist), and missed checkups show up in reviews. This is a quick way to get answers straight from STAR Health.",
+   "action": "Case managers: register and attend, and bring any questions about Texas Health Steps deadlines.",
+   "action_by": "2026-12-10",
+   "source_label": "Register for the STAR Health training",
+   "source_url": "https://centene.zoom.us/webinar/register/WN_hHfMfIVPRSOb9hO87JmZOg"
+  },
+  {
+   "id": "2026-12-firearms-hb1403",
+   "date": "2026-08-07",
+   "category": "law",
+   "title": "Foster homes no longer have to tell us the types of firearms they keep",
+   "who": "Everyone who does home studies, visits or inspections",
+   "summary": "House Bill 1403 changed state law, and HHSC updated the Chapter 749 minimum standards to match as part of its six-year review of the rules. HHSC and child-placing agencies may not require a foster home to disclose the specific types of firearms in the home, or to tell the agency when the types change.",
+   "means": "We still check that firearms and ammunition are stored safely as the standards require, but our forms, home studies and visit notes should not ask what kinds of firearms a family owns.",
+   "action": "Leadership: check the home assessment, screening and visit forms for any question about firearm types and remove it.",
+   "action_by": "2026-12-31",
+   "source_label": "Texas Register, adopted Chapter 749 rules",
+   "source_url": "https://www.sos.texas.gov/texreg/archive/August72026/Adopted%20Rules/26.HEALTH%20AND%20HUMAN%20SERVICES.html"
+  },
+  {
+   "id": "2026-12-belongings-inventory",
+   "date": "2026-12-05",
+   "category": "bh",
+   "title": "Belongings inventory: every quarter for foster homes, now in the portal",
+   "who": "Case managers and foster families",
+   "summary": "The DFPS residential contract (24-Hour Residential Child Care Requirements, Section 4620, page 46) requires a signed inventory of each child's clothing and important belongings at admission, an update every quarter, and a final one at discharge that goes with the CPS caseworker. Verified kinship homes do admission and discharge only. The quarterly part has been in the contract since at least 2017; the kinship part was added in January 2026.",
+   "means": "Families will fill in the inventory in the portal instead of on paper, and each quarter starts from the last list. Quarterly updates start with the January to March 2027 quarter (due March 31). The paper form in the Daily Life for Children policy is the backup.",
+   "action": "Case managers: review each signed inventory in the Placements tab, and record the date the discharge inventory is given to the caseworker.",
+   "action_by": "2027-03-31",
+   "source_label": "DFPS 24-Hour RCC Requirements",
+   "source_url": "https://www.dfps.texas.gov/Doing_Business/Purchased_Client_Services/Residential_Child_Care_Contracts/documents/24_Hour_RCC_Requirements.pdf"
+  }
+ ]
+}

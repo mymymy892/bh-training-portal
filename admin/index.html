@@ -228,6 +228,8 @@ details.legend{display:block}
 <script src="../pl-rules.js" defer></script>
 <script src="../inv-rules.js" defer></script>
 <script src="../inv-print.js" defer></script>
+<script src="news.js" defer></script>
+<script src="library.js" defer></script>
 <script src="placements.js" defer></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -735,7 +737,7 @@ function editDetails(x){const t=todayYmd();const pr=x.prefs||{};const o=(v,c)=>`
 function nav(active){CURPAGE=active||CURPAGE;const any=can("manage_families")||can("view_training");const late=any?lateHomes().filter(h=>!ackUntil(h)).length:0;
  const b=(id,key,label,extra)=>`<button id="${id}" ${active===key?'aria-current="page"':""}>${label}${extra||""}</button>`;
  const qn=openQs().length;
- return `<nav class="navbar noprint" aria-label="Staff Dashboard">${any?b("navToday","today","Today"):""}${can("manage_families")?b("navPl","placements","Placements"):""}${any&&(qn||QUESTIONS.length)?b("navQs","questions","Questions",qn?` <span class="count" title="${qn} unanswered">${qn}<span class="sr-only"> unanswered</span></span>`:""):""}${any?b("navHomes","homes","Homes",late?` <span class="count" title="${late} inactive ${late===1?"home":"homes"} past 6 months you have not marked seen">${late}<span class="sr-only"> inactive ${late===1?"home":"homes"} past 6 months you have not marked seen</span></span>`:""):""}${can("view_training")?b("navRec","records","Training"):""}${any?b("navPeople","people","People"):""}${any?b("navForms","forms","Forms"):""}${can("manage_families")?b("navAway","away","Time Away"):""}${can("manage_staff")?b("navSites","sites","Sites"):""}${LEAD()||can("manage_staff")?b("navAct","activity","Activity"):""}</nav>`}
+ return `<nav class="navbar noprint" aria-label="Staff Dashboard">${any?b("navToday","today","Today"):""}${can("manage_families")?b("navPl","placements","Placements"):""}${any&&(qn||QUESTIONS.length)?b("navQs","questions","Questions",qn?` <span class="count" title="${qn} unanswered">${qn}<span class="sr-only"> unanswered</span></span>`:""):""}${any?b("navHomes","homes","Homes",late?` <span class="count" title="${late} inactive ${late===1?"home":"homes"} past 6 months you have not marked seen">${late}<span class="sr-only"> inactive ${late===1?"home":"homes"} past 6 months you have not marked seen</span></span>`:""):""}${can("view_training")?b("navRec","records","Training"):""}${any?b("navPeople","people","People"):""}${any?b("navForms","forms","Forms"):""}${can("manage_families")?b("navAway","away","Time Away"):""}${any?b("navNews","news","News",window.NEWS_UNREAD?` <span class="count" title="${window.NEWS_UNREAD} new">${window.NEWS_UNREAD}<span class="sr-only"> new</span></span>`:""):""}${any?b("navLib","library","Library"):""}${can("manage_staff")?b("navSites","sites","Sites"):""}${LEAD()||can("manage_staff")?b("navAct","activity","Activity"):""}</nav>${any&&window.NEWS_UNREAD&&active!=="news"?`<div class="noprint" role="status" style="background:#FFF4D6;border:1px solid #E9D28A;border-radius:10px;padding:10px 14px;margin:8px 0 12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b>You have ${window.NEWS_UNREAD} new ${window.NEWS_UNREAD===1?"update":"updates"} to read.</b><button class="btn sm" id="newsBanner">Read now</button></div>`:""}`}
 
 /* ---------- Forms: one place for the forms and handouts staff use at visits ---------- */
 const STAFF_FORMS=[
@@ -769,7 +771,7 @@ const STAFF_FORMS=[
 function renderForms(){const h=nav("forms")+`<h1>Forms</h1><p class="lead">The forms and handouts staff use at visits, all in one place. Each opens in a new tab so you can print or share it.</p>`+
  STAFF_FORMS.map(([g,items])=>`<h2>${esc(g)}</h2><div class="card" style="padding:6px 20px"><ul class="formlist">${items.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul></div>`).join("");
  $("#view").innerHTML=h;wireNav()}
-function wireNav(){$("#navToday")&&($("#navToday").onclick=async()=>{await loadQuestions();renderToday()});$("#navQs")&&($("#navQs").onclick=()=>showQuestions());$("#navRec")&&($("#navRec").onclick=()=>{listFilter="";renderList()});$("#navPeople")&&($("#navPeople").onclick=()=>renderPeople());$("#navHomes")&&($("#navHomes").onclick=()=>renderHomes());$("#navSites")&&($("#navSites").onclick=()=>renderSites());$("#navAct")&&($("#navAct").onclick=()=>showActivity());$("#navForms")&&($("#navForms").onclick=()=>renderForms());$("#navPl")&&($("#navPl").onclick=()=>window.renderPlacements());$("#navAway")&&($("#navAway").onclick=()=>window.renderAway());window.scrollTo(0,0)}
+function wireNav(){$("#navToday")&&($("#navToday").onclick=async()=>{await loadQuestions();renderToday()});$("#navQs")&&($("#navQs").onclick=()=>showQuestions());$("#navRec")&&($("#navRec").onclick=()=>{listFilter="";renderList()});$("#navPeople")&&($("#navPeople").onclick=()=>renderPeople());$("#navHomes")&&($("#navHomes").onclick=()=>renderHomes());$("#navSites")&&($("#navSites").onclick=()=>renderSites());$("#navAct")&&($("#navAct").onclick=()=>showActivity());$("#navForms")&&($("#navForms").onclick=()=>renderForms());$("#navPl")&&($("#navPl").onclick=()=>window.renderPlacements());$("#navAway")&&($("#navAway").onclick=()=>window.renderAway());$("#navNews")&&($("#navNews").onclick=()=>window.renderNews());$("#newsBanner")&&($("#newsBanner").onclick=()=>window.renderNews());$("#navLib")&&($("#navLib").onclick=()=>window.renderLibrary());window.scrollTo(0,0)}
 /* ---------- time tracking: the dashboard checks in once a minute; only minutes with real use count ---------- */
 let SESS=null,LASTACT=Date.now(),CURPAGE="today";
 function beat(active){if(!SESS)return;try{BHC.client().rpc("portal_heartbeat",{p_session:SESS,p_page:CURPAGE,p_active:!!active}).then(()=>{},()=>{})}catch(e){}}
@@ -945,7 +947,7 @@ async function start(u){
  if(!(can("view_training")||can("manage_families"))){$("#view").innerHTML=`<div class="card"><h1>This page is for Benevolent House staff</h1><p>You are signed in as ${esc(p.full_name||p._email)}. Your own trainings and certificates are on the <a href="../">portal home</a>.</p><p><button class="btn ghost sm" id="so">Sign out</button></p></div>`;$("#so").onclick=async()=>{await BHC.signOut();location.reload()};return}
  idle();try{BHC.visit()}catch(e){}$("#view").innerHTML=`<div class="card">Loading…</div>`;
  try{await Promise.all([can("view_training")?load():Promise.resolve(),loadApproved(),loadQuestions(),loadAcks()])}catch(e){$("#view").innerHTML=`<div class="card">Could not load records: ${esc(e.message||e)}</div>`;return}
- BHC.log("open_admin","");startBeats();const an=$("#actNotice");if(an)an.hidden=false;renderToday()}
+ try{await window.loadNews()}catch(e){}BHC.log("open_admin","");startBeats();const an=$("#actNotice");if(an)an.hidden=false;renderToday()}
 
 (async function(){
  if(!window.BHC||!BHC.available()){$("#view").innerHTML=`<div class="card">The admin page needs an internet connection. Please check your connection and refresh.</div>`;return}
