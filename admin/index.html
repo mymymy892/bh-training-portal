@@ -768,9 +768,8 @@ const STAFF_FORMS=[
   ["Emergency Behavior Intervention Policy","/files/BH-Emergency-Behavior-Intervention-Policy.pdf"],
   ["Missing Child and Runaway Policy","/files/BH-Missing-Child-and-Runaway-Policy.pdf"],
   ["Suicide Prevention Caregiver Guide","/files/BH-Suicide-Prevention-Caregiver-Guide.pdf"],
-  ["Respite Care Policy","https://drive.google.com/file/d/1N6lSro0K730OQTt06D8FBgZJTpxxDkm4/view"],
-  ["Everything families see (Family Resources page)","../"]]]];
-function renderForms(){const h=nav("forms")+`<h1>Forms</h1><p class="lead">The forms and handouts staff use at visits, all in one place. Each opens in a new tab so you can print or share it.</p>`+
+  ["Respite Care Policy","https://drive.google.com/file/d/1N6lSro0K730OQTt06D8FBgZJTpxxDkm4/view"]]]];
+function renderForms(){const h=nav("forms")+`<h1>Forms</h1><p class="lead">The forms and handouts staff use at visits, all in one place. Each opens in a new tab so you can print or share it. To see the portal the way a family sees it, open the <a href="../" target="_blank" rel="noopener">Family Resources page</a>.</p>`+
  STAFF_FORMS.map(([g,items])=>`<h2>${esc(g)}</h2><div class="card" style="padding:6px 20px"><ul class="formlist">${items.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul></div>`).join("");
  $("#view").innerHTML=h;wireNav()}
 function wireNav(){$("#navToday")&&($("#navToday").onclick=async()=>{await loadQuestions();renderToday()});$("#navQs")&&($("#navQs").onclick=()=>showQuestions());$("#navRec")&&($("#navRec").onclick=()=>{listFilter="";renderList()});$("#navPeople")&&($("#navPeople").onclick=()=>renderPeople());$("#navHomes")&&($("#navHomes").onclick=()=>renderHomes());$("#navSites")&&($("#navSites").onclick=()=>renderSites());$("#navAct")&&($("#navAct").onclick=()=>showActivity());$("#navForms")&&($("#navForms").onclick=()=>renderForms());$("#navPl")&&($("#navPl").onclick=()=>window.renderPlacements());$("#navAway")&&($("#navAway").onclick=()=>window.renderAway());$("#navNews")&&($("#navNews").onclick=()=>window.renderNews());$("#newsBanner")&&($("#newsBanner").onclick=()=>window.renderNews());$("#navLib")&&($("#navLib").onclick=()=>window.renderLibrary());window.scrollTo(0,0)}
