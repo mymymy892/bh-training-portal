@@ -10,7 +10,7 @@ window.BH_RESOURCES=[
   {h:"Policies",items:[
    {t:"Placement Discharge Policy",u:"https://drive.google.com/file/d/1183HPWORae_GtYr9SCrCiiPch7YUNs_u/view?usp=sharing"},
    {t:"Discipline Policy",u:"https://drive.google.com/file/d/12u_cqNESgxrVHc6lxf-CXA-P36wv4lOH/view?usp=sharing"},
-   {t:"Respite Care Policy",u:"https://drive.google.com/file/d/1N6lSro0K730OQTt06D8FBgZJTpxxDkm4/view?usp=sharing"},
+   {t:"Respite Care Policy",u:"/files/BH-Respite-Care-Policy.pdf"},
    {t:"Medication Administration Policy",u:"https://drive.google.com/file/d/19l3ht6mexeFWgGEbHHQeVZG3hJMvORr_/view?usp=sharing"},
    {t:"Normalcy and Prudent Parent Policy",u:"https://drive.google.com/file/d/1gvJMvDqN-gX-sx7YvzW7nfWe2qoDWsNO/view?usp=sharing"},
    {t:"Frequent Visitor and Background Check Policy",u:"https://drive.google.com/file/d/1s8O2Z3HNHyGcHM1oIjYYwI3xG6EdmqfG/view?usp=sharing"},
