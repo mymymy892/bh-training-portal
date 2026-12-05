@@ -269,7 +269,7 @@ window.CERT_INFO={
 "Immediately: abuse, neglect, exploitation; suicide attempt (749.503)",
 "Missing child timeframes by age (749.503)",
 "Child death: law enforcement in 1 hour, Licensing in 2 hours (749.503)",
-"Within 24 hours: injury needing treatment, arrest, restraint, evacuation (749.503)"
+"Within 24 hours: injury needing treatment, arrest, alleged improper restraint, home made unsafe or closed by disaster (749.503)"
 ]
 ],
 [
