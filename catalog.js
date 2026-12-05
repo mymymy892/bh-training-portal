@@ -34,7 +34,7 @@ window.CATALOG=[
   blurb:"Taken on the DFPS site. Record the completion date here and keep Form 4530 on file."},
  {code:"DOC", renew:0, aud:"both", title:"Documentation and STAR Health", hours:2, who:"Caregivers and staff", freq:"Pre-service, then as needed", status:"soon", group:"Pre-Service",
   blurb:"What to write down, where it goes, and how STAR Health services are arranged."},
- {code:"EDP", renew:12, aud:"caregiver", title:"Emergency Preparedness and Water Safety: Ready Before It Happens", hours:2, who:"All caregivers", freq:"Annual", status:"soon", module:"edp", group:"Required Annual",
+ {code:"EDP", renew:12, aud:"caregiver", title:"Emergency Preparedness and Water Safety: Ready Before It Happens", hours:2, who:"All caregivers", freq:"Annual", status:"live", module:"edp", group:"Required Annual",
   blurb:"A year with the Johnsons. Build the written plan the state requires, pack the go-bag, get through a tornado warning at two in the morning, and make the right calls at the lake and the backyard pool."},
  {code:"EC", renew:12, aud:"both", title:"Empowering Care: Positive Discipline in Foster Care", hours:2, who:"All caregivers and staff", freq:"Annual", status:"live", group:"Required Annual", module:"ec",
   blurb:"A month with the Coleman family: discipline that teaches, praise that works, consequences that make sense, and calming hard moments before they boil over."},

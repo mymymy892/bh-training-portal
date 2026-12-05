@@ -495,10 +495,10 @@ window.CERT_INFO={
 "sub": "Ready Before It Happens",
 "kind": "in-service training in",
 "cols": [
-["The plan", ["Written disaster and emergency plan (26 TAC 749.2907)", "Children under two and children who need extra help", "Calling 911 and Benevolent House"]],
-["Practice", ["Yearly talk, fire drill and severe weather drill (26 TAC 749.2908)", "Smoke detectors and fire extinguishers", "Go-bag and respite caregivers"]],
+["The plan", ["Written disaster and emergency plan (26 TAC 749.1009)", "Children who need extra help", "Calling 911, the Hotline and Benevolent House (749.503, 749.509)"]],
+["Fire safety", ["Smoke and carbon monoxide detectors, extinguisher, exits (749.1007)", "Practice within a new child's first month; January drills", "Go-bag and respite caregivers"]],
 ["Disasters", ["Tornadoes, floods, winter storms and heat", "Evacuating with children in care", "Helping children cope afterward"]],
-["Water safety", ["Supervision, life jackets and swimming ratios", "Bath time and water rescue", "Pools, hot tubs and wading pools (26 TAC 749.3133 to 749.3147)"]]
+["Water safety", ["Supervision, swim checks and life jackets (749.1063)", "Swimming ratios (749.1065)", "Pools and hot tubs (749.1061); bath time and water rescue"]]
 ],
 "kc": true
 },
