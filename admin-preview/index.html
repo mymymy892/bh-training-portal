@@ -124,7 +124,7 @@ input[type=checkbox]{width:20px!important;height:20px;flex:0 0 20px;accent-color
 .span-amber{color:var(--amber);font-weight:700}.span-red{color:var(--red);font-weight:700}
 .alert6{background:#fff;border:1px solid #E9C6C1;border-left:6px solid var(--red);border-radius:12px;padding:12px 16px;margin:12px 0;color:#7A1F1F;animation:bhflash 1.2s ease-in-out 3}
 .alert6 a{color:#7A1F1F;font-weight:700}
-.alert6 .ackbtn{margin-left:6px;padding:2px 10px;font-size:13px;vertical-align:middle}.alert6 .ackd{color:#6b4a45;font-style:italic}
+.alert6 .acklist{margin:6px 0 8px;padding-left:18px}.alert6 .acklist li{margin:4px 0}.alert6 .ackbtn{margin-left:6px;padding:2px 10px;font-size:13px;vertical-align:middle}.alert6 .ackd{color:#6b4a45;font-style:italic}
 .flash{animation:bhflash 1.2s ease-in-out 3}.flash .span-red{color:#8F2B2B}.flash .muted{color:#5E5049}
 @keyframes bhflash{0%,100%{box-shadow:0 0 0 0 rgba(178,58,58,.0);background-color:var(--red-bg)}50%{box-shadow:0 0 0 4px rgba(178,58,58,.35);background-color:#F6C9C4}}
 @media (prefers-reduced-motion:reduce){.alert6,.flash{animation:none}}
@@ -501,23 +501,32 @@ const spanTxt=sp=>sp?(sp.total===0?"Started today":sp.text):"";
 function standingOfPerson(p){const e=(p.email||"").toLowerCase();let a=APPROVED.find(x=>x.email===e);if(a&&a.alias_of)a=APPROVED.find(x=>x.email===a.alias_of)||a;
  if(!a&&p.full_name)a=APPROVED.find(x=>!x.alias_of&&x.full_name&&nm(x.full_name)===nm(p.full_name));
  if(!a)return p.role==="staff"||p.role==="leadership"?"Staff":"";if(a.access!=="caregiver")return "Staff";if(a.caregiver_type==="Contracted Provider")return "Provider";return a.standing||"Active"}
-/* flashing notice for inactive homes that reached 6 months */
+
 let ACKS={};const ACK_DAYS=30;
 const ACK_LS=()=>"bh_acks_"+(ME&&ME.id||"");
-async function loadAcks(){ACKS={};try{Object.assign(ACKS,JSON.parse(localStorage.getItem(ACK_LS())||"{}"))}catch(e){}
- try{const since=new Date(Date.now()-ACK_DAYS*864e5).toISOString();const r=await BHC.client().from("access_log").select("target,at").eq("actor",ME.id).eq("action","alert_ack").gte("at",since);
-  (r.data||[]).forEach(a=>{const k=ackKey(a.target);if(!ACKS[k]||ACKS[k]<a.at)ACKS[k]=a.at})}catch(e){}}
 const ackKey=h=>"inactive6:"+h;
-function ackUntil(h){const a=ACKS[ackKey(h)];if(!a)return null;const u=new Date(new Date(a).getTime()+ACK_DAYS*864e5);return u>new Date()?u:null}
+async function loadAcks(){ACKS={};const cut=Date.now()-ACK_DAYS*864e5;
+ try{const loc=JSON.parse(localStorage.getItem(ACK_LS())||"{}");Object.keys(loc).forEach(k=>{if(Date.parse(loc[k])>cut)ACKS[k]=loc[k]})}catch(e){}
+ try{const r=await BHC.client().from("access_log").select("target,at").eq("actor",ME.id).eq("action","alert_ack").gte("at",new Date(cut).toISOString());
+  if(!r.error)(r.data||[]).forEach(x=>{const k=ackKey(x.target);if(!ACKS[k]||Date.parse(ACKS[k])<Date.parse(x.at))ACKS[k]=x.at})}catch(e){}
+ try{localStorage.setItem(ACK_LS(),JSON.stringify(ACKS))}catch(e){}}
+const localYmd=d=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+/* an acknowledgment counts only for this round of lateness, and only for 30 days */
+function ackUntil(h){const a=ACKS[ackKey(h.home)];if(!a)return null;
+ const start=h.review&&h.span.sixDate&&h.review>h.span.sixDate?h.review:h.span.sixDate;if(start&&localYmd(a)<start)return null;
+ const u=new Date(Date.parse(a)+ACK_DAYS*864e5);return u>new Date()?u:null}
 function lateHomes(){return homesList().filter(h=>h.standing==="Inactive"&&h.span&&h.span.six&&!h.paused)}
 /* red notice for inactive homes that reached 6 months; stays for everyone until the home is resolved.
-   "Got it" only clears the number on that person's own navbar, for 30 days. */
+   "Got it" only clears the home from that person's own navbar count, for 30 days. */
 function sixMonthAlert(){const late=lateHomes();if(!late.length)return "";
- return `<div class="alert6 noprint" role="status"><b>${late.length===1?"1 inactive home has":late.length+" inactive homes have"} reached 6 months. Consider closing:</b>${late.map(h=>{const u=ackUntil(h.home);return `<div style="margin-top:6px"><a href="#" data-gohome="${esc(h.home)}">${esc(h.home)}</a> (inactive ${esc(h.span.text)})${u?` <span class="small ackd">You marked this seen. Your count reminds you again on ${esc(u.toLocaleDateString("en-US",{month:"long",day:"numeric"}))}.</span>`:` <button class="btn ghost sm ackbtn" data-ack="${esc(h.home)}" title="Clears this from your own count for 30 days. The red notice stays for everyone until the home is closed or kept inactive with a review date.">Got it</button>`}</div>`}).join("")}<div class="small" style="margin-top:6px;color:#7A1F1F">"Got it" only clears your own count for ${ACK_DAYS} days. This notice stays until the home is closed or kept inactive with a review date.</div></div>`}
+ return `<div class="alert6 noprint" aria-label="Inactive homes past 6 months"><b>${late.length===1?"1 inactive home has":late.length+" inactive homes have"} reached 6 months. Consider closing or keeping inactive with a review date:</b><ul class="acklist">${late.map(h=>{const u=ackUntil(h);return `<li><a href="#" data-gohome="${esc(h.home)}">${esc(h.home)}</a> (inactive ${esc(h.span.text)})${u?` <span class="small ackd">Seen by you. Back in your count on ${esc(u.toLocaleDateString("en-US",{month:"long",day:"numeric"}))}.</span>`:` <button class="btn ghost sm ackbtn" data-ack="${esc(h.home)}" aria-label="Got it, ${esc(h.home)}">Got it</button>`}</li>`}).join("")}</ul><div class="small" style="color:#7A1F1F">Got it clears a home from your own count for ${ACK_DAYS} days. This notice stays until each home is closed or kept inactive with a review date.</div></div>`}
 function wireAlert(){document.querySelectorAll("[data-gohome]").forEach(a=>a.onclick=e=>{e.preventDefault();hTab="Inactive";hSearch="";hMatch=null;hMatchOpen=false;hAdopt=false;renderHomes()});
  document.querySelectorAll("[data-ack]").forEach(b=>b.onclick=async e=>{e.preventDefault();const home=b.dataset.ack;b.disabled=true;
-  ACKS[ackKey(home)]=new Date().toISOString();try{localStorage.setItem(ACK_LS(),JSON.stringify(ACKS))}catch(e){}await BHC.log("alert_ack",home);toast("Got it. Cleared from your count for "+ACK_DAYS+" days.");
-  if(CURPAGE==="homes")renderHomes();else if(CURPAGE==="records")renderList();else renderHomes()})}
+  let error=null;try{const r=await BHC.client().from("access_log").insert({actor:ME.id,action:"alert_ack",target:home});error=r.error}catch(x){error=x}
+  if(error){b.disabled=false;toast("Could not save. Please try again.");return}
+  ACKS[ackKey(home)]=new Date().toISOString();try{localStorage.setItem(ACK_LS(),JSON.stringify(ACKS))}catch(x){}
+  toast("Got it. Cleared from your count for "+ACK_DAYS+" days.");
+  renderHomes();const nx=document.querySelector("[data-ack]")||$("#navHomes");if(nx)nx.focus()})}
 let hTab="Active",hAdopt=false,hMatch=null,hSearch="",hMatchOpen=false;
 /* ---------- Today: the agency at a glance ---------- */
 function renderToday(){const H=homesList();const by=k=>H.filter(h=>h.standing===k);const act=by("Active"),app=by("Applicant"),ina=by("Inactive");
@@ -718,10 +727,10 @@ function editDetails(x){const t=todayYmd();const pr=x.prefs||{};const o=(v,c)=>`
   const prefs={};const put=(k,v)=>{if(v!==null&&v!=="")prefs[k]=v};put("type",$("#pt").value);put("gender",$("#pg").value);put("age_min",a1);put("age_max",a2);put("count",num("#pn"));put("county",$("#pc").value.trim());put("ethnicity",$("#pe").value.trim());put("level",$("#pl").value.trim());put("notes",$("#pno").value.trim());
   const b=$("#dsave");b.disabled=true;const{data,error}=await BHC.client().rpc("set_home_details",{p_emails:x.emails,p_initial:i,p_current:c,p_prefs:prefs});b.disabled=false;
   if(error){toast("Could not save: "+error.message);return}BHC.log("home_details",x.home);await loadApproved();toast(data?"Saved":"No changes to save");const nx=homesList().find(h=>h.home===x.home)||x;homeHistory(nx)}}
-function nav(active){CURPAGE=active||CURPAGE;const any=can("manage_families")||can("view_training");const late=any?lateHomes().filter(h=>!ackUntil(h.home)).length:0;
+function nav(active){CURPAGE=active||CURPAGE;const any=can("manage_families")||can("view_training");const late=any?lateHomes().filter(h=>!ackUntil(h)).length:0;
  const b=(id,key,label,extra)=>`<button id="${id}" ${active===key?'aria-current="page"':""}>${label}${extra||""}</button>`;
  const qn=openQs().length;
- return `<nav class="navbar noprint" aria-label="Staff Dashboard">${any?b("navToday","today","Today"):""}${any&&(qn||QUESTIONS.length)?b("navQs","questions","Questions",qn?` <span class="count" title="${qn} unanswered">${qn}<span class="sr-only"> unanswered</span></span>`:""):""}${any?b("navHomes","homes","Homes",late?` <span class="count" title="${late} inactive ${late===1?"home needs":"homes need"} review">${late}<span class="sr-only"> inactive ${late===1?"home needs":"homes need"} review</span></span>`:""):""}${can("view_training")?b("navRec","records","Training"):""}${any?b("navPeople","people","People"):""}${any?b("navForms","forms","Forms"):""}${can("manage_staff")?b("navSites","sites","Sites"):""}${LEAD()||can("manage_staff")?b("navAct","activity","Activity"):""}</nav>`}
+ return `<nav class="navbar noprint" aria-label="Staff Dashboard">${any?b("navToday","today","Today"):""}${any&&(qn||QUESTIONS.length)?b("navQs","questions","Questions",qn?` <span class="count" title="${qn} unanswered">${qn}<span class="sr-only"> unanswered</span></span>`:""):""}${any?b("navHomes","homes","Homes",late?` <span class="count" title="${late} inactive ${late===1?"home":"homes"} past 6 months you have not marked seen">${late}<span class="sr-only"> inactive ${late===1?"home":"homes"} past 6 months you have not marked seen</span></span>`:""):""}${can("view_training")?b("navRec","records","Training"):""}${any?b("navPeople","people","People"):""}${any?b("navForms","forms","Forms"):""}${can("manage_staff")?b("navSites","sites","Sites"):""}${LEAD()||can("manage_staff")?b("navAct","activity","Activity"):""}</nav>`}
 
 /* ---------- Forms: one place for the forms and handouts staff use at visits ---------- */
 const STAFF_FORMS=[

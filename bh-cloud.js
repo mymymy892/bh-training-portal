@@ -26,7 +26,7 @@ window.BHC=(function(){
   if(f.name!=null)row.full_name=f.name;if(f.home!=null)row.home_label=f.home;if(f.role!=null)row.caregiver_type=f.role;
   const{data,error}=await client().from("profiles").update(row).eq("id",s.user.id).select().maybeSingle();if(!error&&data){me=Object.assign(data,{_email:s.user.email});meLoaded=true}return me}
  async function signOut(){await flushAll();await retryCompletions();const c=client();me=null;uid=null;meLoaded=true;if(c){try{await c.auth.signOut({scope:"local"})}catch(e){}}clearLocal()}
- function clearLocal(){try{Object.keys(localStorage).forEach(k=>{if(/^bh_course_|^bh_portal_v1|_queue$/.test(k))localStorage.removeItem(k)})}catch(e){}}
+ function clearLocal(){try{Object.keys(localStorage).forEach(k=>{if(/^bh_course_|^bh_portal_v1|^bh_acks_|_queue$/.test(k))localStorage.removeItem(k)})}catch(e){}}
  async function getProgress(code){const s=await session();if(!s)return null;
   const{data}=await client().from("course_progress").select("state,updated_at,cycle_start").eq("user_id",s.user.id).eq("course_code",code).maybeSingle();return data||null}
  const timers={},pending={};
