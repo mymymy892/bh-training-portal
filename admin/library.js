@@ -2,7 +2,7 @@
    date and when someone last confirmed it is still current. Uploading a new version keeps the old one as history. */
 (function(){
 let DOCS=[],openHist=null,adding=null;
-const CATS=["DFPS contract","Minimum Standards and rules","T3C","SSCC provider manual","Benevolent House contract","Other"];
+const CATS=["DFPS contract","Minimum Standards and rules","T3C","SSCC provider manual","SSCC guides, forms and contacts","Benevolent House contract","Other"];
 const fmtD=s=>s?new Date(String(s).slice(0,10)+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"";
 const ago=t=>{if(!t)return null;return Math.floor((Date.now()-new Date(t))/864e5)};
 const who=id=>{if(!id)return"initial setup";const p=(typeof PEOPLE!=="undefined"?PEOPLE:[]).find(x=>x.id===id);return p?p.full_name:"a staff member"};
