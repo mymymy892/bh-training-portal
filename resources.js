@@ -16,6 +16,8 @@ window.BH_RESOURCES=[
    {t:"Frequent Visitor and Background Check Policy",u:"https://drive.google.com/file/d/1s8O2Z3HNHyGcHM1oIjYYwI3xG6EdmqfG/view?usp=sharing"},
    {t:"Social Media and Confidentiality Policy",u:"https://drive.google.com/file/d/12PtvSkNdGKhogJ8wNMAhBPIbJsAUQhOg/view?usp=sharing"},
    {t:"Corrective Action and Performance Improvement Policy",u:"https://drive.google.com/file/d/12rJR56pX8v5SugC7UGINSuszLcTMcHgz/view?usp=sharing"},
+   {t:"Emergency Behavior Intervention Policy",n:"New December 2026. Physical holds are an absolute last resort.",u:"/files/BH-Emergency-Behavior-Intervention-Policy.pdf"},
+   {t:"Children's Rights Policy",n:"New December 2026.",u:"/files/BH-Childrens-Rights-Policy.pdf"},
    {t:"Grievance Policy",u:"https://drive.google.com/file/d/1rQ_Bgs7xFDs6nOxWhc_6yea7asRFHVDB/view?usp=sharing"}]},
   {h:"Forms and tools",items:[
    {t:"Respite Pre-Authorization Form (fillable)",u:"https://drive.google.com/file/d/12ejc-1LwNOv-04o_-1XebeSSw9KXUWJ5/view?usp=sharing"},
@@ -39,7 +41,20 @@ window.BH_RESOURCES=[
   {h:"Benevolent House Resource Center",body:"Practical help for Benevolent House families, such as care packages, clothing and caregiver support, as supplies are available. Benevolent House families can request help at any time.",items:[{t:"Request help from the Resource Center",u:"https://bhresourcecenter.org"}]},
   {h:"Fostering Connections",body:"Family-to-family peer support for foster and adoptive families in Ellis County, plus a large directory of DFW resources, including a list of foster closets.",items:[{t:"Fostering Connections",u:"https://www.fostering-connections.net"},{t:"DFW foster closets list",u:"https://www.fostering-connections.net/foster-closets"}]},
   {h:"Chosen Ones (Fort Worth)",body:"Support groups, family events, and a clothing closet and pantry for foster and adoptive families. Visits are by appointment.",items:[{t:"Chosen Ones",u:"https://www.chosenones.org"}]},
-  {h:"Heart for the Fatherless Closet (Garland)",body:"A foster and adoptive resource closet serving families across DFW with clothing, baby gear and other needed items.",items:[{t:"Heart for the Fatherless on Facebook",u:"https://www.facebook.com/heartforthefatherlesscloset/"}]}
+ ]},
+ {tab:"For Children and Youth",intro:"Rights, help lines and home tools for the children and youth in your care.",sections:[
+  {h:"Required: post the Foster Care Ombudsman poster",feature:true,body:"Every home must post the Foster Care Ombudsman poster, in English and in Spanish, where children can easily see and read it. If a child asks to call the Ombudsman or the Texas Abuse Hotline, give them a phone right away so they can call privately, day or night.",items:[
+   {t:"Foster Care Ombudsman poster (English)",u:"https://www.hhs.texas.gov/sites/default/files/documents/about-hhs/your-rights/office-ombudsman/ombudsman-fostercarefacilityflyer.pdf"},
+   {t:"Foster Care Ombudsman poster (Spanish)",u:"https://www.hhs.texas.gov/sites/default/files/documents/about-hhs/your-rights/office-ombudsman/ombudsman-fostercarefacilityflyer-es.pdf"}]},
+  {h:"Children's rights",items:[
+   {t:"Your Rights, Your Voice (Benevolent House picture flyer)",n:"Reviewed and signed with the child at the 7-day visit. Keep a copy where the child can see it.",u:"/files/BH-Your-Rights-Your-Voice.pdf"},
+   {t:"CPS Rights of Children and Youth in Foster Care, Form 2530 (English)",u:"https://dfps.texas.gov/Application/Forms/showFile.aspx?Name=K-906-2530.docx"},
+   {t:"CPS Rights of Children and Youth in Foster Care, Form 2530 (Spanish)",u:"https://dfps.texas.gov/Application/Forms/showFile.aspx?Name=K-906-2530s.docx"},
+   {t:"Rights of Children and Youth in Foster Care brochure",u:"https://dfps.texas.gov/Child_Protection/Foster_Care/documents/Rights-of-Children-and-Youth-in-Foster-Care-Brochure.pdf"},
+   {t:"Texas Foster Care Handbook for Children, Youth, and Young Adults",n:"For youth age 10 and older.",u:"https://www.dfps.texas.gov/Child_Protection/Youth_and_Young_Adults/Transitional_Living/documents/foster-care-handbook.pdf"}]},
+  {h:"Home tools",items:[
+   {t:"Our Home Rules (ready-to-use sheet)",n:"Use it as it is, or add your own rules. It already follows the Benevolent House Discipline Policy.",u:"/files/BH-Our-Home-Rules.pdf"}]},
+  {h:"Help lines",body:"<b>Texas Abuse Hotline:</b> 1-800-252-5400, any time. <b>Foster Care Ombudsman:</b> 1-844-286-0769. <b>DFPS Office of Consumer Affairs:</b> 1-800-720-7777. <b>Disability Rights Texas:</b> 1-800-252-9108. In an emergency, call 911."}
  ]},
  {tab:"Stay Connected",intro:"Follow Benevolent House for caregiver tips, events, and news for our families. If you are not following us yet, please take a moment to follow us today.",sections:[
   {h:"Follow Benevolent House",items:[
