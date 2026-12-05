@@ -25,11 +25,30 @@ const homeInfo=h=>{const r=APP().filter(a=>a.home_label===h);const iv=r.map(a=>a
 const itemsOf=id=>{const m={};ITEMS.filter(i=>i.placement_id===id).forEach(i=>m[i.item]=i);return m};
 const nameOf=id=>{const p=(typeof PEOPLE!=="undefined"?PEOPLE:[]).find(x=>x.id===id);return p?p.full_name:"staff"};
 
+/* Home profile: every child ever placed in this home, newest first, with the math done. */
+window.openPlacement=function(id){openPl=id;mode="list";renderPlacements()};
+window.homePlacements=async function(label,box){
+ if(!box)return;box.innerHTML=`<div class="card"><h2 style="margin-top:0">Placement history</h2><p class="muted">Loading…</p></div>`;
+ const{data,error}=await BHC.client().from("placements").select("id,child_name,child_dob,placement_date,discharge_date,discharge_reason,sscc,service_level,source").eq("home_label",label).order("placement_date",{ascending:false}).range(0,999);
+ if(error){box.innerHTML=`<div class="card"><h2 style="margin-top:0">Placement history</h2><p>Could not load: ${esc(error.message)}</p></div>`;return}
+ const L=data||[];const cur=L.filter(p=>!p.discharge_date),past=L.filter(p=>p.discharge_date);
+ const stay=p=>daysBetween(p.placement_date,p.discharge_date||new Date().toISOString());
+ const avg=past.length?Math.round(past.reduce((a,p)=>a+stay(p),0)/past.length):null;
+ const short=past.filter(p=>stay(p)<30).length;
+ const ageAt=(dob,on)=>{if(!dob)return"";const b=D(dob),o=D(on);let m=(o.getFullYear()-b.getFullYear())*12+o.getMonth()-b.getMonth();if(o.getDate()<b.getDate())m--;return m<24?m+" mo":Math.floor(m/12)+" yr"};
+ box.innerHTML=`<div class="card"><h2 style="margin-top:0">Placement history</h2>
+ <p style="margin:0 0 8px"><b>${L.length}</b> ${L.length===1?"child":"children"} placed here in all · <b>${cur.length}</b> here now${avg!==null?` · average stay for children who have left: <b>${avg} days</b> (about ${(avg/30.4).toFixed(1)} months)`:""}${past.length?` · ${short} left within 30 days`:""}</p>
+ ${L.length?`<div class="tscroll"><table class="hometable"><thead><tr><th>Child</th><th>Age when placed</th><th>Placed</th><th>Left</th><th>Length of stay</th><th>SSCC and level</th></tr></thead><tbody>${L.map(p=>`<tr><td data-l="Child">${p.discharge_date?esc(p.child_name):`<button class="kid" data-hpl="${p.id}" style="background:none;border:0;padding:0;font:inherit;cursor:pointer;color:var(--green-dk,#226040);text-decoration:underline">${esc(p.child_name)}</button>`}${p.discharge_date?"":` <span class="pill ok">Here now</span>`}</td>
+  <td data-l="Age when placed">${esc(ageAt(p.child_dob,p.placement_date))}</td><td data-l="Placed">${esc(dshort(p.placement_date))}</td><td data-l="Left">${p.discharge_date?esc(dshort(p.discharge_date)):""}${p.discharge_reason?`<br><span class="small muted">${esc(p.discharge_reason)}</span>`:""}</td>
+  <td data-l="Length of stay">${stay(p)} days <span class="small muted">(${esc(span(p.placement_date,p.discharge_date))})</span></td><td data-l="SSCC and level" class="small">${esc([p.sscc,p.service_level].filter(Boolean).join(" · "))}</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted" style="margin:0">No placements on file for this home.</p>`}
+ <p class="small muted" style="margin:8px 0 0">History before December 2026 comes from the Foster Child Census and Foster Child Discharges tabs of the Benevolent House Trackers. Select a child who is here now to open their placement page.</p></div>`;
+ box.querySelectorAll("[data-hpl]").forEach(b=>b.onclick=()=>window.openPlacement(+b.dataset.hpl));
+};
 window.renderPlacements=async function(){
  $("#view").innerHTML=nav("placements")+`<div class="card">Loading…</div>`;wireNav();
  const c=BHC.client();
  if(!APP().length){try{await loadApproved()}catch(e){}}
- const[a,b,r,iv,rc]=await Promise.all([c.from("placements").select("*").order("placement_date",{ascending:false}),c.from("placement_items").select("*"),c.from("placement_referrals").select("*").order("sent_on"),c.from("placement_inventories").select("*"),c.from("placement_records").select("*").range(0,9999)]);
+ const[a,b,r,iv,rc]=await Promise.all([c.from("placements").select("*").order("placement_date",{ascending:false}).range(0,4999),c.from("placement_items").select("*"),c.from("placement_referrals").select("*").order("sent_on"),c.from("placement_inventories").select("*"),c.from("placement_records").select("*").range(0,9999)]);
  if(a.error){$("#view").innerHTML=nav("placements")+`<div class="card">Could not load: ${esc(a.error.message)}</div>`;wireNav();return}
  PLS=a.data||[];ITEMS=b.data||[];REFS=r.data||[];INVS=iv.data||[];RECS=(rc&&rc.data)||[];draw()};
 const invsOf=id=>INVS.filter(i=>i.placement_id===id);
@@ -78,7 +97,7 @@ function draw(){
  </tbody></table></div>
  <h2>Open homes (no children placed)</h2>
  <div class="card small">${openHomes.length?openHomes.map(h=>{const hi=homeInfo(h);return `<div style="padding:4px 0"><b>${esc(h)}</b> <span class="muted">${hi.verified?"licensed "+esc(dshort(hi.verified))+" ("+esc(span(hi.verified))+")":"licensed date not on file"}</span></div>`}).join(""):"Every active home has a child placed."}</div>
- <p class="small muted">Recently discharged: ${PLS.filter(p=>p.discharge_date).slice(0,5).map(p=>esc(p.child_name)+" ("+esc(dshort(p.discharge_date))+", "+daysBetween(p.placement_date,p.discharge_date)+" days in placement)").join("; ")||"none yet"}</p>
+ <p class="small muted">Recently discharged: ${PLS.filter(p=>p.discharge_date).sort((a,b)=>a.discharge_date<b.discharge_date?1:-1).slice(0,5).map(p=>esc(p.child_name)+" ("+esc(dshort(p.discharge_date))+", "+daysBetween(p.placement_date,p.discharge_date)+" days in placement)").join("; ")||"none yet"}</p>
  <div id="plDetail"></div>`;
  wireNav();
  $("#plNew").onclick=()=>{editing=null;mode="form";draw()};
