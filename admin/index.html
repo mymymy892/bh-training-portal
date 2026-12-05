@@ -307,10 +307,10 @@ function certHrs(h){h=+h||0;return (h%1===0?h.toFixed(1):String(h))+" hour"+(h==
 const certDay=r=>{const d=new Date(r.completed_at);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const certFuture=r=>certDay(r)>todayStr();
 function certOk(r){return !!r&&!r.voided&&(+r.hours>0)&&!certFuture(r)}
-function certHtml(r,p){const cc=CAT.find(x=>x.code===r.course_code)||{};const I=(window.CERT_INFO||{})[r.course_code]||{head:cc.title||r.course_title,sub:"",kind:"training in",cols:[]};
+function certHtml(r,p){const cc=CAT.find(x=>x.code===r.course_code)||{};let I=(window.CERT_INFO||{})[r.course_code]||{head:cc.title||r.course_title,sub:"",kind:"training in",cols:[]};{const sm=/Session (\d)(?::\s*(.+))?/.exec(r.course_title||"");if(I.sessions&&sm){const ss=I.sessions[sm[1]]||{};I=Object.assign({},I,{sub:"Quarterly Session "+sm[1]+(sm[2]?": "+sm[2]:""),cols:ss.cols||I.cols})}}
  const ap=APPROVED.find(x=>x.active&&nm(x.full_name||"")===nm(p.full_name||""));const staffish=ap&&(ap.access==="staff"||ap.access==="leadership");
  /* who signs: Haddie for Universal Human Trafficking, Christopher for everything else; Ms. Orr signs when the trainee is that signer */
- const TORR={n:"Tanya J. Orr",t:"Certified Trainer/LCPAA/Chief Executive Director",k:"sig_torr"};let S=r.course_code==="HT"?{n:"Haddie Mashburn",t:"Certified Trainer/LCPAA/Case Manager Supervisor",k:"sig_haddie"}:{n:"Christopher R. Orr",t:I.sigTitle||"Certified Trainer/LCPAA/Chief Operating Officer",k:"sig_corr"};
+ const TORR={n:"Tanya J. Orr",t:"Certified Trainer/LCPAA/Chief Executive Director",k:"sig_torr"};let S=(r.course_code==="HT"||r.course_code==="TST-Q")?{n:"Haddie Mashburn",t:"Certified Trainer/LCPAA/Case Manager Supervisor",k:"sig_haddie"}:{n:"Christopher R. Orr",t:I.sigTitle||"Certified Trainer/LCPAA/Chief Operating Officer",k:"sig_corr"};
  if((S.k==="sig_corr"&&isCOrr(p.full_name))||(S.k==="sig_haddie"&&isName(p.full_name,/^haddie( [a-z]\.?)? mashburn$/)))S=TORR;const sName=S.n,sTitle=S.t,sImg=SIGS[S.k]||"";
  const online=/^online/.test(I.kind);const d=new Date(r.completed_at);const ds=d.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
  const cols=(I.cols||[]).filter(c=>c[1]&&c[1].length);

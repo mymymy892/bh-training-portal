@@ -163,27 +163,25 @@ window.CERT_INFO={
 "Review",
 [
 "TST-FC core concepts and the four stages",
-"The Managing Emotions Guide in daily care",
-"Moment-by-Moment Assessment in practice"
+"The Managing Emotions Guide in daily care"
 ]
 ],
 [
 "Practice",
 [
-"Case discussion and problem solving",
-"Signals of safety and trauma reminders",
-"Caregiver self-care and secondary traumatic stress"
-]
-],
-[
-"Requirement",
-[
-"Annual treatment services training (26 TAC 749.807(c))",
-"Staying current in the Treatment Model (T3C Blueprint)"
+"Case story and application to a child in care",
+"Knowledge check"
 ]
 ]
 ],
-"note": "Benevolent House policy T3C-10 sets four quarterly TST-FC sessions each year for T3C credentialed homes."
+"sessions": {
+"1": {"cols": [
+["What trauma is", ["Defined by the child's capacity to cope", "Acute, chronic and complex trauma", "ACEs: exposure, not destiny"]],
+["The low road", ["The thinking brain under threat", "Fight, flight and freeze", "Reading behavior as a survival response"]],
+["Application", ["Case story: Tuesday Morning", "Updating triggers and early warning signs on the Managing Emotions Guide"]]
+]}
+},
+"note": "Benevolent House TST-FC Ongoing Training Curriculum, one of four quarterly sessions. Benevolent House Treatment Model."
 },
 "HT": {
 "head": "Universal Human Trafficking Prevention",
