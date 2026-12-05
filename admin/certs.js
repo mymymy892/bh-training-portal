@@ -377,40 +377,15 @@ window.CERT_INFO={
 },
 "SP": {
 "head": "Suicide Prevention and Screening",
-"sub": "Suicide prevention and screening (26 TAC 749.137)",
+"sub": "Ask Directly",
 "kind": "in-service training in",
 "cols": [
-[
-"Recognizing risk",
-[
-"Warning signs needing immediate action (749.137(b))",
-"Other signs of a mental health crisis"
-]
+["Recognizing risk", ["Warning signs, including the three that need action right away", "Risk factors and protective factors", "Younger children's words"]],
+["Asking", ["Asking directly, listening, and never promising secrecy", "Never leaving a child at risk alone", "When to call Benevolent House and 911"]],
+["Screening", ["The ASQ suicide risk screening and how to request one", "Potential risk and high risk: what happens next", "Return home after a hospital stay"]],
+["Safety", ["Locking medications, firearms and alcohol", "Building a safety plan with the child", "988 Suicide and Crisis Lifeline"]]
 ],
-[
-"Asking and screening",
-[
-"Asking directly about suicide",
-"Building rapport and listening",
-"Using the Benevolent House screening tool (749.137(c)(3))",
-"Never leaving an at-risk child alone (749.137(c)(2))"
-]
-],
-[
-"Responding",
-[
-"Calling your case manager or program director",
-"When to call 911 or go to the ER"
-]
-],
-[
-"Safety planning",
-[
-"Creating a safety plan with the child (749.137(c)(2))",
-"Locking up firearms, medications and alcohol"
-]
-]
-]
+"kc": true
 },
 "ASK": {
 "head": "AS+K? Ask About Suicide to Save a Life",
