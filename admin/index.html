@@ -211,6 +211,7 @@ details.legend{display:block}
 .hcard .acts{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:center}
 #back{background:none;border:0;color:var(--green-dk);padding:6px 0}#back::before{content:"‹ "}
 .stat.s-none span::before{content:"";width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 2px #6F655E}
+.formlist{list-style:none;margin:0;padding:0}.formlist li{padding:10px 0;border-top:1px solid var(--hair)}.formlist li:first-child{border-top:0}.formlist a{font-weight:600;color:var(--green-dk)}
 </style>
 </head>
 <body>
@@ -706,8 +707,41 @@ function editDetails(x){const t=todayYmd();const pr=x.prefs||{};const o=(v,c)=>`
 function nav(active){CURPAGE=active||CURPAGE;const any=can("manage_families")||can("view_training");const late=any?homesList().filter(h=>h.standing==="Inactive"&&h.span&&h.span.six&&!h.paused).length:0;
  const b=(id,key,label,extra)=>`<button id="${id}" ${active===key?'aria-current="page"':""}>${label}${extra||""}</button>`;
  const qn=openQs().length;
- return `<nav class="navbar noprint" aria-label="Staff Dashboard">${any?b("navToday","today","Today"):""}${any&&(qn||QUESTIONS.length)?b("navQs","questions","Questions",qn?` <span class="count" title="${qn} unanswered">${qn}<span class="sr-only"> unanswered</span></span>`:""):""}${any?b("navHomes","homes","Homes",late?` <span class="count" title="${late} inactive ${late===1?"home needs":"homes need"} review">${late}<span class="sr-only"> inactive ${late===1?"home needs":"homes need"} review</span></span>`:""):""}${can("view_training")?b("navRec","records","Training"):""}${any?b("navPeople","people","People"):""}${can("manage_staff")?b("navSites","sites","Sites"):""}${LEAD()||can("manage_staff")?b("navAct","activity","Activity"):""}</nav>`}
-function wireNav(){$("#navToday")&&($("#navToday").onclick=async()=>{await loadQuestions();renderToday()});$("#navQs")&&($("#navQs").onclick=()=>showQuestions());$("#navRec")&&($("#navRec").onclick=()=>{listFilter="";renderList()});$("#navPeople")&&($("#navPeople").onclick=()=>renderPeople());$("#navHomes")&&($("#navHomes").onclick=()=>renderHomes());$("#navSites")&&($("#navSites").onclick=()=>renderSites());$("#navAct")&&($("#navAct").onclick=()=>showActivity());window.scrollTo(0,0)}
+ return `<nav class="navbar noprint" aria-label="Staff Dashboard">${any?b("navToday","today","Today"):""}${any&&(qn||QUESTIONS.length)?b("navQs","questions","Questions",qn?` <span class="count" title="${qn} unanswered">${qn}<span class="sr-only"> unanswered</span></span>`:""):""}${any?b("navHomes","homes","Homes",late?` <span class="count" title="${late} inactive ${late===1?"home needs":"homes need"} review">${late}<span class="sr-only"> inactive ${late===1?"home needs":"homes need"} review</span></span>`:""):""}${can("view_training")?b("navRec","records","Training"):""}${any?b("navPeople","people","People"):""}${any?b("navForms","forms","Forms"):""}${can("manage_staff")?b("navSites","sites","Sites"):""}${LEAD()||can("manage_staff")?b("navAct","activity","Activity"):""}</nav>`}
+
+/* ---------- Forms: one place for the forms and handouts staff use at visits ---------- */
+const STAFF_FORMS=[
+ ["At the 7-day visit",[
+  ["Your Rights, Your Voice (review and sign with the child)","/files/BH-Your-Rights-Your-Voice.pdf"],
+  ["Children's Rights Policy","/files/BH-Childrens-Rights-Policy.pdf"],
+  ["CPS Rights of Children and Youth in Foster Care, Form 2530 (English)","https://dfps.texas.gov/Application/Forms/showFile.aspx?Name=K-906-2530.docx"],
+  ["CPS Rights of Children and Youth in Foster Care, Form 2530 (Spanish)","https://dfps.texas.gov/Application/Forms/showFile.aspx?Name=K-906-2530s.docx"],
+  ["Foster Care Ombudsman poster (English)","https://www.hhs.texas.gov/sites/default/files/documents/about-hhs/your-rights/office-ombudsman/ombudsman-fostercarefacilityflyer.pdf"],
+  ["Foster Care Ombudsman poster (Spanish)","https://www.hhs.texas.gov/sites/default/files/documents/about-hhs/your-rights/office-ombudsman/ombudsman-fostercarefacilityflyer-es.pdf"],
+  ["Our Home Rules sheet","/files/BH-Our-Home-Rules.pdf"]]],
+ ["Agreements",[
+  ["Foster Parent and Child-Placing Agency Agreement","https://drive.google.com/file/d/1a9Q2E1zZbCJq0tO1EAsxC7DQqj_bJYvP/view"],
+  ["Adoption Agreement Form","https://drive.google.com/file/d/11zOs0tXPaQpqOlAWRawpuaQZeADsP4XR/view"],
+  ["Foster Parent and Adoption Agreement Forms folder (Drive)","https://drive.google.com/drive/folders/1yaqDJfOu9PPo3V28R6KjkVaQ4kHyYK7y"]]],
+ ["Forms families use",[
+  ["Daily Medication Administration Log (printable)","https://drive.google.com/file/d/1_e_OAT9dHnneKs7zBN2iFjHTyZkHHTmw/view"],
+  ["Respite Pre-Authorization Form (fillable)","https://drive.google.com/file/d/12ejc-1LwNOv-04o_-1XebeSSw9KXUWJ5/view"],
+  ["Serious Incident Report (SIR) Form","https://form.jotform.com/261068560503049"],
+  ["Fire and Severe Weather Drill Report Form","https://form.jotform.com/261075999547071"],
+  ["Monthly Caregiver Progress Note","https://form.jotform.com/252893935007060"],
+  ["Search Record (last page of the Searches policy)","/files/BH-Searches-Policy.pdf"],
+  ["Belongings Inventory Form (last page of the Daily Life policy)","/files/BH-Daily-Life-for-Children-Policy.pdf"]]],
+ ["Policies",[
+  ["Policies and Procedures Manual","https://drive.google.com/file/d/1M0qBe40tGjaLdJeTEh8KChPBMTRTk1FX/view"],
+  ["Emergency Behavior Intervention Policy","/files/BH-Emergency-Behavior-Intervention-Policy.pdf"],
+  ["Missing Child and Runaway Policy","/files/BH-Missing-Child-and-Runaway-Policy.pdf"],
+  ["Suicide Prevention Caregiver Guide","/files/BH-Suicide-Prevention-Caregiver-Guide.pdf"],
+  ["Respite Care Policy","https://drive.google.com/file/d/1N6lSro0K730OQTt06D8FBgZJTpxxDkm4/view"],
+  ["Everything families see (Family Resources page)","../"]]]];
+function renderForms(){const h=nav("forms")+`<h1>Forms</h1><p class="lead">The forms and handouts staff use at visits, all in one place. Each opens in a new tab so you can print or share it.</p>`+
+ STAFF_FORMS.map(([g,items])=>`<h2>${esc(g)}</h2><div class="card" style="padding:6px 20px"><ul class="formlist">${items.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul></div>`).join("");
+ $("#view").innerHTML=h;wireNav()}
+function wireNav(){$("#navToday")&&($("#navToday").onclick=async()=>{await loadQuestions();renderToday()});$("#navQs")&&($("#navQs").onclick=()=>showQuestions());$("#navRec")&&($("#navRec").onclick=()=>{listFilter="";renderList()});$("#navPeople")&&($("#navPeople").onclick=()=>renderPeople());$("#navHomes")&&($("#navHomes").onclick=()=>renderHomes());$("#navSites")&&($("#navSites").onclick=()=>renderSites());$("#navAct")&&($("#navAct").onclick=()=>showActivity());$("#navForms")&&($("#navForms").onclick=()=>renderForms());window.scrollTo(0,0)}
 /* ---------- time tracking: the dashboard checks in once a minute; only minutes with real use count ---------- */
 let SESS=null,LASTACT=Date.now(),CURPAGE="today";
 function beat(active){if(!SESS)return;try{BHC.client().rpc("portal_heartbeat",{p_session:SESS,p_page:CURPAGE,p_active:!!active}).then(()=>{},()=>{})}catch(e){}}
