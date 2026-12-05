@@ -18,6 +18,10 @@ window.BH_RESOURCES=[
    {t:"Corrective Action and Performance Improvement Policy",u:"https://drive.google.com/file/d/12rJR56pX8v5SugC7UGINSuszLcTMcHgz/view?usp=sharing"},
    {t:"Emergency Behavior Intervention Policy",n:"New December 2026. Physical holds are an absolute last resort.",u:"/files/BH-Emergency-Behavior-Intervention-Policy.pdf"},
    {t:"Children's Rights Policy",n:"New December 2026.",u:"/files/BH-Childrens-Rights-Policy.pdf"},
+   {t:"Daily Life for Children Policy",n:"New December 2026. Mail, phone, gifts, clothing, belongings, travel and more.",u:"/files/BH-Daily-Life-for-Children-Policy.pdf"},
+   {t:"Searches of a Child and Their Belongings Policy",n:"New December 2026.",u:"/files/BH-Searches-Policy.pdf"},
+   {t:"Missing Child and Runaway Policy",n:"New December 2026.",u:"/files/BH-Missing-Child-and-Runaway-Policy.pdf"},
+   {t:"Suicide Prevention, Intervention and Postvention Caregiver Guide",n:"New December 2026.",u:"/files/BH-Suicide-Prevention-Caregiver-Guide.pdf"},
    {t:"Grievance Policy",u:"https://drive.google.com/file/d/1rQ_Bgs7xFDs6nOxWhc_6yea7asRFHVDB/view?usp=sharing"}]},
   {h:"Forms and tools",items:[
    {t:"Respite Pre-Authorization Form (fillable)",u:"https://drive.google.com/file/d/12ejc-1LwNOv-04o_-1XebeSSw9KXUWJ5/view?usp=sharing"},
