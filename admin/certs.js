@@ -491,27 +491,16 @@ window.CERT_INFO={
 ]
 },
 "EDP": {
-"head": "Emergency and Disaster Preparedness and Water Safety",
-"sub": "Benevolent House annual training",
+"head": "Emergency Preparedness and Water Safety",
+"sub": "Ready Before It Happens",
 "kind": "in-service training in",
 "cols": [
-[
-"Emergency preparedness",
-[
-"Family emergency plan development",
-"Preparing an emergency kit",
-"Practicing the emergency plan",
-"Surviving natural disasters"
-]
+["The plan", ["Written disaster and emergency plan (26 TAC 749.2907)", "Children under two and children who need extra help", "Calling 911 and Benevolent House"]],
+["Practice", ["Yearly talk, fire drill and severe weather drill (26 TAC 749.2908)", "Smoke detectors and fire extinguishers", "Go-bag and respite caregivers"]],
+["Disasters", ["Tornadoes, floods, winter storms and heat", "Evacuating with children in care", "Helping children cope afterward"]],
+["Water safety", ["Supervision, life jackets and swimming ratios", "Bath time and water rescue", "Pools, hot tubs and wading pools (26 TAC 749.3133 to 749.3147)"]]
 ],
-[
-"Water safety",
-[
-"Water safety for children",
-"Pool and water safety requirements for foster homes"
-]
-]
-]
+"kc": true
 },
 "EC": {
 "head": "Empowering Care",
