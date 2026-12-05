@@ -47,17 +47,21 @@ window.BH_RESOURCES=[
   {h:"Chosen Ones (Fort Worth)",body:"Support groups, family events, and a clothing closet and pantry for foster and adoptive families. Visits are by appointment.",items:[{t:"Chosen Ones",u:"https://www.chosenones.org"}]},
  ]},
  {tab:"For Children and Youth",intro:"Rights, help lines and home tools for the children and youth in your care.",sections:[
-  {h:"Required: post the Foster Care Ombudsman poster",feature:true,body:"Every home must post the Foster Care Ombudsman poster, in English and in Spanish, where children can easily see and read it. If a child asks to call the Ombudsman or the Texas Abuse Hotline, give them a phone right away so they can call privately, day or night.",items:[
+  {h:"Required: post these in your home",feature:true,body:"Every Benevolent House home keeps these posted where they are easy to see. Your case manager checks them at home visits.",steps:[
+   "<b>Foster Care Ombudsman poster, in English and in Spanish.</b> Post both where every child can easily see and read them. If a child asks to call the Ombudsman or the Texas Abuse Hotline, give them a phone right away so they can call privately, day or night.",
+   "<b>Your house rules.</b> Use the Benevolent House Our Home Rules sheet below, or write your own that follow the Discipline Policy.",
+   "<b>Your floor plan with emergency exits marked.</b>",
+   "<b>Your emergency plan</b> (how everyone gets out and where you meet), along with emergency phone numbers.",
+   "<b>Your Benevolent House verification certificate.</b>"],stepsTitle:"Your home's posting checklist:",items:[
    {t:"Foster Care Ombudsman poster (English)",u:"https://www.hhs.texas.gov/sites/default/files/documents/about-hhs/your-rights/office-ombudsman/ombudsman-fostercarefacilityflyer.pdf"},
-   {t:"Foster Care Ombudsman poster (Spanish)",u:"https://www.hhs.texas.gov/sites/default/files/documents/about-hhs/your-rights/office-ombudsman/ombudsman-fostercarefacilityflyer-es.pdf"}]},
+   {t:"Foster Care Ombudsman poster (Spanish)",u:"https://www.hhs.texas.gov/sites/default/files/documents/about-hhs/your-rights/office-ombudsman/ombudsman-fostercarefacilityflyer-es.pdf"},
+   {t:"Our Home Rules (ready-to-use sheet)",u:"/files/BH-Our-Home-Rules.pdf"}]},
   {h:"Children's rights",items:[
    {t:"Your Rights, Your Voice (Benevolent House picture flyer)",n:"Reviewed and signed with the child at the 7-day visit. Keep a copy where the child can see it.",u:"/files/BH-Your-Rights-Your-Voice.pdf"},
    {t:"CPS Rights of Children and Youth in Foster Care, Form 2530 (English)",u:"https://dfps.texas.gov/Application/Forms/showFile.aspx?Name=K-906-2530.docx"},
    {t:"CPS Rights of Children and Youth in Foster Care, Form 2530 (Spanish)",u:"https://dfps.texas.gov/Application/Forms/showFile.aspx?Name=K-906-2530s.docx"},
    {t:"Rights of Children and Youth in Foster Care brochure",u:"https://dfps.texas.gov/Child_Protection/Foster_Care/documents/Rights-of-Children-and-Youth-in-Foster-Care-Brochure.pdf"},
    {t:"Texas Foster Care Handbook for Children, Youth, and Young Adults",n:"For youth age 10 and older.",u:"https://www.dfps.texas.gov/Child_Protection/Youth_and_Young_Adults/Transitional_Living/documents/foster-care-handbook.pdf"}]},
-  {h:"Home tools",items:[
-   {t:"Our Home Rules (ready-to-use sheet)",n:"Use it as it is, or add your own rules. It already follows the Benevolent House Discipline Policy.",u:"/files/BH-Our-Home-Rules.pdf"}]},
   {h:"Help lines",body:"<b>Texas Abuse Hotline:</b> 1-800-252-5400, any time. <b>Foster Care Ombudsman:</b> 1-844-286-0769. <b>DFPS Office of Consumer Affairs:</b> 1-800-720-7777. <b>Disability Rights Texas:</b> 1-800-252-9108. In an emergency, call 911."}
  ]},
  {tab:"Stay Connected",intro:"Follow Benevolent House for caregiver tips, events, and news for our families. If you are not following us yet, please take a moment to follow us today.",sections:[

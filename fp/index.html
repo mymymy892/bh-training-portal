@@ -524,7 +524,7 @@ function renderResources(ti){const R=window.BH_RESOURCES||[];ti=Math.max(0,Math.
  let h=`<div class="hero"><div><h1>Family Resources</h1><p>Policies, forms, benefits and community help, ready whenever you need them.</p></div></div>`+homeTabs("r")+
  `<div class="rtabs" role="tablist">${R.map((x,i)=>`<button role="tab" aria-selected="${i===ti}" onclick="renderResources(${i})">${esc(x.tab)}</button>`).join("")}</div>`+
  (T.intro?`<p class="lead" style="margin:0 0 12px">${esc(T.intro)}</p>`:"")+
- T.sections.map(sec=>`<div class="rsec${sec.feature?" feature":""}"><h3>${esc(sec.h)}</h3>${sec.body?`<p>${sec.body}</p>`:""}${sec.steps?`<p style="margin-bottom:0"><b>Three ways to order:</b></p><ol>${sec.steps.map(x=>`<li>${x}</li>`).join("")}</ol>`:""}${sec.after?`<p>${esc(sec.after)}</p>`:""}${sec.items&&sec.items.length?`<ul class="rlinks">${sec.items.map(link).join("")}</ul>`:""}</div>`).join("");
+ T.sections.map(sec=>`<div class="rsec${sec.feature?" feature":""}"><h3>${esc(sec.h)}</h3>${sec.body?`<p>${sec.body}</p>`:""}${sec.steps?`<p style="margin-bottom:0"><b>${esc(sec.stepsTitle||"Three ways to order:")}</b></p><ol>${sec.steps.map(x=>`<li>${x}</li>`).join("")}</ol>`:""}${sec.after?`<p>${esc(sec.after)}</p>`:""}${sec.items&&sec.items.length?`<ul class="rlinks">${sec.items.map(link).join("")}</ul>`:""}</div>`).join("");
  $("#view-resources").innerHTML=h;show("resources")}
 function renderHome(){
  if(S.user&&S.user.cloud&&!window.__bhChecked){$("#userChip").textContent="";$("#view-home").innerHTML=`<div class="card"><p>Loading your trainings…</p></div>`;show("home");return}
