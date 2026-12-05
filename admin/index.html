@@ -181,7 +181,9 @@ async function load(){const c=BHC.client();const since=new Date(Date.now()-120*8
  PEOPLE=p;COMPS=r;LEGACY=l;ACT=a;if(!ap.error)APPROVED=ap.data||[];
  /* earlier records from the BH tracker and Drive: matched to a signed-in person by name, otherwise listed on their own */
  /* matched on the name staff set on the approved list for that sign-in email, the same rule the database uses */
- const apName={},nameCount={};APPROVED.forEach(x=>{if(x.active&&x.full_name){const k=nm(x.full_name);nameCount[k]=(nameCount[k]||0)+1}});APPROVED.forEach(x=>{if(x.active&&x.full_name&&nameCount[nm(x.full_name)]===1)apName[x.email]=nm(x.full_name)});const byName={},dup=new Set();
+ const apName={},nameCount={};APPROVED.forEach(x=>{if(x.active&&x.full_name){const k=nm(x.full_name);nameCount[k]=(nameCount[k]||0)+1}});APPROVED.forEach(x=>{if(x.active&&x.full_name&&nameCount[nm(x.full_name)]===1)apName[x.email]=nm(x.full_name)});
+ /* a second sign-in email (alias_of) for the same caregiver uses the main email's name, so earlier records join that caregiver's page */
+ APPROVED.forEach(x=>{if(!x.active||!x.alias_of||apName[x.email])return;const m=APPROVED.find(y=>y.active&&(y.email||"").toLowerCase()===(x.alias_of||"").toLowerCase());if(m&&m.full_name&&nameCount[nm(m.full_name)]===1)apName[x.email]=nm(m.full_name)});const byName={},dup=new Set();
  PEOPLE.forEach(x=>{const k=apName[(x.email||"").toLowerCase()];if(!k)return;if(byName[k])dup.add(k);byName[k]=x});dup.forEach(k=>delete byName[k]);const extra={};
  LEGACY.forEach(L=>{let who=byName[nm(L.person_name)];if(!who){const k="legacy:"+nm(L.person_name);who=extra[k]=extra[k]||{id:k,email:"",full_name:L.person_name,home_label:L.home_label,caregiver_type:/contracted billing/i.test(L.home_label||"")?"Contracted Billing":"",role:"not signed in yet",legacy:true}}
   COMPS.push({id:"L"+L.id,legacyId:L.id,user_id:who.id,course_code:L.course_code,course_title:L.course_title,hours:L.hours,completed_at:L.completed_on+"T12:00:00",source:"record",trainer:L.trainer||null,record_src:L.source,file_path:L.file_path||null,verified_by:"record",legacy:true,voided:!!L.voided,edits:L.edits||[]})});
