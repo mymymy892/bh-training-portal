@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New placement checklist | Benevolent House</title>
+<style>
+:root{--brown:#7B4B2A;--brown-dk:#5E3920;--green:#2E7D4F;--green-dk:#226040;--cream:#FBF7F2;--sand:#F1E8DD;--ink:#2B2320;--muted:#6B5F58;--line:#E3D7C9;--red:#B23A3A;--gold:#C9A227}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.55}
+a{color:var(--green-dk)}
+button{font:inherit;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;border:0;border-radius:10px;padding:.6rem 1rem;font-weight:700;background:var(--green);color:#fff;min-height:44px;text-decoration:none}
+.btn:hover{background:var(--green-dk)}
+.btn.ghost{background:#fff;color:var(--brown-dk);border:1.5px solid #8A6A50}
+.btn.sm{font-size:.9rem;padding:.4rem .8rem}
+header.top{background:#fff;border-bottom:1px solid var(--line)}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+.topbar{display:flex;align-items:center;gap:14px;padding:10px 0}.topbar img{height:48px}
+.brand{font-weight:700;color:var(--brown);font-size:1.1rem;line-height:1.1}.brand small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:3px}
+.spacer{flex:1}
+main{padding:24px 0 60px}
+h1{font-size:1.8rem;color:var(--brown);margin:.2rem 0 .4rem;line-height:1.2}
+h2{font-size:1.3rem;color:var(--brown-dk);margin:0 0 .2rem}
+.lead{color:var(--muted);max-width:66ch;margin:0 0 1rem}
+.card{background:#fff;border:1px solid #EAE2D8;border-radius:12px;padding:18px 20px;margin:14px 0}
+.meta{color:var(--muted);font-size:.92rem}
+.item{border-top:1px solid #F1EBE3;padding:12px 0;display:grid;grid-template-columns:28px 1fr;gap:10px}
+.item:first-of-type{border-top:0}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid #c9c2b4;margin-top:3px}
+.dot.done{background:var(--green);border-color:var(--green);position:relative}
+.dot.done:after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.lbl{font-weight:700}
+.due{font-size:.9rem;color:var(--muted)}
+.due.late{color:var(--red);font-weight:700}.due.soon{color:#8a6100;font-weight:700}
+.info{font-size:.92rem;color:#444;margin:2px 0 6px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid #c9c2b4;border-radius:8px;min-height:60px}
+.ok{background:#E3F1E8;color:#1f5a37;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast.show{opacity:1}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.preview{background:#FFF4D6;color:#5c4500;font-weight:700;text-align:center;padding:6px;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="preview">Preview: Benevolent House is testing this page. Families do not see it yet.</div>
+<header class="top"><div class="wrap topbar"><img src="/bh-logo.png" alt="Benevolent House"><div class="brand">Benevolent House<small>New placement checklist</small></div><div class="spacer"></div><a class="btn ghost sm" href="/">Portal home</a></div></header>
+<main class="wrap" id="app"><div class="card">Loading…</div></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/vendor/supabase-2.117.3.js"></script>
+<script src="/bh-cloud.js"></script>
+<script src="/pl-rules.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2800)}
+const app=$("#app");let PL=[];
+const first=n=>{const s=String(n||"");return s.includes(",")?s.split(",")[1].trim().split(" ")[0]:s.split(" ")[0]};
+async function boot(){
+ if(!window.BHC||!BHC.available()){app.innerHTML=`<div class="card">The portal could not load. Please refresh, or call (214) 774-4871.</div>`;return}
+ const p=await BHC.profile();
+ if(!p||!p.full_name){app.innerHTML=`<div class="card" id="si"></div>`;BHSignIn($("#si"),()=>boot(),{message:"Sign in to see your new placement checklist."});return}
+ await load();draw();
+}
+async function load(){const{data,error}=await BHC.client().rpc("pl_mine");PL=error?[]:(data||[])}
+function draw(){
+ if(!PL.length){app.innerHTML=`<h1>New placement checklist</h1><div class="card">There are no current placements on your account. If a child was just placed with you, your case manager will add them, and the checklist will appear here.</div>`;return}
+ const now=new Date();
+ app.innerHTML=`<h1>New placement checklist</h1><p class="lead">Thank you for opening your home. Here is everything due in the first 30 days for each child, with your dates. Check items off as you go, and upload papers right here. Your case manager sees your updates.</p>`+
+ PL.map(p=>{
+  const items=window.PL_ITEMS(p).filter(i=>i.who==="family"||i.key==="seven_day");
+  const done=p.items||{};
+  const open=items.filter(i=>!i.noDue&&!i.optional&&i.who==="family"&&!(done[i.key]&&done[i.key].done_at)).length;
+  return `<section class="card" aria-labelledby="h${p.id}"><h2 id="h${p.id}">${esc(first(p.child_name))}</h2>
+  <div class="meta">Placed ${esc(window.PL_FMT(new Date(p.placement_date+"T12:00")))}${p.case_manager?" · Case manager: "+esc(p.case_manager):""}${p.cw_name?" · Caseworker: "+esc(p.cw_name)+(p.cw_phone?" "+esc(p.cw_phone):""):""}</div>
+  <p class="meta">${open?open+" item"+(open>1?"s":"")+" still open":"<span class='ok'>All set</span>"}</p>
+  ${items.map(i=>{const d=done[i.key]||{};const isDone=!!d.done_at;
+   const days=i.due?Math.ceil((i.due-now)/864e5):null;
+   const dueTxt=i.noDue?"":i.timed?i.due.toLocaleString("en-US",{weekday:"long",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"}):("Due "+window.PL_FMT(i.due));
+   const cls=!isDone&&days!==null&&!i.timed&&!i.optional?(days<0?"late":days<=3?"soon":""):"";
+   return `<div class="item"><span class="dot ${isDone?"done":""}" aria-hidden="true"></span><div>
+    <div class="lbl">${esc(i.label)}${isDone?' <span class="sr-only">(done)</span>':""}</div>
+    ${dueTxt?`<div class="due ${cls}">${esc(dueTxt)}${cls==="late"?" (past due)":""}</div>`:""}
+    ${i.info?`<div class="info">${esc(i.info)}</div>`:""}
+    ${i.who==="staff"?"":`<div class="acts">
+     ${i.link?`<a class="btn ghost sm" href="${i.link}" target="_blank" rel="noopener">${esc(i.linkLabel||"Open")}</a>`:""}
+     ${i.upload?`<label class="btn ghost sm">Upload a paper or photo<input type="file" class="sr-only" accept=".pdf,image/*" data-up="${p.id}|${i.key}"></label>`:""}
+     ${d.has_file?`<span class="meta">File received</span>`:""}
+     ${i.note?`<button class="btn ghost sm" data-note="${p.id}|${i.key}">${d.note?"Edit what you wrote":"Type the details"}</button>`:""}
+     <button class="btn sm ${isDone?"ghost":""}" data-done="${p.id}|${i.key}|${isDone?0:1}">${isDone?"Mark not done":"Mark done"}</button></div>
+     ${d.note?`<div class="info">You wrote: ${esc(d.note)}</div>`:""}`}
+   </div></div>`}).join("")}
+  </section>`}).join("")+
+ `<p class="meta">Need help with the first doctor visit? See the <a href="/star-health/">STAR Health steps</a>. Questions? Call your case manager or the office at (214) 774-4871. After hours, call Benevolent House on-call staff at (972) 268-1516.</p>`;
+ $$("[data-done]").forEach(b=>b.onclick=async()=>{const[id,k,on]=b.dataset.done.split("|");b.disabled=true;const{error}=await BHC.client().rpc("pl_item",{p_id:+id,p_item:k,p_file:null,p_note:null,p_done:on==="1"});b.disabled=false;if(error){toast("Could not save. Please try again.");return}await load();draw();toast(on==="1"?"Marked done":"Updated")});
+ $$("[data-note]").forEach(b=>b.onclick=async()=>{const[id,k]=b.dataset.note.split("|");const cur=((PL.find(x=>x.id==id)||{}).items||{})[k];const v=prompt("Type the details:",cur&&cur.note||"");if(v===null)return;const{error}=await BHC.client().rpc("pl_item",{p_id:+id,p_item:k,p_file:null,p_note:v,p_done:!!v.trim()});if(error){toast("Could not save. Please try again.");return}await load();draw();toast("Saved")});
+ $$("[data-up]").forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const[id,k]=inp.dataset.up.split("|");toast("Uploading…");try{const path=await BHC.uploadCert(f,"PL"+id+"-"+k);const{error}=await BHC.client().rpc("pl_item",{p_id:+id,p_item:k,p_file:path,p_note:null,p_done:true});if(error)throw error;await load();draw();toast("Uploaded. Thank you.")}catch(e){toast(e&&/PDF or a photo/.test(e.message)?e.message:"Could not upload. Please try again.")}});
+}
+boot();
+</script>
+</body>
+</html>

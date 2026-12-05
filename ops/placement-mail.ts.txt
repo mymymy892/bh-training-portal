@@ -1,0 +1,108 @@
+// Benevolent House: new placement emails, sent when staff save a placement in the portal.
+//   kind "welcome": to the foster family, with the child's first-30-days dates and a link to their checklist.
+//   kind "records": to the child's caseworker (copy to the caseworker's supervisor), asking for the child's records.
+// Only staff with the Manage families permission can send. The time sent and the recipients are saved on the placement.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+const FROM = "Benevolent House <placements@notify.benevolenthouse.org>";
+const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.org", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const esc = (x: unknown) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
+const CM_EMAIL: Record<string, string> = { "haddie mashburn": "hmashburn@benevolenthouse.org", "tanya orr": "torr@benevolenthouse.org", "christopher orr": "corr@benevolenthouse.org" };
+const fmtDay = (d: Date) => d.toLocaleDateString("en-US", { timeZone: "America/Chicago", weekday: "long", month: "long", day: "numeric", year: "numeric" });
+const fmtWhen = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
+const D = (s: string | null) => s ? new Date(String(s).slice(0, 10) + "T12:00:00") : null;
+const add = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const bizAdd = (d: Date, n: number) => { const x = new Date(d); let k = 0; while (k < n) { x.setDate(x.getDate() + 1); const w = x.getDay(); if (w && w < 6) k++; } return x; };
+function age(dob: Date | null, on: Date) { if (!dob) return null; let a = on.getFullYear() - dob.getFullYear(); const m = on.getMonth() - dob.getMonth(); if (m < 0 || (m === 0 && on.getDate() < dob.getDate())) a--; return a; }
+const firstName = (n: string) => n.includes(",") ? n.split(",")[1].trim().split(" ")[0] : n.split(" ")[0];
+const fullName = (n: string) => n.includes(",") ? n.split(",")[1].trim() + " " + n.split(",")[0].trim() : n;
+
+// Same rules as pl-rules.js in the portal.
+function dates(p: any) {
+  const placed = D(p.placement_date)!, dob = D(p.child_dob), rem = D(p.removal_date) || placed, a = age(dob, placed), out: [string, string][] = [];
+  if (p.three_day_needed) out.push(["3-Day Medical Exam", fmtDay(bizAdd(rem, 3))]);
+  if (p.new_to_care) out.push(["Texas Health Steps medical checkup", fmtDay(add(rem, 30))]);
+  if (p.new_to_care && dob) { const six = new Date(dob); six.setMonth(six.getMonth() + 6);
+    out.push(six <= rem ? ["Texas Health Steps dental checkup (schedule within 30 days)", fmtDay(add(rem, 60))] : ["First Texas Health Steps dental checkup", fmtDay(add(six, 30))]); }
+  if (a !== null && a >= 3 && a <= 17) {
+    const ocok = /ocok|our community/i.test(p.sscc || ""), t3c = p.t3c ? (a < 6 ? 21 : 30) : null;
+    const c = [p.new_to_care ? add(rem, 30) : null, ocok ? add(placed, 21) : null, t3c ? add(placed, t3c) : null].filter(Boolean).sort((x: any, y: any) => x - y)[0] as Date | undefined;
+    if (c) out.push(["CANS assessment", fmtDay(c)]);
+  }
+  return out;
+}
+function button(href: string, label: string) {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td style="background:#226040;border-radius:8px"><a href="${href}" style="display:inline-block;padding:14px 26px;font-size:17px;font-weight:bold;color:#ffffff;background:#226040;border-radius:8px;text-decoration:none">${label}</a></td></tr></table>`;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "use POST" }, 405);
+  let body: any = {}; try { body = await req.json(); } catch (_) { body = {}; }
+  const id = Number(body.placement_id), kind = String(body.kind || "");
+  if (!id || !["welcome", "records"].includes(kind)) return json({ error: "missing placement or kind" }, 400);
+  const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") || "sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk";
+  let admin = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!admin) { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); admin = k.default || Object.values(k)[0] as string || ""; } catch (_) { /* none */ } }
+  const key = Deno.env.get("RESEND_API_KEY") || "";
+  if (!key) return json({ error: "email is not set up" }, 500);
+
+  // Staff only: the database rules only show placements to staff with Manage families.
+  const asUser = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
+  const { data: p } = await asUser.from("placements").select("*").eq("id", id).maybeSingle();
+  if (!p) return json({ error: "not allowed" }, 403);
+  const sb = createClient(url, admin, { auth: { persistSession: false } });
+  const cmEmail = CM_EMAIL[(p.case_manager || "").toLowerCase()] || "hmashburn@benevolenthouse.org";
+  const replyTo = Array.from(new Set([cmEmail, "torr@benevolenthouse.org"]));
+  const child = fullName(p.child_name), kid = firstName(p.child_name);
+
+  let to: string[] = [], cc: string[] = [], subject = "", html = "";
+  if (kind === "welcome") {
+    const { data: fam } = await sb.from("approved_people").select("email").eq("home_label", p.home_label).eq("active", true).eq("access", "caregiver");
+    to = (fam || []).map((r: any) => r.email).filter(Boolean);
+    if (!to.length) return json({ error: "no family email on file for this home" }, 409);
+    const last = String(p.home_label).split(",")[0].trim();
+    const ds = dates(p);
+    const visit = p.seven_day_at ? `<p>Your case manager, <b>${esc(p.case_manager || "")}</b>, will visit on <b>${esc(fmtWhen(new Date(p.seven_day_at)))}</b>.</p>` : `<p>Your case manager, <b>${esc(p.case_manager || "")}</b>, will reach out to set up the 7-day visit.</p>`;
+    subject = `Welcome, ${kid}: your first 30 days checklist`;
+    html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#2B2320;max-width:620px">
+<p>Hello, ${esc(last)} family,</p>
+<p>Thank you for opening your home to ${esc(kid)}. This email has everything due in the first 30 days, so nothing sneaks up on you.</p>
+${visit}
+${ds.length ? `<p><b>Important dates for ${esc(kid)}</b></p><table role="presentation" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:15px">${ds.map(([l, d]) => `<tr><td style="border-bottom:1px solid #eee">${esc(l)}</td><td style="border-bottom:1px solid #eee"><b>${esc(d)}</b></td></tr>`).join("")}</table>` : ""}
+<p>Your checklist in the portal has these dates plus the rest of what we need before the 7-day visit (belongings inventory, drill reports, doctor and school information), and you can upload papers right there.</p>
+${button("https://portal.benevolenthouse.org/placement/", "Open my checklist")}
+<p>Before the first doctor visit, call STAR Health for a PCP change and a letter of eligibility. <a href="https://portal.benevolenthouse.org/star-health/" style="color:#226040;font-weight:bold">Here are the steps.</a></p>
+<p>${p.cw_name ? `${esc(kid)}'s caseworker is ${esc(p.cw_name)}${p.cw_phone ? ", " + esc(p.cw_phone) : ""}. ` : ""}Questions? Reply to this email, or call (214) 774-4871. After hours, call Benevolent House on-call staff at (972) 268-1516.</p>
+<p>Thank you for all you do,<br>Benevolent House</p></div>`;
+  } else {
+    if (!p.cw_email) return json({ error: "no caseworker email on this placement" }, 409);
+    to = [p.cw_email]; if (p.cw_sup_email) cc = [p.cw_sup_email];
+    subject = `Records request: ${child}, placed with Benevolent House`;
+    html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#2B2320;max-width:620px">
+<p>Hello${p.cw_name ? " " + esc(p.cw_name) : ""},</p>
+<p>Benevolent House is the child-placing agency for <b>${esc(child)}</b>${p.dfps_id ? ` (Person ID ${esc(p.dfps_id)})` : ""}, placed with one of our foster homes on <b>${esc(fmtDay(D(p.placement_date)!))}</b>. So that the child's record is complete and the service plan is accurate, please send the following when you can:</p>
+<ul>
+<li><b>Legal:</b> court orders, court reports (and the CASA report, if any), birth certificate, Social Security card</li>
+<li><b>Placement:</b> Form 2279 Placement Summary, Form 2085 Placement Authorization, Form 2085-B medical consenter designation, Education Decision-Maker form, and Attachment A</li>
+<li><b>Service planning:</b> the CPS service plan, the most recent CANS report, and the T3C Service Package, if one applies</li>
+<li><b>Health:</b> Medicaid number, medical and dental history, immunization record, and any psychological or psychiatric evaluations</li>
+<li><b>Education:</b> report cards, ARD and IEP documents, testing results, and previous school information</li>
+</ul>
+<p>Please reply to this email with the documents, or send them to ${esc(cmEmail)}. If something is not available yet, just let us know.</p>
+<p>Thank you,<br>${esc(p.case_manager || "Benevolent House")}<br>Benevolent House<br>(214) 774-4871</p></div>`;
+  }
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: FROM, to, cc: cc.length ? cc : undefined, reply_to: replyTo, subject, html }) });
+  const sentTo = to.concat(cc.map((c) => "cc " + c)).join(", ");
+  if (!r.ok) {
+    const err = ("Email " + r.status + ": " + (await r.text())).slice(0, 300);
+    await sb.from("placements").update(kind === "welcome" ? { welcome_error: err } : { records_error: err }).eq("id", id);
+    return json({ error: err }, 502);
+  }
+  const now = new Date().toISOString();
+  await sb.from("placements").update(kind === "welcome" ? { welcome_sent_at: now, welcome_sent_to: sentTo, welcome_error: null } : { records_sent_at: now, records_sent_to: sentTo, records_error: null }).eq("id", id);
+  return json({ sent: true, to: sentTo });
+});
