@@ -87,3 +87,6 @@ drop policy if exists library_read on storage.objects;
 create policy library_read on storage.objects for select to authenticated using (bucket_id = 'library' and public.bh_is_staff());
 drop policy if exists library_write on storage.objects;
 create policy library_write on storage.objects for insert to authenticated with check (bucket_id = 'library' and public.bh_is_staff());
+
+-- One current version per document.
+create unique index if not exists library_docs_one_current on public.library_docs(doc_key) where is_current;
