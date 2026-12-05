@@ -2,7 +2,7 @@
    time in placement, age, region), the New placement form, each child's first-30-days status, the referral log
    (sent date, entered date and who, completed date), and the two placement emails. */
 (function(){
-let PLS=[],ITEMS=[],REFS=[],INVS=[],RECS=[],RECLOG=[],openPl=null,mode="list",editing=null;
+let FILT={q:"",cm:"",sscc:"",region:"",age:"",flag:"",sort:"home"};let PLS=[],ITEMS=[],REFS=[],INVS=[],RECS=[],RECLOG=[],openPl=null,mode="list",editing=null;
 const MAILFN="https://vlnkonohruekslfoazzx.supabase.co/functions/v1/placement-mail";
 const CMS=["Haddie Mashburn","Tanya Orr","Christopher Orr"];
 const SSCCS=["TFCN","OCOK","EMPOWER","DFPS","Texans Together","Other"];
@@ -61,7 +61,7 @@ const dlocal=t=>t?new Date(t).toLocaleDateString("en-US",{month:"short",day:"num
 
 function status30(p){
  const it=window.PL_ITEMS(p),done=itemsOf(p.id),now=new Date();
- const old=(now-D(p.placement_date))/864e5>75;
+ const age=(now-D(p.placement_date))/864e5;const old=age>75||(p.source==="tracker"&&age>30);
  const fam=it.filter(i=>!i.noDue&&!i.optional&&!i.later);
  const late=fam.filter(i=>!done[i.key]?.done_at&&i.due&&eod(i.due)<now).length,left=fam.filter(i=>!done[i.key]?.done_at).length;
  return{late,left,total:fam.length,old}}
@@ -78,10 +78,28 @@ const CSS=`<style>.ptiles{display:grid;grid-template-columns:repeat(auto-fit,min
 
 function draw(){
  if(mode==="form")return drawForm();
- const open=PLS.filter(p=>!p.discharge_date),byHome={};open.forEach(p=>(byHome[p.home_label]=byHome[p.home_label]||[]).push(p));
+ const allOpen=PLS.filter(p=>!p.discharge_date);
+ const ageY=p=>{if(!p.child_dob)return null;const b=D(p.child_dob),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;return a};
+ const FLAGS={action:["Needs action",p=>needsAction(p)],docs:["CPS documents missing",p=>recMissing(p)>0],checkups:["Checkups past due",p=>recLate(p)>0],sp:["Service plan past due",p=>spLate(p)>0],inv:["Inventory past due or to review",p=>invLate(p)>0||invToReview(p)>0],email:["Placement emails not sent",p=>p.source==="portal"&&(!p.welcome_sent_at||!p.records_sent_at)],new30:["Placed in the last 30 days",p=>(new Date()-D(p.placement_date))/864e5<=30]};
+ const AGES={"0-2":[0,2],"3-5":[3,5],"6-12":[6,12],"13-17":[13,17],"18+":[18,99]};
+ const q=FILT.q.trim().toLowerCase();
+ const open=allOpen.filter(p=>(!q||(p.child_name+" "+p.home_label).toLowerCase().includes(q))&&(!FILT.cm||(p.case_manager||"Not set")===FILT.cm)&&(!FILT.sscc||(p.sscc||"Not set")===FILT.sscc)&&(!FILT.region||(region(p.county)||"?")===FILT.region)&&(!FILT.age||(()=>{const a=ageY(p),r=AGES[FILT.age];return a!==null&&a>=r[0]&&a<=r[1]})())&&(!FILT.flag||FLAGS[FILT.flag][1](p)));
+ const uniq=f=>[...new Set(allOpen.map(f))].sort();
+ const sel=(id,label,cur,opts)=>`<div><label for="${id}" class="small" style="display:block;font-weight:600">${label}</label><select id="${id}"><option value="">All</option>${opts.map(o=>Array.isArray(o)?`<option value="${esc(o[0])}" ${cur===o[0]?"selected":""}>${esc(o[1])}</option>`:`<option ${cur===o?"selected":""}>${esc(o)}</option>`).join("")}</select></div>`;
+ const filtBar=`<div class="card noprint" style="display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:12px 16px">
+  <div style="flex:1;min-width:180px"><label for="fq" class="small" style="display:block;font-weight:600">Search child or home</label><input id="fq" value="${esc(FILT.q)}" placeholder="Type a name" style="width:100%"></div>
+  ${sel("fflag","Show only",FILT.flag,Object.entries(FLAGS).map(([k,v])=>[k,v[0]]))}
+  ${sel("fcm","Case manager",FILT.cm,uniq(p=>p.case_manager||"Not set"))}
+  ${sel("fsscc","SSCC",FILT.sscc,uniq(p=>p.sscc||"Not set"))}
+  ${sel("freg","Region",FILT.region,uniq(p=>region(p.county)||"?"))}
+  ${sel("fage","Age",FILT.age,Object.keys(AGES).map(k=>[k,k+" years"]))}
+  <div><label for="fsort" class="small" style="display:block;font-weight:600">Order</label><select id="fsort">${[["home","By home"],["newest","Newest placement first"],["longest","Longest in placement first"],["age","Youngest first"]].map(([k,l])=>`<option value="${k}" ${FILT.sort===k?"selected":""}>${l}</option>`).join("")}</select></div>
+  ${Object.entries(FILT).some(([k,v])=>k!=="sort"&&v)?`<button class="btn ghost sm" id="fclear">Clear filters</button>`:""}
+  <p class="small muted" style="margin:0;width:100%">Showing ${open.length} of ${allOpen.length} children.</p></div>`;
+ const byHome={};open.forEach(p=>(byHome[p.home_label]=byHome[p.home_label]||[]).push(p));
  const withKids=Object.keys(byHome).sort((x,y)=>byHome[y].length-byHome[x].length||x.localeCompare(y));
  const openHomes=homesActive().filter(h=>!byHome[h]).sort();
- const row=p=>{const s=status30(p);const st=s.old&&!s.left?`<span class="muted">Past 30 days</span>`:(s.late?`<span class="pill over">${s.late} past due</span> `:"")+(s.left?`<span class="pill due">${s.left} of ${s.total} open</span>`:`<span class="pill ok">Complete</span>`);
+ const row=p=>{const s=status30(p);const st=s.old?`<span class="muted">${p.source==="tracker"?"Before portal tracking":"Past 30 days"}</span>`:(s.late?`<span class="pill over">${s.late} past due</span> `:"")+(s.left?`<span class="pill due">${s.left} of ${s.total} open</span>`:`<span class="pill ok">Complete</span>`);
   const em=p.source==="portal"?(!p.welcome_sent_at?` <span class="pill over">Welcome not sent</span>`:"")+(!p.records_sent_at?` <span class="pill over">Records request not sent</span>`:""):"";
   const rm=recMissing(p),rl=recLate(p),sl=spLate(p);const il=invLate(p),ir=invToReview(p);const invp=(rm?` <span class="pill over">${rm} CPS document${rm>1?"s":""} missing</span>`:"")+(rl?` <span class="pill over">${rl} checkup${rl>1?"s":""} past due</span>`:"")+(sl?` <span class="pill over">Service plan past due</span>`:"")+(il?` <span class="pill over">${il} inventor${il>1?"ies":"y"} past due</span>`:"")+(ir?` <span class="pill due">${ir} inventor${ir>1?"ies":"y"} to review</span>`:"");
   return `<tr><td data-l="Child"><button class="kid" data-pl="${p.id}"><b>${esc(p.child_name)}</b></button><br><span class="small muted">${esc(ageTxt(p.child_dob))}${p.child_dob?" · born "+esc(dshort(p.child_dob)):""}</span></td>
@@ -92,8 +110,9 @@ function draw(){
   <td data-l="First 30 days" class="small">${st}${em}${invp}</td></tr>`};
  $("#view").innerHTML=nav("placements")+CSS+`<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><h1 style="margin-bottom:0">Placements <span class="pill due" style="vertical-align:middle">Preview</span></h1><p class="lead" style="margin-top:4px">Always current. The math is done for you, as of today.</p></div><button class="btn" id="plNew">New placement</button></div>
  ${census()}
+ ${filtBar}
  <div class="tscroll"><table class="hometable"><thead><tr><th>Child</th><th>Placed</th><th>Region</th><th>SSCC and level</th><th>Case manager</th><th>First 30 days</th></tr></thead><tbody>
- ${withKids.map(h=>{const hi=homeInfo(h);return `<tr class="homeh"><td colspan="6">${esc(h)} <span class="small muted" style="font-weight:400">· ${byHome[h].length} ${byHome[h].length===1?"child":"children"}${hi.verified?" · licensed "+esc(dshort(hi.verified))+" ("+esc(span(hi.verified))+")":" · licensed date not on file"}</span></td></tr>`+byHome[h].sort((a,b)=>a.placement_date<b.placement_date?1:-1).map(row).join("")}).join("")}
+ ${FILT.sort==="home"?withKids.map(h=>{const hi=homeInfo(h);return `<tr class="homeh"><td colspan="6">${esc(h)} <span class="small muted" style="font-weight:400">· ${byHome[h].length} ${byHome[h].length===1?"child":"children"}${hi.verified?" · licensed "+esc(dshort(hi.verified))+" ("+esc(span(hi.verified))+")":" · licensed date not on file"}</span></td></tr>`+byHome[h].sort((a,b)=>a.placement_date<b.placement_date?1:-1).map(row).join("")}).join(""):open.slice().sort(FILT.sort==="newest"?(a,b)=>a.placement_date<b.placement_date?1:-1:FILT.sort==="longest"?(a,b)=>a.placement_date>b.placement_date?1:-1:(a,b)=>(b.child_dob||"")<(a.child_dob||"")?-1:1).map(p=>row(p).replace('<br><span class="small muted">',`<br><span class="small muted">${esc(p.home_label)} · `)).join("")}${open.length?"":`<tr><td colspan="6" class="muted">No children match these filters.</td></tr>`}
  </tbody></table></div>
  <h2>Open homes (no children placed)</h2>
  <div class="card small">${openHomes.length?openHomes.map(h=>{const hi=homeInfo(h);return `<div style="padding:4px 0"><b>${esc(h)}</b> <span class="muted">${hi.verified?"licensed "+esc(dshort(hi.verified))+" ("+esc(span(hi.verified))+")":"licensed date not on file"}</span></div>`}).join(""):"Every active home has a child placed."}</div>
@@ -102,6 +121,10 @@ function draw(){
  wireNav();
  $("#plNew").onclick=()=>{editing=null;mode="form";draw()};
  document.querySelectorAll("[data-pl]").forEach(b=>b.onclick=()=>{openPl=+b.dataset.pl;detail()});
+ const setF=(k,v)=>{FILT[k]=v;openPl=null;draw();const el=document.getElementById({q:"fq",cm:"fcm",sscc:"fsscc",region:"freg",age:"fage",flag:"fflag",sort:"fsort"}[k]);if(el){el.focus();if(k==="q")el.setSelectionRange(el.value.length,el.value.length)}};
+ let qT;$("#fq").oninput=e=>{clearTimeout(qT);const v=e.target.value;qT=setTimeout(()=>setF("q",v),250)};
+ [["fflag","flag"],["fcm","cm"],["fsscc","sscc"],["freg","region"],["fage","age"],["fsort","sort"]].forEach(([id,k])=>$("#"+id).onchange=e=>setF(k,e.target.value));
+ $("#fclear")&&($("#fclear").onclick=()=>{FILT={q:"",cm:"",sscc:"",region:"",age:"",flag:"",sort:FILT.sort};draw()});
  if(openPl)detail()}
 
 function refRows(p){
@@ -152,7 +175,7 @@ function detail(){
  ${invSection(p)}
  <h3>First 30 days</h3>
  <table class="hometable"><thead><tr><th>Item</th><th>Due</th><th>Status</th></tr></thead><tbody>
- ${it.map(i=>{const d=done[i.key];const isDone=!!(d&&d.done_at);const pre=p.source==="tracker"&&(now-D(p.placement_date))/864e5>75;const late=!isDone&&!pre&&i.due&&eod(i.due)<now&&!i.noDue&&!i.optional;
+ ${it.map(i=>{const d=done[i.key];const isDone=!!(d&&d.done_at);const pre=p.source==="tracker"&&(now-D(p.placement_date))/864e5>30;const late=!isDone&&!pre&&i.due&&eod(i.due)<now&&!i.noDue&&!i.optional;
   return `<tr><td>${esc(i.staffLabel||i.label)}${i.optional?' <span class="small muted">(if needed)</span>':""}</td><td>${i.noDue?"":i.timed?esc(dtime(i.due)):esc(window.PL_FMT(i.due))}${i.later?'<br><span class="small muted">coming up later</span>':""}</td><td>${isDone?`<span class="pill ok">Done ${esc(dshort(d.done_at))}</span>`:late?`<span class="pill over">Past due</span>`:pre?`<span class="pill ok">Before portal tracking</span>`:`<span class="pill due">Open</span>`}${d&&d.note?`<br><span class="small">${esc(d.note)}</span>`:""}${d&&d.file_path?` <button class="btn ghost sm" data-file="${esc(d.file_path)}">Open file</button>`:""} <button class="btn ghost sm" data-tog="${i.key}|${isDone?0:1}">${isDone?"Undo":"Mark done"}</button></td></tr>`}).join("")}
  </tbody></table></div>`;
  $("#plCard").scrollIntoView({block:"start"});
