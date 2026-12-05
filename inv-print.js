@@ -4,7 +4,7 @@
  const fmtD=d=>d?new Date(d).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}):"";
  const fullName=n=>{n=String(n||"");return n.includes(",")?n.split(",")[1].trim()+" "+n.split(",")[0].trim():n};
  window.INV_DOC=function(p,inv){
-  const title=inv.kind==="quarterly"?"Quarterly Update, "+window.INV_QLABEL(inv.period):window.INV_KIND_LABEL[inv.kind];
+  const title=inv.kind==="quarterly"?"Quarterly update, "+window.INV_QLABEL(inv.period):window.INV_KIND_LABEL[inv.kind];
   const items=Array.isArray(inv.items)?inv.items:[];
   const has=items.filter(i=>i.s!=="gone"),gone=items.filter(i=>i.s==="gone");
   const tbl=(rows,goneCol)=>`<table class="list"><thead><tr><th>Item</th><th>Details</th><th>How many</th><th>Type</th><th>Condition</th>${goneCol?"<th>What happened</th>":""}</tr></thead><tbody>${rows.map(i=>`<tr><td>${esc(i.n)}</td><td>${esc(i.d)}</td><td>${esc(i.q)}</td><td>${esc(i.k)}</td><td>${esc(i.c)}</td>${goneCol?`<td>${esc(i.g)}</td>`:""}</tr>`).join("")}</tbody></table>`;

@@ -33,22 +33,27 @@ window.renderPlacements=async function(){
  if(a.error){$("#view").innerHTML=nav("placements")+`<div class="card">Could not load: ${esc(a.error.message)}</div>`;wireNav();return}
  PLS=a.data||[];ITEMS=b.data||[];REFS=r.data||[];INVS=iv.data||[];draw()};
 const invsOf=id=>INVS.filter(i=>i.placement_id===id);
-const invLate=p=>{if(!window.INV_SCHEDULE)return 0;const adm=!!((itemsOf(p.id).inventory||{}).done_at);return window.INV_SCHEDULE(p,invsOf(p.id)).filter(x=>x.state==="late"&&!(x.kind==="admission"&&adm)).length};
+const admDone=p=>(itemsOf(p.id).inventory||{}).done_at||null;
+const invSch=p=>window.INV_SCHEDULE?window.INV_SCHEDULE(p,invsOf(p.id),null,{admissionDone:admDone(p)}):[];
+const invLate=p=>invSch(p).filter(x=>x.state==="late").length;
+const invToReview=p=>invsOf(p.id).filter(i=>i.source!=="paper"&&!i.reviewed_at).length;
+const eod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),23,59,59);
+const dlocal=t=>t?new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"";
 
 function status30(p){
  const it=window.PL_ITEMS(p),done=itemsOf(p.id),now=new Date();
  const old=(now-D(p.placement_date))/864e5>75;
  const fam=it.filter(i=>!i.noDue&&!i.optional&&!i.later);
- const late=fam.filter(i=>!done[i.key]?.done_at&&i.due&&i.due<now).length,left=fam.filter(i=>!done[i.key]?.done_at).length;
+ const late=fam.filter(i=>!done[i.key]?.done_at&&i.due&&eod(i.due)<now).length,left=fam.filter(i=>!done[i.key]?.done_at).length;
  return{late,left,total:fam.length,old}}
-const needsAction=p=>{if(p.discharge_date)return false;const s=status30(p);return invLate(p)>0||(s.late>0&&!s.old)||(!s.old&&(!p.welcome_sent_at||!p.records_sent_at)&&p.source==="portal")};
+const needsAction=p=>{if(p.discharge_date)return false;const s=status30(p);return invLate(p)>0||invToReview(p)>0||(s.late>0&&!s.old)||(!s.old&&(!p.welcome_sent_at||!p.records_sent_at)&&p.source==="portal")};
 
 function census(){
  const open=PLS.filter(p=>!p.discharge_date),now=new Date(),m0=new Date(now.getFullYear(),now.getMonth(),1);
  const homesWith=new Set(open.map(p=>p.home_label)),act=homesActive();
  const tile=(n,l,sub,warn)=>`<div class="pt${warn?" warn":""}"><div class="pn">${n}</div><div class="pl">${l}</div>${sub?`<div class="ps">${sub}</div>`:""}</div>`;
  const na=open.filter(needsAction).length;
- return `<div class="ptiles">${tile(act.length,"Active homes",`${act.filter(h=>homesWith.has(h)).length} with children, ${act.filter(h=>!homesWith.has(h)).length} open`)}${tile(open.length,"Children placed",`${open.filter(p=>p.t3c).length} served under T3C`)}${tile(PLS.filter(p=>D(p.placement_date)>=m0).length,"Placed this month","")}${tile(PLS.filter(p=>p.discharge_date&&D(p.discharge_date)>=m0).length,"Discharged this month","")}${tile(na,"Need action",na?"past-due items, inventories or unsent emails":"nothing slipping",na>0)}</div>`}
+ return `<div class="ptiles">${tile(act.length,"Active homes",`${act.filter(h=>homesWith.has(h)).length} with children, ${act.filter(h=>!homesWith.has(h)).length} open`)}${tile(open.length,"Children placed",`${open.filter(p=>p.t3c).length} served under T3C`)}${tile(PLS.filter(p=>D(p.placement_date)>=m0).length,"Placed this month","")}${tile(PLS.filter(p=>p.discharge_date&&D(p.discharge_date)>=m0).length,"Discharged this month","")}${tile(na,"Need action",na?"past-due items, inventories to review, or unsent emails":"nothing slipping",na>0)}</div>`}
 
 const CSS=`<style>.ptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:10px 0 16px}.pt{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}.pt.warn{border-left:4px solid var(--red)}.pn{font-size:2rem;font-weight:700;color:var(--brown-dk);line-height:1}.pl{font-weight:600;margin-top:4px}.ps{font-size:.85rem;color:var(--muted)}.kid{background:none;border:0;padding:0;font:inherit;cursor:pointer;color:inherit;text-align:left}.kid:hover b,.kid:focus-visible b{text-decoration:underline}.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 16px}.pgrid label{font-weight:600;font-size:.9rem;display:block;margin:0 0 3px}.pgrid label.chk2,label.chk2{display:flex;gap:8px;align-items:center;font-weight:400}.pgrid input,.pgrid select{width:100%}.chk2 input{width:auto!important}.req{color:var(--red);font-weight:400}.homeh{background:var(--sand);font-weight:700}.homeh td{padding-top:10px!important}</style>`;
 
@@ -59,7 +64,7 @@ function draw(){
  const openHomes=homesActive().filter(h=>!byHome[h]).sort();
  const row=p=>{const s=status30(p);const st=s.old&&!s.left?`<span class="muted">Past 30 days</span>`:(s.late?`<span class="pill over">${s.late} past due</span> `:"")+(s.left?`<span class="pill due">${s.left} of ${s.total} open</span>`:`<span class="pill ok">Complete</span>`);
   const em=p.source==="portal"?(!p.welcome_sent_at?` <span class="pill over">Welcome not sent</span>`:"")+(!p.records_sent_at?` <span class="pill over">Records request not sent</span>`:""):"";
-  const il=invLate(p);const invp=il?` <span class="pill over">${il} inventor${il>1?"ies":"y"} past due</span>`:"";
+  const il=invLate(p),ir=invToReview(p);const invp=(il?` <span class="pill over">${il} inventor${il>1?"ies":"y"} past due</span>`:"")+(ir?` <span class="pill due">${ir} inventor${ir>1?"ies":"y"} to review</span>`:"");
   return `<tr><td data-l="Child"><button class="kid" data-pl="${p.id}"><b>${esc(p.child_name)}</b></button><br><span class="small muted">${esc(ageTxt(p.child_dob))}${p.child_dob?" · born "+esc(dshort(p.child_dob)):""}</span></td>
   <td data-l="Placed">${esc(dshort(p.placement_date))}<br><span class="small muted">${daysBetween(p.placement_date,new Date().toISOString())} days (${esc(span(p.placement_date))})</span></td>
   <td data-l="Region">${esc(region(p.county)||"?")}<br><span class="small muted">${esc(p.county||"")}</span></td>
@@ -122,13 +127,13 @@ function detail(){
  ${invSection(p)}
  <h3>First 30 days</h3>
  <table class="hometable"><thead><tr><th>Item</th><th>Due</th><th>Status</th></tr></thead><tbody>
- ${it.map(i=>{const d=done[i.key];const isDone=!!(d&&d.done_at);const late=!isDone&&i.due&&i.due<now&&!i.noDue&&!i.optional;
+ ${it.map(i=>{const d=done[i.key];const isDone=!!(d&&d.done_at);const late=!isDone&&i.due&&eod(i.due)<now&&!i.noDue&&!i.optional;
   return `<tr><td>${esc(i.staffLabel||i.label)}${i.optional?' <span class="small muted">(if needed)</span>':""}</td><td>${i.noDue?"":i.timed?esc(dtime(i.due)):esc(window.PL_FMT(i.due))}${i.later?'<br><span class="small muted">coming up later</span>':""}</td><td>${isDone?`<span class="pill ok">Done ${esc(dshort(d.done_at))}</span>`:late?`<span class="pill over">Past due</span>`:`<span class="pill due">Open</span>`}${d&&d.note?`<br><span class="small">${esc(d.note)}</span>`:""}${d&&d.file_path?` <button class="btn ghost sm" data-file="${esc(d.file_path)}">Open file</button>`:""} <button class="btn ghost sm" data-tog="${i.key}|${isDone?0:1}">${isDone?"Undo":"Mark done"}</button></td></tr>`}).join("")}
  </tbody></table></div>`;
  $("#plCard").scrollIntoView({block:"start"});
  $("#plClose").onclick=()=>{openPl=null;box.innerHTML=""};
  $("#plEdit").onclick=()=>{editing=p;mode="form";draw()};
- $("#plDis")&&($("#plDis").onclick=async()=>{if(!invsOf(p.id).some(i=>i.kind==="discharge")&&!confirm("There is no discharge inventory yet. The contract requires one to go with the caseworker at discharge. Discharge anyway?"))return;const d=prompt("Discharge date (MM/DD/YYYY):",new Date().toLocaleDateString("en-US"));if(!d)return;const m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(!m){toast("Use MM/DD/YYYY");return}const r=prompt("Reason (optional):","")||"";
+ $("#plDis")&&($("#plDis").onclick=async()=>{if(!invsOf(p.id).some(i=>i.kind==="discharge")&&!confirm("There is no discharge inventory yet. The contract requires one to go with the CPS caseworker at discharge. Discharge anyway?"))return;const d=prompt("Discharge date (MM/DD/YYYY):",new Date().toLocaleDateString("en-US"));if(!d)return;const m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(!m){toast("Use MM/DD/YYYY");return}const r=prompt("Reason (optional):","")||"";
   const{error}=await BHC.client().rpc("pl_discharge",{p_id:p.id,p_date:`${m[3]}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`,p_reason:r});if(error){toast(error.message);return}toast("Discharge saved");openPl=null;renderPlacements()});
  wireInv(p);
  document.querySelectorAll("[data-mail]").forEach(b=>b.onclick=()=>sendMail(p,b.dataset.mail));
@@ -140,20 +145,30 @@ function detail(){
 }
 
 function invSection(p){
- const sch=window.INV_SCHEDULE(p,invsOf(p.id));const hasDis=invsOf(p.id).some(i=>i.kind==="discharge");
- if(!hasDis&&!p.discharge_date)sch.push({kind:"discharge",period:"",label:"Discharge inventory (when the child leaves)",due:null,done:null,state:"open"});
- const disc=invsOf(p.id).find(i=>i.kind==="discharge");if(disc&&!p.discharge_date)sch.push({kind:"discharge",period:"",label:"Discharge inventory",done:disc,state:"done"});
- return `<p class="small muted">${p.kinship_home?"Kinship home: admission and discharge only.":"Foster home: admission, every quarter (same quarters as TST-FC), and discharge."} <label class="chk2" style="display:inline-flex;margin-left:8px"><input type="checkbox" id="kinTog" ${p.kinship_home?"checked":""}> Verified kinship home</label></p>
+ const sch=invSch(p);const dx=invsOf(p.id).find(i=>i.kind==="discharge");
+ if(!p.discharge_date)sch.push({kind:"discharge",period:"",label:dx?"Discharge inventory":"Discharge inventory (when the child leaves)",due:null,done:dx||null,state:dx?"done":"open"});
+ return `<p class="small muted">${p.kinship_home?"Kinship home: admission and discharge only.":"Foster home: admission, every calendar quarter (same quarters as TST-FC, starting January to March 2027), and discharge."} <label class="chk2" style="display:inline-flex;margin-left:8px"><input type="checkbox" id="kinTog" ${p.kinship_home?"checked":""}> Verified kinship home</label></p>
  <table class="hometable"><thead><tr><th>Inventory</th><th>Due</th><th>Status</th></tr></thead><tbody>${sch.map(s=>{const d=s.done;
-  const st=d?(d.source==="paper"?`<span class="pill ok">Paper copy on file</span>`:`<span class="pill ok">Signed ${esc(dshort(d.signed_at))}</span>`+(d.reviewed_at?` <span class="small muted">reviewed by ${esc(nameOf(d.reviewed_by))}</span>`:` <button class="btn ghost sm" data-invrev="${d.id}">Mark reviewed</button>`))
+  const st=d?(d.source==="paper"?`<span class="pill ok">Paper copy on file</span>`:`<span class="pill ok">Signed ${esc(dlocal(d.first_signed_at||d.signed_at))}</span>${d.first_signed_at&&d.signed_at&&dlocal(d.first_signed_at)!==dlocal(d.signed_at)?` <span class="small muted">changed ${esc(dlocal(d.signed_at))}</span>`:""}`+(d.reviewed_at?` <span class="small muted">reviewed by ${esc(nameOf(d.reviewed_by))}</span> <button class="btn ghost sm" data-invreopen="${d.id}">Open for changes</button>`:` <span class="pill due">To review</span>`))
+   :s.state==="onfile"?`<span class="pill ok">${s.onfile==="before"?"Before portal tracking":"On file (checklist)"}</span>`
    :s.state==="late"?`<span class="pill over">Past due</span>`:`<span class="pill due">${s.due?"Open":"When needed"}</span>`;
-  return `<tr><td>${esc(s.label)}${d&&d.source!=="paper"?`<br><span class="small muted">${(d.items||[]).filter(i=>i.s!=="gone").length} items · child: ${d.child_unable?"not able to sign":esc(d.child_signed)} · caregiver: ${esc(d.caregiver_signed)}</span>`:""}</td>
+  const sent=d&&d.kind==="discharge"?(d.sent_to_cw_on?`<br><span class="small">Given to the CPS caseworker ${esc(dshort(d.sent_to_cw_on))}</span>`:` <button class="btn ghost sm" data-invsent="${d.id}">Record date given to caseworker</button>`):"";
+  return `<tr><td>${esc(s.label)}${d&&d.source!=="paper"?`<br><span class="small muted">${(d.items||[]).filter(i=>i&&i.s!=="gone").length} items · child: ${d.child_unable?"not able to sign ("+esc(d.child_unable_reason)+")":esc(d.child_signed)} · caregiver: ${esc(d.caregiver_signed)}</span>`:""}</td>
   <td>${s.due?esc(window.PL_FMT(s.due)):""}</td>
-  <td>${st}${d&&d.source!=="paper"?` <button class="btn ghost sm" data-invview="${d.id}">View or print</button>`:""}${d&&d.paper_file?` <button class="btn ghost sm" data-file="${esc(d.paper_file)}">Open paper copy</button>`:""}${d?"":` <label class="btn ghost sm">Upload paper copy<input type="file" accept=".pdf,image/*" style="display:none" data-invpaper="${s.kind}|${s.period}"></label>`}</td></tr>`}).join("")}</tbody></table>`}
+  <td>${st}${d&&d.source!=="paper"?` <button class="btn ghost sm" data-invview="${d.id}">${d.reviewed_at?"View":"Review"}</button>`:""}${d&&d.paper_file?` <button class="btn ghost sm" data-file="${esc(d.paper_file)}">Open paper copy</button>`:""}
+   <label class="btn ghost sm upl" tabindex="0" role="button">Upload paper copy<input type="file" accept=".pdf,image/*" class="sr-only" tabindex="-1" data-invpaper="${s.kind}|${s.period}"></label>${sent}</td></tr>`}).join("")}</tbody></table>
+ <div id="invPanel"></div>`}
 function wireInv(p){
- const k=$("#kinTog");k&&(k.onchange=async()=>{const{error}=await BHC.client().rpc("pl_kinship",{p_id:p.id,p_on:k.checked});if(error){toast(error.message);return}toast("Saved");renderPlacements()});
- document.querySelectorAll("[data-invrev]").forEach(b=>b.onclick=async()=>{const{error}=await BHC.client().rpc("inv_review",{p_id:+b.dataset.invrev});if(error){toast(error.message);return}toast("Marked reviewed");renderPlacements()});
- document.querySelectorAll("[data-invview]").forEach(b=>b.onclick=()=>{const inv=INVS.find(i=>i.id===+b.dataset.invview);if(inv)window.INV_PRINT(p,inv)});
+ const k=$("#kinTog");k&&(k.onchange=async()=>{if(!confirm(k.checked?"Mark this placement as a verified kinship home? Quarterly inventories will no longer be due.":"Mark this placement as a foster home? Quarterly inventories will be due."))return void(k.checked=!k.checked);const{error}=await BHC.client().rpc("pl_kinship",{p_id:p.id,p_on:k.checked});if(error){toast(error.message);return}toast("Saved");renderPlacements()});
+ document.querySelectorAll("label.upl").forEach(l=>l.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();l.querySelector("input").click()}});
+ document.querySelectorAll("[data-invreopen]").forEach(b=>b.onclick=async()=>{if(!confirm("Open this inventory so the family can make changes? It will need review again."))return;const{error}=await BHC.client().rpc("inv_reopen",{p_id:+b.dataset.invreopen});if(error){toast(error.message);return}toast("Opened for changes");renderPlacements()});
+ document.querySelectorAll("[data-invsent]").forEach(b=>b.onclick=async()=>{const d=prompt("Date the discharge inventory was given to the CPS caseworker (MM/DD/YYYY):",new Date().toLocaleDateString("en-US"));if(!d)return;const m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(!m){toast("Use MM/DD/YYYY");return}
+  const{error}=await BHC.client().rpc("inv_sent",{p_id:+b.dataset.invsent,p_date:`${m[3]}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`});if(error){toast(error.message);return}toast("Saved");renderPlacements()});
+ document.querySelectorAll("[data-invview]").forEach(b=>b.onclick=()=>{const inv=INVS.find(i=>i.id===+b.dataset.invview);if(!inv)return;const pan=$("#invPanel");
+  pan.innerHTML=`<div class="card" style="margin-top:10px">${window.INV_DOC(p,inv)}<p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${inv.reviewed_at?"":`<button class="btn sm" id="invRev">Mark reviewed</button>`}<button class="btn ghost sm" id="invPr">Print</button><button class="btn ghost sm" id="invX">Close</button></p></div>`;
+  $("#invPr").onclick=()=>window.INV_PRINT(p,inv);$("#invX").onclick=()=>{pan.innerHTML=""};
+  $("#invRev")&&($("#invRev").onclick=async()=>{const{error}=await BHC.client().rpc("inv_review",{p_id:inv.id});if(error){toast(error.message);return}toast("Marked reviewed");renderPlacements()});
+  pan.scrollIntoView({block:"start"})});
  document.querySelectorAll("[data-invpaper]").forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const[kind,per]=inp.dataset.invpaper.split("|");toast("Uploading…");
   try{const path=await BHC.uploadCert(f,"INV"+p.id+"-"+kind+(per?"-"+per:""));const{error}=await BHC.client().rpc("inv_paper",{p_placement:p.id,p_kind:kind,p_period:per,p_file:path});if(error)throw error;toast("Paper copy saved");renderPlacements()}catch(e){toast(e&&e.message?e.message:"Could not upload")}});
 }
@@ -183,7 +198,8 @@ function drawForm(){
   <div><label class="chk2"><input type="checkbox" id="f_t3c" ${p.t3c?"checked":""}> Served under T3C</label></div>
   <div><label class="chk2"><input type="checkbox" id="f_new" ${p.new_to_care?"checked":""}> First placement after coming into care</label></div>
   <div id="remBox"><label for="f_rem">Date the child came into care <span class="req">(required)</span></label><input id="f_rem" type="date" value="${v("removal_date")}"></div>
-  <div><label class="chk2"><input type="checkbox" id="f_3d" ${p.three_day_needed?"checked":""}> Caseworker says a 3-Day Medical Exam is needed</label></div></div>
+  <div><label class="chk2"><input type="checkbox" id="f_3d" ${p.three_day_needed?"checked":""}> Caseworker says a 3-Day Medical Exam is needed</label></div>
+  <div><label class="chk2"><input type="checkbox" id="f_kin" ${p.kinship_home?"checked":""}> Verified kinship home (inventory at admission and discharge only)</label></div></div>
  <h3>People</h3><div class="pgrid">
   <div><label for="f_cm">Benevolent House case manager</label><select id="f_cm">${CMS.map(s=>`<option ${p.case_manager===s?"selected":""}>${s}</option>`).join("")}</select></div>
   <div><label for="f_7">7-day visit (date and time)</label><input id="f_7" type="datetime-local" value="${sd}"></div>
@@ -211,6 +227,7 @@ function drawForm(){
   if(sendR&&!q.cw_email){e.textContent="Add the caseworker's email, or uncheck the records request.";return}
   $("#f_save").disabled=true;const{data,error}=await BHC.client().rpc("pl_save",{p:q});$("#f_save").disabled=false;
   if(error){e.textContent="Could not save: "+error.message;return}
+  if(editing||$("#f_kin").checked){const k=await BHC.client().rpc("pl_kinship",{p_id:data,p_on:$("#f_kin").checked});if(k.error)toast("Saved, but the kinship setting did not save: "+k.error.message)}
   const ses=await BHC.session();const msgs=[];
   for(const kind of [sendW?"welcome":null,sendR?"records":null].filter(Boolean)){try{const r=await fetch(MAILFN,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({placement_id:data,kind})});const j=await r.json();msgs.push((kind==="welcome"?"Welcome":"Records request")+(j.sent?" sent":" not sent: "+(j.error||"")))}catch(x){msgs.push(kind+" not sent")}}
   toast(["Saved"].concat(msgs).join(". "));mode="list";editing=null;openPl=data;renderPlacements()};

@@ -19,7 +19,7 @@ button{cursor:pointer}
 .btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,label.ck:focus-within{outline:3px solid #C9A227;outline-offset:2px}
 header.top{background:#fff;border-bottom:1px solid var(--line)}
 .wrap{max-width:900px;margin:0 auto;padding:0 16px}
-.topbar{display:flex;align-items:center;gap:14px;padding:10px 0}.topbar img{height:48px}
+.topbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 0}.topbar img{height:48px}
 .brand{font-weight:700;color:var(--brown);font-size:1.1rem;line-height:1.1}.brand small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:3px}
 .spacer{flex:1}
 main{padding:24px 0 60px}
@@ -33,7 +33,7 @@ h3{font-size:1.05rem;margin:1rem 0 .3rem}
 .row:first-of-type{border-top:0}
 .row .what{flex:1;min-width:220px}
 .pill{border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700;white-space:nowrap}
-.pill.done{background:#E3F1E8;color:#1f5a37}.pill.late{background:#FBE3E3;color:#8a1f1f}.pill.open{background:#FFF1CC;color:#6b4c00}
+.pill.done,.pill.onfile{background:#E3F1E8;color:#1f5a37}.pill.late{background:#FBE3E3;color:#8a1f1f}.pill.open{background:#FFF1CC;color:#6b4c00}
 .it{border:1px solid #EAE2D8;border-radius:10px;padding:10px 12px;margin:8px 0;display:grid;grid-template-columns:2fr 2fr 70px 1.3fr 1fr auto;gap:8px;align-items:end}
 .it.gone{background:#faf6f1}
 .it label{display:block;font-size:.78rem;color:var(--muted);font-weight:700}
@@ -51,6 +51,7 @@ label.ck input{width:20px;height:20px;margin-top:3px;flex:none}
 .invdoc{overflow-x:auto}table.list{width:100%;border-collapse:collapse;font-size:.95rem}
 table.list th,table.list td{border-bottom:1px solid #eee;padding:6px 8px;text-align:left;vertical-align:top}
 table.list th{background:#F6F0E8}
+@media print{body *{visibility:hidden}#doc,#doc *{visibility:visible}#doc{position:absolute;left:0;top:0;border:0;padding:0}.preview,header.top{display:none}}
 @media(max-width:700px){.it{grid-template-columns:1fr 1fr}.it .nm,.it .dt{grid-column:1/-1}}
 </style>
 </head>
@@ -71,7 +72,7 @@ function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");se
 const app=$("#app");let PL=[],ME=null;
 const first=n=>{const s=String(n||"");return s.includes(",")?s.split(",")[1].trim().split(" ")[0]:s.split(" ")[0]};
 const fmt=d=>window.PL_FMT(d);
-const store={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const store={get(k){try{return JSON.parse(sessionStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
 
 async function boot(){
  if(!window.BHC||!BHC.available()){app.innerHTML=`<div class="card">The portal could not load. Please refresh, or call (214) 774-4871.</div>`;return}
@@ -92,18 +93,18 @@ window.onpopstate=route;
 function drawList(){
  if(!PL.length){app.innerHTML=`<h1>Belongings inventory</h1><div class="card">There are no current placements on your account. When a child is placed with you, their inventory will appear here.</div>`;return}
  app.innerHTML=`<h1>Belongings inventory</h1>
- <p class="lead">Keep a list of each child's clothing and belongings that matter, whether for medical, money, or sentimental reasons. You complete it when the child arrives${PL.some(p=>!p.kinship_home)?", update it once each quarter (by the last day of March, June, September and December)":""}, and complete it one last time when the child leaves. Each update starts from your last list, so you only change what is different. The child signs too, if they are able.</p>`+
- PL.map(p=>{const sch=window.INV_SCHEDULE(p,p.inventories);
+ <p class="lead">Keep a list of each child's clothing and the belongings that are important for the child's health, are worth money, or have special meaning to the child. You complete it when the child arrives${PL.some(p=>!p.kinship_home)?", update it once each quarter (by the last day of March, June, September and December)":""}, and complete it one last time when the child leaves. Each update starts from your last list, so you only change what is different. The child signs too, if they are able.</p>`+
+ PL.map(p=>{const sch=window.INV_SCHEDULE(p,p.inventories,null,{admissionDone:p.admission_done});
   return `<section class="card"><h2>${esc(first(p.child_name))}</h2><div class="meta">Placed ${esc(fmt(new Date(p.placement_date+"T12:00")))}${p.kinship_home?" · Kinship home: inventory at arrival and when the child leaves":""}</div>
   ${sch.slice().reverse().map(s=>{const st=s.state;
-   return `<div class="row"><div class="what"><b>${esc(s.label)}</b><div class="meta">${s.done?("Signed "+esc(fmt(new Date(s.done.signed_at)))+(s.done.source==="paper"?" (paper copy on file)":"")):("Due "+esc(fmt(s.due)))}</div></div>
-   <span class="pill ${st}">${st==="done"?"Done":st==="late"?"Past due":"Due"}</span>
+   return `<div class="row"><div class="what"><b>${esc(s.label)}</b><div class="meta">${s.done?("Signed "+esc(fmt(new Date(s.done.signed_at)))+(s.done.source==="paper"?" (paper copy on file)":"")):st==="onfile"?(s.onfile==="before"?"Kept on paper before the portal":"Already on file with your case manager"):("Due "+esc(fmt(s.due)))}</div></div>
+   <span class="pill ${st}">${st==="done"?"Done":st==="onfile"?"On file":st==="late"?"Past due":"Due"}</span>
    ${s.done&&s.done.source!=="paper"?`<button class="btn ghost sm" data-view="${p.id}|${s.kind}|${s.period}">View or print</button>`:""}
-   ${(!s.done||(!s.done.reviewed&&s.done.source!=="paper"))?`<button class="btn sm ${s.done?"ghost":""}" data-fill="${p.id}|${s.kind}|${s.period}">${s.done?"Make a change":"Fill it in"}</button>`:""}</div>`}).join("")}
-  <div class="row"><div class="what"><b>Is ${esc(first(p.child_name))} leaving your home?</b><div class="meta">Complete the discharge inventory before the child leaves. A copy goes with the child's caseworker.</div></div>
-   ${(p.inventories||[]).some(i=>i.kind==="discharge")?`<button class="btn ghost sm" data-view="${p.id}|discharge|">View discharge inventory</button>`:`<button class="btn ghost sm" data-fill="${p.id}|discharge|">Start the discharge inventory</button>`}</div>
+   ${st!=="onfile"&&(!s.done||(!s.done.reviewed&&s.done.source!=="paper"))?`<button class="btn sm ${s.done?"ghost":""}" data-fill="${p.id}|${s.kind}|${s.period}">${s.done?"Make a change":"Fill it in"}</button>`:""}</div>`}).join("")}
+  <div class="row"><div class="what"><b>Is ${esc(first(p.child_name))} leaving your home?</b><div class="meta">Complete the discharge inventory before the child leaves, and print a copy. A copy goes with the child's caseworker.</div></div>
+   ${(()=>{const dx=(p.inventories||[]).find(i=>i.kind==="discharge");return dx?`<button class="btn ghost sm" data-view="${p.id}|discharge|">View or print</button>${!dx.reviewed&&dx.source!=="paper"?`<button class="btn ghost sm" data-fill="${p.id}|discharge|">Make a change</button>`:""}`:`<button class="btn ghost sm" data-fill="${p.id}|discharge|">Start the discharge inventory</button>`})()}</div>
   </section>`}).join("")+
- `<p class="meta">Prefer paper? The paper form is in the Daily Life for Children policy. Give it to your case manager and they will add it here. Questions? Call your case manager or the office at (214) 774-4871.</p>`;
+ `<p class="meta">Prefer paper? The paper form is in the <a href="/files/BH-Daily-Life-for-Children-Policy.pdf" target="_blank" rel="noopener">Daily Life for Children policy</a>. Give it to your case manager and they will add it here. Questions? Call your case manager or the office at (214) 774-4871.</p>`;
  $$("[data-fill]").forEach(b=>b.onclick=()=>{const[p,k,q]=b.dataset.fill.split("|");go({p,k,q})});
  $$("[data-view]").forEach(b=>b.onclick=()=>{const[p,k,q]=b.dataset.view.split("|");go({p,k,q,view:"1"})});
 }
@@ -119,9 +120,9 @@ function drawForm(p,kind,per){
  if(!rows.length)rows=[{n:"",d:"",q:1,k:"Clothing",c:"Good",s:"has"}];
  const kid=first(p.child_name);
  const title=kind==="quarterly"?"Quarterly update, "+window.INV_QLABEL(per):window.INV_KIND_LABEL[kind];
- const intro=kind==="admission"?`List ${esc(kid)}'s clothing and belongings as you unpack them together. Include anything with medical, money, or sentimental value (for example glasses, a phone, a favorite blanket, photos, a stuffed animal). Group everyday clothing, such as "7 shirts".`
+ const intro=kind==="admission"?`List ${esc(kid)}'s clothing and belongings as you unpack them together. Include anything important for the child's health, worth money, or with special meaning to the child (for example glasses, a phone, a favorite blanket, photos, a stuffed animal). Group everyday clothing, such as "7 shirts".`
   :kind==="quarterly"?`Here is the list from last time. Mark anything ${esc(kid)} no longer has and say what happened, then add anything new. It only takes a few minutes.`
-  :`This is the final list for when ${esc(kid)} leaves. Check it against what is packed. A copy goes with the child's caseworker.`;
+  :`This is the final list for when ${esc(kid)} leaves. Check it against what is packed, then print a copy to send with ${esc(kid)}. A copy goes with the child's caseworker.`;
  const kinds=window.INV_ITEM_KINDS,conds=window.INV_CONDITIONS;
  function rowHtml(r,i){return `<div class="it ${r.s==="gone"?"gone":""}" data-i="${i}">
   <div class="nm"><label for="n${i}">Item</label><input id="n${i}" data-f="n" value="${esc(r.n)}" maxlength="80" placeholder="Example: winter coat"></div>
@@ -139,7 +140,7 @@ function drawForm(p,kind,per){
  <div class="card"><h2>Signatures</h2>
   <div class="f"><label for="sgChild">${esc(kid)} types their name</label><input id="sgChild" maxlength="120" autocomplete="off"></div>
   <label class="ck"><input type="checkbox" id="unable"> ${esc(kid)} is not able to sign</label>
-  <div class="f" id="whyBox" hidden><label for="why">Why not? (for example: an infant, too young to read, not available today)</label><input id="why" maxlength="300"></div>
+  <div class="f" id="whyBox" hidden><label for="why">Why not? (for example: an infant, too young to write their name, or a disability that prevents signing). If the child is just away, wait and sign together when they are back.</label><input id="why" maxlength="300"></div>
   <div class="f"><label for="sgMe">Your full name (caregiver)</label><input id="sgMe" maxlength="120" value="${esc(ME.full_name||"")}" autocomplete="name"></div>
   <p class="meta">By typing your names and selecting Sign and send, you confirm this list is accurate as of today, ${esc(fmt(new Date()))}. Your case manager will review it.</p>
   <div class="err" id="err" role="alert"></div>
@@ -150,7 +151,7 @@ function drawForm(p,kind,per){
  const redraw=()=>{$("#rows").innerHTML=rows.map(rowHtml).join("");wire()};
  function wire(){
   $$("#rows [data-f]").forEach(f=>f.oninput=readRows);
-  $$("#rows [data-del]").forEach(b=>b.onclick=()=>{readRows();rows.splice(+b.dataset.del,1);if(!rows.length)rows.push({n:"",d:"",q:1,k:"Clothing",c:"Good",s:"has"});redraw()});
+  $$("#rows [data-del]").forEach(b=>b.onclick=()=>{readRows();const i=+b.dataset.del;rows.splice(i,1);if(!rows.length)rows.push({n:"",d:"",q:1,k:"Clothing",c:"Good",s:"has"});redraw();const nx=$("#n"+Math.min(i,rows.length-1));(nx||$("#addRow")).focus()});
   $$("#rows [data-gone]").forEach(c=>c.onchange=()=>{readRows();rows[+c.dataset.gone].s=c.checked?"gone":"has";redraw();if(c.checked){const g=$("#g"+c.dataset.gone);g&&g.focus()}});
  }
  wire();
@@ -176,7 +177,7 @@ function drawView(p,inv){
  app.innerHTML=`<p><a href="?" id="back">Back to the inventory list</a></p><div class="card" id="doc"></div><button class="btn" id="pr" type="button">Print or save as PDF</button>`;
  $("#doc").innerHTML=window.INV_DOC(p,inv);
  $("#back").onclick=e=>{e.preventDefault();go({})};
- $("#pr").onclick=()=>window.INV_PRINT(p,inv);
+ $("#pr").onclick=()=>window.print();
 }
 boot();
 </script>

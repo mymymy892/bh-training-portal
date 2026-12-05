@@ -90,7 +90,7 @@ function draw(){
      ${i.upload?`<label class="btn ghost sm">Upload a paper or photo<input type="file" class="sr-only" accept=".pdf,image/*" data-up="${p.id}|${i.key}"></label>`:""}
      ${d.has_file?`<span class="meta">File received</span>`:""}
      ${i.note?`<button class="btn ghost sm" data-note="${p.id}|${i.key}">${d.note?"Edit what you wrote":"Type the details"}</button>`:""}
-     <button class="btn sm ${isDone?"ghost":""}" data-done="${p.id}|${i.key}|${isDone?0:1}">${isDone?"Mark not done":"Mark done"}</button></div>
+     ${i.key==="inventory"?"":`<button class="btn sm ${isDone?"ghost":""}" data-done="${p.id}|${i.key}|${isDone?0:1}">${isDone?"Mark not done":"Mark done"}</button>`}</div>
      ${d.note?`<div class="info">You wrote: ${esc(d.note)}</div>`:""}`}
    </div></div>`}).join("")}
   </section>`}).join("")+
