@@ -527,26 +527,14 @@ window.CERT_INFO={
 },
 "SIS": {
 "head": "Safe Infant Sleep",
-"sub": "For Parents and Caregivers",
+"sub": "Every Sleep, Every Time",
 "kind": "pre-service training in",
 "cols": [
-[
-"Topics covered",
-[
-"Why safe sleep matters",
-"Safe sleep recommendations: myth or fact",
-"Baby behaviors: feeding, sleeping, crying"
-]
+["Safe sleep basics", ["Why safe sleep matters for babies in care", "The ABCs: alone, on their back, in a crib", "No co-sleeping on any surface (26 TAC 749.1405)"]],
+["The sleep space", ["A safe crib, bare for babies under 12 months (749.1403)", "Warm without blankets; when swaddling stops", "Car seats, swings and bouncers are not for sleep"]],
+["Every caregiver", ["Night feedings and never propping a bottle (749.1409)", "Teaching the ABCs to everyone who cares for the baby", "Crying, never shaking, and if a baby is not breathing"]]
 ],
-[
-"",
-[
-"Room-sharing without bed-sharing",
-"Planning a safe sleep space",
-"Community resources"
-]
-]
-]
+"kc": true
 },
 "ORI": {
 "head": "Benevolent House Orientation",
