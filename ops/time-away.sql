@@ -67,7 +67,9 @@ create policy time_away_read on public.time_away for select
 drop policy if exists time_away_signers_read on public.time_away_signers;
 create policy time_away_signers_read on public.time_away_signers for select
   using (exists (select 1 from public.time_away t where t.id = request_id and (t.home_label = public.my_home() or public.ta_staff())));
--- No insert, update or delete policies: every change goes through the functions below.
+-- Signed-in people can read (rows limited by the policies above). No insert, update or delete: every change goes through the functions below.
+grant select on public.time_away, public.time_away_signers to authenticated;
+revoke all on public.time_away, public.time_away_signers from anon;
 
 -- Shared: build a row from the request JSON.
 create or replace function public.ta_row(p jsonb, p_home text, p_source text) returns bigint
