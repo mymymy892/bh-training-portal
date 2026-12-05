@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benevolent House Staff Dashboard</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--brown:#7B4B2A;--brown-dk:#5E3920;--green:#2E7D4F;--green-dk:#226040;--cream:#FBF7F2;--sand:#F1E8DD;--ink:#2B2320;--muted:#6B5F58;--line:#E3D7C9;--red:#B23A3A;--amber:#7A5400;--amber-bg:#FFF4D6;--red-bg:#FBE9E7;--green-bg:#E3F3E9}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5}
+a{color:var(--green)}
+button,input,select{font-family:inherit;font-size:1rem}
+.btn{display:inline-flex;align-items:center;gap:.4rem;border:0;border-radius:9px;padding:.65rem 1.05rem;font-weight:700;background:var(--green);color:#fff;cursor:pointer}
+.btn:hover{background:var(--green-dk)}.btn.ghost{background:#fff;color:var(--brown);border:2px solid var(--brown)}.btn.ghost:hover{background:var(--sand)}
+.btn.sm{padding:.4rem .7rem;font-size:.88rem;border-radius:7px}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible,tr:focus-visible,a:focus-visible,summary:focus-visible,.tabs button:focus-visible,.navbar button:focus-visible,.hcard:focus-visible{outline:3px solid var(--brown);outline-offset:2px}
+header.top{background:#fff;border-bottom:4px solid var(--brown)}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.topbar{display:flex;align-items:center;gap:14px;padding-block:10px;flex-wrap:wrap}
+.topbar img{height:48px}.brand{font-weight:700;color:var(--brown);font-size:1.1rem;line-height:1.1}.brand small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:3px}
+.spacer{flex:1}.chip{background:var(--sand);border-radius:999px;padding:.3rem .8rem;font-size:.88rem;color:var(--brown-dk)}
+main{padding-block:24px 60px}
+h1{font-size:1.7rem;color:var(--brown);margin:.2rem 0 .4rem;line-height:1.2}
+h2{font-size:1.25rem;color:var(--brown);margin:1.4rem 0 .5rem}
+.lead{color:var(--muted);margin:0 0 14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:12px 0}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:14px 0}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tile b{display:block;font-size:1.7rem;color:var(--brown);font-variant-numeric:tabular-nums}.tile span{color:var(--muted);font-size:.88rem}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.bar input,.bar select{padding:.55rem .7rem;border:1px solid #8A7B70;border-radius:8px;background:#fff;min-width:0}
+.bar input{flex:1 1 220px}
+.tscroll{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.8125rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:#FCFAF7;position:sticky;top:0}
+tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#FCF8F2}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;border-radius:999px;padding:.15rem .6rem;font-size:.8125rem;font-weight:700;white-space:nowrap}
+.ok{background:var(--green-bg);color:var(--green-dk)}.due{background:var(--amber-bg);color:var(--amber)}.over{background:var(--red-bg);color:var(--red)}.none{background:var(--sand);color:var(--brown-dk)}.self{background:#EAF0FB;color:#2B4C8C}
+.muted{color:var(--muted)}.small{font-size:.86rem}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.row2{grid-template-columns:1fr}}
+label{display:block;font-weight:600;margin:10px 0 4px}
+.card input,.card select{width:100%;padding:.6rem .7rem;border:1px solid #8A7B70;border-radius:8px;background:#fff}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.7rem 1.1rem;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast.show{opacity:1}
+.hidden{display:none!important}
+.printhead{display:none}
+.printdoc{display:none}
+.pd-head{display:flex;align-items:center;gap:14px;border-bottom:3px solid #7B4B2A;padding-bottom:10px}.pd-head img{height:56px}.pd-org{font-family:Georgia,serif;font-size:20px;color:#7B4B2A;font-weight:700}.pd-addr{font-size:10.5px;color:#6B5F58}.pd-title{margin-left:auto;font-family:Georgia,serif;font-size:19px;color:#2B2320}
+.pd-info{width:100%;margin:12px 0;border-collapse:collapse}.pd-info td{border:1px solid #E3D7C9;padding:6px 8px;font-size:12px;font-weight:700}.pd-info span{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:#6B5F58;font-weight:400}
+.pd-log{width:100%;border-collapse:collapse;font-size:11px}.pd-log th{background:#F1E8DD!important;color:#5E3920;text-transform:uppercase;font-size:9px;letter-spacing:.05em;padding:6px;border:1px solid #E3D7C9;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pd-log td{padding:5px 6px;border:1px solid #E3D7C9}.pd-log .r{text-align:right}.pd-log tr.missing td,.pd-log td.late{color:#9A2F1F}.pd-log td.late{font-weight:700}.pd-log tfoot td{font-weight:700;background:#FBF7F2}
+.pd-sign{display:flex;gap:40px;margin-top:34px;font-size:10.5px;color:#6B5F58}.pd-sign div{flex:1}.pd-sign div:last-child{flex:0 0 160px}.pd-sign b{display:block;border-top:1px solid #2B2320;margin-bottom:3px}.pd-foot{font-size:9.5px;color:#6B5F58;margin-top:14px}
+@media print{
+ header.top,.noprint,.bar,.toast{display:none!important}
+ body{background:#fff;font-size:12px}main{padding:0}.wrap{max-width:none;padding:0}
+ .card,.tscroll{border:0;padding:0;margin:0}.printhead{display:block;margin-bottom:10px}
+ th{background:#fff;position:static}table{font-size:11px}thead{display:table-header-group}tr{page-break-inside:avoid}
+ html,body{background:#fff!important}.printdoc{display:block}.screenonly{display:none}
+}
+.cert{background:#fff;width:11in;height:8.5in;margin:0 auto 18px;padding:.22in;box-sizing:border-box;box-shadow:0 1px 6px rgba(0,0,0,.12);font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;color:#2B2320}
+.ct-frame{position:relative;height:100%;border:2.5px solid #5E3920;outline:1px solid #B08A2E;outline-offset:-7px;padding:.16in .3in .12in;box-sizing:border-box;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#FFFDF8 0%,#fff 70%);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ct-frame:before,.ct-frame:after{content:"";position:absolute;width:.55in;height:.55in;border:2px solid #B08A2E;pointer-events:none}.ct-frame:before{top:12px;left:12px;border-right:0;border-bottom:0}.ct-frame:after{bottom:12px;right:12px;border-left:0;border-top:0}
+.ct-wm{position:absolute;left:50%;top:54%;width:5.2in;transform:translate(-50%,-50%);opacity:.045;pointer-events:none}
+.ct-mid{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.ct-seal{width:1.05in;height:1.05in;flex:0 0 auto;margin-bottom:2px}
+.cert .ct-in{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
+.ct-logo{height:.78in}.ct-org{letter-spacing:.42em;font-size:13px;color:#5E3920;margin-top:2px;padding-left:.42em}.ct-tag{font-size:10.5px;color:#6B5F58}
+.ct-title{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:34px;color:#2F4A2A;margin:10px 0 4px}
+.ct-small{font-size:12.5px;color:#6B5F58}.ct-name{font-family:Georgia,serif;font-size:27px;color:#5B7F45;font-weight:700;border-bottom:1px solid #B9B2A8;padding:2px 60px 3px;margin-top:4px;min-width:4.2in}
+.ct-lab{font-size:9.5px;color:#8A8079;margin-top:2px}.ct-has{font-size:13px;margin-top:9px}
+.ct-head{font-family:Georgia,serif;font-weight:700;font-size:20px;color:#2B2320;margin-top:3px;max-width:9in}.ct-sub{font-style:italic;color:#B8741A;font-size:13.5px}.ct-by{font-size:10.5px;color:#6B5F58;margin-top:1px}
+.ct-on{font-size:13px;margin-top:4px}.ct-cc{letter-spacing:.3em;font-size:9.5px;color:#6B5F58;margin:9px 0 5px}
+.ct-cols{display:grid;gap:14px;width:100%;background:#F3F5F0;border-radius:3px;padding:9px 12px;box-sizing:border-box;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ct-cols.n1,.ct-cols.n2{padding:14px 22px}.ct-cols.n1 ul,.ct-cols.n2 ul{font-size:13px;line-height:1.6}.ct-cols.n1 h5,.ct-cols.n2 h5{font-size:10.5px}.ct-cols.n1{grid-template-columns:1fr;max-width:6in}.ct-cols.n2{grid-template-columns:1fr 1fr;max-width:8in}.ct-cols.n3{grid-template-columns:repeat(3,1fr)}.ct-cols.n4{grid-template-columns:repeat(4,1fr)}
+.ct-cols h5{margin:0 0 4px;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#4E7A3E;font-weight:700}.ct-cols ul{margin:0;padding-left:12px;font-size:10.5px;line-height:1.32}.ct-cols li{margin:0 0 1px}
+.ct-kc{display:flex;gap:28px;font-size:10.5px;color:#6B5F58;margin-top:8px}.ct-kc b{color:#2B2320}
+.ct-bot{margin-top:4px;width:100%;display:flex;justify-content:space-between;align-items:flex-end}.ct-addr{font-size:9.5px;color:#6B5F58;text-align:left;padding-bottom:12px}
+.ct-sig{width:3.6in;text-align:center;font-size:10px;color:#6B5F58}.ct-sig img{max-height:.6in;max-width:3.1in;height:auto;width:auto;display:block;margin:0 auto -4px}.ct-blank{height:.62in}.ct-sig b{display:block;border-top:1px solid #2B2320;margin-bottom:2px}.ct-sig strong{display:block;color:#2B2320;font-size:11.5px}
+.ct-foot{font-size:8.5px;color:#8A8079;margin-top:8px;line-height:1.45}
+@media screen and (max-width:1100px){.cert{zoom:.48}}
+@media print{.cert{box-shadow:none;margin:0;page-break-after:always;break-after:page}.cert:last-child{page-break-after:auto;break-after:auto}}
+@page{margin:0}
+summary{cursor:pointer;padding:8px 0}
+input[type=checkbox]{width:20px!important;height:20px;flex:0 0 20px;accent-color:var(--green)}
+@media (pointer:coarse){.btn.sm,.tabs button{min-height:44px}summary{padding:12px 0}}
+.form{max-width:680px}
+.topbar .signout{background:none;border:0;color:var(--brown);font-weight:700;text-decoration:underline;cursor:pointer;padding:.4rem;font-size:.9rem}
+.navbar{display:flex;gap:4px;flex-wrap:wrap;background:var(--brown);border-radius:12px;padding:6px;margin:0 0 18px}
+.navbar button{background:none;border:0;color:#fff;font-weight:700;font-size:.98rem;padding:.55rem 1rem;border-radius:8px;cursor:pointer;min-height:42px;display:inline-flex;align-items:center;gap:6px;font-family:inherit}
+.navbar button:hover{background:rgba(255,255,255,.14)}.navbar button[aria-current="page"]{background:#fff;color:var(--brown-dk)}
+.navbar .count{background:var(--red);color:#fff;border-radius:999px;padding:0 .45rem;font-size:.75rem;line-height:1.5}
+@media(max-width:700px){.navbar{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:0;z-index:45;justify-content:space-around;flex-wrap:nowrap;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 10px rgba(0,0,0,.15)}.navbar button{flex:1;justify-content:center;font-size:.82rem;padding:.5rem .2rem;min-height:48px}main{padding-bottom:96px}.toast{bottom:90px}}
+@media print{.navbar,.signout{display:none!important}}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:14px 0}.stats.four{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:900px){.stats,.stats.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.card input,.card select{min-height:44px}
+.who{display:flex;align-items:center;gap:4px}.topbar .signout{min-height:44px}
+@media(max-width:700px){.toolbar input[type=search]{flex:1 1 100%}}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-align:left;cursor:pointer;font-family:inherit;color:var(--ink);border-top:5px solid var(--green)}
+.stat:hover{box-shadow:0 2px 10px rgba(0,0,0,.08)}.stat b{display:block;font-size:2rem;line-height:1.1;color:var(--brown-dk);font-variant-numeric:tabular-nums}.stat span{color:var(--muted);font-size:.9rem}
+.stat.s-app{border-top-color:#2B4C8C}.stat.s-in{border-top-color:#C99400}.stat.s-over{border-top-color:var(--red)}.stat.s-six{border-top-color:#7A1F1F}
+.attn{list-style:none;margin:0;padding:0}.attn li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}.attn li:last-child{border-bottom:0}
+.dot{flex:0 0 12px;height:12px;border-radius:50%;margin-top:6px;background:var(--amber)}.dot.r{background:var(--red)}.dot.b{background:#2B4C8C}.dot.g{background:var(--green)}
+.attn a{font-weight:700;color:var(--brown-dk)}
+.prog{height:14px;background:var(--sand);border-radius:999px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;background:var(--green);border-radius:999px}
+.hlist{display:grid;gap:10px}
+.hcard{background:#fff;border:1px solid var(--line);border-left:6px solid var(--green);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:14px;align-items:center}
+.hcard.s-Applicant{border-left-color:#2B4C8C}.hcard.s-Inactive{border-left-color:#C99400}.hcard.s-Withdrawn,.hcard.s-Closed{border-left-color:#9A8F87}.hcard.red{border-left-color:var(--red);background:#FFF8F7}
+.hcard h3{margin:0 0 2px;font-size:1.08rem;color:var(--ink)}.hcard .acts{display:flex;flex-direction:column;gap:6px;align-items:stretch}.hcard .acts .btn{justify-content:center}
+@media(max-width:760px){.hcard{grid-template-columns:1fr}.hcard .acts{flex-direction:row;flex-wrap:wrap}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.grid2{grid-template-columns:1fr}}.grid2 .card{margin:0}
+.kv{width:100%}.kv td{border-bottom:1px solid var(--line);padding:8px 4px}.kv td:first-child{color:var(--muted);width:48%}
+.tl{display:flex;height:22px;border-radius:999px;overflow:hidden;margin:6px 0 4px;background:var(--sand)}.tl span{display:block;min-width:6px}
+.tl .t-Active{background:var(--green)}.tl .t-Inactive{background:#C99400}.tl .t-Closed,.tl .t-Withdrawn{background:#9A8F87}.tl .t-Applicant{background:#2B4C8C}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.82rem;color:var(--muted)}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.toolbar input[type=search]{flex:1 1 240px;padding:.6rem .8rem;border:1px solid #8A7B70;border-radius:8px}
+.strip{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 14px}
+.st{display:inline-block;border-radius:999px;padding:.12rem .55rem;font-size:.8125rem;font-weight:700;white-space:nowrap;margin-top:3px}
+.st-Active{background:var(--green-bg);color:var(--green-dk)}.st-Applicant{background:#EAF0FB;color:#2B4C8C}.st-Inactive{background:var(--amber-bg);color:var(--amber)}.st-Withdrawn,.st-Closed{background:#ECE7E2;color:#5A514B}.st-adopt{background:#F3E8F7;color:#6A2C82}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:.45rem .9rem;font-weight:700;color:var(--brown-dk);cursor:pointer}.tabs button[aria-selected="true"]{background:var(--brown);border-color:var(--brown);color:#fff}
+.span-amber{color:var(--amber);font-weight:700}.span-red{color:var(--red);font-weight:700}
+.alert6{background:#fff;border:1px solid #E9C6C1;border-left:6px solid var(--red);border-radius:12px;padding:12px 16px;margin:12px 0;color:#7A1F1F;animation:bhflash 1.2s ease-in-out 3}
+.alert6 a{color:#7A1F1F;font-weight:700}
+.alert6 .ackbtn{margin-left:6px;padding:2px 10px;font-size:13px;vertical-align:middle}.alert6 .ackd{color:#6b4a45;font-style:italic}
+.flash{animation:bhflash 1.2s ease-in-out 3}.flash .span-red{color:#8F2B2B}.flash .muted{color:#5E5049}
+@keyframes bhflash{0%,100%{box-shadow:0 0 0 0 rgba(178,58,58,.0);background-color:var(--red-bg)}50%{box-shadow:0 0 0 4px rgba(178,58,58,.35);background-color:#F6C9C4}}
+@media (prefers-reduced-motion:reduce){.alert6,.flash{animation:none}}
+@media print{.alert6,.tabs{display:none!important}}
+@media screen and (max-width:900px){.hometable thead{display:none}.hometable tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}.hometable td{display:block;border:0;padding:3px 14px}.hometable td[data-l]:before{content:attr(data-l);display:block;font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}.hometable td.acts{padding-top:8px;white-space:normal!important}.hometable td.num{white-space:normal}.hometable td.acts .btn{margin:0 4px 6px 0}}
+@media print{main{padding:.5in!important;-webkit-box-decoration-break:clone;box-decoration-break:clone}}
+.actlist{list-style:none;margin:0;padding:0}.actlist li{display:grid;grid-template-columns:86px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid #E8DED4;overflow-wrap:anywhere}.actlist li.actv{color:#5A4E46}.acttime{font-variant-numeric:tabular-nums;color:#5A4E46;font-size:.92rem}.actlist li.actc .acttime{color:var(--brown);font-weight:700}.actdiff{margin-top:6px;font-size:.92rem}.actdiff th[scope=row]{text-align:left;font-weight:700;white-space:nowrap}.actdiff td{overflow-wrap:anywhere}@media(max-width:560px){.actlist li{grid-template-columns:1fr;gap:2px}}
+.pillbtn{cursor:pointer;border:0;font:inherit}.pillbtn:hover,.pillbtn.on{outline:2px solid currentColor;outline-offset:1px}
+
+/* ===== Calmer design (Dec 2026): dots instead of pills, quiet actions, fewer boxes ===== */
+:root{--hair:#EFE8DF;--edge:#EAE2D8}
+html,body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px}
+h1{color:var(--ink);font-weight:600}h2{font-weight:600}
+.lead{max-width:75ch}
+header.top{border-bottom:1px solid var(--line)}
+/* status: small colored dot plus plain words */
+.pill{display:inline-flex;align-items:center;gap:6px;background:none!important;padding:0;border-radius:0;font-size:.875rem;font-weight:600;white-space:nowrap;margin-right:12px}
+.pill::before{content:"";flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.ok{color:var(--green-dk)}.pill.due{color:#7A5400}.pill.due::before{background:#C98A1B}.pill.over{color:#9A2F1F}.pill.over::before{background:#B23A3A}
+.pill.none{color:var(--brown-dk)}.pill.none::before{background:transparent;box-shadow:inset 0 0 0 1.5px #9A8F87}.pill.self{color:#2B4C8C}
+td .pill{margin-right:8px}
+.pillbtn{cursor:pointer;border:0;padding:0;font:inherit;font-size:.875rem;font-weight:600}
+.pillbtn:hover{text-decoration:underline}.pillbtn:focus-visible{outline:3px solid var(--brown);outline-offset:2px}.pillbtn.on{text-decoration:underline;text-decoration-thickness:2px;outline:0}
+.strip .pill{font-size:.95rem}
+/* tables: hairlines, no box inside a box, working sticky header */
+.tscroll{border:1px solid var(--edge)}
+.card .tscroll{border:0;border-radius:0}
+tbody tr:nth-last-child(-n+2) .rowmenu .menu{top:auto;bottom:calc(100% + 4px)}
+@media(max-width:900px){.hometable td.act{width:auto;text-align:left;white-space:normal}.rowmenu[open]{display:block}.rowmenu .menu,tbody tr:nth-last-child(-n+2) .rowmenu .menu{position:static;box-shadow:none;margin-top:4px;min-width:0}}
+th,td{padding:12px 14px;border-bottom:1px solid var(--hair);vertical-align:middle}
+th{font-size:.8rem;letter-spacing:0;text-transform:none;font-weight:600;background:#fff;border-bottom:1px solid var(--line);z-index:2}
+tbody tr:last-child td{border-bottom:0}
+td .sub{display:block;font-size:.8rem;color:var(--muted);margin-top:2px;font-weight:400}
+/* row actions: one quiet link, the rest under the "more" menu */
+td.act{white-space:nowrap;text-align:right;width:1%}
+td .btn.ghost.sm,.hcard .acts .btn.ghost.sm{background:none;border:0;color:var(--green-dk);font-weight:600;padding:6px 8px;border-radius:6px}
+td .btn.ghost.sm:hover,.hcard .acts .btn.ghost.sm:hover{background:#F4EFE8;text-decoration:underline}
+.rowmenu{display:inline-block;position:relative;vertical-align:middle}
+.rowmenu summary{list-style:none;cursor:pointer;color:var(--muted);font-weight:700;font-size:1.1rem;line-height:1;padding:6px 10px;border-radius:6px;letter-spacing:1px}
+.rowmenu summary::-webkit-details-marker{display:none}.rowmenu summary:hover,.rowmenu[open] summary{background:#F4EFE8;color:var(--ink)}
+.rowmenu .menu{position:absolute;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(43,35,32,.12);padding:4px;min-width:210px;display:flex;flex-direction:column;text-align:left}
+.rowmenu .menu .btn{justify-content:flex-start;color:var(--ink)!important;font-weight:500!important;padding:8px 12px!important;width:100%}
+@media (pointer:coarse){.rowmenu summary{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}}
+@media print{.rowmenu{display:none}}
+/* summary numbers: one quiet strip instead of colored tiles */
+.stats,.stats.four{display:flex;gap:0;border:1px solid var(--edge);border-radius:12px;background:#fff;overflow:hidden}
+.stat{flex:1;border:0!important;border-left:1px solid var(--hair)!important;border-radius:0;padding:14px 18px;background:none;box-shadow:none!important}
+.stat:first-child{border-left:0!important}
+.stat b{font-size:1.75rem;font-weight:600;color:var(--ink)}
+.stat span{display:inline-flex;align-items:center;gap:6px}
+.stat.s-over span::before,.stat.s-in span::before,.stat.s-app span::before,.stat.s-six span::before{content:"";width:8px;height:8px;border-radius:50%}
+.stat.s-over span::before{background:#B23A3A}.stat.s-six span::before{background:#7A1F1F}.stat.s-in span::before{background:#C98A1B}.stat.s-app span::before{background:#2B4C8C}
+.stat:hover{background:#FAF6F1}.stat[aria-pressed="true"]{box-shadow:inset 0 -3px 0 var(--brown)!important;background:#FAF6F1}
+@media(max-width:900px){.stats,.stats.four{flex-wrap:wrap}.stat{flex:1 1 45%;border-top:1px solid var(--hair)!important}}
+/* top menu: underlined text tabs */
+.navbar{background:#fff;border-radius:0;padding:0;gap:22px;border-bottom:1px solid var(--line)}
+.navbar button{color:var(--muted);font-weight:600;padding:12px 0;border-radius:0;min-height:44px}
+.navbar button:hover{background:none;color:var(--ink)}
+.navbar button[aria-current="page"]{background:none;color:var(--brown-dk);box-shadow:inset 0 -2px 0 var(--brown)}
+@media(max-width:700px){.navbar{padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--line);box-shadow:none;gap:0}.navbar button{color:var(--muted)}.navbar button[aria-current="page"]{color:var(--brown-dk);box-shadow:inset 0 2px 0 var(--brown)}}
+.tabs button{border:0;border-radius:0;background:none;padding:.5rem 0;margin-right:18px;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:none!important;color:var(--brown-dk)!important;box-shadow:inset 0 -2px 0 var(--brown)}
+/* home cards: no thick colored edge, no flashing */
+.hcard{border:1px solid var(--edge)!important;background:#fff!important}
+.alert6,.flash{animation:none!important}
+.alert6{background:#FCF1F0;border:1px solid #F0D3CF;border-left:1px solid #F0D3CF;border-radius:8px}
+/* buttons and fields */
+.btn{border-radius:8px;font-weight:600}
+.btn.ghost{border:1px solid #D9CDBF;color:var(--ink)}
+.bar input,.bar select,.card input,.card select{border:1px solid #D9CDBF}
+td.num,.stat b{font-variant-numeric:tabular-nums}
+.st{display:inline-flex;align-items:center;gap:6px;background:none!important;padding:0;font-weight:600;margin-right:10px}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.st-Inactive::before{background:#C98A1B}
+td.num .small{white-space:normal;display:inline-block;max-width:16ch}
+.pillbtn{text-decoration:underline dotted;text-underline-offset:3px}
+.legend{font-size:.85rem;color:var(--muted);margin:8px 0}.legend summary{cursor:pointer;color:var(--green-dk)}
+
+.pillbtn{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.pill.none::before,.st-none::before{box-shadow:inset 0 0 0 2px #6F655E}
+details.legend{display:block}
+.stat:hover b{text-decoration:underline;text-underline-offset:4px}
+.hcard.red h3 .hname::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#B23A3A;margin-right:8px;vertical-align:middle}
+.hcard h3 a.hname{color:var(--ink);text-decoration:none}.hcard h3 a.hname:hover{text-decoration:underline}
+.hcard .acts{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+#back{background:none;border:0;color:var(--green-dk);padding:6px 0}#back::before{content:"‹ "}
+.stat.s-none span::before{content:"";width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 2px #6F655E}
+.formlist{list-style:none;margin:0;padding:0}.formlist li{padding:10px 0;border-top:1px solid var(--hair)}.formlist li:first-child{border-top:0}.formlist a{font-weight:600;color:var(--green-dk)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap topbar"><img src="../bh-logo.png" alt="Benevolent House"><div class="brand">Benevolent House<small>Staff Dashboard</small></div><span class="spacer"></span><span class="who"><span class="chip" id="who">Not signed in</span><button class="signout noprint hidden" id="hdrOut">Sign out</button></span><a class="btn ghost sm noprint" href="../">Portal home</a></div></header>
+<main class="wrap"><section id="view"></section><p id="actNotice" class="small muted noprint" hidden style="text-align:center;margin:28px 0 12px">Activity in the Staff Dashboard, including sign-ins, time in use and changes to records, is recorded.</p></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="../catalog.js"></script>
+<script src="certs.js"></script>
+<script src="../vendor/supabase-2.117.3.js"></script>
+<script src="../bh-cloud.js"></script>
+<script src="../reminders-core.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
+const fmt=d=>d?new Date(d).toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"}):"";
+const fmtShort=d=>d?new Date(d).toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"}):"";
+const CAT=window.CATALOG||[];
+let QUESTIONS=[];let ME=null,PEOPLE=[],COMPS=[],LEGACY=[],ACT=[],filter="",homeFilter="",stFilter="current",listFilter="",sel=null;
+
+function dueOf(c,comp){return comp?window.BH_DUE(c,comp.completed_at):c.cycle==="quarter"?window.BH_DUE(c,null):null}
+const nm=s=>String(s||"").trim().toLowerCase().replace(/\s+/g," ");
+const typeOf=p=>p.caregiver_type||"Foster Caregiver";
+function catFor(p){const m=latestBy(p.id);const known=new Set(CAT.map(c=>c.code));
+ return CAT.filter(c=>window.BH_FOR(c,typeOf(p))||m[c.code]).concat(Object.values(m).filter(r=>!known.has(r.course_code)).map(r=>({code:r.course_code,title:r.course_title||r.course_code,hours:r.hours,freq:"Earlier record",renew:0,group:"Other"})))}
+function statusOf(c,comp){
+ if(!comp&&c.cycle!=="quarter")return c.req?{k:"none",t:"Not yet completed"}:{k:"",t:""};
+ const due=dueOf(c,comp);if(!due)return{k:"ok",t:"Complete"};
+ const days=(due-Date.now())/864e5;if(days<0)return{k:"over",t:"Past due"};if(days<=BH_WINDOW(c))return{k:"due",t:"Due in "+Math.ceil(days)+" days"};if(!comp)return{k:"none",t:"Due by "+fmtShort(due)};return{k:"ok",t:"Current"}}
+/* a training staff entered (in person, on paper, uploaded) is the record of completion for one-time trainings; a later online run-through is kept but never replaces it */
+const isStaffRec=r=>r.record_src==="staff entry"||(!r.legacy&&(r.source==="live"||r.source==="upload"));
+const oneTimeCode=code=>{const c=CAT.find(x=>x.code===code);return !!c&&!(+c.renew>0)};
+/* yearly trainings: an online run-through soon after a staff entry is a review, not a renewal, so the staff date stands; it counts as the renewal once it falls inside the due-soon window */
+const reviewOnly=(st,on,c)=>{const d=new Date(st.completed_at);d.setMonth(d.getMonth()+(+c.renew));return new Date(on.completed_at)<d.getTime()-window.BH_WINDOW(c)*864e5};
+const recBetter=(r,cur)=>{if(!cur)return true;const a=isStaffRec(r),b=isStaffRec(cur);if(a!==b){const c=CAT.find(x=>x.code===r.course_code);if(!c||!(+c.renew>0))return a;if(reviewOnly(a?r:cur,a?cur:r,c))return a}return new Date(r.completed_at)>new Date(cur.completed_at)};
+/* online run-throughs that are kept but are not the record of completion, shown to staff as a note */
+const alsoOnline=(p,r)=>r?COMPS.filter(x=>x.user_id===p.id&&x.course_code===r.course_code&&!x.voided&&x!==r&&x.source==="portal"&&new Date(x.completed_at)>=new Date(r.completed_at)).sort((x,y)=>new Date(y.completed_at)-new Date(x.completed_at)):[];
+function latestBy(userId){const m={};COMPS.filter(r=>r.user_id===userId&&!r.voided).forEach(r=>{if(recBetter(r,m[r.course_code]))m[r.course_code]=r});return m}
+function summary(p){const m=latestBy(p.id);let done=0,due=0,over=0,missing=0;catFor(p).forEach(c=>{const r=m[c.code];if(!r&&!(c.req&&window.BH_FOR(c,typeOf(p))))return;const s=statusOf(c,r).k;if(s==="ok")done++;else if(s==="due")due++;else if(s==="over")over++;else if(s==="none")missing++});return{done,due,over,missing,last:Object.values(m).sort((a,b)=>new Date(b.completed_at)-new Date(a.completed_at))[0]}}
+
+async function all(q){let out=[],i=0;for(;;){const{data,error}=await q().range(i,i+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)return out;i+=1000}}
+async function load(){const c=BHC.client();const since=new Date(Date.now()-120*864e5).toISOString();
+ const[p,r,l,a,ap]=await Promise.all([all(()=>c.from("profiles").select("id,email,full_name,home_label,caregiver_type,role,created_at").order("full_name").order("id")),
+  all(()=>c.from("completions").select("id,user_id,course_code,course_title,hours,completed_at,score,total,attempt,answers,source,verified_by,acknowledgment,trainer,voided,edits,file_path").order("completed_at",{ascending:false}).order("id")),
+  all(()=>c.from("legacy_training").select("id,person_name,home_label,course_code,course_title,completed_on,hours,source,trainer,voided,edits,file_path").order("id")).catch(()=>[]),
+  all(()=>c.from("access_log").select("actor,action,target,at").in("action",["sign_in","visit","course_done"]).gte("at",since).order("at",{ascending:false}).order("id",{ascending:false})).catch(()=>[]),
+  c.from("approved_people").select("*").order("home_label")]);
+ PEOPLE=p;COMPS=r;LEGACY=l;ACT=a;if(!ap.error)APPROVED=ap.data||[];
+ /* earlier records from the BH tracker and Drive: matched to a signed-in person by name, otherwise listed on their own */
+ /* matched on the name staff set on the approved list for that sign-in email, the same rule the database uses */
+ const apName={},nameCount={};APPROVED.forEach(x=>{if(x.active&&x.full_name){const k=nm(x.full_name);nameCount[k]=(nameCount[k]||0)+1}});APPROVED.forEach(x=>{if(x.active&&x.full_name&&nameCount[nm(x.full_name)]===1)apName[x.email]=nm(x.full_name)});
+ /* a second sign-in email (alias_of) for the same caregiver uses the main email's name, so earlier records join that caregiver's page */
+ APPROVED.forEach(x=>{if(!x.active||!x.alias_of||apName[x.email])return;const m=APPROVED.find(y=>y.active&&(y.email||"").toLowerCase()===(x.alias_of||"").toLowerCase());if(m&&m.full_name&&nameCount[nm(m.full_name)]===1)apName[x.email]=nm(m.full_name)});const byName={},dup=new Set();
+ PEOPLE.forEach(x=>{const k=apName[(x.email||"").toLowerCase()];if(!k)return;if(byName[k])dup.add(k);byName[k]=x});dup.forEach(k=>delete byName[k]);const extra={};
+ LEGACY.forEach(L=>{let who=byName[nm(L.person_name)];if(!who){const k="legacy:"+nm(L.person_name);who=extra[k]=extra[k]||{id:k,email:"",full_name:L.person_name,home_label:L.home_label,caregiver_type:/contracted billing/i.test(L.home_label||"")?"Contracted Billing":"",role:"not signed in yet",legacy:true}}
+  COMPS.push({id:"L"+L.id,legacyId:L.id,user_id:who.id,course_code:L.course_code,course_title:L.course_title,hours:L.hours,completed_at:L.completed_on+"T12:00:00",source:"record",trainer:L.trainer||null,record_src:L.source,file_path:L.file_path||null,verified_by:"record",legacy:true,voided:!!L.voided,edits:L.edits||[]})});
+ /* approved people with no sign-in and no earlier records still get a page, so staff can enter a paper or in-person training for them */
+ const seen=new Set(PEOPLE.map(x=>(x.email||"").toLowerCase()));APPROVED.forEach(x=>{if(!x.active||x.alias_of||!x.full_name||seen.has(x.email))return;const k=nm(x.full_name);if(byName[k])return;const id="legacy:"+k;if(!extra[id])extra[id]={id,email:"",full_name:x.full_name,home_label:x.home_label||"",caregiver_type:x.caregiver_type||"",role:"not signed in yet",legacy:true}});
+ PEOPLE=PEOPLE.concat(Object.values(extra)).sort((a,b)=>nm(a.full_name).localeCompare(nm(b.full_name)))}
+function activity(id){const ev=ACT.filter(x=>x.actor===id);const t0=new Date();t0.setHours(0,0,0,0);t0.setDate(t0.getDate()-6);const wk=t0.getTime();const days=new Set(ev.filter(x=>new Date(x.at)>wk).map(x=>new Date(x.at).toDateString()));return{last:ev[0]?ev[0].at:null,week:days.size,ev}}
+const fmtWhen=d=>d?new Date(d).toLocaleString("en-US",{month:"2-digit",day:"2-digit",year:"numeric",hour:"numeric",minute:"2-digit"}):"";
+const whoName=id=>{const x=PEOPLE.find(p=>p.id===id);return x?(x.full_name||x.email):"Staff"};
+
+
+/* T3C rollout: each active caregiver on the approved list, and whether they finished the two online T3C trainings in the portal */
+const T3C_CODES=[["T3C-PP","T3C Policy and Procedure"],["HT","Universal Human Trafficking"]],T3C_SINCE="2026-11-09";
+/* a second email for the same caregiver (alias_of) counts toward that caregiver, not as another person */
+function t3cRows(){return APPROVED.filter(a=>a.active&&a.access==="caregiver"&&!a.alias_of&&a.caregiver_type!=="Contracted Provider"&&(a.standing||"Active")==="Active").map(a=>{const mails=[a.email].concat(APPROVED.filter(x=>x.alias_of===a.email).map(x=>x.email));const ps=PEOPLE.filter(x=>mails.includes((x.email||"").toLowerCase()));const ids=ps.map(x=>x.id);if(a.full_name)ids.push("legacy:"+nm(a.full_name));const p=ps[0];
+ const got=T3C_CODES.map(([c])=>{const r=COMPS.filter(x=>ids.includes(x.user_id)&&x.course_code===c&&!x.voided&&(!x.legacy||x.record_src==="staff entry")&&x.completed_at>=T3C_SINCE).reduce((best,x)=>recBetter(x,best)?x:best,null);return r?r.completed_at:null});
+ return{a,p,got,done:got.every(Boolean)}}).sort((x,y)=>(x.done-y.done)||(x.a.home_label||"").localeCompare(y.a.home_label||""))}
+function t3cQuestions(){const n=openQs().length;return n?`<p style="margin:10px 0"><a href="#" data-tgoq="1"><b>${n} unanswered caregiver ${n===1?"question":"questions"}</b></a> <span class="small muted">See the Questions page.</span></p>`:""}
+function t3cPanel(){if(!APPROVED.length)return "";const R=t3cRows();const done=R.filter(r=>r.done).length;const open=R.filter(r=>!r.done);
+ return `<div class="card" id="t3cCard"><h2 style="margin-top:0">T3C trainings due Tuesday, November 17</h2><p class="muted" style="margin-top:0">Every active caregiver completes both trainings, in the portal or on paper with staff entering the completion: ${T3C_CODES.map(x=>x[1]).join(" and ")}. Earlier human trafficking records do not count here, because the T3C credential calls for the DFPS Universal course. Only Active homes are counted; applicants and inactive homes are on the Homes page.</p>
+ <p style="margin:10px 0 0"><b style="font-size:1.4rem;color:var(--brown-dk)">${done} of ${R.length}</b> caregivers finished both. <span class="muted">${(n=>n+(n===1?" has":" have"))(R.filter(r=>r.p).length)} signed in; ${open.length} still to finish.</span></p><div class="prog" role="progressbar" aria-label="T3C trainings finished" aria-valuemin="0" aria-valuemax="${R.length}" aria-valuenow="${done}"><i style="width:${R.length?Math.round(done/R.length*100):0}%"></i></div>
+ <details ${open.length?"open":""}><summary><b>See each caregiver</b></summary><div class="tscroll"><table class="hometable"><thead><tr><th>Caregiver</th><th>Home</th><th>Signed in</th>${T3C_CODES.map(x=>`<th>${esc(x[1])}</th>`).join("")}</tr></thead><tbody>${R.map(r=>`<tr><td data-l="Caregiver"><b>${esc(r.a.full_name||r.a.email)}</b><br><span class="small muted">${esc(r.a.email)}</span></td><td data-l="Home">${esc(r.a.home_label||"")}</td><td data-l="Signed in">${r.p?"Yes":`<span class="muted">Not yet</span>`}</td>${r.got.map((g,k)=>`<td class="num" data-l="${esc(T3C_CODES[k][1])}">${g?`<span class="pill ok">${esc(fmtShort(g))}</span>`:`<span class="pill none">Not done</span>`}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+ ${t3cQuestions()}${open.length?`<p><button class="btn ghost sm noprint" onclick="navigator.clipboard.writeText(${esc(JSON.stringify(open.map(r=>r.a.email).join("; ")))}).then(()=>{this.textContent='Copied ${open.length} emails'})">Copy the emails of those not finished</button> <span class="small muted">Paste into BCC for a reminder.</span></p>`:""}</details></div>`}
+function renderList(){
+ const homes=[...new Set(PEOPLE.map(p=>p.home_label).filter(Boolean))].sort();
+ const stOk=p=>{const st=standingOfPerson(p);if(stFilter==="all")return true;if(stFilter==="current")return !["Inactive","Withdrawn","Closed"].includes(st);if(stFilter==="adopt"){const e=(p.email||"").toLowerCase();let a=APPROVED.find(x=>x.email===e);if(a&&a.alias_of)a=APPROVED.find(x=>x.email===a.alias_of)||a;a=a||APPROVED.find(x=>!x.alias_of&&x.full_name&&nm(x.full_name)===nm(p.full_name||""));return !!(a&&a.adoption_motivated)&&!["Withdrawn","Closed"].includes(st)}return st===stFilter};
+ const rows0=PEOPLE.filter(p=>(!homeFilter||p.home_label===homeFilter)&&stOk(p)&&(!filter||(p.full_name+" "+p.email+" "+(p.home_label||"")).toLowerCase().includes(filter)));
+ const S0=rows0.map(p=>({p,s:summary(p)}));const S=listFilter?S0.filter(x=>x.s[listFilter]):S0;const rows=S.map(x=>x.p);
+ const tot={people:rows0.length,over:S0.filter(x=>x.s.over).length,due:S0.filter(x=>x.s.due).length,missing:S0.filter(x=>x.s.missing).length};
+ const lf=(k,cls,n,l)=>`<button class="stat ${cls}" data-lf="${k}" aria-pressed="${listFilter===k}"><b>${n}</b><span>${l}</span></button>`;
+ let h=nav("records")+`<h1>Training</h1><p class="lead">Every caregiver and staff member, what is complete and what is coming due. Earlier records from the BH tracker and Drive are included. Click a name for that person's training log.</p>
+ <div class="tiles"></div><div class="stats four">${lf("","",tot.people,"People shown")}${lf("over","s-over",tot.over,"Past due")}${lf("due","s-in",tot.due,"Due soon (90 days)")}${lf("missing","s-none",tot.missing,"Not started")}</div>${listFilter?`<p class="small" style="margin:0 0 8px">Showing only people with ${listFilter==="over"?"a past-due training":listFilter==="due"?"a training due within 90 days":"a required training not done yet"}. <a href="#" id="lfclear">Show everyone</a></p>`:""}
+ <div class="bar"><input id="q" type="search" placeholder="Search by name, email or home" value="${esc(filter)}" aria-label="Search"><select id="hf" aria-label="Filter by home"><option value="">All homes</option>${homes.map(x=>`<option ${x===homeFilter?"selected":""}>${esc(x)}</option>`).join("")}</select><select id="sf" aria-label="Filter by status">${[["current","Active, applicants and staff"],["Active","Active homes"],["Applicant","Applicants"],["Inactive","Inactive homes"],["Withdrawn","Withdrawn"],["Closed","Closed"],["adopt","Adoption motivated homes"],["all","Everyone"]].map(([v,l])=>`<option value="${v}" ${v===stFilter?"selected":""}>${l}</option>`).join("")}</select>${homeFilter&&can("print_records")?`<button class="btn ghost sm" id="homeLog">Print this home's logs</button>`:""}</div>`;
+ if(!PEOPLE.length)h+=`<div class="card"><b>No one has signed in yet.</b><p class="muted">When caregivers sign in at the portal, they appear here automatically with their completed trainings.</p></div>`;
+ else if(!S.length)h+=`<div class="card muted">${stFilter==="adopt"?"No adoption motivated homes to show.":"No one matches these filters."}</div>`;
+ else h+=`<div class="tscroll"><table class="hometable"><thead><tr><th>Name</th><th>Home</th><th>Type</th><th>Required trainings</th><th>Most recent</th><th>Last active</th><th>Days active this week</th></tr></thead><tbody>${S.map(({p,s})=>`<tr class="click" tabindex="0" data-id="${esc(p.id)}"><td data-l="Name"><b>${esc(p.full_name||"(no name yet)")}</b><br><span class="small muted">${esc(p.email)}</span></td><td data-l="Home">${p.home_label&&homesList().some(h=>h.home===p.home_label)?`<a href="#" data-gohome2="${esc(p.home_label)}" title="Open this home">${esc(p.home_label)}</a>`:esc(p.home_label||"")}${(()=>{const st=standingOfPerson(p);return st&&st!=="Staff"&&st!=="Provider"?"<br>"+stPill(st):""})()}</td><td data-l="Type">${esc(p.caregiver_type||"")}</td><td data-l="Required trainings">${s.over?`<span class="pill over pillbtn" data-lo="over" title="Show these">${s.over} past due</span> `:""}${s.due?`<span class="pill due pillbtn" data-lo="due" title="Show these">${s.due} due soon</span> `:""}${s.missing?`<span class="pill none pillbtn" data-lo="none" title="Show these">${s.missing} not started</span> `:""}${!s.over&&!s.due&&!s.missing?`<span class="pill ok">All current</span>`:""}</td><td class="num" data-l="Most recent">${s.last?esc(fmtShort(s.last.completed_at))+`<br><span class="small muted">${esc(s.last.course_code)}</span>`:"<span class='muted'>None</span>"}</td>${(()=>{if(hideAct(p))return `<td class="num muted" data-l="Last active">Leadership only</td><td class="num muted" data-l="Days active this week">Leadership only</td>`;const a=activity(p.id);return `<td class="num" data-l="Last active">${p.legacy?`<span class="muted">Not signed in yet</span>`:a.last?esc(fmtWhen(a.last)):`<span class="muted">No visits yet</span>`}</td><td class="num" data-l="Days active this week">${p.legacy?`<span class="muted">Not signed in yet</span>`:esc(a.week)}</td>`})()}</tr>`).join("")}</tbody></table></div>`;
+ h=h.replace('<div class="tiles"></div>',t3cPanel());
+ $("#view").innerHTML=h;wireNav();
+ $("#q")&&($("#q").oninput=e=>{filter=e.target.value.toLowerCase();const pos=e.target.selectionStart;renderList();const q=$("#q");q.focus();q.setSelectionRange(pos,pos)});
+ $("#hf")&&($("#hf").onchange=e=>{homeFilter=e.target.value;renderList()});document.querySelectorAll("[data-lf]").forEach(b=>b.onclick=()=>{listFilter=b.dataset.lf===listFilter?"":b.dataset.lf;renderList()});$("#lfclear")&&($("#lfclear").onclick=e=>{e.preventDefault();listFilter="";renderList()});$("#sf")&&($("#sf").onchange=e=>{stFilter=e.target.value;renderList()});wireAlert();
+ $("#homeLog")&&($("#homeLog").onclick=()=>renderHomeLogs(homeFilter));
+ document.querySelectorAll("[data-tgoq]").forEach(a=>a.onclick=e=>{e.preventDefault();showQuestions()});
+ document.querySelectorAll("tr.click").forEach(tr=>{const go=e=>{const pl=e&&e.target&&e.target.closest?e.target.closest("[data-lo]"):null;LOGONLY=pl?pl.dataset.lo:null;renderPerson(tr.dataset.id)};tr.onclick=go;tr.onkeydown=e=>{if(e.key==="Enter")go()}})}
+
+function howOf(r){if(r.source==="portal")return "Portal course"+(r.score!=null?` (${esc(r.score)}/${esc(r.total||"")})`:"");if(r.source==="record")return "BH record";const base=r.source==="upload"?"Certificate":r.source==="live"?"Recorded":"Backfill";return base+(!r.verified_by?` <span class="pill self">Self-reported</span>`:` <span class="pill ok">Verified</span>`)}
+const LEAD=()=>ME&&ME.role==="leadership";
+/* staff see everyone's trainings (leadership included) so they can keep records and print logs and certificates.
+   Leadership's portal activity (sign-ins, visits, days active) is shown to leadership only. Leadership accounts are still managed only by leadership. */
+const seesPerson=p=>true;
+const hideAct=p=>!LEAD()&&(p.role==="leadership"||APPROVED.some(a=>a.access==="leadership"&&((p.email&&a.email===(p.email||"").toLowerCase())||(a.full_name&&nm(a.full_name)===nm(p.full_name)))));
+const canFix=p=>can("record_trainings")&&p.id!==ME.id&&!p.legacy;
+const PAPER=[["T3C-PP","T3C Policy and Procedure Training (Core Session)","paper/t3c-policy-and-procedure-paper.pdf"],["HT","Universal Human Trafficking Prevention Training","paper/human-trafficking-prevention-paper.pdf"]],PAPER_KEY="https://drive.google.com/drive/folders/1G0S1czG98_YOzFTBPFxpHLMcpB3AXXtl",FN_URL="https://vlnkonohruekslfoazzx.supabase.co/functions/v1/paper-packet";
+function emailOf(p){if(p.email)return p.email;const a=APPROVED.find(x=>x.active&&!x.alias_of&&x.full_name&&nm(x.full_name)===nm(p.full_name));return a?a.email:""}
+/* paper versions: kept in private storage; staff open them with a short-lived link, and the portal emails them as an attachment */
+function paperCard(p){if(!can("record_trainings"))return "";const to=emailOf(p);
+ return `<div class="card noprint"><h2 style="margin-top:0">Paper versions</h2><p class="small muted" style="margin-top:0">Only for caregivers who cannot complete the training online. Each packet has the same content and Knowledge Check as the online course, with the Acknowledgment to sign at the end. When it comes back, grade it with the answer key and enter it above under Record a training, with a photo of the signed pages.</p>
+ ${to?`<p style="margin:6px 0 4px"><b>Email ${esc(p.full_name||"this caregiver")} the paper copy of:</b></p>${PAPER.map(([c,t],i)=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:6px 0"><input type="checkbox" class="pp" value="${i}" style="width:auto"> ${esc(t)}</label>`).join("")}<p style="margin:8px 0"><button class="btn sm" id="ppSend">Send by email</button> <span class="small muted">Goes to ${esc(to)} with the packet attached. Replies come back to you.</span></p>`:`<p class="small">No email is on file for this person. Print a copy below instead.</p>`}
+ <p class="small" style="margin-top:10px">Print a copy for a visit: ${PAPER.map(([c,t],i)=>`<a href="#" data-ppopen="${i}">${esc(t)}</a>`).join(" · ")}. Answer key (staff only): <a href="${PAPER_KEY}" target="_blank" rel="noopener">T3C Paper Versions folder in Google Drive</a>.</p></div>`}
+async function sendPaper(p){const to=emailOf(p);const picks=[...document.querySelectorAll(".pp:checked")].map(x=>PAPER[+x.value]);if(!picks.length){toast("Check at least one training");return}
+ const b=$("#ppSend");b.disabled=true;b.textContent="Sending…";const s=await BHC.session();let ok=0,err="";
+ for(const [code] of picks){try{const r=await fetch(FN_URL,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+(s&&s.access_token||"")},body:JSON.stringify({course:code,email:to,name:p.full_name||""})});const j=await r.json().catch(()=>({}));if(r.ok&&j.ok)ok++;else err=j.error||("Error "+r.status)}catch(e){err="Could not reach the email service."}}
+ b.disabled=false;b.textContent="Send by email";document.querySelectorAll(".pp:checked").forEach(x=>x.checked=false);toast(err?(ok?ok+" sent. ":"")+err:(ok===1?"Paper copy sent to ":"Paper copies sent to ")+to)}
+async function openPaper(i){const w=window.open("","_blank");const{data,error}=await BHC.client().storage.from("staff-files").createSignedUrl(PAPER[i][2],300);if(error||!data){if(w)w.close();toast("Could not open the packet");return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl}
+const canRecord=p=>can("record_trainings")&&p.id!==ME.id&&(p.legacy||canFix(p));
+const canFixRec=(p,r)=>r&&(r.legacy?can("record_trainings")&&p.id!==ME.id:canFix(p));
+const CAT_LABEL={"Pre-Service":"Pre-service","T3C Credential":"T3C","Required Annual":"Annual","DFPS Online (record)":"DFPS","Outside Certificates":"Certification","Other":"Other"};
+function printLog(p){const m=latestBy(p.id);const rows=catFor(p).map(c=>({c,r:m[c.code]})).filter(x=>x.r||(x.c.req&&window.BH_FOR(x.c,typeOf(p))));
+ const yr=Date.now()-365*864e5;const hrsYear=rows.filter(x=>x.r&&new Date(x.r.completed_at)>yr).reduce((a,x)=>a+(+x.r.hours||0),0);
+ return `<div class="printdoc"><div class="pd-head"><img src="../bh-logo.png" alt=""><div><div class="pd-org">Benevolent House</div><div class="pd-addr">PO Box 2518, Red Oak, TX 75154 · (214) 774-4871 · benevolenthouse.org</div></div><div class="pd-title">Caregiver Training Record</div></div>
+ <table class="pd-info"><tr><td><span>Name</span>${esc(p.full_name||p.email)}</td><td><span>Home</span>${esc(p.home_label||"")}</td><td><span>Role</span>${esc(p.caregiver_type||"Caregiver")}</td><td><span>Printed</span>${esc(fmtShort(new Date()))}</td></tr></table>
+ <table class="pd-log"><thead><tr><th>Training</th><th>Type</th><th class="r">Hours</th><th>Completed</th><th>Next due</th></tr></thead><tbody>${rows.map(({c,r})=>{const due=dueOf(c,r);const tr=r?(r.trainer||(r.answers&&r.answers.trainer)||(r.source==="portal"?"Benevolent House":"")):"";
+  return `<tr${r?"":` class="missing"`}><td>${esc(c.title)}</td><td>${esc(CAT_LABEL[c.group]||"")}</td><td class="r">${r?esc(+r.hours):""}</td><td>${r?esc(fmtShort(r.completed_at)):"Not on file"}</td><td${due&&due<new Date()?` class="late"`:""}>${due?esc(fmtShort(due))+(due<new Date()?" (past due)":""):r?"Completed":""}</td></tr>`}).join("")}</tbody>
+ <tfoot><tr><td colspan="2">Training hours in the last 12 months</td><td class="r">${esc(Math.round(hrsYear*100)/100)}</td><td colspan="2"></td></tr></tfoot></table>
+ <div class="pd-sign"><div><b></b>Reviewed by (Benevolent House)</div><div><b></b>Date</div></div></div>`}
+function rowActs(p,r,mine,code,title){if(!r)return code&&canRecord(p)?`<button class="btn ghost sm" data-recfor="${esc(code)}">Record</button>`:"";const A=[];
+ if(can("print_records"))A.push(`<button class="btn ghost sm" data-cert="${esc(r.id)}">Certificate</button>`);
+ if(r.legacy){if(canFixRec(p,r))A.push(`<button class="btn ghost sm" data-editc="${esc(r.id)}">Edit</button>`);if(r.file_path)A.push(`<button class="btn ghost sm" data-file="${esc(r.id)}">Supporting document</button>`)}
+ else{if(r.file_path)A.push(`<button class="btn ghost sm" data-file="${esc(r.id)}">Supporting document</button>`);if(r.answers&&r.answers.items)A.push(`<button class="btn ghost sm" data-quiz="${esc(r.id)}">Knowledge Check and responses</button>`);if(can("record_trainings")&&!mine)A.push(`<button class="btn ghost sm" data-editc="${esc(r.id)}">Edit</button>`);if(can("record_trainings")&&!mine&&!r.verified_by&&r.source!=="portal")A.push(`<button class="btn ghost sm" data-verify="${esc(r.id)}">Verify</button>`)}
+ const vi=A.findIndex(x=>x.includes("data-verify"));if(vi>0)A.unshift(A.splice(vi,1)[0]);if(!A.length)return "";if(A.length<=2)return A.join("");return A[0]+(A.length>1?`<details class="rowmenu"><summary aria-label="More actions for ${esc(title||"this training")}" title="More actions">⋯</summary><div class="menu">${A.slice(1).join("")}</div></details>`:"")}
+function logTable(p){const m=latestBy(p.id);const mine=!canFix(p);
+ return `<div class="tscroll"><table class="hometable"><thead><tr><th>Training</th><th>Hours</th><th>Last completed</th><th class="noprint">How</th><th>Next due</th><th>Status</th><th class="noprint"></th></tr></thead><tbody>${catFor(p).filter(c=>{if(!LOGONLY)return true;const st=statusOf(c,m[c.code]);return st.k===LOGONLY&&(LOGONLY!=="none"||c.req)}).map(c=>{const r=m[c.code];const st=statusOf(c,r);const due=dueOf(c,r);const tr=r?(r.trainer||(r.answers&&r.answers.trainer)||""):"";
+  return `<tr><td data-l="Training"><b>${esc(c.title)}</b><br><span class="small muted">${esc(c.code)}${c.req?" · Required":""} · ${esc(c.freq)}</span></td><td class="num" data-l="Hours">${r?esc(+r.hours):esc(c.hours)}</td><td class="num" data-l="Last completed">${r?esc(fmtShort(r.completed_at)):""}${(o=>o.length?`<br><span class="small muted noprint">Also went through it online ${esc(o.map(x=>fmtShort(x.completed_at)).join(", "))}</span>`:"")(alsoOnline(p,r))}${r&&r.edits&&r.edits.length?`<br><span class="small muted noprint">edited</span>`:""}</td><td class="noprint" data-l="How">${r?howOf(r):""}${r&&r.legacy?`<span class="sub">${r.record_src==="staff entry"?"Entered by staff":"From "+esc(/tracker/i.test(r.record_src||"")?"the BH tracker":"the Drive training record")}</span>`:""}</td><td class="num" data-l="Next due">${due?esc(fmtShort(due)):""}</td><td data-l="Status">${st.t?`<span class="pill ${st.k}">${esc(st.t)}</span>`:""}</td><td class="noprint act">${rowActs(p,r,mine,c.code,c.title)}</td></tr>`}).join("")}</tbody></table></div>`}
+
+const CH_LABEL={training_date:"Training date",hours:"Hours",trainer:"Trainer",removed:"Removed",verified:"Verified"};
+function chText(k,v){if(k==="verified")return "Verified";if(k==="removed")return v[1]?"Removed this entry":"Restored this entry";const f=x=>k==="training_date"?fmtShort(x):(x==null||x===""?"(blank)":x);return `${esc(CH_LABEL[k]||k)}: ${esc(f(v[0]))} → ${esc(f(v[1]))}`}
+function historyHtml(p){const items=[];COMPS.filter(r=>r.user_id===p.id&&r.edits&&r.edits.length).forEach(r=>r.edits.forEach(e=>items.push({r,e})));items.sort((a,b)=>new Date(b.e.at)-new Date(a.e.at));
+ if(!items.length)return "";return `<div class="card noprint"><h2 style="margin-top:0">Changes to these records</h2><div class="tscroll"><table><thead><tr><th>When</th><th>Who</th><th>Training</th><th>Change</th></tr></thead><tbody>${items.map(({r,e})=>`<tr><td class="num">${esc(fmtWhen(e.at))}</td><td>${esc(whoName(e.by))}</td><td>${esc(r.course_title)}</td><td>${Object.entries(e.changes||{}).map(([k,v])=>chText(k,v)).join("<br>")}</td></tr>`).join("")}</tbody></table></div></div>`}
+function activityHtml(p){if(hideAct(p))return "";if(p.legacy)return `<div class="card noprint"><b>Not signed in yet.</b> <span class="muted">These are earlier records from the BH tracker and Drive. To connect them to a portal account, open Approved people and enter "${esc(p.full_name)}" as the full name on that person's email. They then show here and on their own portal page.</span></div>`;
+ const a=activity(p.id);const L={sign_in:"Signed in",visit:"Opened the portal",course_done:"Finished a course"};
+ return `<div class="card noprint"><h2 style="margin-top:0">Portal activity</h2><p>${a.last?`Last active ${esc(fmtWhen(a.last))} · in the portal on ${esc(a.week)} of the last 7 days · ${esc(a.ev.filter(x=>x.action==="visit").length)} visits in the last 120 days`:"No visits yet."}</p><p class="small muted">A visit is counted once per page per day. People stay signed in on their own phone or computer, so a new code is only needed on a new device.</p>${a.ev.length?`<div class="tscroll"><table><thead><tr><th>When</th><th>What</th><th>Page</th></tr></thead><tbody>${a.ev.slice(0,25).map(x=>`<tr><td class="num">${esc(fmtWhen(x.at))}</td><td>${esc(L[x.action]||x.action)}</td><td class="small muted">${esc(x.action==="course_done"?x.target:pageName(x.target))}</td></tr>`).join("")}</tbody></table></div>`:""}</div>`}
+function pageName(t){t=String(t||"");if(/admin/.test(t))return "Admin";if(/t3c-staff/.test(t))return "T3C staff session";if(/t3c/.test(t))return "T3C core session";if(/sir/.test(t))return "Serious Incident Reporting";return "Portal home"}
+
+/* open a person's training record from anywhere a name appears: by sign-in email, by the main email of a second email, or by name */
+function openPersonBy(email,name){const e=(email||"").toLowerCase();const a=APPROVED.find(x=>(x.email||"").toLowerCase()===e);const alias=APPROVED.filter(x=>(x.alias_of||"").toLowerCase()===e).map(x=>(x.email||"").toLowerCase());
+ let p=PEOPLE.find(x=>(x.email||"").toLowerCase()===e)||PEOPLE.find(x=>alias.includes((x.email||"").toLowerCase()));
+ if(!p&&a&&a.alias_of)p=PEOPLE.find(x=>(x.email||"").toLowerCase()===(a.alias_of||"").toLowerCase());
+ const n=nm(name||(a&&a.full_name)||"");if(!p&&n)p=PEOPLE.find(x=>nm(x.full_name||"")===n);
+ if(p){LOGONLY=null;renderPerson(p.id);window.scrollTo(0,0);return true}toast("No training record yet for "+(name||email));return false}
+let LOGONLY=null;
+function wireNames(){document.querySelectorAll("[data-pname]").forEach(a=>a.onclick=e=>{e.preventDefault();e.stopPropagation();if(openPersonBy(a.dataset.pname,a.dataset.pn||"")&&a.dataset.only){LOGONLY=a.dataset.only;renderPerson(sel.id)}})}
+function renderPerson(id){sel=PEOPLE.find(p=>p.id===id);if(!sel)return;const p=sel;
+ let h=nav("records")+`<div class="noprint bar"><button class="btn ghost sm" id="back">All people</button><span class="spacer"></span><a class="btn ghost sm" href="../?view=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">See their view</a>${can("print_records")?`<button class="btn ghost sm" id="allCerts">Print all certificates</button><button class="btn sm" onclick="window.print()">Print training log</button>`:""}</div>
+ ${printLog(p)}<div class="screenonly">
+ <h1>${esc(p.full_name||p.email)}</h1><p class="lead">${p.home_label?(homesList().some(h=>h.home===p.home_label)?`<a href="#" id="toHome" title="Open this home">${esc(p.home_label)}</a>`:esc(p.home_label)):""}${p.caregiver_type?" · "+esc(p.caregiver_type):""} · ${esc(p.email)}</p>${(()=>{const s=summary(p);const pb=(k,cls,txt)=>`<button type="button" class="pill ${cls} pillbtn${LOGONLY===k?" on":""}" data-only="${k}" title="Show only these trainings">${txt}</button>`;return `<div class="strip">${s.over?pb("over","over",s.over+" past due"):""}${s.due?pb("due","due",s.due+" due soon"):""}${s.missing?pb("none","none",s.missing+" not started"):""}${!s.over&&!s.due&&!s.missing?`<span class="pill ok">All required trainings current</span>`:""}${LOGONLY?` <a href="#" id="showAll" class="small">Show all trainings</a>`:(s.over||s.due||s.missing)?` <span class="small muted">Click any of these to see just those trainings.</span>`:""}</div>`})()}<div id="logwrap">${logTable(p)}</div>
+ <details class="legend noprint"><summary>About these records</summary><p>"Portal course" trainings are graded and signed in the portal. "BH record" comes from the training records kept before the portal. "Self-reported" means the person recorded the training themselves; it becomes "Verified" once staff checks the sign-in sheet or certificate. Use Edit on that row to correct a date, hours or trainer; every change is kept in the history below. Nobody edits their own records; another leadership member corrects those.</p></details>
+ ${(()=>{const qs=QUESTIONS.filter(q=>q.user_id===p.id);return qs.length?`<div class="noprint"><h2>Questions from ${esc(p.full_name||"this person")}</h2>${qs.map(q=>qCard(q,true)).join("")}</div>`:""})()}${activityHtml(p)}${historyHtml(p)}</div>
+ ${canRecord(p)?`<div class="card noprint"><h2 style="margin-top:0">Record a training for ${esc(p.full_name||"this person")}</h2><div class="row2"><div><label for="rc">Training</label><select id="rc">${catFor(p).map(c=>`<option value="${esc(c.code)}">${esc(c.title)}</option>`).join("")}</select></div><div><label for="rd">Date completed</label><input id="rd" type="date"></div></div><div class="row2"><div><label for="rh">Hours</label><input id="rh" type="number" min="0.25" max="12" step="0.25"></div><div><label for="rt">Trainer or provider</label><input id="rt" type="text" placeholder="e.g., Haddie Mashburn"></div></div>${p.legacy?`<p class="small muted" style="margin-top:0">Use this for a paper or in-person training. It shows on their portal page once they sign in.</p>`:""}<label for="rf">Supporting document, such as a certificate, sign-in sheet or completed paper packet (optional)</label><input id="rf" type="file" accept="application/pdf,image/*"><p><button class="btn" id="rsave">Save as verified</button></p></div>`:""}
+ ${paperCard(p)}`;
+ $("#view").innerHTML=h;window.scrollTo(0,0);
+ $("#ppSend")&&($("#ppSend").onclick=()=>sendPaper(p));document.querySelectorAll("[data-ppopen]").forEach(a=>a.onclick=e=>{e.preventDefault();openPaper(+a.dataset.ppopen)});
+ $("#back").onclick=()=>{LOGONLY=null;renderList()};
+ document.querySelectorAll("[data-only]").forEach(b=>b.onclick=()=>{LOGONLY=LOGONLY===b.dataset.only?null:b.dataset.only;renderPerson(p.id);const w=$("#logwrap");if(w)w.scrollIntoView({behavior:"smooth",block:"start"})});
+ $("#showAll")&&($("#showAll").onclick=e=>{e.preventDefault();LOGONLY=null;renderPerson(p.id)});
+ $("#toHome")&&($("#toHome").onclick=e=>{e.preventDefault();LOGONLY=null;hSearch=p.home_label;hMatch=null;hMatchOpen=false;hAdopt=false;renderHomes();window.scrollTo(0,0)});
+ const rc=$("#rc"),rh=$("#rh"),rt=$("#rt");if(rc){let lastT="";const setH=()=>{const c=CAT.find(x=>x.code===rc.value);rh.value=c?c.hours:1;if(rt&&(!rt.value||rt.value===lastT)){lastT=trainerFor(c);rt.value=lastT}};rc.onchange=setH;setH()}
+ $("#rsave")&&($("#rsave").onclick=async()=>{const c=CAT.find(x=>x.code===rc.value),d=$("#rd").value,t=fixTrainer($("#rt").value),hrs=parseFloat(rh.value);
+  if(!d||d>todayStr()){toast("Enter a date that is not in the future");return}if(!(hrs>0&&hrs<=12)){toast("Hours must be between 0.25 and 12");return}if(!t){toast("Enter the trainer or provider");return}
+  const f=$("#rf").files[0];if(f&&f.size>10*1024*1024){toast("That file is over 10 MB");return}const b=$("#rsave");b.disabled=true;let fp=null;if(f){try{fp=await BHC.uploadCert(f,c.code,p.legacy?"records/"+nm(p.full_name).replace(/[^a-z0-9]+/g,"-"):p.id)}catch(e){b.disabled=false;toast("The file did not upload: "+(e.message||e));return}}
+  if(p.legacy){const{error}=await BHC.client().from("legacy_training").insert({person_name:p.full_name,home_label:p.home_label||null,course_code:c.code,course_title:c.title,completed_on:d,hours:hrs,trainer:t,source:"staff entry",file_path:fp,recorded_by:ME.id});b.disabled=false;if(error){toast("Could not save: "+error.message);return}BHC.log("record_live",c.code);await logStaffEntry(p,c,d,hrs,t);await load();toast("Saved");renderPerson(p.id);return}
+  const{error}=await BHC.client().from("completions").insert({user_id:p.id,course_code:c.code,course_title:c.title,hours:hrs,completed_at:new Date(d+"T12:00:00").toISOString(),source:fp?"upload":"live",trainer:t,file_path:fp,answers:{trainer:t,recorded_by:ME.full_name},verified_by:ME.id});b.disabled=false;
+  if(error){toast("Could not save: "+error.message);return}BHC.log("record_live",c.code);await logStaffEntry(p,c,d,hrs,t);await load();toast("Saved");renderPerson(p.id)});
+ document.querySelectorAll("[data-verify]").forEach(b=>b.onclick=async()=>{const{error}=await BHC.client().from("completions").update({verified_by:ME.id}).eq("id",b.dataset.verify);if(error){toast("Could not verify: "+error.message);return}BHC.log("verify",b.dataset.verify);await load();toast("Verified");renderPerson(p.id)});
+ document.querySelectorAll("[data-cert]").forEach(b=>b.onclick=()=>renderCert(b.dataset.cert));
+ $("#allCerts")&&($("#allCerts").onclick=()=>renderAllCerts(p.id));
+ document.querySelectorAll("[data-editc]").forEach(b=>b.onclick=()=>editComp(b.dataset.editc));
+ document.querySelectorAll("[data-file]").forEach(b=>b.onclick=()=>openFile(b.dataset.file));
+ document.querySelectorAll("[data-quiz]").forEach(b=>b.onclick=()=>renderQuiz(b.dataset.quiz));
+
+ wireNav();wireQs(()=>renderPerson(p.id));if(!p.legacy)BHC.log("view_person",p.id)}
+
+/* suggested trainer for Record a training: Christopher R. Orr for Benevolent House trainings, the provider for outside ones */
+function trainerFor(c){if(!c)return "";const l=c.link||"";if(/dfps\.texas\.gov/.test(l))return "Texas Department of Family and Protective Services";if(/tamu\.edu/.test(l))return "Texas A&M AgriLife Extension";if(/texassuicideprevention/.test(l))return "Texas Suicide Prevention Collaborative";if(/jotform/.test(l))return "";
+ if(c.code==="HT")return "Haddie Mashburn";if(/^DFPS/.test(c.code||""))return "Texas Department of Family and Protective Services";if(c.group==="Outside Certificates")return "";return "Christopher R. Orr"}
+/* certificates, in the Benevolent House TST-FC layout. The signature image is kept in the database (cert_assets), readable only by people who can print records. */
+const SIGS={};async function loadSig(){if(SIGS.sig_corr&&SIGS.sig_torr&&SIGS.sig_haddie)return SIGS;try{const{data}=await BHC.client().from("cert_assets").select("key,data").in("key",["sig_corr","sig_torr","sig_haddie"]);(data||[]).forEach(x=>{if(/^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+\/=]+$/.test(x.data||""))SIGS[x.key]=x.data})}catch(e){}return SIGS}
+const isName=(n,re)=>re.test(nm(n||"").replace(/\s+/g," ").trim());
+const isCOrr=n=>/^christopher( r\.?)? orr$/.test(nm(n||"").replace(/\s+/g," ").trim());
+function certHrs(h){h=+h||0;return (h%1===0?h.toFixed(1):String(h))+" hour"+(h===1?"":"s")}
+const certDay=r=>{const d=new Date(r.completed_at);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const certFuture=r=>certDay(r)>todayStr();
+function certOk(r){return !!r&&!r.voided&&(+r.hours>0)&&!certFuture(r)}
+function certHtml(r,p){const cc=CAT.find(x=>x.code===r.course_code)||{};let I=(window.CERT_INFO||{})[r.course_code]||{head:cc.title||r.course_title,sub:"",kind:"training in",cols:[]};{const sm=/Session (\d)(?::\s*(.+))?/.exec(r.course_title||"");if(I.sessions&&sm){const ss=I.sessions[sm[1]]||{};I=Object.assign({},I,{sub:"Quarterly Session "+sm[1]+(sm[2]?": "+sm[2]:""),cols:ss.cols||I.cols})}}
+ const ap=APPROVED.find(x=>x.active&&nm(x.full_name||"")===nm(p.full_name||""));const staffish=ap&&(ap.access==="staff"||ap.access==="leadership");
+ /* who signs: Haddie for Universal Human Trafficking, Christopher for everything else; Ms. Orr signs when the trainee is that signer */
+ const TORR={n:"Tanya J. Orr",t:"Certified Trainer/LCPAA/Chief Executive Director",k:"sig_torr"};let S=(r.course_code==="HT"||r.course_code==="TST-Q")?{n:"Haddie Mashburn",t:"Certified Trainer/LCPAA/Case Manager Supervisor",k:"sig_haddie"}:{n:"Christopher R. Orr",t:I.sigTitle||"Certified Trainer/LCPAA/Chief Operating Officer",k:"sig_corr"};
+ if((S.k==="sig_corr"&&isCOrr(p.full_name))||(S.k==="sig_haddie"&&isName(p.full_name,/^haddie( [a-z]\.?)? mashburn$/)))S=TORR;const sName=S.n,sTitle=S.t,sImg=SIGS[S.k]||"";
+ const online=/^online/.test(I.kind);const d=new Date(r.completed_at);const ds=d.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
+ const cols=(I.cols||[]).filter(c=>c[1]&&c[1].length);
+ return `<div class="cert"><div class="ct-frame"><img src="../bh-logo.png" alt="" class="ct-wm"><div class="ct-in">
+ <img src="../bh-logo.png" alt="" class="ct-logo"><div class="ct-org">BENEVOLENT HOUSE</div><div class="ct-tag">Licensed Child-Placing Agency &bull; Red Oak, Texas</div>
+ <div class="ct-title">Certificate of Completion</div><div class="ct-small"><i>This certifies that</i></div>
+ <div class="ct-name">${esc(p.full_name)}</div><div class="ct-lab">${staffish?"Staff member":/^Contracted/.test((ap&&ap.caregiver_type)||p.caregiver_type||"")?"Contracted provider"+((ap&&ap.home_label)||p.home_label?" · "+esc((ap&&ap.home_label)||p.home_label):""):"Caregiver name"}</div>
+ <div class="ct-has">has successfully completed ${esc(certHrs(r.hours))} of ${esc(I.kind)}</div>
+ <div class="ct-head">${esc(I.head)}</div>${I.sub?`<div class="ct-sub">${esc(I.sub)}</div>`:""}${I.by?`<div class="ct-by">${esc(I.by)}</div>`:""}
+ <div class="ct-on">${online?"completed on":"delivered on"} <b>${esc(ds)}</b></div>
+ <div class="ct-mid">${cols.length?`<div class="ct-cc">CONTENT COVERED</div><div class="ct-cols n${cols.length}">${cols.map(c=>`<div>${c[0]?`<h5>${esc(c[0])}</h5>`:`<h5>&nbsp;</h5>`}<ul>${c[1].map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`).join("")}</div>`:""}
+ ${r.score!=null?`<div class="ct-kc"><span>Final Knowledge Check: <b>completed and passed</b></span><span>Score is recorded on the copy filed with Benevolent House.</span></div>`:""}</div>
+ <div class="ct-bot"><div class="ct-addr">504 SH-342<br>Red Oak, TX 75154</div>${certSeal(d)}<div class="ct-sig">${sImg?`<img src="${esc(sImg)}" alt="">`:`<div class="ct-blank"></div>`}<b></b><strong>${esc(sName)}</strong><span>${esc(sTitle)}</span></div></div>
+ <div class="ct-foot">Retain this certificate for your training record. A copy is filed with Benevolent House.${I.note?`<br>${esc(I.note)}`:""}</div>
+ </div></div></div>`}
+function certSeal(d){const t="BENEVOLENT HOUSE \u2022 RED OAK, TEXAS \u2022 TRAINING RECORD \u2022 ";return `<svg class="ct-seal" viewBox="0 0 120 120" aria-hidden="true"><defs><path id="sealp" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"/></defs><circle cx="60" cy="60" r="57" fill="#F7F1E3" stroke="#B08A2E" stroke-width="2.5"/><circle cx="60" cy="60" r="52" fill="none" stroke="#B08A2E" stroke-width=".8"/><circle cx="60" cy="60" r="35" fill="#2F4A2A"/><circle cx="60" cy="60" r="32" fill="none" stroke="#D9C27A" stroke-width=".8"/><text font-family="Georgia,serif" font-size="7.6" fill="#5E3920"><textPath href="#sealp" textLength="272" lengthAdjust="spacing">${t}</textPath></text><text x="60" y="52" text-anchor="middle" font-family="Georgia,serif" font-size="8" fill="#F3E6BF" letter-spacing=".8">TRAINING</text><text x="60" y="63" text-anchor="middle" font-family="Georgia,serif" font-size="8" fill="#F3E6BF" letter-spacing=".8">COMPLETE</text><text x="60" y="76" text-anchor="middle" font-family="Georgia,serif" font-size="9" font-weight="700" fill="#D9C27A">${d.getFullYear()}</text></svg>`}
+function pageLandscape(on){let st=document.getElementById("pgsize");if(on){if(!st){st=document.createElement("style");st.id="pgsize";document.head.appendChild(st)}st.textContent="@page{size:letter landscape;margin:0}@media print{main{padding:0!important}.wrap{padding:0!important;max-width:none}}"}else if(st)st.remove()}
+async function renderCerts(list,p,label){await loadSig();pageLandscape(true);
+ $("#view").innerHTML=`<div class="noprint bar"><button class="btn ghost sm" id="back">Back to ${esc(p.full_name)}</button><span class="spacer"></span>${can("print_records")?`<button class="btn sm" onclick="window.print()">${esc(label)}</button>`:""}</div>
+ ${list.length?list.map(r=>certHtml(r,p)).join(""):`<div class="card">No certificates to print.</div>`}`;window.scrollTo(0,0);
+ $("#back").onclick=()=>{pageLandscape(false);renderPerson(p.id)}}
+function renderCert(cid){const r=COMPS.find(x=>x.id===cid);if(!r)return;const p=PEOPLE.find(x=>x.id===r.user_id);if(!p)return;
+ if(!certOk(r)){toast(certFuture(r)?"This record's date is in the future. Fix the date first.":"No certificate for this record.");return}
+ renderCerts([r],p,"Print certificate")}
+function renderAllCerts(pid){const p=PEOPLE.find(x=>x.id===pid);if(!p)return;const best={},skip=new Set();
+ COMPS.filter(r=>r.user_id===pid&&!r.voided&&+r.hours>0).forEach(r=>{if(!certOk(r)){skip.add(r.course_code);return}if(!best[r.course_code]||new Date(r.completed_at)>new Date(best[r.course_code].completed_at))best[r.course_code]=r});
+ const list=catFor(p).map(c=>best[c.code]).filter(Boolean);const fut=[...skip].filter(k=>!best[k]).length;
+ if(skip.size)toast(skip.size+" record"+(skip.size>1?"s":"")+" with a future date "+(skip.size>1?"were":"was")+" left out"+(fut?"":"; an earlier certificate was used"));
+ renderCerts(list,p,"Print all "+list.length+" certificates")}
+
+async function openFile(cid){const r=COMPS.find(x=>x.id===cid);if(!r||!r.file_path)return;const w=window.open("","_blank");
+ const{data,error}=await BHC.client().storage.from("certificates").createSignedUrl(r.file_path,300);if(error||!data){if(w)w.close();toast("Could not open the file: "+((error&&error.message)||""));return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl;BHC.log("view_file",r.id)}
+function editComp(cid){const r=COMPS.find(x=>x.id===cid);if(!r)return;const p=PEOPLE.find(x=>x.id===r.user_id);const iso=new Date(r.completed_at);const d=iso.getFullYear()+"-"+String(iso.getMonth()+1).padStart(2,"0")+"-"+String(iso.getDate()).padStart(2,"0");
+ $("#view").innerHTML=`<div class="noprint bar"><button class="btn ghost sm" id="back">Back to ${esc(p.full_name)}</button></div><h1>Edit a training record</h1><p class="lead">${esc(p.full_name)} · ${esc(r.course_title)}</p><div class="card">
+ <div class="row2"><div><label for="ed">Training date</label><input id="ed" type="date" value="${d}"></div><div><label for="eh">Hours</label><input id="eh" type="number" min="0.25" max="12" step="0.25" value="${esc(+r.hours||((CAT.find(x=>x.code===r.course_code)||{}).hours)||1)}"></div></div>
+ <label for="et">Trainer or provider</label><input id="et" type="text" maxlength="120" value="${esc(r.trainer||(r.answers&&r.answers.trainer)||"")}">
+ <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:14px"><input type="checkbox" id="ev" style="width:auto"> Remove this entry (entered by mistake). It stays in the history.</label>
+ <p class="small muted">${r.legacy?"This record came from "+(/tracker/i.test(r.record_src||"")?"the BH tracker":"the Drive training record")+". If the paper file shows something different, correct it here. ":"Example: a training taken in person on 11/5 and entered in the portal on 11/9 can be changed to 11/5. "}Your name and the time of the change are saved with the record.</p>
+ <p><button class="btn" id="esave">Save changes</button> <button class="btn ghost" id="ecancel">Cancel</button></p></div>`;
+ const back=()=>renderPerson(p.id);$("#back").onclick=back;$("#ecancel").onclick=back;
+ $("#esave").onclick=async()=>{const nd=$("#ed").value,nh=parseFloat($("#eh").value),nt=fixTrainer($("#et").value),nv=$("#ev").checked;
+  if(!nd||nd>todayStr()){toast("Enter a date that is not in the future");return}if(!(nh>0&&nh<=12)){toast("Hours must be between 0.25 and 12");return}
+  const upd={};const newIso=new Date(nd+"T12:00:00").toISOString();if(nd!==d)upd.completed_at=newIso;if(nh!==+r.hours)upd.hours=nh;if(nt!==(r.trainer||(r.answers&&r.answers.trainer)||""))upd.trainer=nt||null;if(nv)upd.voided=true;
+  if(!Object.keys(upd).length){back();return}if(nv&&!confirmRemove(r.id))return;const sb=$("#esave");sb.disabled=true;
+  let error;if(r.legacy){const lu={};if(upd.completed_at)lu.completed_on=nd;if("hours" in upd)lu.hours=upd.hours;if("trainer" in upd)lu.trainer=upd.trainer;if(upd.voided)lu.voided=true;({error}=await BHC.client().from("legacy_training").update(lu).eq("id",r.legacyId))}
+  else({error}=await BHC.client().from("completions").update(upd).eq("id",r.id));sb.disabled=false;if(error){toast("Could not save: "+error.message);return}BHC.log("edit_record",r.id);await load();toast("Saved");back()}}
+/* Benevolent House trainer names are always saved with the correct spelling. */
+function fixTrainer(v){const t=String(v||"").trim();if(/ha[dt]+ie|mashb|ashb/i.test(t))return "Haddie Mashburn";if(/tanya/i.test(t))return "Tanya J. Orr";if(/christopher|chris\b|mr\.? orr/i.test(t))return "Christopher R. Orr";return t}
+/* staff-entered trainings also go to the completion record the family reminders read, so families are not reminded about a training already on file */
+async function logStaffEntry(p,c,d,hrs,t){try{const fd=new FormData();const dd=d.split("-");const f=(k,v)=>fd.append(k,v==null?"":String(v));
+ f("formID","263097317610052");f("q3_q3_textbox1",p.full_name||"");f("q4_q4_email2",p.email||"");f("q5_q5_textbox3",p.home_label||"");f("q6_q6_dropdown4",p.caregiver_type||"Foster Caregiver");
+ f("q8_q8_textbox6",c.title);f("q9_q9_textbox7",c.code);f("q11_q11_number9","");f("q12_q12_dropdown10","Pass");f("q13_q13_textbox11",dd[1]+"/"+dd[2]+"/"+dd[0]);f("q14_q14_textbox12","");f("q15_q15_number13",hrs);
+ f("q16_q16_textarea14","Recorded by staff in the Staff Dashboard: "+(ME.full_name||""));f("q20_q20_textbox18",t);f("q21_q21_textbox19","Staff Dashboard");
+ await fetch("https://submit.jotform.com/submit/263097317610052",{method:"POST",body:fd,mode:"no-cors"})}catch(e){}}
+let removeArmed={id:null,t:0};function confirmRemove(id){if(removeArmed.id===id&&Date.now()-removeArmed.t<6000){removeArmed={id:null,t:0};return true}removeArmed={id,t:Date.now()};toast(String(id).startsWith("site:")?"Press Delete again to delete this site":String(id).startsWith("ev:")?"Press Remove again to remove this entry":"Press Save again to remove this entry");return false}
+function todayStr(){const t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}
+/* written responses from the course: the addendum takeaway, video reflections, the evaluation, and questions for the trainer */
+const REFLECT_LABEL={"9_1":"Addendum takeaway","h8_3":"Evaluation"};
+function reflectRows(r){const f=(r.answers&&r.answers.reflect)||{};const out=[];Object.entries(f).forEach(([k,v])=>{const lab=REFLECT_LABEL[k]||(String(k).startsWith("h")?"Video reflection":"Response");
+ if(typeof v==="string"){if(v.trim())out.push([lab,v])}else if(v&&typeof v==="object"){if(v.note)out.push([lab,v.note]);if(v.rating)out.push(["How useful",v.rating]);if(v.change)out.push(["One thing they will do differently",v.change]);if(v.questions)out.push(["Question for the trainer",v.questions,1])}});return out}
+function reflectHtml(r){const rows=reflectRows(r);if(!rows.length)return "";return `<h2 style="margin-top:22px">Written responses</h2><div class="tscroll"><table><tbody>${rows.map(x=>`<tr><td style="width:30%"><b>${esc(x[0])}</b>${x[2]?` <span class="pill due">Follow up</span>`:""}</td><td>${esc(x[1])}</td></tr>`).join("")}</tbody></table></div>`}
+function renderQuiz(cid){const r=COMPS.find(x=>x.id===cid);const p=PEOPLE.find(x=>x.id===r.user_id);const picks=(r.answers&&r.answers.items)||[];
+ $("#view").innerHTML=`<div class="noprint bar"><button class="btn ghost sm" id="back">Back to ${esc(p.full_name)}</button><span class="spacer"></span>${can("print_records")?`<button class="btn sm" onclick="window.print()">Print quiz record</button>`:""}</div>
+ <div class="printhead"><b>Benevolent House</b> · Knowledge Check Record</div><h1>${esc(r.course_title)}: Knowledge Check</h1><p class="lead">${esc(p.full_name)} · ${esc(fmt(r.completed_at))} · Attempt ${esc(r.attempt||1)} · Score ${esc(r.score)} of ${esc(r.total||picks.length)}</p>
+ <div class="tscroll"><table><thead><tr><th>#</th><th>Question</th><th>Answer given</th><th>Result</th></tr></thead><tbody>${picks.map((q,i)=>`<tr><td class="num">${i+1}</td><td>${esc(q.q)}</td><td>${esc(q.a)}${!q.ok?`<br><span class="small muted">Correct answer: ${esc(q.right)}</span>`:""}</td><td>${q.ok?`<span class="pill ok">Correct</span>`:`<span class="pill over">Missed</span>`}</td></tr>`).join("")}</tbody></table></div>${reflectHtml(r)}`;
+ $("#back").onclick=()=>renderPerson(p.id)}
+
+function renderHomeLogs(home){const ps=PEOPLE.filter(p=>p.home_label===home);
+ $("#view").innerHTML=`<div class="noprint bar"><button class="btn ghost sm" id="back">All people</button><span class="spacer"></span><button class="btn sm" onclick="window.print()">Print</button></div>`+ps.map((p,i)=>`<div style="${i?"page-break-before:always;":""}">${printLog(p)}<div class="screenonly"><h1>${esc(p.full_name)}</h1><p class="lead">${esc(home)} · ${esc(p.caregiver_type||"")} · ${esc(p.email)}</p>${logTable(p)}</div></div>`).join("");
+ $("#back").onclick=renderList;document.querySelectorAll("[data-cert],[data-quiz],[data-verify],[data-editc],[data-file],.rowmenu").forEach(b=>b.remove())}
+
+let PERMS=[],APPROVED=[];
+const PERM_LABELS={view_training:"View all training records",record_trainings:"Record and verify live trainings",manage_families:"Manage approved families",print_records:"Print training logs and certificates",licensing:"Applicant families and licensing (coming)",case_records:"Children and case records (coming)",reports:"Reports and T3C data (coming)",billing:"Billing and payments (coming)",discrepancies:"Discrepancy reports and back pay (coming)"};
+const TYPES=["Foster Caregiver","Kinship Caregiver","Adoptive Parent","Foster and Adoptive Caregiver","Staff","Contracted Provider"];
+const can=p=>PERMS.includes(p);
+/* ---------- Home status (standing): Applicant, Active, Inactive, Withdrawn, Closed ---------- */
+const STANDINGS=["Applicant","Active","Inactive","Withdrawn","Closed"];
+const STAND_HELP={Applicant:"Started the application; working through pre-service training and the home study.",Active:"Verified home. Receives training reminders and is counted toward T3C training completion.",Inactive:"Verified home that is on hold. No training reminders. The portal counts how long it has been inactive and flags it at 6 months.",Withdrawn:"Left the process before or during verification. Portal access turns off; training records stay on file.",Closed:"Verification closed. Portal access turns off; training records stay on file."};
+const todayYmd=()=>window.BH_REMIND.ymd(new Date());
+const fmtYmd=s=>s?window.BH_REMIND.fmtLong(s):"";
+const stPill=s=>`<span class="st st-${esc(s||"Active")}">${esc(s||"Active")}</span>`;
+const isHomeRow=a=>a.access==="caregiver"&&!a.alias_of&&a.caregiver_type!=="Contracted Provider";
+/* one entry per home, from the approved list */
+function homesList(){const by={};APPROVED.filter(isHomeRow).forEach(a=>{const h=a.home_label||a.full_name||a.email;const x=by[h]=by[h]||{home:h,people:[],standing:a.standing||"Active",since:a.standing_since||"",review:a.review_after||"",adopt:false,adoptMixed:false,mixed:false};x.people.push(a);if(a.adoption_motivated)x.adopt=true;if(a.initial_verified&&(!x.initial||a.initial_verified<x.initial))x.initial=a.initial_verified;if(a.current_verified&&(!x.current||a.current_verified>x.current))x.current=a.current_verified;if(!x.prefs&&a.prefs&&Object.keys(a.prefs).length)x.prefs=a.prefs;if(!!a.adoption_motivated!==!!x.people[0].adoption_motivated)x.adoptMixed=true;
+  if((a.standing||"Active")!==x.standing||(a.standing_since||"")!==(x.people[0].standing_since||""))x.mixed=true;if(a.standing_since&&(!x.since||a.standing_since<x.since))x.since=a.standing_since;if(a.review_after&&(!x.review||a.review_after<x.review))x.review=a.review_after});
+ const t=todayYmd();return Object.values(by).map(x=>Object.assign(x,{emails:x.people.map(a=>a.email).concat(APPROVED.filter(z=>z.alias_of&&x.people.some(a=>a.email===z.alias_of)).map(z=>z.email)),span:x.since?window.BH_SPAN(x.since,t):null,paused:!!(x.review&&t<x.review)})).sort((a,b)=>a.home.localeCompare(b.home))}
+const spanTxt=sp=>sp?(sp.total===0?"Started today":sp.text):"";
+function standingOfPerson(p){const e=(p.email||"").toLowerCase();let a=APPROVED.find(x=>x.email===e);if(a&&a.alias_of)a=APPROVED.find(x=>x.email===a.alias_of)||a;
+ if(!a&&p.full_name)a=APPROVED.find(x=>!x.alias_of&&x.full_name&&nm(x.full_name)===nm(p.full_name));
+ if(!a)return p.role==="staff"||p.role==="leadership"?"Staff":"";if(a.access!=="caregiver")return "Staff";if(a.caregiver_type==="Contracted Provider")return "Provider";return a.standing||"Active"}
+/* flashing notice for inactive homes that reached 6 months */
+let ACKS={};const ACK_DAYS=30;
+const ACK_LS=()=>"bh_acks_"+(ME&&ME.id||"");
+async function loadAcks(){ACKS={};try{Object.assign(ACKS,JSON.parse(localStorage.getItem(ACK_LS())||"{}"))}catch(e){}
+ try{const since=new Date(Date.now()-ACK_DAYS*864e5).toISOString();const r=await BHC.client().from("access_log").select("target,at").eq("actor",ME.id).eq("action","alert_ack").gte("at",since);
+  (r.data||[]).forEach(a=>{const k=ackKey(a.target);if(!ACKS[k]||ACKS[k]<a.at)ACKS[k]=a.at})}catch(e){}}
+const ackKey=h=>"inactive6:"+h;
+function ackUntil(h){const a=ACKS[ackKey(h)];if(!a)return null;const u=new Date(new Date(a).getTime()+ACK_DAYS*864e5);return u>new Date()?u:null}
+function lateHomes(){return homesList().filter(h=>h.standing==="Inactive"&&h.span&&h.span.six&&!h.paused)}
+/* red notice for inactive homes that reached 6 months; stays for everyone until the home is resolved.
+   "Got it" only clears the number on that person's own navbar, for 30 days. */
+function sixMonthAlert(){const late=lateHomes();if(!late.length)return "";
+ return `<div class="alert6 noprint" role="status"><b>${late.length===1?"1 inactive home has":late.length+" inactive homes have"} reached 6 months. Consider closing:</b> ${late.map(h=>{const u=ackUntil(h.home);return `<a href="#" data-gohome="${esc(h.home)}">${esc(h.home)}</a> (inactive ${esc(h.span.text)})${u?` <span class="small ackd">You marked this seen. Your count reminds you again on ${esc(u.toLocaleDateString("en-US",{month:"long",day:"numeric"}))}.</span>`:` <button class="btn ghost sm ackbtn" data-ack="${esc(h.home)}" title="Clears this from your own count for 30 days. The red notice stays for everyone until the home is closed or kept inactive with a review date.">Got it</button>`}`}).join("; ")}.<div class="small" style="margin-top:6px;color:#7A1F1F">"Got it" only clears your own count for ${ACK_DAYS} days. This notice stays until the home is closed or kept inactive with a review date.</div></div>`}
+function wireAlert(){document.querySelectorAll("[data-gohome]").forEach(a=>a.onclick=e=>{e.preventDefault();hTab="Inactive";hSearch="";hMatch=null;hMatchOpen=false;hAdopt=false;renderHomes()});
+ document.querySelectorAll("[data-ack]").forEach(b=>b.onclick=async e=>{e.preventDefault();const home=b.dataset.ack;b.disabled=true;
+  ACKS[ackKey(home)]=new Date().toISOString();try{localStorage.setItem(ACK_LS(),JSON.stringify(ACKS))}catch(e){}await BHC.log("alert_ack",home);toast("Got it. Cleared from your count for "+ACK_DAYS+" days.");
+  if(CURPAGE==="homes")renderHomes();else if(CURPAGE==="records")renderList();else renderHomes()})}
+let hTab="Active",hAdopt=false,hMatch=null,hSearch="",hMatchOpen=false;
+/* ---------- Today: the agency at a glance ---------- */
+function renderToday(){const H=homesList();const by=k=>H.filter(h=>h.standing===k);const act=by("Active"),app=by("Applicant"),ina=by("Inactive");
+ const six=ina.filter(h=>h.span&&h.span.six&&!h.paused),five=ina.filter(h=>h.span&&!h.span.six&&h.span.months>=5);
+ const tr=can("view_training");const curOk=p=>!["Inactive","Withdrawn","Closed"].includes(standingOfPerson(p));
+ const S=tr?PEOPLE.filter(seesPerson).filter(curOk).map(p=>({p,s:summary(p)})):[];const over=S.filter(x=>x.s.over);
+ const t3=tr&&APPROVED.length?t3cRows():[];const t3open=t3.filter(r=>!r.done);
+ const quiet=!tr?[]:app.filter(x=>{const ids=PEOPLE.filter(p=>x.people.some(a=>a.email===(p.email||"").toLowerCase())).map(p=>p.id);const last=ids.map(id=>activity(id).last).filter(Boolean).sort().pop();return !last||Date.now()-new Date(last)>30*864e5});
+ const noPref=act.filter(x=>!x.prefs);
+ const items=[];const oq=openQs();
+ if(oq.length)items.push({c:"r",h:`<a href="#" data-tgo="qs">${oq.length===1?"1 caregiver question needs":oq.length+" caregiver questions need"} an answer.</a> ${oq.slice(0,3).map(q=>{const p=qPerson(q);return `${esc(p?(p.full_name||p.email):"A caregiver")} (${esc(courseTitle(q.course_code))}): "${esc(q.question.length>90?q.question.slice(0,90)+"…":q.question)}"`}).join("; ")}${oq.length>3?"; and more":""}`});
+ six.forEach(x=>items.push({c:"r",h:`<a href="#" data-thome="${esc(x.home)}">${esc(x.home)}</a> has been inactive ${esc(x.span.text)}. Consider closing or keeping it inactive.`}));
+ five.forEach(x=>items.push({c:"",h:`<a href="#" data-thome="${esc(x.home)}">${esc(x.home)}</a> reaches 6 months inactive on ${esc(fmtYmd(x.span.sixDate))}.`}));
+ if(over.length)items.push({c:"r",h:`<a href="#" data-tgo="over">${over.length} ${over.length===1?"person has":"people have"} a past-due training.</a> ${over.slice(0,6).map(x=>`<a href="#" data-pname="${esc(x.p.email||"")}" data-pn="${esc(x.p.full_name||"")}" data-only="over">${esc(x.p.full_name||x.p.email)}</a>`).join(", ")}${over.length>6?", and more":""}`});
+ if(t3open.length)items.push({c:"",h:`<a href="#" data-tgo="t3c">${t3open.length} of ${t3.length} caregivers in Active homes still need their T3C trainings</a> (due November 17).`});
+ if(quiet.length)items.push({c:"b",h:`${quiet.length===1?"1 applicant home has":quiet.length+" applicant homes have"} not been in the portal in 30 days: ${quiet.map(x=>`<a href="#" data-thome="${esc(x.home)}">${esc(x.home)}</a>`).join(", ")}.`});
+ if(noPref.length&&can("manage_families"))items.push({c:"g",h:`<a href="#" data-tgo="homes">${noPref.length} Active ${noPref.length===1?"home has":"homes have"} no placement preferences on file.</a> Adding them makes referral matching work.`});
+ const stat=(cls,n,l,go)=>`<button class="stat ${cls}" data-tgo="${go}"><b>${n}</b><span>${l}</span></button>`;
+ const d=new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+ let h=nav("today")+`<h1>Today</h1><p class="lead">${esc(d)}. The agency at a glance; click any number to open that list.</p>
+ <div class="stats">${stat("",act.length,"Active homes","Active")}${stat("s-app",app.length,"Applicant homes","Applicant")}${stat("s-in",ina.length,"Inactive homes","Inactive")}${tr?stat("s-over",over.length,"People with a past-due training","over"):""}${stat("s-six",six.length,"Inactive 6 months or more","Inactive")}</div>
+ <div class="card"><h2 style="margin-top:0">Needs attention</h2>${items.length?`<ul class="attn">${items.map(i=>`<li><span class="dot ${i.c}" aria-hidden="true"></span><div>${i.h}</div></li>`).join("")}</ul>`:`<p class="muted" style="margin:0">Nothing needs attention right now.</p>`}</div>`;
+ $("#view").innerHTML=h;wireNav();
+ document.querySelectorAll("[data-thome]").forEach(a=>a.onclick=e=>{e.preventDefault();const x=homesList().find(z=>z.home===a.dataset.thome);if(x)homeHistory(x)});
+ document.querySelectorAll("[data-tgo]").forEach(a=>a.onclick=e=>{e.preventDefault();const g=a.dataset.tgo;if(g==="qs"){showQuestions();return}if(["Active","Applicant","Inactive"].includes(g)){hTab=g;hSearch="";hMatch=null;hMatchOpen=false;hAdopt=false;renderHomes()}else if(g==="homes"){hTab="Active";hSearch="";hMatch=null;hMatchOpen=false;hAdopt=false;renderHomes()}else if(g==="over"){listFilter="over";stFilter="current";filter="";homeFilter="";renderList()}else if(g==="t3c"){listFilter="";renderList();setTimeout(()=>{const c=$("#t3cCard");c&&c.scrollIntoView({behavior:"smooth"})},50)}})}
+function prefSummary(p){const a=[];if(p.type)a.push(p.type.toLowerCase());if(p.age_min!=null||p.age_max!=null)a.push(`ages ${p.age_min!=null?p.age_min:"?"} to ${p.age_max!=null?p.age_max:"?"}`);if(p.gender&&p.gender!=="Any")a.push(p.gender.toLowerCase());if(p.count)a.push(p.count+(+p.count===1?" child":" children"));if(p.county)a.push(p.county+" County");return a.join(", ")}
+const COUNTIES=["Collin","Dallas","Denton","Ellis","Grayson","Hunt","Johnson","Kaufman","Navarro","Rockwall","Tarrant"];
+function prefMiss(p,m){const r=[];if(!p)return ["no preferences on file"];
+ if(m.age!=null){if(p.age_min!=null&&m.age<+p.age_min)r.push(`Family prefers ages ${p.age_min} and up`);if(p.age_max!=null&&m.age>+p.age_max)r.push(`Family prefers ages up to ${p.age_max}`)}
+ const g=String(p.gender||"").toLowerCase();if(m.gender&&g&&g!=="any"&&g!==m.gender.toLowerCase())r.push(`Family prefers ${g==="female"?"girls":"boys"}`);
+ if(m.count&&p.count&&m.count>+p.count)r.push(`Family has room for ${p.count}`);
+ const cty=v=>String(v||"").toLowerCase().replace(/\bcounty\b/g,"").trim();if(m.county&&p.county&&!cty(p.county).includes(cty(m.county)))r.push(`Family prefers ${p.county} County`);
+ if(m.type==="Adopt"&&p.type==="Foster")r.push("Family is open to foster only");if(m.type==="Foster"&&(p.type==="Adopt"||/only/i.test(p.type||"")))r.push(p.type==="Adopt"?"Family is open to adoption only":"Family is open to adoption or legal risk only");return r}
+function prefFits(p,m){if(!p)return false;if(m.age!=null){if(p.age_min!=null&&m.age<+p.age_min)return false;if(p.age_max!=null&&m.age>+p.age_max)return false}
+ const g=String(p.gender||"").toLowerCase();if(m.gender&&g&&g!=="any"&&g!==m.gender.toLowerCase())return false;if(m.count&&p.count&&m.count>+p.count)return false;
+ const cty=v=>String(v||"").toLowerCase().replace(/\bcounty\b/g,"").trim();if(m.county&&p.county&&!cty(p.county).includes(cty(m.county)))return false;if(m.type==="Adopt"&&p.type==="Foster")return false;if(m.type==="Foster"&&/only/i.test(p.type||""))return false;return true}const adoptPill=`<span class="st st-adopt">Adoption motivated</span>`;
+function renderHomes(){const H=homesList();const groups={Active:H.filter(h=>h.standing==="Active"),Applicant:H.filter(h=>h.standing==="Applicant"),Inactive:H.filter(h=>h.standing==="Inactive"),Closed:H.filter(h=>h.standing==="Withdrawn"||h.standing==="Closed")};
+ const tabs=[["Active","Active"],["Applicant","Applicants"],["Inactive","Inactive"],["Closed","Withdrawn and closed"]];const edit=can("manage_families");
+ const q=hSearch.trim().toLowerCase();const searching=!!q;
+ let base=searching?H.filter(x=>(x.home+" "+x.people.map(a=>(a.full_name||"")+" "+a.email).join(" ")).toLowerCase().includes(q)):hMatch?groups.Active.concat(hMatch.inact?groups.Inactive:[]):(groups[hTab]||[]);
+ if(hAdopt)base=base.filter(x=>x.adopt);
+ let rows=base,near=[],noPref=0;if(hMatch&&!searching){noPref=base.filter(x=>!x.prefs).length;rows=base.filter(x=>x.prefs&&prefMiss(x.prefs,hMatch).length===0);near=base.filter(x=>x.prefs&&prefMiss(x.prefs,hMatch).length===1)}
+ const m=hMatch||{};const sel=(v,c)=>v===c?"selected":"";
+ let h=nav("homes")+`<h1>Homes</h1><p class="lead">Every home and where it is in the process. Both caregivers in a home move together, and every change is kept with the date and who made it.</p>${sixMonthAlert()}
+ <div class="toolbar noprint"><input id="hq" type="search" placeholder="Search homes or names" value="${esc(hSearch)}" aria-label="Search homes">${edit?`<button class="btn sm" id="hadd">Add a family</button>`:""}<button class="btn ${hMatchOpen||hMatch?"":"ghost"} sm" id="hmatch" aria-expanded="${hMatchOpen||!!hMatch}">Match a referral</button></div>
+ ${hMatchOpen||hMatch?`<div class="card form noprint" id="mpanel"><h2 style="margin-top:0">Match a referral</h2><p class="small muted" style="margin-top:0">Enter what you know about the child. Searches every Active home, whichever tab is open.</p>
+ <div class="row2"><div><label for="m_age">Child's age</label><input id="m_age" type="number" min="0" max="21" value="${m.age!=null?m.age:""}"></div><div><label for="m_g">Girl or boy</label><select id="m_g"><option value="">Either</option><option value="Female" ${sel(m.gender,"Female")}>Girl</option><option value="Male" ${sel(m.gender,"Male")}>Boy</option></select></div></div>
+ <div class="row2"><div><label for="m_n">Number of children (siblings together)</label><input id="m_n" type="number" min="1" max="10" value="${m.count||""}"></div><div><label for="m_c">County</label><select id="m_c"><option value="">Any county</option>${[...new Set(COUNTIES.concat(H.map(x=>x.prefs&&x.prefs.county).filter(Boolean)))].sort().map(c=>`<option ${sel(m.county,c)}>${esc(c)}</option>`).join("")}</select></div></div>
+ <div class="row2"><div><label for="m_t">Placement type</label><select id="m_t"><option value="">Either</option><option ${sel(m.type,"Foster")}>Foster</option><option ${sel(m.type,"Adopt")}>Adopt</option></select></div><div style="display:flex;align-items:flex-end"><label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:0 0 10px"><input type="checkbox" id="m_i" ${m.inact?"checked":""}> Include inactive homes</label></div></div>
+ <p style="margin:8px 0 0"><button class="btn sm" id="m_go">Show matching homes</button> ${hMatch?`<button class="btn ghost sm" id="m_clear">Clear</button>`:`<button class="btn ghost sm" id="m_close">Close</button>`}</p></div>`:""}
+ ${searching?`<p class="small" style="margin:0 0 8px"><b>${rows.length} ${rows.length===1?"home matches":"homes match"}</b> "${esc(hSearch)}" across every status. <a href="#" id="hqclear">Clear search</a></p>`:hMatch?`<p class="small" style="margin:0 0 8px"><b>${rows.length} ${rows.length===1?"home matches":"homes match"}</b> among Active${m.inact?" and Inactive":""} homes.${noPref?` ${noPref} ${noPref===1?"home has":"homes have"} no preferences on file and ${noPref===1?"is":"are"} not included.`:""}</p>`:`<div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${k===hTab}" data-htab="${k}">${l} (${groups[k].length})</button>`).join("")}</div>
+ <p class="small muted" style="margin:0 0 8px">${esc(hTab==="Closed"?STAND_HELP.Closed.replace("Verification closed.","Withdrawn or closed."):STAND_HELP[hTab])}</p>`}
+ <label class="small noprint" style="display:flex;gap:8px;align-items:center;font-weight:400;margin:0 0 10px"><input type="checkbox" id="hadopt" ${hAdopt?"checked":""}> Show only adoption motivated homes</label>`;
+ const card=x=>{const sp=x.span;const red=x.standing==="Inactive"&&sp&&sp.six&&!x.paused;
+  const time=x.standing==="Inactive"&&sp?`<div class="${sp.six?"span-red":sp.level==="amber"?"span-amber":""}">Inactive ${esc(spanTxt(sp))}</div><div class="small muted">${sp.six?(x.paused?"Kept inactive. Review again on "+esc(fmtYmd(x.review))+".":"Reached 6 months on "+esc(fmtYmd(sp.sixDate))+". Consider closing."):"Since "+esc(fmtYmd(x.since))+". Reaches 6 months on "+esc(fmtYmd(sp.sixDate))+"."}</div>`:`<div class="small">Since ${esc(fmtYmd(x.since))}</div>${sp?`<div class="small muted">${esc(spanTxt(sp))}</div>`:""}`;
+  const miss=hMatch&&!searching?prefMiss(x.prefs,hMatch):[];
+  return `<article class="hcard s-${esc(x.standing)} ${red?"red flash":""}"><div><h3><a href="#" data-hhist="${esc(x.home)}" class="hname">${esc(x.home)}</a></h3><div class="small">${x.people.map(a=>`<a href="#" data-pname="${esc(a.email)}" data-pn="${esc(a.full_name||"")}" title="Open training record">${esc(a.full_name||a.email)}</a>`).join(" and ")}</div>${x.initial?`<div class="small muted">With BH since ${esc(fmtYmd(x.initial))}</div>`:""}${x.prefs?`<div class="small muted">Prefers: ${esc(prefSummary(x.prefs))}</div>`:""}${miss.length===1&&x.prefs?`<div class="small" style="color:var(--brown-dk)">Close match. ${esc(miss[0])}.</div>`:""}${x.mixed?`<div class="small" style="color:var(--brown-dk)">The caregivers' statuses or dates differ. Saving a status once will match them.</div>`:""}</div>
+  <div>${stPill(x.standing)}${x.adopt?" "+adoptPill:""}${time}</div>
+  <div class="acts noprint">${edit?`<button class="btn sm" data-hchange="${esc(x.home)}">Change status</button>`:""}${edit&&red?`<button class="btn ghost sm" data-hkeep="${esc(x.home)}">Keep inactive for now</button>`:""}<button class="btn ghost sm" data-hhist="${esc(x.home)}">Details</button></div></article>`};
+ if(!rows.length&&!near.length)h+=`<div class="card muted">${searching?"No homes match that search.":hMatch?"No homes match this referral.":hAdopt&&(groups[hTab]||[]).length?"No adoption motivated homes in this group.":"No homes here right now."}</div>`;
+ h+=`<div class="hlist">${rows.map(card).join("")}</div>`;
+ if(near.length)h+=`<h2>Near matches</h2><p class="small muted" style="margin-top:0">These homes miss on one detail. A conversation with the family may still make them a fit.</p><div class="hlist">${near.map(card).join("")}</div>`;
+ if(hTab==="Inactive"&&!searching&&!hMatch)h+=`<p class="small muted">Inactive homes do not receive training reminders. Every Monday, the staff training list email also lists the inactive homes and how long each has been inactive, and a home is flagged the day it reaches 6 months.</p>`;
+ $("#view").innerHTML=h;wireNav();wireAlert();
+ document.querySelectorAll("[data-htab]").forEach(b=>b.onclick=()=>{hTab=b.dataset.htab;renderHomes()});$("#hadopt").onchange=e=>{hAdopt=e.target.checked;renderHomes()};
+ $("#hq").oninput=e=>{hSearch=e.target.value;const pos=e.target.selectionStart;renderHomes();const i=$("#hq");i.focus();i.setSelectionRange(pos,pos)};$("#hqclear")&&($("#hqclear").onclick=e=>{e.preventDefault();hSearch="";renderHomes()});
+ wireNames();$("#hadd")&&($("#hadd").onclick=()=>addFamily());$("#hmatch").onclick=()=>{if(hMatch){hMatch=null;hMatchOpen=false}else hMatchOpen=!hMatchOpen;renderHomes()};
+ $("#m_go")&&($("#m_go").onclick=()=>{const n=id=>{const v=$(id).value;return v===""?null:+v};const mm={age:n("#m_age"),gender:$("#m_g").value,count:n("#m_n"),county:$("#m_c").value,type:$("#m_t").value,inact:$("#m_i").checked};
+  if(mm.age==null&&!mm.gender&&!mm.count&&!mm.county&&!mm.type){toast("Enter at least one detail about the child");return}hMatch=mm;hSearch="";renderHomes()});
+ $("#m_clear")&&($("#m_clear").onclick=()=>{hMatch=null;hMatchOpen=false;renderHomes()});$("#m_close")&&($("#m_close").onclick=()=>{hMatchOpen=false;renderHomes()});
+ document.querySelectorAll("[data-hchange]").forEach(b=>b.onclick=()=>changeHome(H.find(x=>x.home===b.dataset.hchange)));
+ document.querySelectorAll("[data-hhist]").forEach(b=>b.onclick=()=>homeHistory(H.find(x=>x.home===b.dataset.hhist)));
+ document.querySelectorAll("[data-hkeep]").forEach(b=>b.onclick=()=>keepInactive(H.find(x=>x.home===b.dataset.hkeep)))}
+/* one form for a new family: both caregivers, the home name and starting status */
+function addFamily(){const T=TYPES.filter(t=>t!=="Staff"&&t!=="Contracted Provider");
+ $("#view").innerHTML=nav("homes")+`<h1>Add a family</h1><div class="card form">
+ <p class="small muted" style="margin-top:0">Each caregiver with an email can sign in to the portal with that email. A caregiver without an email can be added later from People.</p>
+ <label for="af_last">Family last name</label><input id="af_last" type="text" maxlength="60" placeholder="e.g., Johnson">
+ <h2>Caregiver 1</h2><div class="row2"><div><label for="af_f1">First name</label><input id="af_f1" type="text" maxlength="60"></div><div><label for="af_e1">Email</label><input id="af_e1" type="email" maxlength="120"></div></div>
+ <h2>Caregiver 2 (optional)</h2><div class="row2"><div><label for="af_f2">First name</label><input id="af_f2" type="text" maxlength="60"></div><div><label for="af_l2">Last name, if different</label><input id="af_l2" type="text" maxlength="60"></div></div><label for="af_e2">Email</label><input id="af_e2" type="email" maxlength="120">
+ <h2>Home</h2><div class="row2"><div><label for="af_t">Type</label><select id="af_t">${T.map(t=>`<option>${esc(t)}</option>`).join("")}</select></div><div><label for="af_s">Starting status</label><select id="af_s"><option>Applicant</option><option>Active</option></select></div></div>
+ <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:12px"><input type="checkbox" id="af_a"> Adoption motivated (family hopes to adopt or will accept legal-risk placements)</label>
+ <p class="small" id="af_prev" style="margin:12px 0 0"></p>
+ <p style="margin-top:14px"><button class="btn" id="af_save">Add family</button> <button class="btn ghost" id="af_cancel">Cancel</button></p></div>`;
+ wireNav();$("#af_cancel").onclick=renderHomes;
+ const label=()=>{const L=$("#af_last").value.trim(),f1=$("#af_f1").value.trim(),f2=$("#af_f2").value.trim(),l2=$("#af_l2").value.trim();if(!L||!f1)return "";return `${L}, ${f1}${f2?" & "+f2+(l2&&l2!==L?" "+l2:""):""}`};
+ const prev=()=>{const l=label();$("#af_prev").innerHTML=l?`Home name: <b>${esc(l)}</b>`:""};["#af_last","#af_f1","#af_f2","#af_l2"].forEach(id=>$(id).addEventListener("input",prev));
+ $("#af_save").onclick=async()=>{const L=$("#af_last").value.trim(),f1=$("#af_f1").value.trim(),f2=$("#af_f2").value.trim(),l2=$("#af_l2").value.trim()||L;const e1=$("#af_e1").value.trim().toLowerCase(),e2=$("#af_e2").value.trim().toLowerCase();
+  const ok=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);if(!L||!f1){toast("Enter the last name and the first caregiver's first name");return}if(!ok(e1)){toast("Enter a valid email for caregiver 1");return}if(e2&&!ok(e2)){toast("Check the email for caregiver 2");return}if(e2&&e2===e1){toast("The two caregivers need different emails");return}if(e2&&!f2){toast("Enter caregiver 2's first name");return}
+  const home=label();if(homesList().some(x=>x.home.toLowerCase()===home.toLowerCase())){toast("A home with that name is already on the list");return}
+  const taken=[e1,e2].filter(Boolean).filter(e=>APPROVED.some(a=>a.email===e));if(taken.length){toast("Already on the list: "+taken.join(", "));return}
+  const st=$("#af_s").value,base={home_label:home,caregiver_type:$("#af_t").value,access:"caregiver",active:true,standing:st,standing_since:todayYmd(),adoption_motivated:$("#af_a").checked,notes:f2&&!e2?`${f2} ${l2} has no email on file yet.`:null};
+  const rowsIn=[Object.assign({email:e1,full_name:f1+" "+L},base)];if(f2&&e2)rowsIn.push(Object.assign({email:e2,full_name:f2+" "+l2},base));
+  const b=$("#af_save");b.disabled=true;const{error}=await BHC.client().from("approved_people").insert(rowsIn);b.disabled=false;
+  if(error){toast(/duplicate|unique/i.test(error.message)?"One of those emails is already on the list":"Could not save: "+error.message);return}
+  rowsIn.forEach(r=>BHC.log("approve_add",r.email));await loadApproved();await load().catch(()=>{});toast(f2&&!e2?"Family added. Add "+f2+" from People once you have an email.":"Family added");
+  const x=homesList().find(z=>z.home===home);x?homeHistory(x):renderHomes()}}
+function keepInactive(x){$("#view").innerHTML=nav("homes")+`<h1>Keep inactive: ${esc(x.home)}</h1><div class="card form">
+ <p style="margin-top:0">Inactive ${esc(spanTxt(x.span))}, since ${esc(fmtYmd(x.since))}. Keeping the home inactive stops the 6-month alert until the review date, then it shows again.</p>
+ <label for="kd">Review again in</label><select id="kd"><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days</option></select>
+ <label for="kn">Reason (optional, no child information)</label><input id="kn" type="text" maxlength="300" placeholder="e.g., family expects to resume placements after their move">
+ <p style="margin-top:14px"><button class="btn" id="ksave">Save</button> <button class="btn ghost" id="kcancel">Cancel</button></p></div>`;
+ wireNav();$("#kcancel").onclick=renderHomes;
+ $("#ksave").onclick=async()=>{const b=$("#ksave");b.disabled=true;const{data,error}=await BHC.client().rpc("keep_home_inactive",{p_emails:x.emails,p_days:+$("#kd").value,p_note:$("#kn").value.trim()||null});b.disabled=false;
+  if(error){toast("Could not save: "+error.message);return}if(!data){toast("Nothing was saved. Please refresh the page and try again.");return}BHC.log("home_keep_inactive",x.home);await loadApproved();toast("Saved");renderHomes()}}
+function changeHome(x){const t=todayYmd();
+ $("#view").innerHTML=nav("homes")+`<h1>Change status: ${esc(x.home)}</h1><div class="card form">
+ <p style="margin-top:0">Current status: ${stPill(x.standing)} since ${esc(fmtYmd(x.since))}. Applies to ${x.people.map(a=>esc(a.full_name||a.email)).join(" and ")}.</p>
+ <label for="hs">New status</label><select id="hs"><option value="">Choose new status (or keep ${esc(x.standing)})</option>${STANDINGS.map(s=>`<option>${s}</option>`).join("")}</select>
+ <p class="small muted" id="hshelp"></p>
+ <label for="hd">Effective date of a status change</label><input id="hd" type="date" value="${t}" max="${t}"><p class="small muted" style="margin:4px 0 0">Used only when the status changes. Marking adoption motivated alone keeps the current date.</p>
+ <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:14px"><input type="checkbox" id="ha" ${x.adopt?"checked":""} style="width:auto"> Adoption motivated (family hopes to adopt or will accept legal-risk placements)</label>${x.adoptMixed?`<p class="small" style="color:var(--brown-dk);margin:2px 0 0">Only some caregivers in this home are marked. Saving will match them.</p>`:""}
+ <label for="hn">Note (optional, no child information)</label><input id="hn" type="text" maxlength="300" placeholder="e.g., family asked to pause placements">
+ <p id="hwarn" class="small" style="color:var(--brown-dk)"></p>
+ <p style="margin-top:14px"><button class="btn" id="hsave">Save</button> <button class="btn ghost" id="hcancel">Cancel</button></p></div>`;
+ wireNav();const help=()=>{const v=$("#hs").value;$("#hshelp").textContent=STAND_HELP[v]||"";$("#hwarn").textContent=(v==="Withdrawn"||v==="Closed")?"Everyone in this home will no longer be able to sign in. Their training records stay on file, and the home can be reopened later.":""};help();$("#hs").onchange=help;$("#hd").addEventListener("input",()=>{$("#hd").dataset.touched="1"});
+ $("#hcancel").onclick=renderHomes;
+ $("#hsave").onclick=async()=>{const v=$("#hs").value||x.standing,d=$("#hd").value||t,n=$("#hn").value.trim();if(d>t){toast("The date cannot be in the future");return}
+  const ad=$("#ha").checked,dateTouched=$("#hd").dataset.touched==="1",stChange=v!==x.standing||x.mixed||(dateTouched&&d!==x.since),adChange=ad!==x.adopt||x.adoptMixed;
+  if(!stChange&&!adChange){toast("Nothing changed");return}
+  const b=$("#hsave");b.disabled=true;
+  if(stChange){const{data,error}=await BHC.client().rpc("set_home_standing",{p_emails:x.emails,p_standing:v,p_since:d,p_note:n||null});
+   if(error){b.disabled=false;toast("Could not save: "+error.message);return}if(!data){b.disabled=false;toast("Nothing was saved. Please refresh the page and try again.");return}
+   x.standing=v;x.since=d;x.mixed=false;BHC.log("home_status",x.home+": "+v)}
+  if(adChange){const{data,error}=await BHC.client().rpc("set_home_adoption",{p_emails:x.emails,p_flag:ad,p_note:stChange?null:(n||null)});
+   if(error){b.disabled=false;await loadApproved();toast("The status was saved, but the adoption setting was not: "+error.message);return}if(!data&&!stChange){b.disabled=false;toast("Nothing was saved. Please refresh the page and try again.");return}x.adopt=ad;x.adoptMixed=false;BHC.log("home_adoption",x.home+": "+(ad?"yes":"no"))}
+  b.disabled=false;await loadApproved();await load().catch(()=>{});toast("Saved");hTab=v==="Withdrawn"||v==="Closed"?"Closed":v;renderHomes()}}
+/* ---------- Home details: verification dates, path, placement preferences, status history ---------- */
+const fmtDays=n=>{if(n<1)return "less than a day";const e=new Date(Date.UTC(2001,0,1)+n*864e5).toISOString().slice(0,10);const sp=window.BH_SPAN("2001-01-01",e);return sp.months?sp.text.replace(/, (\d+ months?) and \d+ days?$/," and $1").replace(/ and \d+ days?$/,""):sp.text};
+const dayDiff=(a,b)=>Math.round((Date.UTC(...b.split("-").map((v,k)=>k===1?v-1:+v))-Date.UTC(...a.split("-").map((v,k)=>k===1?v-1:+v)))/864e5);
+/* one line per stretch of time: verified/active, inactive, closed, and so on, from the trackers and from changes made in the portal */
+function buildPath(events,hist,x,today){const items=[];
+ (events||[]).filter(e=>e.on_date&&e.on_date<=today).forEach(e=>items.push({d:e.on_date,st:e.event==="Verified"?"Active":e.event,label:e.event,src:e.source,note:e.note,id:e.id,staff:e.source==="Staff entry",at:e.added_at||""}));
+ (hist||[]).filter(r=>r.old_standing&&r.old_standing!==r.new_standing&&!/^(Starting status|Added from)/.test(r.note||"")&&r.since<=today).forEach(r=>items.push({d:r.since,st:r.new_standing,label:r.new_standing,src:"Portal: changed by "+(r.changed_by?whoName(r.changed_by):"staff"),note:r.note,at:r.changed_at||""}));
+ if(!items.some(it=>it.st==="Active")&&x.initial&&x.initial<=today)items.push({d:x.initial,st:"Active",label:"Verified",src:"First verified date on file",at:""});
+ /* same day: the status the home is in now goes last, then in the order entered */
+ const rank={Applicant:0,Closed:1,Withdrawn:1,Inactive:2,Active:3};const rk=it=>it.st===x.standing?9:rank[it.st];
+ items.sort((a,b)=>a.d.localeCompare(b.d)||(rk(a)-rk(b))||String(a.at).localeCompare(String(b.at)));
+ const seg=[];items.forEach(it=>{const last=seg[seg.length-1];if(last&&last.st===it.st){last.extra=(last.extra||[]).concat(it);return}seg.push(Object.assign({},it))});
+ const last=seg[seg.length-1];if(x.since&&(!last||last.st!==x.standing))seg.push({d:last&&last.d>x.since?last.d:x.since,st:x.standing,label:x.standing,src:"Portal"});
+ seg.forEach((g,k)=>{const prev=seg[k-1];if(g.st==="Active"&&prev)g.label=(prev.st==="Closed"||prev.st==="Withdrawn")?"Reopened":prev.st==="Inactive"?"Active again":g.label;g.end=k<seg.length-1?seg[k+1].d:null;g.days=Math.max(0,dayDiff(g.d,g.end||today))});
+ const verified=seg.filter(g=>g.st==="Active"||g.st==="Inactive").reduce((a,g)=>a+g.days,0);const reopened=seg.filter(g=>g.label==="Reopened").length;
+ return{seg,verified,reopened}}
+async function homeHistory(x){$("#view").innerHTML=nav("homes")+`<div class="card">Loading…</div>`;wireNav();
+ const c=BHC.client();const emails=x.people.map(a=>a.email);
+ const[hr,er]=await Promise.all([c.from("standing_history").select("*").in("email",emails).order("changed_at",{ascending:false}).order("id",{ascending:false}),c.from("home_events").select("*").eq("home_label",x.home).order("on_date")]);
+ /* if the history cannot load, still show the home, its trainings and activity, and say what is missing */
+ const histErr=hr.error||er.error?(hr.error||er.error).message:"";if(hr.error)hr.data=[];if(er.error)er.data=[];
+ const seen=new Set();const rows=(hr.data||[]).filter(r=>!r.home_label||r.home_label===x.home).filter(r=>{const k=r.changed_at.slice(0,16)+"|"+r.old_standing+"|"+r.new_standing+"|"+r.since+"|"+(r.note||"");if(seen.has(k))return false;seen.add(k);return true});
+ const t=todayYmd();const P=buildPath(er.data,rows,x,t);const edit=can("manage_families");const pr=x.prefs||{};
+ const withBH=x.initial?`With Benevolent House since ${esc(fmtYmd(x.initial))} (${esc(window.BH_SPAN(x.initial,t).text)})`:x.current?`First verification date not on file. Verified since at least ${esc(fmtYmd(x.current))}.`:x.standing==="Applicant"?"Not verified yet.":"First verification date not on file.";
+ const prefRows=[["Type of placement",pr.type],["Ages",pr.age_min!=null||pr.age_max!=null?`${pr.age_min!=null?pr.age_min:"?"} to ${pr.age_max!=null?pr.age_max:"?"} years old`:""],["Gender",pr.gender],["Number of children",pr.count],["Ethnicity",pr.ethnicity],["Level of care",pr.level],["County",pr.county],["Notes",pr.notes]].filter(r=>r[1]!==undefined&&r[1]!==null&&r[1]!=="");
+ /* trainings and portal activity for everyone in this home, whatever its status (applicants and inactive homes included) */
+ const trainHtml=(()=>{if(!can("view_training"))return "";
+  const blocks=x.people.map(a=>{const mails=[a.email].concat(APPROVED.filter(z=>z.alias_of===a.email).map(z=>z.email));
+   const ps=PEOPLE.filter(z=>mails.includes((z.email||"").toLowerCase())||(a.full_name&&z.id==="legacy:"+nm(a.full_name)));const ids=[...new Set(ps.map(z=>z.id))];
+   const main=ps.find(z=>!z.legacy)||ps[0];const signed=ps.some(z=>!z.legacy);
+   const recs=COMPS.filter(r=>ids.includes(r.user_id)&&!r.voided).sort((p1,p2)=>new Date(p2.completed_at)-new Date(p1.completed_at));
+   const last=ids.map(id=>activity(id).last).filter(Boolean).sort().pop();const wk=ids.reduce((n,id)=>n+activity(id).week,0);
+   const sm=main?summary(main):null;
+   const counts=sm?`${sm.done} completed and current${sm.due?`, ${sm.due} due soon`:""}${sm.over?`, <b style="color:var(--red)">${sm.over} past due</b>`:""}${sm.missing?`, ${sm.missing} required not started`:""}.`:"No training record yet.";
+   const tr=r=>r.trainer||(r.answers&&r.answers.trainer)||(r.source==="portal"?"Benevolent House":"");
+   return `<div style="margin-top:12px"><h3 style="margin:0 0 4px">${esc(a.full_name||a.email)}</h3>
+    <p class="small" style="margin:0 0 6px">${signed?(last?`Last in the portal ${esc(fmtWhen(last))}. Days active in the last 7 days: ${wk}.`:"Has a portal account; no visits in the last 120 days."):"Has not signed in to the portal yet."} ${counts}</p>
+    ${recs.length?`<div class="tscroll"><table class="hometable"><thead><tr><th>Training</th><th>Completed</th><th>Hours</th></tr></thead><tbody>${recs.map(r=>`<tr><td data-l="Training">${esc(r.course_title||r.course_code)}</td><td class="num" data-l="Completed">${esc(fmtYmd(String(r.completed_at).slice(0,10)))}</td><td class="num" data-l="Hours">${esc(r.hours==null?"":String(r.hours))}</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted small" style="margin:0">No trainings recorded yet.</p>`}
+    ${main?`<p class="noprint" style="margin:6px 0 0"><button class="btn ghost sm" data-openp="${esc(main.id)}">Open full training record</button></p>`:""}</div>`}).join("");
+  return `<div class="card"><h2 style="margin-top:0">Trainings and portal activity</h2><p class="small muted" style="margin-top:0">Every training on file for each person in this home, newest first, and when they were last in the portal.</p>${blocks}</div>`})();
+ $("#view").innerHTML=nav("homes")+`<h1>${esc(x.home)}</h1><p class="lead">${stPill(x.standing)}${x.adopt?" "+adoptPill:""}${x.since?" since "+esc(fmtYmd(x.since)):""}${x.span?" ("+esc(spanTxt(x.span).replace("Started today","today"))+")":""}. ${x.people.map(a=>esc(a.full_name||a.email)).join(" and ")}.</p>
+ <p class="noprint">${edit?`<button class="btn sm" id="dchange">Change status</button> <button class="btn ghost sm" id="dedit">Edit dates and preferences</button> `:""}<button class="btn ghost sm" id="hback">Back to Homes</button></p>
+ ${histErr?`<div class="card" role="status" style="border-left:4px solid var(--amber)"><b>The status history for this home could not load</b> (${esc(histErr)}). Trainings and portal activity below are complete.</div>`:""}
+ <div class="grid2"><div class="card"><h2 style="margin-top:0">Verification</h2><p style="margin:0 0 6px"><b>${withBH}</b></p>
+ <table class="kv"><tbody><tr><td>First verified</td><td>${x.initial?esc(fmtYmd(x.initial)):`<span class="muted">Not on file</span>`}</td></tr><tr><td>Most recent verification</td><td>${x.current?esc(fmtYmd(x.current)):`<span class="muted">Not on file</span>`}</td></tr><tr><td>Total time open (Active or Inactive)</td><td>${P.verified?esc(fmtDays(P.verified)):`<span class="muted">None yet</span>`}</td></tr>${P.reopened?`<tr><td>Closed and reopened</td><td>${P.reopened} ${P.reopened===1?"time":"times"}</td></tr>`:""}</tbody></table></div>
+ <div class="card"><h2 style="margin-top:0">Placement preferences</h2>${prefRows.length?`<table class="kv"><tbody>${prefRows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table>`:`<p class="muted" style="margin:0">No preferences on file.${edit?" Use Edit dates and preferences to add them.":""}</p>`}</div></div>
+ <div class="card"><h2 style="margin-top:0">Path</h2>${(()=>{const tot=P.seg.reduce((a,g)=>a+Math.max(g.days,1),0);return P.seg.length?`<div class="tl" role="img" aria-label="Timeline of this home's statuses">${P.seg.map(g=>`<span class="t-${esc(g.st)}" style="flex:${Math.max(g.days,1)/tot*100} 0 0" title="${esc(g.label)}: ${esc(fmtYmd(g.d))} to ${g.end?esc(fmtYmd(g.end)):"now"}"></span>`).join("")}</div><div class="legend">${[["Active","var(--green)","Active"],["Inactive","#C99400","Inactive"],["Closed","#9A8F87","Closed or withdrawn"],["Applicant","#2B4C8C","Applicant"]].filter(([k])=>P.seg.some(g=>g.st===k||(k==="Closed"&&g.st==="Withdrawn"))).map(([k,c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join("")}</div>`:""})()}<p class="small muted" style="margin-top:0">Each stretch of time this home has spent in a status, oldest first. Entries marked "Trackers" come from the Benevolent House Trackers, from before the portal started.</p>
+ <div class="tscroll"><table class="hometable"><thead><tr><th>Status</th><th>From</th><th>To</th><th>How long</th><th>Source</th></tr></thead><tbody>${P.seg.map(g=>`<tr><td data-l="Status">${stPill(g.st)}${g.label!==g.st?` <span class="small muted">${esc(g.label)}</span>`:""}</td><td class="num" data-l="From">${esc(fmtYmd(g.d))}</td><td class="num" data-l="To">${g.end?esc(fmtYmd(g.end)):"<b>Now</b>"}</td><td data-l="How long">${esc(fmtDays(g.days))}</td><td class="small" data-l="Source">${esc(g.src||"")}${g.note?"<br>"+esc(g.note):""}${edit&&g.staff?`<br><a href="#" class="small" data-delev="${esc(g.id)}">Remove this entry</a>`:""}${(g.extra||[]).map(e=>`<br><span class="muted">Also: ${esc(e.label)} ${esc(fmtYmd(e.d))}, ${esc(e.src||"")}</span>${edit&&e.staff?` <a href="#" class="small" data-delev="${esc(e.id)}">Remove</a>`:""}`).join("")}</td></tr>`).join("")||`<tr><td colspan="5" class="muted">No path entries yet.</td></tr>`}</tbody></table></div>
+ ${edit?`<details style="margin-top:10px" class="noprint"><summary><b>Add a past event</b> <span class="small muted">(for history the trackers did not have)</span></summary><div class="row2"><div><label for="pe_d">Date</label><input id="pe_d" type="date" max="${t}"></div><div><label for="pe_e">What happened</label><select id="pe_e"><option>Verified</option><option>Inactive</option><option>Closed</option><option>Withdrawn</option><option>Applicant</option></select></div></div><label for="pe_n">Note (optional, no child information)</label><input id="pe_n" type="text" maxlength="300"><p><button class="btn sm" id="pe_save">Add to path</button></p></details>`:""}</div>
+ ${trainHtml}
+ <h2>Changes made in the portal</h2><p class="small muted" style="margin-top:0">Status changes, adoption markers and updates made here, with who made them. Earlier changes appear in the Path above.</p><div class="tscroll"><table class="hometable"><thead><tr><th>Status</th><th>Effective</th><th>Changed from</th><th>Recorded</th><th>By</th><th>Note</th></tr></thead><tbody>${rows.map(r=>`<tr><td data-l="Status">${stPill(r.new_standing)}</td><td class="num" data-l="Effective">${esc(fmtYmd(r.since))}</td><td data-l="Changed from">${r.old_standing?esc(r.old_standing):`<span class="muted">First entry</span>`}</td><td class="num" data-l="Recorded">${esc(new Date(r.changed_at).toLocaleString("en-US",{month:"long",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}))}</td><td data-l="By">${r.changed_by?esc(whoName(r.changed_by)):`<span class="muted">Set up</span>`}</td><td class="small" data-l="Note">${esc(r.note||"")}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">No changes yet.</td></tr>`}</tbody></table></div>
+ <p><button class="btn ghost sm" id="hback2">Back to Homes</button></p>`;wireNav();
+ document.querySelectorAll("[data-openp]").forEach(b=>b.onclick=()=>renderPerson(b.dataset.openp));
+ $("#hback").onclick=renderHomes;$("#hback2").onclick=renderHomes;$("#dchange")&&($("#dchange").onclick=()=>changeHome(x));$("#dedit")&&($("#dedit").onclick=()=>editDetails(x));
+ $("#pe_save")&&($("#pe_save").onclick=async()=>{const d=$("#pe_d").value;if(!d||d>t){toast("Enter a date, today or earlier");return}const b=$("#pe_save");b.disabled=true;
+  const{error}=await BHC.client().from("home_events").insert({home_label:x.home,on_date:d,event:$("#pe_e").value,note:$("#pe_n").value.trim()||null});b.disabled=false;if(error){toast("Could not save: "+error.message);return}BHC.log("home_event_add",x.home);toast("Added");homeHistory(x)});
+ document.querySelectorAll("[data-delev]").forEach(a=>a.onclick=async e=>{e.preventDefault();if(!confirmRemove("ev:"+a.dataset.delev))return;const{error}=await BHC.client().from("home_events").delete().eq("id",a.dataset.delev);if(error){toast("Could not remove: "+error.message);return}toast("Removed");homeHistory(x)})}
+function editDetails(x){const t=todayYmd();const pr=x.prefs||{};const o=(v,c)=>`<option ${v===c?"selected":""}>${esc(v)}</option>`;
+ $("#view").innerHTML=nav("homes")+`<h1>Dates and preferences: ${esc(x.home)}</h1><div class="card form">
+ <h2 style="margin-top:0">Verification</h2><div class="row2"><div><label for="ei">First verified</label><input id="ei" type="date" max="${t}" value="${esc(x.initial||"")}"></div><div><label for="ec">Most recent verification (or reopening)</label><input id="ec" type="date" max="${t}" value="${esc(x.current||"")}"></div></div>
+ <h2>Placement preferences</h2>
+ <div class="row2"><div><label for="pt">Type of placement</label><select id="pt">${["","Foster","Adopt","Foster or adopt","Legal risk or adopt only"].map(v=>o(v,pr.type||"")).join("")}</select></div><div><label for="pg">Gender</label><select id="pg">${["","Any","Female","Male"].map(v=>o(v,pr.gender||"")).join("")}</select></div></div>
+ <div class="row2"><div><label for="pa1">Youngest age</label><input id="pa1" type="number" min="0" max="21" value="${pr.age_min!=null?esc(pr.age_min):""}"></div><div><label for="pa2">Oldest age</label><input id="pa2" type="number" min="0" max="21" value="${pr.age_max!=null?esc(pr.age_max):""}"></div></div>
+ <div class="row2"><div><label for="pn">Number of children</label><input id="pn" type="number" min="1" max="10" value="${pr.count!=null?esc(pr.count):""}"></div><div><label for="pc">County</label><input id="pc" type="text" maxlength="80" value="${esc(pr.county||"")}"></div></div>
+ <div class="row2"><div><label for="pe">Ethnicity preference</label><input id="pe" type="text" maxlength="120" value="${esc(pr.ethnicity||"")}"></div><div><label for="pl">Level of care</label><input id="pl" type="text" maxlength="80" value="${esc(pr.level||"")}"></div></div>
+ <label for="pno">Notes (optional, no child information)</label><input id="pno" type="text" maxlength="300" value="${esc(pr.notes||"")}" placeholder="e.g., open to sibling groups">
+ <p style="margin-top:14px"><button class="btn" id="dsave">Save</button> <button class="btn ghost" id="dcancel">Cancel</button></p></div>`;
+ wireNav();$("#dcancel").onclick=()=>homeHistory(x);
+ $("#dsave").onclick=async()=>{const i=$("#ei").value||null,c=$("#ec").value||null;if((i&&i>t)||(c&&c>t)){toast("Dates cannot be in the future");return}if(i&&c&&c<i){toast("The current verification date cannot be before the first one");return}
+  const num=id=>{const v=$(id).value;return v===""?null:Math.max(0,Math.round(+v))};const a1=num("#pa1"),a2=num("#pa2");if(a1!=null&&a2!=null&&a2<a1){toast("The oldest age cannot be lower than the youngest");return}
+  const prefs={};const put=(k,v)=>{if(v!==null&&v!=="")prefs[k]=v};put("type",$("#pt").value);put("gender",$("#pg").value);put("age_min",a1);put("age_max",a2);put("count",num("#pn"));put("county",$("#pc").value.trim());put("ethnicity",$("#pe").value.trim());put("level",$("#pl").value.trim());put("notes",$("#pno").value.trim());
+  const b=$("#dsave");b.disabled=true;const{data,error}=await BHC.client().rpc("set_home_details",{p_emails:x.emails,p_initial:i,p_current:c,p_prefs:prefs});b.disabled=false;
+  if(error){toast("Could not save: "+error.message);return}BHC.log("home_details",x.home);await loadApproved();toast(data?"Saved":"No changes to save");const nx=homesList().find(h=>h.home===x.home)||x;homeHistory(nx)}}
+function nav(active){CURPAGE=active||CURPAGE;const any=can("manage_families")||can("view_training");const late=any?lateHomes().filter(h=>!ackUntil(h.home)).length:0;
+ const b=(id,key,label,extra)=>`<button id="${id}" ${active===key?'aria-current="page"':""}>${label}${extra||""}</button>`;
+ const qn=openQs().length;
+ return `<nav class="navbar noprint" aria-label="Staff Dashboard">${any?b("navToday","today","Today"):""}${any&&(qn||QUESTIONS.length)?b("navQs","questions","Questions",qn?` <span class="count" title="${qn} unanswered">${qn}<span class="sr-only"> unanswered</span></span>`:""):""}${any?b("navHomes","homes","Homes",late?` <span class="count" title="${late} inactive ${late===1?"home needs":"homes need"} review">${late}<span class="sr-only"> inactive ${late===1?"home needs":"homes need"} review</span></span>`:""):""}${can("view_training")?b("navRec","records","Training"):""}${any?b("navPeople","people","People"):""}${any?b("navForms","forms","Forms"):""}${can("manage_staff")?b("navSites","sites","Sites"):""}${LEAD()||can("manage_staff")?b("navAct","activity","Activity"):""}</nav>`}
+
+/* ---------- Forms: one place for the forms and handouts staff use at visits ---------- */
+const STAFF_FORMS=[
+ ["At the 7-day visit",[
+  ["Your Rights, Your Voice (review and sign with the child)","/files/BH-Your-Rights-Your-Voice.pdf"],
+  ["Children's Rights Policy","/files/BH-Childrens-Rights-Policy.pdf"],
+  ["CPS Rights of Children and Youth in Foster Care, Form 2530 (English)","https://dfps.texas.gov/Application/Forms/showFile.aspx?Name=K-906-2530.docx"],
+  ["CPS Rights of Children and Youth in Foster Care, Form 2530 (Spanish)","https://dfps.texas.gov/Application/Forms/showFile.aspx?Name=K-906-2530s.docx"],
+  ["Foster Care Ombudsman poster (English)","https://www.hhs.texas.gov/sites/default/files/documents/about-hhs/your-rights/office-ombudsman/ombudsman-fostercarefacilityflyer.pdf"],
+  ["Foster Care Ombudsman poster (Spanish)","https://www.hhs.texas.gov/sites/default/files/documents/about-hhs/your-rights/office-ombudsman/ombudsman-fostercarefacilityflyer-es.pdf"],
+  ["Our Home Rules sheet","/files/BH-Our-Home-Rules.pdf"]]],
+ ["Agreements",[
+  ["Foster Parent and Child-Placing Agency Agreement","https://drive.google.com/file/d/1a9Q2E1zZbCJq0tO1EAsxC7DQqj_bJYvP/view"],
+  ["Adoption Agreement Form","https://drive.google.com/file/d/11zOs0tXPaQpqOlAWRawpuaQZeADsP4XR/view"],
+  ["Foster Parent and Adoption Agreement Forms folder (Drive)","https://drive.google.com/drive/folders/1yaqDJfOu9PPo3V28R6KjkVaQ4kHyYK7y"]]],
+ ["Forms families use",[
+  ["Daily Medication Administration Log (printable)","https://drive.google.com/file/d/1_e_OAT9dHnneKs7zBN2iFjHTyZkHHTmw/view"],
+  ["Respite Pre-Authorization Form (fillable)","https://drive.google.com/file/d/12ejc-1LwNOv-04o_-1XebeSSw9KXUWJ5/view"],
+  ["Serious Incident Report (SIR) Form","https://form.jotform.com/261068560503049"],
+  ["Fire and Severe Weather Drill Report Form","https://form.jotform.com/261075999547071"],
+  ["Monthly Caregiver Progress Note","https://form.jotform.com/252893935007060"],
+  ["Search Record (last page of the Searches policy)","/files/BH-Searches-Policy.pdf"],
+  ["Belongings Inventory Form (last page of the Daily Life policy)","/files/BH-Daily-Life-for-Children-Policy.pdf"]]],
+ ["Policies",[
+  ["Policies and Procedures Manual","https://drive.google.com/file/d/1M0qBe40tGjaLdJeTEh8KChPBMTRTk1FX/view"],
+  ["Emergency Behavior Intervention Policy","/files/BH-Emergency-Behavior-Intervention-Policy.pdf"],
+  ["Missing Child and Runaway Policy","/files/BH-Missing-Child-and-Runaway-Policy.pdf"],
+  ["Suicide Prevention Caregiver Guide","/files/BH-Suicide-Prevention-Caregiver-Guide.pdf"],
+  ["Respite Care Policy","https://drive.google.com/file/d/1N6lSro0K730OQTt06D8FBgZJTpxxDkm4/view"],
+  ["Everything families see (Family Resources page)","../"]]]];
+function renderForms(){const h=nav("forms")+`<h1>Forms</h1><p class="lead">The forms and handouts staff use at visits, all in one place. Each opens in a new tab so you can print or share it.</p>`+
+ STAFF_FORMS.map(([g,items])=>`<h2>${esc(g)}</h2><div class="card" style="padding:6px 20px"><ul class="formlist">${items.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul></div>`).join("");
+ $("#view").innerHTML=h;wireNav()}
+function wireNav(){$("#navToday")&&($("#navToday").onclick=async()=>{await loadQuestions();renderToday()});$("#navQs")&&($("#navQs").onclick=()=>showQuestions());$("#navRec")&&($("#navRec").onclick=()=>{listFilter="";renderList()});$("#navPeople")&&($("#navPeople").onclick=()=>renderPeople());$("#navHomes")&&($("#navHomes").onclick=()=>renderHomes());$("#navSites")&&($("#navSites").onclick=()=>renderSites());$("#navAct")&&($("#navAct").onclick=()=>showActivity());$("#navForms")&&($("#navForms").onclick=()=>renderForms());window.scrollTo(0,0)}
+/* ---------- time tracking: the dashboard checks in once a minute; only minutes with real use count ---------- */
+let SESS=null,LASTACT=Date.now(),CURPAGE="today";
+function beat(active){if(!SESS)return;try{BHC.client().rpc("portal_heartbeat",{p_session:SESS,p_page:CURPAGE,p_active:!!active}).then(()=>{},()=>{})}catch(e){}}
+function startBeats(){if(SESS)return;SESS=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^Math.random()*16>>c/4).toString(16));
+ ["pointerdown","keydown","scroll","mousemove","touchstart"].forEach(ev=>addEventListener(ev,()=>{LASTACT=Date.now()},{passive:true}));
+ const used=()=>document.visibilityState==="visible"&&Date.now()-LASTACT<90000;beat(false);setInterval(()=>beat(used()),60000);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")beat(Date.now()-LASTACT<90000)})}
+
+/* ---------- Activity (leadership only): who did what, when, and what changed ---------- */
+const ACT_PAGES={today:"Today",questions:"Questions",homes:"Homes",records:"Training",people:"People",sites:"Sites",activity:"Activity"};
+const F_LABEL={standing:"status",standing_since:"status date",active:"portal access on",access:"access level",permissions:"permissions",home_label:"home",full_name:"name",email:"email",caregiver_type:"caregiver type",adoption_motivated:"adoption motivated",initial_verified:"initial verification date",current_verified:"current verification date",prefs:"placement preferences",review_after:"review date",notes:"notes",alias_of:"linked to",voided:"voided",edits:"edit history",hours:"hours",completed_at:"completion date",completed_on:"completion date",course_title:"training",course_code:"training",trainer:"trainer",score:"score",file_path:"attached file",answered_at:"answered",answer_note:"answer note",question:"question",prev_note:"earlier answer",edited:"edited",on_date:"date",event:"event",note:"note",value:"value",state:"progress",name:"name",url:"web address",login:"login",owner:"owner",enabled:"reminders on",staff_to:"staff email list",reply_to:"reply-to list",role:"role"};
+let actRange="7",actWho="staff",actShowViews=true,actSearch="",actFrom="",actTo="",ACTDATA=null;
+const ACT_SKIP=["id","created_at","added_at","updated_at","qhash","alerted_at","attempts","last_error","answered_by","added_by","recorded_by","verified_by","user_id","jotform_submission_id","answers","acknowledgment","attempt","total","source","edits"];
+function actVal(v){if(v===null||v===undefined||v==="")return "(blank)";if(v===true)return "yes";if(v===false)return "no";if(typeof v==="string"&&/^\d{4}-\d{2}-\d{2}(T|$)/.test(v))return v.length>10?fmtDT(v):fmt(v+"T12:00:00");if(Array.isArray(v))return v.length?v.join(", "):"(none)";if(typeof v==="object"){const t=Object.entries(v).filter(([k,x])=>x!==null&&x!==""&&!(Array.isArray(x)&&!x.length)).map(([k,x])=>k+": "+(Array.isArray(x)?x.join(", "):typeof x==="object"?"…":x)).join("; ");return t?(t.length>160?t.slice(0,160)+"…":t):"(none)"}const t=String(v);return t.length>160?t.slice(0,160)+"…":t}
+const fmtDT=d=>new Date(d).toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
+const fmtTime=d=>new Date(d).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+const fmtDur=sec=>{const m=Math.round((sec||0)/60);if(m<1)return "under 1 minute";const h=Math.floor(m/60),r=m%60;return (h?h+(h===1?" hour":" hours"):"")+(h&&r?" ":"")+(r?r+(r===1?" minute":" minutes"):"")};
+function actPerson(id){return(ACTDATA&&ACTDATA.people||[]).find(p=>p.id===id)}
+function actName(id,fallback){const p=actPerson(id);return p?(p.name||p.email):(fallback||"System")}
+function actSubject(r){const x=r.new_row||r.old_row||{};
+ if(r.tbl==="approved_people")return x.full_name||x.email||"a person";
+ if(r.tbl==="completions"||r.tbl==="course_progress"||r.tbl==="caregiver_questions"){const p=actPerson(x.user_id);return (p?(p.name||p.email):"a caregiver")}
+ if(r.tbl==="legacy_training")return x.person_name||"a person";
+ if(r.tbl==="home_events")return x.home_label||"a home";
+ if(r.tbl==="profiles")return x.full_name||x.email||"a person";
+ return x.name||x.key||x.home_label||""}
+function actSentence(r){const x=r.new_row||r.old_row||{},o=r.old_row||{},n=r.new_row||{},who=esc(r.actor?actName(r.actor,r.actor_name):(r.actor_name||"System")),sub=`<b>${esc(actSubject(r))}</b>`,course=esc(x.course_title||courseTitle(x.course_code||"")||"");
+ const T=r.tbl,op=r.op,ch=r.changed||[];
+ if(T==="approved_people"){if(op==="insert")return `${who} added ${sub} to the portal (${esc(x.access||"")}${x.standing?", "+esc(x.standing):""}).`;if(op==="delete")return `${who} removed ${sub} from the portal.`;
+  if(ch.length===1&&ch[0]==="standing")return `${who} changed ${sub}'s status from ${esc(actVal(o.standing))} to ${esc(actVal(n.standing))}.`;return `${who} changed ${sub}'s record (${esc(ch.map(c=>F_LABEL[c]||c).join(", "))}).`}
+ if(T==="completions"){if(op==="insert")return r.actor&&r.actor===x.user_id?`${who} completed ${course}.`:`${who} recorded ${course} as completed for ${sub}.`;if(op==="delete")return `${who} deleted ${sub}'s ${course} completion.`;if(ch.includes("voided"))return n.voided?`${who} voided ${sub}'s ${course} completion.`:`${who} restored ${sub}'s ${course} completion.`;return `${who} edited ${sub}'s ${course} completion (${esc(ch.map(c=>F_LABEL[c]||c).join(", "))}).`}
+ if(T==="legacy_training"){if(op==="insert")return `${who} added a training record for ${sub}: ${course} on ${esc(actVal(x.completed_on))}.`;if(op==="delete")return `${who} deleted ${sub}'s training record: ${course}.`;if(ch.includes("voided"))return n.voided?`${who} voided ${sub}'s training record: ${course}.`:`${who} restored ${sub}'s training record: ${course}.`;return `${who} edited ${sub}'s training record: ${course} (${esc(ch.map(c=>F_LABEL[c]||c).join(", "))}).`}
+ if(T==="home_events"){if(op==="insert")return `${who} added a path entry for ${sub}: ${esc(x.event||"")} on ${esc(actVal(x.on_date))}.`;if(op==="delete")return `${who} deleted a path entry for ${sub}: ${esc(x.event||"")} on ${esc(actVal(x.on_date))}.`;return `${who} edited a path entry for ${sub}.`}
+ if(T==="caregiver_questions"){if(op==="insert")return `${sub} asked a question in ${course}.`;if(ch.includes("answered_at"))return n.answered_at?`${who} marked ${sub}'s question answered${n.answer_note?": "+esc(n.answer_note):"."}`:`${who} reopened ${sub}'s question.`;if(ch.includes("question"))return `${sub} changed a question in ${course}.`;return `${who} updated ${sub}'s question.`}
+ if(T==="course_progress")return `${who} changed ${sub}'s progress in ${course}.`;
+ if(T==="profiles")return op==="insert"?`${sub} created a portal account.`:`${who} changed ${sub}'s account (${esc(ch.map(c=>F_LABEL[c]||c).join(", "))}).`;
+ if(T==="reminder_settings")return `${who} changed the reminder settings (${esc(ch.map(c=>F_LABEL[c]||c).join(", "))}).`;
+ if(T==="portal_settings")return `${who} changed a portal setting: ${esc(x.key||"")}.`;
+ if(T==="bh_sites")return `${who} ${op==="insert"?"added":op==="delete"?"deleted":"changed"} the BH site entry ${sub}.`;
+ if(T==="cert_assets")return `${who} ${op==="insert"?"added":op==="delete"?"deleted":"changed"} a certificate file.`;
+ return `${who} ${op==="insert"?"added":op==="delete"?"deleted":"changed"} a record in ${esc(T)}.`}
+function actDetail(r){const o=r.old_row||{},n=r.new_row||{};let keys=r.op==="update"?(r.changed||[]):Object.keys(r.new_row||r.old_row||{});keys=keys.filter(k=>r.op==="update"||!ACT_SKIP.includes(k)).filter(k=>!(k==="course_code"&&(r.new_row||r.old_row||{}).course_title)).filter(k=>!(r.op!=="update"&&(((r.new_row||r.old_row)[k])===null||((r.new_row||r.old_row)[k])==="")));
+ if(r.tbl==="course_progress")keys=keys.filter(k=>k!=="state").concat(r.op==="update"&&(r.changed||[]).includes("state")?["state"]:[]);
+ if(!keys.length)return "";
+ const rows=keys.map(k=>r.op==="update"?`<tr><th scope="row">${esc(F_LABEL[k]||k)}</th><td>${esc(k==="state"?"(training progress changed)":actVal(o[k]))}</td><td>${esc(k==="state"?"":actVal(n[k]))}</td></tr>`:`<tr><th scope="row">${esc(F_LABEL[k]||k)}</th><td colspan="2">${esc(actVal((r.new_row||r.old_row)[k]))}</td></tr>`).join("");
+ return `<details class="small"><summary>${r.op==="update"?"What changed":r.op==="insert"?"What was added":"What was deleted"}</summary><div class="tscroll"><table class="actdiff">${r.op==="update"?`<thead><tr><th>Item</th><th>Before</th><th>After</th></tr></thead>`:""}<tbody>${rows}</tbody></table></div></details>`}
+const EV_TEXT={sign_in:"signed in",open_admin:"opened the Staff Dashboard",view_person:"opened a training record",view_preview:"previewed a training",view_file:"opened a file",record_live:"recorded a live training",verify:"verified a training",edit_record:"edited a training record",approve_add:"added portal access",approve_edit:"changed portal access",site_edit:"changed a BH site entry",site_delete:"deleted a BH site entry",question_answered:"marked a question answered",view_activity:"opened the Activity page",alert_ack:"marked an inactive-home alert as seen",course_done:"finished a training"};
+function evSentence(e){const who=esc(actName(e.actor,"Someone"));let t=EV_TEXT[e.action]||e.action.replace(/_/g," ");let extra="";
+ if(e.action==="visit")return `${who} opened ${esc(e.target==="/"?"the portal home page":"the page "+e.target)}.`;
+ if(e.action==="view_person"){const p=actPerson(e.target);extra=p?`: <b>${esc(p.name||p.email)}</b>`:""}
+ else if(e.action==="course_done")extra=e.target?`: ${esc(courseTitle(e.target))}`:"";
+ else if(e.target&&!/^[0-9a-f-]{30,}$/.test(e.target))extra=`: ${esc(e.target)}`;
+ return `${who} ${t}${extra}.`}
+function actRangeDates(){const now=new Date();let from,to=new Date(now.getTime()+60000);if(actRange==="custom"&&actFrom){from=new Date(actFrom+"T00:00:00");to=actTo?new Date(new Date(actTo+"T00:00:00").getTime()+86400000):to}else{const d=new Date();d.setHours(0,0,0,0);from=new Date(d.getTime()-(actRange==="1"?0:(+actRange-1))*86400000)}return{from,to}}
+async function showActivity(){if(!(LEAD()||can("manage_staff"))){renderToday();return}const{from,to}=actRangeDates();$("#view").innerHTML=nav("activity")+`<h1>Activity</h1><p class="lead">Loading…</p>`;wireNav();
+ const{data,error}=await BHC.client().rpc("staff_activity",{p_from:from.toISOString(),p_to:to.toISOString(),p_actor:null});
+ if(error){$("#view").innerHTML=nav("activity")+`<h1>Activity</h1><div class="card">Could not load activity: ${esc(error.message)}</div>`;wireNav();return}
+ ACTDATA=data||{changes:[],events:[],sessions:[],people:[]};BHC.log("view_activity","");renderActivity()}
+function renderActivity(){const D=ACTDATA;const role=id=>{const p=actPerson(id);return p?p.role:null};const isStaff=id=>!id||["staff","leadership"].includes(role(id));
+ const whoOk=id=>actWho==="all"?true:actWho==="staff"?isStaff(id):actWho==="caregivers"?!isStaff(id):id===actWho;
+ const items=[];
+ D.changes.forEach(r=>{if(!whoOk(r.actor))return;items.push({at:r.at,k:"c",html:actSentence(r),detail:actDetail(r)})});
+ if(actShowViews)D.events.forEach(e=>{if(!whoOk(e.actor))return;if(e.action==="course_done")return;items.push({at:e.at,k:"v",html:evSentence(e)})});
+ const q=actSearch.trim().toLowerCase();const shown=(q?items.filter(i=>(i.html+(i.detail||"")).replace(/<[^>]+>/g," ").toLowerCase().includes(q)):items).sort((a,b)=>a.at<b.at?1:-1);
+ const staffPeople=(D.people||[]).filter(p=>["staff","leadership"].includes(p.role)).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+ const sess=D.sessions.filter(s=>whoOk(s.user_id));
+ const byPerson={};sess.forEach(s=>{const b=byPerson[s.user_id]=byPerson[s.user_id]||{n:0,sec:0,last:null};b.n++;b.sec+=s.active_seconds||0;if(!b.last||s.last_seen>b.last)b.last=s.last_seen});
+ D.changes.forEach(r=>{if(r.actor&&byPerson[r.actor])byPerson[r.actor].ch=(byPerson[r.actor].ch||0)+1});
+ const days={};shown.slice(0,600).forEach(i=>{const d=new Date(i.at).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});(days[d]=days[d]||[]).push(i)});
+ let h=nav("activity")+`<h1>Activity</h1><p class="lead">Who signed in, how long they used the Staff Dashboard, what they opened and every change made to portal records, with what it said before and after. The change log is kept by the database itself and cannot be edited or deleted. Only leadership can see this page.</p>
+ <div class="card noprint"><div class="grid2" style="gap:10px">
+ <div><label for="actWho">Whose activity</label><select id="actWho"><option value="staff" ${actWho==="staff"?"selected":""}>All staff and leadership</option>${staffPeople.map(p=>`<option value="${esc(p.id)}" ${actWho===p.id?"selected":""}>${esc(p.name||p.email)}</option>`).join("")}<option value="caregivers" ${actWho==="caregivers"?"selected":""}>Caregivers</option><option value="all" ${actWho==="all"?"selected":""}>Everyone</option></select></div>
+ <div><label for="actRange">Dates</label><select id="actRange">${[["1","Today"],["7","Last 7 days"],["30","Last 30 days"],["90","Last 90 days"],["custom","Choose dates"]].map(([v,t])=>`<option value="${v}" ${actRange===v?"selected":""}>${t}</option>`).join("")}</select></div>
+ ${actRange==="custom"?`<div><label for="actFrom">From</label><input type="date" id="actFrom" value="${esc(actFrom)}"></div><div><label for="actTo">Through</label><input type="date" id="actTo" value="${esc(actTo)}"></div>`:""}
+ <div><label for="actSearch">Search</label><input type="search" id="actSearch" value="${esc(actSearch)}" placeholder="A name, home or training"></div>
+ <div style="align-self:end"><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="actViews" ${actShowViews?"checked":""}> Include sign-ins and pages opened</label></div>
+ </div>${actRange==="custom"?`<button class="btn sm" id="actGo" style="margin-top:10px">Show these dates</button>`:""}</div>`;
+ const ppl=Object.entries(byPerson).sort((a,b)=>b[1].sec-a[1].sec);
+ h+=`<h2>Time in the Staff Dashboard</h2>${ppl.length?`<div class="tscroll"><table class="hometable"><thead><tr><th>Person</th><th>Sessions</th><th>Time actively using it</th><th>Changes made</th><th>Last active</th></tr></thead><tbody>${ppl.map(([id,b])=>`<tr><td data-l="Person"><b>${esc(actName(id))}</b></td><td data-l="Sessions">${b.n}</td><td data-l="Active time">${esc(fmtDur(b.sec))}</td><td data-l="Changes">${b.ch||0}</td><td data-l="Last active">${esc(fmtDT(b.last))}</td></tr>`).join("")}</tbody></table></div><p class="small muted">Time counts only minutes when the person was actually clicking, typing or scrolling with the dashboard on screen, so it is approximate. Time tracking began November 14, 2026.</p>`:`<div class="card muted">No Staff Dashboard sessions in these dates.</div>`}`;
+ h+=`<h2>What happened</h2>`+(shown.length?Object.entries(days).map(([d,list])=>`<h3 style="margin:16px 0 6px">${esc(d)}</h3><ul class="actlist">${list.map(i=>`<li class="${i.k==="c"?"actc":"actv"}"><span class="acttime">${esc(fmtTime(i.at))}</span><div>${i.html}${i.detail||""}</div></li>`).join("")}</ul>`).join("")+(shown.length>600?`<p class="small muted">Showing the 600 most recent. Narrow the dates or search to see more.</p>`:""):`<div class="card muted">Nothing found for these choices.</div>`)+`<p class="small muted" style="margin-top:14px">The detailed change log began November 14, 2026. Earlier status changes still appear on each home's page.</p>`;
+ $("#view").innerHTML=h;wireNav();
+ $("#actWho").onchange=e=>{actWho=e.target.value;renderActivity()};
+ $("#actRange").onchange=e=>{actRange=e.target.value;if(actRange==="custom")renderActivity();else showActivity()};
+ $("#actViews").onchange=e=>{actShowViews=e.target.checked;renderActivity()};
+ $("#actSearch").oninput=e=>{actSearch=e.target.value;clearTimeout(window._asT);window._asT=setTimeout(()=>{const pos=e.target.selectionStart;renderActivity();const i=$("#actSearch");i.focus();try{i.setSelectionRange(pos,pos)}catch(x){}},350)};
+ $("#actGo")&&($("#actGo").onclick=()=>{actFrom=($("#actFrom")||{}).value||"";actTo=($("#actTo")||{}).value||"";if(!actFrom){toast("Choose a start date");return}showActivity()})}
+async function loadQuestions(){try{const r=await BHC.client().rpc("staff_questions");if(!r.error&&Array.isArray(r.data)){QUESTIONS=r.data;return}const{data,error}=await BHC.client().from("caregiver_questions").select("*").order("asked_at",{ascending:false}).order("id",{ascending:false});if(!error)QUESTIONS=data||[]}catch(e){}}
+const courseTitle=c=>{const x=CAT.find(k=>k.code===c);return x?x.title:c};
+const openQs=()=>QUESTIONS.filter(q=>!q.answered_at);
+const qPerson=q=>PEOPLE.find(p=>p.id===q.user_id);
+function qCard(q,full){const p=qPerson(q);const nmTxt=p?(p.full_name||p.email):(q.asker_name||q.asker_email||"A caregiver");const homeTxt=p&&p.home_label||q.asker_home||"";
+ return `<article class="card" style="margin:10px 0"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:baseline"><b>${p?`<a href="#" data-qp="${esc(p.id)}">${esc(nmTxt)}</a>`:esc(nmTxt)}</b><span class="small muted">${esc(homeTxt)}</span><span class="spacer"></span><span class="small muted">${esc(courseTitle(q.course_code))}, ${esc(fmt(q.asked_at))}</span></div>
+ <blockquote style="margin:8px 0;padding:10px 14px;border-left:4px solid var(--brown);background:var(--cream);white-space:pre-wrap;overflow-wrap:anywhere">${esc(q.question)}</blockquote>
+ ${q.answered_at?`<p class="small" style="margin:0"><span class="pill ok">Answered</span> ${esc(fmt(q.answered_at))} by ${esc(q.answerer_name||(q.answered_by?whoName(q.answered_by):"staff"))}${q.answer_note?`: ${esc(q.answer_note)}`:""} ${full?`<a href="#" class="small" data-qreopen="${esc(q.id)}">Reopen</a>`:""}</p>`:
+ `${q.prev_note?`<p class="small muted" style="margin:0 0 6px">Earlier answer: ${esc(q.prev_note)}</p>`:""}${q.edited?`<p class="small muted" style="margin:0 0 6px">The caregiver changed this question after it was first sent.</p>`:""}<form class="noprint" data-qform="${esc(q.id)}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0"><input type="text" maxlength="300" id="qn_${esc(q.id)}" placeholder="How it was answered, e.g., emailed the handouts 11/14" aria-label="How this question was answered" style="flex:1 1 260px;padding:.55rem .7rem;border:1px solid #8A7B70;border-radius:8px;min-height:44px"><button type="submit" class="btn sm" data-qans="${esc(q.id)}" style="min-height:44px">Mark answered</button></form>`}</article>`}
+function qRerender(after){const y=window.scrollY;after();window.scrollTo(0,y);const t=document.querySelector("[data-qform] input")||document.querySelector("#view h1");if(t){if(t.tagName==="H1")t.setAttribute("tabindex","-1");t.focus({preventScroll:true})}}
+function wireQs(after){document.querySelectorAll("[data-qp]").forEach(a=>a.onclick=e=>{e.preventDefault();renderPerson(a.dataset.qp)});
+ document.querySelectorAll("[data-qform]").forEach(f=>f.onsubmit=async e=>{e.preventDefault();const id=+f.dataset.qform;const b=f.querySelector("button");if(b.disabled)return;const n=($("#qn_"+id)||{}).value||"";b.disabled=true;const{data,error}=await BHC.client().rpc("answer_question",{p_id:id,p_note:n.trim()||null});b.disabled=false;if(error){toast("Could not save: "+error.message);return}BHC.log("question_answered",String(id));await loadQuestions();toast(data?"Marked answered":"Already marked answered");qRerender(after)});
+ document.querySelectorAll("[data-qreopen]").forEach(a=>a.onclick=async e=>{e.preventDefault();if(!confirm("Put this question back on the unanswered list? The answer note will be kept in the history."))return;const{error}=await BHC.client().rpc("reopen_question",{p_id:+a.dataset.qreopen});if(error){toast("Could not reopen: "+error.message);return}await loadQuestions();toast("Reopened");qRerender(after)})}
+async function showQuestions(){await loadQuestions();renderQuestions()}
+function renderQuestions(){const open=openQs(),done=QUESTIONS.filter(q=>q.answered_at);
+ let h=nav("questions")+`<h1>Caregiver questions</h1><p class="lead">Questions caregivers type in a training. The leadership team gets an email when a new one comes in; replying to that email goes straight to the caregiver. Mark each one answered here so everyone can see it was handled. Families do not see this page.</p>`;
+ h+=open.length?open.map(q=>qCard(q,true)).join(""):`<div class="card muted">No unanswered questions right now.</div>`;
+ if(done.length)h+=`<details style="margin-top:14px"><summary><b>Answered (${done.length})</b></summary>${done.map(q=>qCard(q,true)).join("")}</details>`;
+ $("#view").innerHTML=h;wireNav();wireQs(renderQuestions)}
+async function loadApproved(){const{data,error}=await BHC.client().from("approved_people").select("*").order("home_label");if(error)throw error;APPROVED=data||[]}
+let pFilter="",pShowOff=false;
+function renderPeople(){
+ const signed=new Set(PEOPLE.map(p=>(p.email||"").toLowerCase()));
+ const rows=APPROVED.filter(a=>(LEAD()||a.access!=="leadership")&&(pShowOff||a.active)&&(!pFilter||((a.email+" "+(a.full_name||"")+" "+(a.home_label||"")).toLowerCase().includes(pFilter))));
+ const offN=APPROVED.filter(a=>!a.active&&(LEAD()||a.access!=="leadership")).length;
+ let h=nav("people")+`<h1>Approved people</h1><p class="lead">Only people on this list can use the portal, and each person's access comes from this list. Turning someone off locks them out of every record right away, including their own; their completed trainings stay on file for inspections.</p>
+ <div class="bar"><input id="pq" type="search" placeholder="Search by email, name or home" value="${esc(pFilter)}" aria-label="Search approved people"><label class="small" style="display:flex;gap:8px;align-items:center;margin:0;font-weight:400;white-space:nowrap"><input type="checkbox" id="poff" ${pShowOff?"checked":""}> Show turned-off (${offN})</label>${can("manage_families")?`<button class="btn sm" id="padd">Add a person</button>`:""}</div>
+ <div class="tscroll"><table class="hometable"><thead><tr><th>Name</th><th>Home</th><th>Access</th><th>Sign-in</th><th class="noprint"></th></tr></thead><tbody>${rows.map(a=>`<tr><td data-l="Name"><a href="#" data-pname="${esc(a.email)}" data-pn="${esc(a.full_name||"")}" title="Open training record"><b>${esc(a.full_name||"(no name yet)")}</b></a><br><span class="small muted">${esc(a.email)}</span></td><td data-l="Home">${a.home_label?(isHomeRow(a)?`<a href="#" data-gohome2="${esc(a.home_label)}" title="Open this home">${esc(a.home_label)}</a>`:esc(a.home_label)):""}${isHomeRow(a)?"<br>"+stPill(a.standing):""}</td><td data-l="Access">${esc((v=>v.charAt(0).toUpperCase()+v.slice(1))(LEAD()?a.access:(a.access==="caregiver"?"caregiver":"staff")))}${a.access==="staff"&&LEAD()?`<br><span class="small muted">${(a.permissions||[]).map(x=>esc((PERM_LABELS[x]||x).replace(" (coming)",""))).join(", ")||"No switches on"}</span>`:""}</td><td data-l="Sign-in">${a.active?(signed.has(a.email)?`<span class="pill ok">Signed in before</span>`:`<span class="pill none">Not signed in yet</span>`):`<span class="pill over">Turned off</span>`}</td><td class="noprint">${can("manage_families")&&(LEAD()||a.access!=="leadership")?`<button class="btn ghost sm" data-edit="${esc(a.email)}">Edit</button>`:""}</td></tr>`).join("")}</tbody></table></div>
+ <p class="small muted">${rows.length} shown. Emails from the BH tracker's Email Distribution List were loaded on November 9, 2026. The full name on each email connects that person's earlier training records, so enter it exactly as it appears on their training record.</p>`;
+ $("#view").innerHTML=h;wireNav();
+ $("#pq").oninput=e=>{pFilter=e.target.value.toLowerCase();const pos=e.target.selectionStart;renderPeople();const q=$("#pq");q.focus();q.setSelectionRange(pos,pos)};
+ $("#poff").onchange=e=>{pShowOff=e.target.checked;renderPeople()};
+ $("#padd")&&($("#padd").onclick=()=>editPerson(null));
+ document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editPerson(APPROVED.find(a=>a.email===b.dataset.edit)));wireNames();wireHomeLinks()}
+function wireHomeLinks(){document.querySelectorAll("[data-gohome2]").forEach(a=>a.onclick=e=>{e.preventDefault();e.stopPropagation();const h=a.dataset.gohome2;hSearch=h;hMatch=null;hMatchOpen=false;hAdopt=false;renderHomes();window.scrollTo(0,0)})}
+function editPerson(a){const isNew=!a;a=a||{email:"",full_name:"",home_label:"",caregiver_type:"Foster Caregiver",access:"caregiver",active:true,permissions:[],notes:"",standing:"Applicant"};const lead=ME.role==="leadership";
+ $("#view").innerHTML=nav("people")+`<h1>${isNew?"Add a person":"Edit "+esc(a.email)}</h1><div class="card form">
+ <div class="row2"><div><label for="ae">Email</label><input id="ae" type="email" value="${esc(a.email)}" ${isNew?"":"disabled"}></div><div><label for="an">Full name</label><input id="an" type="text" value="${esc(a.full_name||"")}" placeholder="Filled in when they first sign in, if left blank"></div></div>
+ <div class="row2"><div><label for="ah">Foster home or staff role</label><input id="ah" type="text" value="${esc(a.home_label||"")}" placeholder="e.g., Johnson, Mark & Lisa"></div><div><label for="at">Type</label><select id="at">${TYPES.map(t=>`<option ${t===a.caregiver_type?"selected":""}>${t}</option>`).join("")}</select></div></div>
+ ${lead?`<label for="aa">Access level</label><select id="aa">${["caregiver","staff","leadership"].map(r=>`<option ${r===a.access?"selected":""}>${r}</option>`).join("")}</select>
+ <div id="permBox" style="${a.access==="staff"?"":"display:none"}"><label>Permission switches</label>${Object.entries(PERM_LABELS).map(([k,v])=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:6px 0"><input type="checkbox" class="perm" value="${k}" ${(a.permissions||[]).includes(k)?"checked":""} style="width:auto"> ${esc(v)}</label>`).join("")}</div>`:a.email&&a.email===(ME._email||"").toLowerCase()?`<p class="small muted">Access level: ${esc(a.access)}.</p>`:`<label for="aa">Access level</label><select id="aa">${["caregiver","staff"].map(r=>`<option ${r===a.access?"selected":""}>${r}</option>`).join("")}</select>`}
+ ${isNew?`<div id="stBox"><label for="ast">Home status</label><select id="ast">${STANDINGS.filter(x=>x==="Applicant"||x==="Active").map(x=>`<option ${x===a.standing?"selected":""}>${x}</option>`).join("")}</select><p class="small muted" style="margin:4px 0 0">If this person joins a home already on the list, they take that home's status.</p></div>`:isHomeRow(a)?`<p class="small" style="margin:12px 0 0">Home status: ${stPill(a.standing)} since ${esc(fmtYmd(a.standing_since))}. <a href="#" id="toHomes">Change it on the Homes page</a>, so both caregivers move together.</p>`:""}
+ <label for="ano">Notes (optional, no child information)</label><input id="ano" type="text" maxlength="300" value="${esc(a.notes||"")}">
+ <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="aact" ${a.active?"checked":""} ${!lead&&a.email&&a.email===(ME._email||"").toLowerCase()?"disabled":""} style="width:auto"> Portal access on</label>
+ <p style="margin-top:14px"><button class="btn" id="asave">Save</button> <button class="btn ghost" id="acancel">Cancel</button></p></div>`;
+ wireNav();$("#acancel").onclick=renderPeople;$("#toHomes")&&($("#toHomes").onclick=e=>{e.preventDefault();hTab=(a.standing==="Withdrawn"||a.standing==="Closed")?"Closed":(a.standing||"Active");renderHomes()});
+ const stVis=()=>{const bx=$("#stBox");if(!bx)return;const acc=$("#aa")?$("#aa").value:a.access;bx.style.display=acc==="caregiver"&&$("#at").value!=="Contracted Provider"&&$("#at").value!=="Staff"?"":"none"};stVis();$("#at").addEventListener("change",stVis);$("#aa")&&$("#aa").addEventListener("change",stVis);
+ $("#aa")&&($("#aa").onchange=e=>{$("#permBox").style.display=e.target.value==="staff"?"":"none"});
+ $("#asave").onclick=async()=>{const email=(isNew?$("#ae").value:a.email).trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast("Enter a valid email");return}
+  const row={full_name:$("#an").value.trim()||null,home_label:$("#ah").value.trim()||null,caregiver_type:$("#at").value,notes:$("#ano").value.trim()||null,active:$("#aact").checked};
+  if(!lead&&$("#aa"))row.access=$("#aa").value;
+  if(lead){row.access=$("#aa").value;row.permissions=row.access==="staff"?[...document.querySelectorAll(".perm:checked")].map(x=>x.value):[]}
+  if(lead&&email===(ME._email||"").toLowerCase()&&(row.access!=="leadership"||!row.active)){toast("You cannot remove your own leadership access");return}
+  let res;if(isNew){row.email=email;if(!lead)row.access=row.access||"caregiver";
+   if((row.access||"caregiver")==="caregiver"&&row.caregiver_type!=="Contracted Provider"&&row.caregiver_type!=="Staff"){const same=APPROVED.find(x=>isHomeRow(x)&&row.home_label&&x.home_label===row.home_label);
+    if(same&&!["Withdrawn","Closed"].includes(same.standing)){row.standing=same.standing||"Active";row.standing_since=same.standing_since;row.adoption_motivated=!!same.adoption_motivated}else row.standing=$("#ast")?$("#ast").value:"Applicant"}res=await BHC.client().from("approved_people").insert(row)}else res=await BHC.client().from("approved_people").update(row).eq("email",email);
+  if(res.error){toast(/duplicate|unique/i.test(res.error.message)?"That email is already on the list":"Could not save: "+res.error.message);return}
+  BHC.log(isNew?"approve_add":"approve_edit",email);await loadApproved();await load().catch(()=>{});toast("Saved");renderPeople()}}
+
+/* ---------- BH sites and logins (leadership only; no passwords) ---------- */
+let SITES=[];const SITE_CATS=["Families and licensing","State and contracts","Training and certification","Website and tech","BHA","Other"];
+async function renderSites(){$("#view").innerHTML=nav("sites")+`<div class="card">Loading…</div>`;wireNav();
+ const{data,error}=await BHC.client().from("bh_sites").select("*").order("name");if(error){$("#view").innerHTML=nav("sites")+`<div class="card">Could not load: ${esc(error.message)}</div>`;wireNav();return}SITES=data||[];
+ const cats=SITE_CATS.concat([...new Set(SITES.map(x=>x.cat||"Other"))].filter(c=>!SITE_CATS.includes(c)));
+ let h=nav("sites")+`<h1>BH sites and logins</h1><p class="lead">The websites Benevolent House uses, who signs in, and how. Only leadership can see this page. Keep passwords in your password manager, not here.</p><div class="bar"><button class="btn sm" id="sadd">Add a site</button></div>`;
+ cats.forEach(c=>{const rows=SITES.filter(x=>(x.cat||"Other")===c);if(!rows.length)return;h+=`<h2>${esc(c)}</h2><div class="tscroll"><table><thead><tr><th>Site</th><th>Used for</th><th>Sign-in</th><th>Who</th><th>Notes</th><th class="noprint"></th></tr></thead><tbody>${rows.map(x=>`<tr><td><b>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>`:esc(x.name)}</b></td><td>${esc(x.use)}</td><td class="small">${esc(x.login)}</td><td class="small">${esc(x.who)}</td><td class="small">${esc(x.notes)}</td><td class="noprint"><button class="btn ghost sm" data-site="${esc(x.id)}">Edit</button></td></tr>`).join("")}</tbody></table></div>`});
+ $("#view").innerHTML=h;wireNav();$("#sadd").onclick=()=>editSite(null);document.querySelectorAll("[data-site]").forEach(b=>b.onclick=()=>editSite(SITES.find(x=>x.id===b.dataset.site)))}
+function editSite(x){const isNew=!x;x=x||{name:"",cat:"Other",url:"",login:"",use:"",who:"",notes:""};
+ const f=(id,l,v,ph)=>`<label for="${id}">${l}</label><input id="${id}" type="text" value="${esc(v||"")}" placeholder="${esc(ph||"")}">`;
+ $("#view").innerHTML=nav("sites")+`<h1>${isNew?"Add a site":"Edit "+esc(x.name)}</h1><div class="card"><div class="row2"><div>${f("sn","Site name",x.name)}</div><div><label for="sc">Category</label><select id="sc">${(SITE_CATS.includes(x.cat||"Other")?SITE_CATS:SITE_CATS.concat([x.cat])).map(c=>`<option ${c===(x.cat||"Other")?"selected":""}>${esc(c)}</option>`).join("")}</select></div></div>
+ ${f("su","Web address",x.url,"https://")}${f("sl","How you sign in (username or account, never the password)",x.login)}${f("se","Used for",x.use)}${f("sw","Who has access",x.who)}${f("so","Notes",x.notes)}
+ <p style="margin-top:14px"><button class="btn" id="ssave">Save</button> <button class="btn ghost" id="scancel">Cancel</button>${isNew?"":` <button class="btn ghost" id="sdel" style="float:right">Delete</button>`}</p></div>`;
+ wireNav();$("#scancel").onclick=renderSites;
+ $("#ssave").onclick=async()=>{const row={name:$("#sn").value.trim(),cat:$("#sc").value,url:$("#su").value.trim(),login:$("#sl").value.trim(),use:$("#se").value.trim(),who:$("#sw").value.trim(),notes:$("#so").value.trim()};
+  if(!row.name){toast("Enter the site name");return}if(row.url&&!/^https?:\/\//i.test(row.url))row.url="https://"+row.url;if(/password|pwd|passcode|pw:/i.test(row.login+" "+row.notes+" "+row.use)&&!confirm2()){return}
+  const b=$("#ssave");b.disabled=true;const res=isNew?await BHC.client().from("bh_sites").insert(row):await BHC.client().from("bh_sites").update(row).eq("id",x.id);b.disabled=false;
+  if(res.error){toast("Could not save: "+res.error.message);return}BHC.log("site_edit",row.name);toast("Saved");renderSites()};
+ $("#sdel")&&($("#sdel").onclick=async()=>{if(!confirmRemove("site:"+x.id))return;const{error}=await BHC.client().from("bh_sites").delete().eq("id",x.id);if(error){toast("Could not delete: "+error.message);return}BHC.log("site_delete",x.name);toast("Deleted");renderSites()})}
+let pwWarned=0;function confirm2(){if(Date.now()-pwWarned<6000)return true;pwWarned=Date.now();toast("Please do not save passwords here. Press Save again if this is not a password.");return false}
+let idleT=null;function idle(){clearTimeout(idleT);idleT=setTimeout(async()=>{await BHC.signOut();location.reload()},30*60*1000)}
+["click","keydown","mousemove","touchstart"].forEach(ev=>document.addEventListener(ev,idle,{passive:true}));
+async function start(u){
+ let p;try{p=await BHC.profile(true)}catch(e){}
+ if(!p){$("#view").innerHTML=`<div class="card"><h1>This page is for Benevolent House staff</h1><p>Your email is not set up for the admin page. Your own trainings are on the <a href="../">portal home</a>.</p><p><button class="btn ghost sm" id="so">Sign out</button></p></div>`;$("#so").onclick=async()=>{await BHC.signOut();location.reload()};return}
+ ME=p;try{const r=await BHC.client().rpc("my_permissions");PERMS=r.data||[]}catch(e){PERMS=[]}
+ $("#who").textContent=(p.full_name||p._email);$("#hdrOut").classList.remove("hidden");$("#hdrOut").onclick=async()=>{await BHC.signOut();location.reload()};
+ if(!(can("view_training")||can("manage_families"))){$("#view").innerHTML=`<div class="card"><h1>This page is for Benevolent House staff</h1><p>You are signed in as ${esc(p.full_name||p._email)}. Your own trainings and certificates are on the <a href="../">portal home</a>.</p><p><button class="btn ghost sm" id="so">Sign out</button></p></div>`;$("#so").onclick=async()=>{await BHC.signOut();location.reload()};return}
+ idle();try{BHC.visit()}catch(e){}$("#view").innerHTML=`<div class="card">Loading…</div>`;
+ try{await Promise.all([can("view_training")?load():Promise.resolve(),loadApproved(),loadQuestions(),loadAcks()])}catch(e){$("#view").innerHTML=`<div class="card">Could not load records: ${esc(e.message||e)}</div>`;return}
+ BHC.log("open_admin","");startBeats();const an=$("#actNotice");if(an)an.hidden=false;renderToday()}
+
+(async function(){
+ if(!window.BHC||!BHC.available()){$("#view").innerHTML=`<div class="card">The admin page needs an internet connection. Please check your connection and refresh.</div>`;return}
+ const s=await BHC.session();
+ if(s){start();return}
+ $("#view").innerHTML=`<h1>Staff Dashboard</h1><p class="lead">Sign in with your Benevolent House email to see every caregiver's training records.</p><div class="card" id="host"></div>`;
+ BHSignIn($("#host"),()=>start(),{roles:["Staff","Foster Caregiver","Kinship Caregiver","Adoptive Parent","Foster and Adoptive Caregiver","Contracted Provider"]});
+})();
+</script>
+<script>document.addEventListener("click",e=>{const a=e.target.closest("[data-pname],[data-gohome2]");if(!a||a.onclick)return;e.preventDefault();e.stopPropagation();if(a.dataset.gohome2){hSearch=a.dataset.gohome2;hMatch=null;hMatchOpen=false;hAdopt=false;renderHomes();window.scrollTo(0,0);return}if(openPersonBy(a.dataset.pname,a.dataset.pn||"")&&a.dataset.only){LOGONLY=a.dataset.only;renderPerson(sel.id)}},true);document.addEventListener("click",e=>{const rb=e.target.closest("[data-recfor]");if(rb){e.preventDefault();const s=document.getElementById("rc");if(s){s.value=rb.dataset.recfor;s.dispatchEvent(new Event("change"));s.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>{const d=document.getElementById("rd");d&&d.focus()},400)}}});document.addEventListener("click",e=>{document.querySelectorAll("details.rowmenu[open]").forEach(d=>{if(!d.contains(e.target)||e.target.closest(".menu .btn"))d.removeAttribute("open")})});document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll("details.rowmenu[open]").forEach(d=>{const f=d.contains(document.activeElement);d.removeAttribute("open");if(f)d.querySelector("summary").focus()})});</script>
+</body>
+</html>
