@@ -28,7 +28,7 @@ window.BH_RESOURCES=[
   {h:"Forms and tools",items:[
    {t:"Respite Pre-Authorization Form (fillable)",n:"Send to your case manager before any overnight care or respite.",u:"https://drive.google.com/file/d/12ejc-1LwNOv-04o_-1XebeSSw9KXUWJ5/view?usp=sharing"},
    {t:"Serious Incident Report (SIR) Form",n:"Tell Benevolent House about serious incidents right away. As a mandated reporter, you can also report directly to the Texas Abuse Hotline at 1-800-252-5400. In an emergency, call 911.",u:"https://form.jotform.com/261068560503049"},
-   {t:"Belongings Inventory",n:"Fill in and sign each child's inventory at admission, once each calendar quarter and at discharge.",u:"/inventory/"},
+   {t:"Belongings Inventory",n:"Fill in and sign each child's inventory at admission, once each calendar quarter (foster homes) and at discharge.",u:"/inventory/"},
    {t:"Belongings Inventory Form (printable backup)",n:"Use only if you cannot use the portal. Give the completed form to your case manager.",u:"/files/BH-Belongings-Inventory-Form.pdf"},
    {t:"Daily Medication Administration Log (printable)",n:"Print one for each child who takes medication.",u:"https://drive.google.com/file/d/1_e_OAT9dHnneKs7zBN2iFjHTyZkHHTmw/view?usp=sharing"},
    {t:"Fire and Severe Weather Drill Report Form",n:"Report each fire and severe weather drill you practice at home.",u:"https://form.jotform.com/261075999547071"},
