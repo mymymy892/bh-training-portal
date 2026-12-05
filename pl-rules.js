@@ -16,16 +16,15 @@
   const dob=D(p.child_dob), newCare=!!p.new_to_care, rem=D(p.removal_date)||placed;
   const age=ageYears(dob,placed), out=[];
   const it=(o)=>out.push(Object.assign({who:"family"},o));
-  if(p.seven_day_at)it({key:"seven_day",label:"7-day visit with your case manager",due:new Date(p.seven_day_at),who:"staff",timed:true});
+  if(p.seven_day_at)it({key:"seven_day",label:"7-day visit with your case manager",staffLabel:"7-day visit (case manager)",due:new Date(p.seven_day_at),who:"staff",timed:true});
   if(p.three_day_needed)it({key:"three_day",label:"3-Day Medical Exam",due:bizAdd(rem,3),info:"The child's caseworker said this exam is needed. It is due by the end of the third business day after the child came into care.",upload:true});
   if(newCare)it({key:"thsteps_medical",label:"Texas Health Steps medical checkup",due:add(rem,30),info:"Due within 30 days after the child came into DFPS care.",upload:true});
   if(newCare&&dob){const six=addMonths(dob,6);
-   if(six<=rem)it({key:"thsteps_dental",label:"Texas Health Steps dental checkup",due:add(rem,60),info:"Schedule it within 30 days of placement. It is overdue after 60 days in care.",upload:true});
+   if(six<=rem)it({key:"thsteps_dental",label:"Texas Health Steps dental checkup",due:add(rem,30),info:"Schedule it by this date. It is overdue after "+window.PL_FMT(add(rem,60))+".",upload:true});
    else it({key:"thsteps_dental",label:"First Texas Health Steps dental checkup",due:add(six,30),info:"Due within 30 days after the child turns 6 months old.",upload:true})}
   if(age!==null&&age>=3&&age<=17){
-   const ocok=/ocok|our community/i.test(p.sscc||""), t3cDays=p.t3c?(age<6?21:30):null;
-   const due=minD([newCare?add(rem,30):null, ocok?add(placed,21):null, t3cDays?add(placed,t3cDays):null]);
-   if(due)it({key:"cans",label:"CANS assessment",due,info:(ocok||p.t3c)?"For this child, the earliest required date applies (the SSCC or the child's T3C service package can require 21 days after placement).":"Due within 30 days after the child came into DFPS care.",upload:true})}
+   const due=minD([newCare?add(rem,30):null, add(placed,21)]);
+   it({key:"cans",label:"CANS assessment",due,info:"Benevolent House's deadline is 21 days after placement, the earliest any SSCC or T3C service package requires.",upload:true})}
   if(age!==null&&age<3)it({key:"eci",label:"Early Childhood Intervention (ECI)",info:"Ask the child's caseworker whether an ECI referral was made, and tell your case manager what they say.",noDue:true});
   it({key:"star_call",label:"Call STAR Health for a PCP change and a letter of eligibility",due:add(placed,3),info:"Step-by-step instructions are on the STAR Health page.",link:STAR,linkLabel:"Open the STAR Health steps"});
   const byVisit=p.seven_day_at?new Date(p.seven_day_at):add(placed,7);
@@ -36,6 +35,7 @@
   it({key:"binder",label:"Child's binder set up",due:byVisit,info:"Keep the child's documents together so they are ready when asked for."});
   it({key:"medlog",label:"Medication log started (only if the child takes medicine)",due:placed,link:MEDLOG,linkLabel:"Open the medication log",optional:true});
   it({key:"other_docs",label:"Other documents you received",upload:true,noDue:true,info:"Court orders, birth certificate, Medicaid card, immunization record, CPS service plan, or anything else from the caseworker."});
+  out.forEach(i=>{if(i.due&&!i.timed&&(i.due-placed)/864e5>60)i.later=true});
   return out};
  window.PL_FMT=d=>d?d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"}):"";
 })();

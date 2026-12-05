@@ -15,6 +15,7 @@ button{font:inherit;cursor:pointer}
 .btn:hover{background:var(--green-dk)}
 .btn.ghost{background:#fff;color:var(--brown-dk);border:1.5px solid #8A6A50}
 .btn.sm{font-size:.9rem;padding:.4rem .8rem}
+.btn:focus-visible,.btn:focus-within{outline:3px solid #C9A227;outline-offset:2px}
 header.top{background:#fff;border-bottom:1px solid var(--line)}
 .wrap{max-width:860px;margin:0 auto;padding:0 16px}
 .topbar{display:flex;align-items:center;gap:14px;padding:10px 0}.topbar img{height:48px}
@@ -82,7 +83,7 @@ function draw(){
    const cls=!isDone&&days!==null&&!i.timed&&!i.optional?(days<0?"late":days<=3?"soon":""):"";
    return `<div class="item"><span class="dot ${isDone?"done":""}" aria-hidden="true"></span><div>
     <div class="lbl">${esc(i.label)}${isDone?' <span class="sr-only">(done)</span>':""}</div>
-    ${dueTxt?`<div class="due ${cls}">${esc(dueTxt)}${cls==="late"?" (past due)":""}</div>`:""}
+    ${dueTxt?`<div class="due ${cls==="late"?"soon":cls}">${esc(dueTxt)}${cls==="late"?" (this date has passed, please let your case manager know where things stand)":""}${i.later?" (coming up later)":""}</div>`:""}
     ${i.info?`<div class="info">${esc(i.info)}</div>`:""}
     ${i.who==="staff"?"":`<div class="acts">
      ${i.link?`<a class="btn ghost sm" href="${i.link}" target="_blank" rel="noopener">${esc(i.linkLabel||"Open")}</a>`:""}
@@ -95,7 +96,8 @@ function draw(){
   </section>`}).join("")+
  `<p class="meta">Need help with the first doctor visit? See the <a href="/star-health/">STAR Health steps</a>. Questions? Call your case manager or the office at (214) 774-4871. After hours, call Benevolent House on-call staff at (972) 268-1516.</p>`;
  $$("[data-done]").forEach(b=>b.onclick=async()=>{const[id,k,on]=b.dataset.done.split("|");b.disabled=true;const{error}=await BHC.client().rpc("pl_item",{p_id:+id,p_item:k,p_file:null,p_note:null,p_done:on==="1"});b.disabled=false;if(error){toast("Could not save. Please try again.");return}await load();draw();toast(on==="1"?"Marked done":"Updated")});
- $$("[data-note]").forEach(b=>b.onclick=async()=>{const[id,k]=b.dataset.note.split("|");const cur=((PL.find(x=>x.id==id)||{}).items||{})[k];const v=prompt("Type the details:",cur&&cur.note||"");if(v===null)return;const{error}=await BHC.client().rpc("pl_item",{p_id:+id,p_item:k,p_file:null,p_note:v,p_done:!!v.trim()});if(error){toast("Could not save. Please try again.");return}await load();draw();toast("Saved")});
+ $$("[data-note]").forEach(b=>b.onclick=()=>{const[id,k]=b.dataset.note.split("|");const cur=((PL.find(x=>x.id==id)||{}).items||{})[k];const box=document.createElement("div");box.innerHTML=`<label class="info" for="nt${id}${k}">Type the details</label><textarea id="nt${id}${k}">${esc(cur&&cur.note||"")}</textarea><div class="acts"><button class="btn sm">Save</button></div>`;b.replaceWith(box);const ta=box.querySelector("textarea");ta.focus();
+  box.querySelector("button").onclick=async()=>{const v=ta.value;const{error}=await BHC.client().rpc("pl_item",{p_id:+id,p_item:k,p_file:null,p_note:v,p_done:!!v.trim()});if(error){toast("Could not save. Please try again.");return}await load();draw();toast("Saved")}});
  $$("[data-up]").forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const[id,k]=inp.dataset.up.split("|");toast("Uploading…");try{const path=await BHC.uploadCert(f,"PL"+id+"-"+k);const{error}=await BHC.client().rpc("pl_item",{p_id:+id,p_item:k,p_file:path,p_note:null,p_done:true});if(error)throw error;await load();draw();toast("Uploaded. Thank you.")}catch(e){toast(e&&/PDF or a photo/.test(e.message)?e.message:"Could not upload. Please try again.")}});
 }
 boot();

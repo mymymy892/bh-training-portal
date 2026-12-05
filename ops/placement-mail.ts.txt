@@ -8,6 +8,7 @@ const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.or
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 const esc = (x: unknown) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 const CM_EMAIL: Record<string, string> = { "haddie mashburn": "hmashburn@benevolenthouse.org", "tanya orr": "torr@benevolenthouse.org", "christopher orr": "corr@benevolenthouse.org" };
+const TITLE: Record<string, string> = { "haddie mashburn": "Case Manager Supervisor", "tanya orr": "Chief Executive Director", "christopher orr": "Chief Operating Officer" };
 const fmtDay = (d: Date) => d.toLocaleDateString("en-US", { timeZone: "America/Chicago", weekday: "long", month: "long", day: "numeric", year: "numeric" });
 const fmtWhen = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
 const D = (s: string | null) => s ? new Date(String(s).slice(0, 10) + "T12:00:00") : null;
@@ -23,16 +24,16 @@ function dates(p: any) {
   if (p.three_day_needed) out.push(["3-Day Medical Exam", fmtDay(bizAdd(rem, 3))]);
   if (p.new_to_care) out.push(["Texas Health Steps medical checkup", fmtDay(add(rem, 30))]);
   if (p.new_to_care && dob) { const six = new Date(dob); six.setMonth(six.getMonth() + 6);
-    out.push(six <= rem ? ["Texas Health Steps dental checkup (schedule within 30 days)", fmtDay(add(rem, 60))] : ["First Texas Health Steps dental checkup", fmtDay(add(six, 30))]); }
+    if (six <= rem) { out.push(["Schedule the Texas Health Steps dental checkup by", fmtDay(add(rem, 30))]); out.push(["Dental checkup overdue after", fmtDay(add(rem, 60))]); }
+    else out.push(["First Texas Health Steps dental checkup", fmtDay(add(six, 30))]); }
   if (a !== null && a >= 3 && a <= 17) {
-    const ocok = /ocok|our community/i.test(p.sscc || ""), t3c = p.t3c ? (a < 6 ? 21 : 30) : null;
-    const c = [p.new_to_care ? add(rem, 30) : null, ocok ? add(placed, 21) : null, t3c ? add(placed, t3c) : null].filter(Boolean).sort((x: any, y: any) => x - y)[0] as Date | undefined;
-    if (c) out.push(["CANS assessment", fmtDay(c)]);
+    const c = [p.new_to_care ? add(rem, 30) : null, add(placed, 21)].filter(Boolean).sort((x: any, y: any) => x - y)[0] as Date;
+    out.push(["CANS assessment", fmtDay(c)]);
   }
   return out;
 }
 function button(href: string, label: string) {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td style="background:#226040;border-radius:8px"><a href="${href}" style="display:inline-block;padding:14px 26px;font-size:17px;font-weight:bold;color:#ffffff;background:#226040;border-radius:8px;text-decoration:none">${label}</a></td></tr></table>`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td bgcolor="#226040" style="background:#226040;border-radius:8px"><a href="${href}" style="border:2px solid #226040;display:inline-block;padding:14px 26px;font-size:17px;font-weight:bold;color:#ffffff;background:#226040;border-radius:8px;text-decoration:none">${label}</a></td></tr></table>`;
 }
 
 Deno.serve(async (req) => {
@@ -51,6 +52,8 @@ Deno.serve(async (req) => {
 
   // Staff only: the database rules only show placements to staff with Manage families.
   const asUser = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
+  const { data: ok } = await asUser.rpc("ta_staff");
+  if (!ok) return json({ error: "not allowed" }, 403);
   const { data: p } = await asUser.from("placements").select("*").eq("id", id).maybeSingle();
   if (!p) return json({ error: "not allowed" }, 403);
   const sb = createClient(url, admin, { auth: { persistSession: false } });
@@ -66,7 +69,7 @@ Deno.serve(async (req) => {
     const last = String(p.home_label).split(",")[0].trim();
     const ds = dates(p);
     const visit = p.seven_day_at ? `<p>Your case manager, <b>${esc(p.case_manager || "")}</b>, will visit on <b>${esc(fmtWhen(new Date(p.seven_day_at)))}</b>.</p>` : `<p>Your case manager, <b>${esc(p.case_manager || "")}</b>, will reach out to set up the 7-day visit.</p>`;
-    subject = `Welcome, ${kid}: your first 30 days checklist`;
+    subject = `Your first 30 days checklist for ${kid}`;
     html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#2B2320;max-width:620px">
 <p>Hello, ${esc(last)} family,</p>
 <p>Thank you for opening your home to ${esc(kid)}. This email has everything due in the first 30 days, so nothing sneaks up on you.</p>
@@ -79,11 +82,11 @@ ${button("https://portal.benevolenthouse.org/placement/", "Open my checklist")}
 <p>Thank you for all you do,<br>Benevolent House</p></div>`;
   } else {
     if (!p.cw_email) return json({ error: "no caseworker email on this placement" }, 409);
-    to = [p.cw_email]; if (p.cw_sup_email) cc = [p.cw_sup_email];
-    subject = `Records request: ${child}, placed with Benevolent House`;
+    to = [p.cw_email]; cc = [p.cw_sup_email, "corr@benevolenthouse.org"].filter(Boolean) as string[];
+    subject = `Service plan notice and records request: ${child}`;
     html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#2B2320;max-width:620px">
-<p>Hello${p.cw_name ? " " + esc(p.cw_name) : ""},</p>
-<p>Benevolent House is the child-placing agency for <b>${esc(child)}</b>${p.dfps_id ? ` (Person ID ${esc(p.dfps_id)})` : ""}, placed with one of our foster homes on <b>${esc(fmtDay(D(p.placement_date)!))}</b>. So that the child's record is complete and the service plan is accurate, please send the following when you can:</p>
+<p>Hello${p.cw_name ? ", " + esc(p.cw_name) : ""},</p>
+<p>Benevolent House is the child-placing agency for <b>${esc(child)}</b>${p.dfps_id ? ` (Person ID ${esc(p.dfps_id)}` + (p.child_dob ? `, born ${esc(fmtDay(D(p.child_dob)!))}` : "") + ")" : ""}, placed with one of our foster homes on <b>${esc(fmtDay(D(p.placement_date)!))}</b>. So that the child's record is complete and the service plan is accurate, please send the following when you can:</p>
 <ul>
 <li><b>Legal:</b> court orders, court reports (and the CASA report, if any), birth certificate, Social Security card</li>
 <li><b>Placement:</b> Form 2279 Placement Summary, Form 2085 Placement Authorization, Form 2085-B medical consenter designation, Education Decision-Maker form, and Attachment A</li>
@@ -91,8 +94,9 @@ ${button("https://portal.benevolenthouse.org/placement/", "Open my checklist")}
 <li><b>Health:</b> Medicaid number, medical and dental history, immunization record, and any psychological or psychiatric evaluations</li>
 <li><b>Education:</b> report cards, ARD and IEP documents, testing results, and previous school information</li>
 </ul>
+<p>We are developing ${esc(kid)}'s service plan and welcome your input. Please share any needs, concerns or goals we should include. We will send you the date of the service plan meeting.</p>
 <p>Please reply to this email with the documents, or send them to ${esc(cmEmail)}. If something is not available yet, just let us know.</p>
-<p>Thank you,<br>${esc(p.case_manager || "Benevolent House")}<br>Benevolent House<br>(214) 774-4871</p></div>`;
+<p>Thank you,<br>${esc(p.case_manager || "Benevolent House")}${TITLE[(p.case_manager || "").toLowerCase()] ? "<br>" + TITLE[(p.case_manager || "").toLowerCase()] : ""}<br>Benevolent House<br>(214) 774-4871</p></div>`;
   }
   const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
     body: JSON.stringify({ from: FROM, to, cc: cc.length ? cc : undefined, reply_to: replyTo, subject, html }) });
