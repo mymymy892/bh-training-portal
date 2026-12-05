@@ -526,10 +526,9 @@ window.CERT_INFO={
 "kc": true
 },
 "SIS": {
-"head": "Let's Talk: Safe Infant Sleep",
+"head": "Safe Infant Sleep",
 "sub": "For Parents and Caregivers",
 "kind": "pre-service training in",
-"by": "Texas Department of State Health Services curriculum, presented by Benevolent House certified staff",
 "cols": [
 [
 "Topics covered",
