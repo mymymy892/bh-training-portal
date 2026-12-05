@@ -58,7 +58,7 @@ window.CATALOG=[
   blurb:"Taken on the DFPS site. Record the completion date here."},
  {code:"DFPS-TS", renew:0, aud:"caregiver", link:"https://agrilifelearn.tamu.edu/s/product/part-1-transporting-children-safely-in-child-care/01t4x000002ciMdAAI", linkNote:"Part 1 only.", title:"Transportation Safety Training", hours:2, who:"All caregivers", freq:"Pre-service", status:"record", group:"DFPS Online (record)",
   blurb:"Online. Record the completion date here."},
- {code:"DFPS-IC", renew:0, aud:"caregiver", link:"https://agrilifelearn.tamu.edu/s/product/infection-control-in-child-care-settings/01t4x000002ciMRAAY", title:"Infection Control and Communicable Disease Training", hours:2, who:"All caregivers", freq:"Pre-service", status:"record", group:"DFPS Online (record)",
+ {code:"DFPS-IC", renew:0, aud:"caregiver", link:"https://agrilifelearn.tamu.edu/s/product/infection-control-in-child-care-settings/01t4x000002ciMRAAY", title:"Infection Control and Communicable Disease Training", hours:1, who:"All caregivers", freq:"Pre-service", status:"record", group:"DFPS Online (record)",
   blurb:"Online. Record the completion date here."},
  {code:"DFPS-SB", renew:0, aud:"caregiver", link:"https://agrilifelearn.tamu.edu/s/product/brain-development-sudden-infant-death-syndrome-and-abusive-head-trauma-shaken-baby-syndrome/01t4x000002ciOsAAI", title:"Shaken Baby and Sudden Infant Death Training", hours:1, who:"Caregivers of infants", freq:"Pre-service", status:"record", group:"DFPS Online (record)",
   blurb:"Online. Record the completion date here."},
