@@ -142,6 +142,40 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--muted);font-s
 .readbtn{background:#fff;border:2px solid var(--green);color:var(--green-dk);border-radius:999px;padding:.4rem .9rem;font-weight:700}
 .readbtn.on{background:var(--green);color:#fff}
 .hero .each{font-size:.92rem;opacity:.92;margin-top:6px}
+/* training cards, refined */
+.grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.tcard{border:1px solid #EADFD2;border-radius:16px;box-shadow:0 1px 2px rgba(60,40,20,.04),0 6px 20px rgba(60,40,20,.05);gap:0;transition:box-shadow .2s,transform .2s}
+.tcard:hover{box-shadow:0 1px 2px rgba(60,40,20,.05),0 10px 28px rgba(60,40,20,.09);transform:translateY(-1px)}
+.tcard .tbody{padding:18px 18px 16px;gap:0}
+.tcard .status{display:flex;align-items:center;gap:8px;font-size:.8125rem;line-height:1.3;margin:0 0 12px;flex-wrap:wrap}
+.tcard .status i{width:8px;height:8px;border-radius:50%;flex:none;background:#B9ADA2}
+.tcard .status b{font-weight:700;color:var(--ink)}
+.tcard .status span{color:var(--muted)}
+.tcard .s-ok i{background:#2E7D4F}.tcard .s-ok b{color:#226040}
+.tcard .s-soon i{background:#C98A1B}.tcard .s-soon b{color:#8A5A12}
+.tcard .s-due i{background:#B23A3A;box-shadow:0 0 0 3px rgba(178,58,58,.15)}.tcard .s-due b{color:#9A2F1F}
+.tcard .s-ready i{background:#fff;box-shadow:inset 0 0 0 2px #2E7D4F}.tcard .s-ready b{color:#226040}
+.tcard .s-none i{background:#fff;box-shadow:inset 0 0 0 2px #B9ADA2}.tcard .s-none b{color:var(--muted);font-weight:600}
+.tcard .eyebrow{display:flex;gap:14px;font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0 0 6px}
+.tcard .eyebrow .req{color:#9A6B12}
+.tcard h3{font-size:1.06rem;line-height:1.3;color:var(--brown-dk);margin:0 0 6px;letter-spacing:-.005em}
+.tcard .meta{font-size:.84rem;line-height:1.45;color:var(--muted);margin:0}
+.tcard p.blurb{font-size:.9rem;line-height:1.5;color:#4A3F39;margin:10px 0 0}
+.tcard p.lnk{font-size:.84rem;color:var(--muted);margin:8px 0 0}
+.tcard p.lnk .lnote{display:block}
+.tcard .tbody a{padding:4px 0;font-weight:700;color:var(--green-dk);text-decoration:none}
+.tcard .tbody a:hover{text-decoration:underline}
+.tcard .foot{order:99;padding-top:14px;border-top:1px solid #F0E7DC;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tcard .done-on{font-size:.78rem;color:var(--muted);white-space:nowrap}
+.tcard .btn.sm,.next .btn.sm{min-height:44px;padding:.5rem .9rem;border-radius:10px;font-size:.875rem;white-space:nowrap;line-height:1.2}
+.btn.sm.link{gap:.3rem;background:transparent;color:var(--brown);border:0;padding:.5rem .25rem;text-decoration:none}
+.btn.sm.link:hover{background:transparent;color:var(--brown-dk);text-decoration:underline;text-underline-offset:3px}
+.btn.sm.link::after{content:"\2192";margin-left:.1rem}
+.tcard .btn.sm.link{margin-right:-.25rem}.tcard p.lnk .btn.sm.link{padding-left:0}
+.tcard .tbody::after{content:"";order:98;flex:none;height:16px;margin-top:auto}
+.hrs{background:var(--sand);color:var(--brown-dk);font-weight:700}
+.next .btn.ghost.sm{border-width:1.5px}
+@media(max-width:640px){.grid{gap:14px}.tcard img.cover{aspect-ratio:2/1}.tcard .tbody{padding:14px 16px 16px}.tcard .foot{flex-wrap:wrap}.tcard .foot .btn:not(.link){width:100%;justify-content:center}.tcard .foot .btn.link{margin-left:auto}}
 </style>
 </head>
 <body>
@@ -449,6 +483,8 @@ function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");se
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function show(id){$$("main>section").forEach(s=>s.classList.add("hidden"));$("#view-"+id).classList.remove("hidden");window.scrollTo(0,0);stopRead()}
 function fmtDate(d){return d.toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"})}
+function fmtShort(d){return d.toLocaleDateString("en-US",{year:"numeric",month:"short",day:"numeric"})}
+function doneOn(d){if(!d)return null;const t=d.iso?new Date(d.iso):new Date(d.date);return isNaN(t)?null:t}
 function fmtTime(d){return d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}
 function userLabel(){return S.user?S.user.name+(S.user.home?" · "+S.user.home:""):"Not signed in"}
 
@@ -482,9 +518,16 @@ function renderHome(){
  groups.forEach((g,gi)=>{const gl=LIST.filter(c=>c.group===g);const open=!S.user||!S.user.cloud||gl.some(needs)||(!opened&&gi===groups.length-1);if(open)opened=true;
   h+=`<details class="grp" ${open?"open":""}><summary class="section-title"><h2>${g}</h2><p>${esc(gNote(g))} (${gl.length})</p></summary><div class="grid">`;
   gl.forEach(c=>{const d=S.done[c.code];
-   const due=nextDue(c,d);const overdue=due&&due<new Date();const soon=due&&!overdue&&(due-new Date())<BH_WINDOW(c)*864e5;let pill=!d&&c.cycle==="quarter"?`<span class="pill ${overdue?"due":"soon"}">Due by ${esc(fmtDate(due))}</span>`:d?(overdue?`<span class="pill due">Due now (was due ${esc(fmtDate(due))})</span>`:`<span class="pill done">Completed ${esc(d.date)}${due?` · due again ${esc(fmtDate(due))}`:""}</span>`+(soon?` <span class="pill soon">Coming due</span>`:"")):c.status==="live"?`<span class="pill live">Available now</span>`:c.status==="record"?``:`<span class="pill soon">Coming soon</span>`;
-   let btn=c.status==="live"?`<button class="btn sm" onclick="startModule('${c.module}')" ${S.user?"":"disabled"}>${d?"Review again":"Start"}</button>`:`<button class="btn ghost sm" onclick="recordLive('${c.code}')" ${S.user?"":"disabled"}>Add my date</button>`;
-   h+=`<div class="tcard" data-code="${esc(c.code)}"><img class="cover" src="${esc(BH_COVER(c))}" alt="" loading="lazy" onerror="this.remove()"><div class="tbody">${c.req?'<div class="code"><span class="pill req">Required</span></div>':''}<h3>${esc(c.title)}</h3><div class="meta">${c.hours?`<span class="hrs">${c.hours} training hour${c.hours==1?"":"s"}</span>`:""}${esc(c.who)}<br>${esc(c.freq)}</div><p class="small" style="margin:4px 0">${esc(c.blurb)}</p>${c.link?`<p class="small lnk" style="margin:2px 0"><a href="${esc(c.link)}" target="_blank" rel="noopener">Go to the training</a>${c.linkNote?" · "+esc(c.linkNote):""}</p>`:""}${c.bhOffer?`<p class="small lnk" style="margin:2px 0">${esc(c.bhOffer)}</p>${S.user&&S.user.cloud&&!window.__pv?`<p style="margin:2px 0"><button class="btn sm" onclick="askCpr(this)">Schedule with Benevolent House</button></p>`:""}`:""}<div class="foot">${pill}${btn}</div></div></div>`});
+   const due=nextDue(c,d);const overdue=due&&due<new Date();const soon=due&&!overdue&&(due-new Date())<BH_WINDOW(c)*864e5;const dn=doneOn(d);
+   /* one status per card: a colored dot, a short word, and the one date that matters */
+   const st=!d&&c.cycle==="quarter"?{t:overdue?"due":"soon",l:"Due by "+fmtShort(due)}:d?(overdue?{t:"due",l:"Past due",s:"Was due "+fmtShort(due)}:soon?{t:"soon",l:"Coming due",s:"Due "+fmtShort(due)}:due?{t:"ok",l:"Current",s:"Renews "+fmtShort(due)}:{t:"ok",l:"Completed",s:dn?fmtShort(dn):d.date}):c.status==="live"?{t:"ready",l:"Ready to start"}:c.status==="record"?{t:"none",l:"Not recorded yet"}:{t:"none",l:"Coming soon"};
+   const status=`<div class="status s-${st.t}"><i aria-hidden="true"></i><b>${esc(st.l)}</b>${st.s?`<span>${esc(st.s)}</span>`:""}</div>`;
+   /* one primary action, only when something is needed now; otherwise a quiet text link */
+   const act=overdue||soon||(!d&&(c.cycle==="quarter"||c.status==="live"||(c.req&&c.status==="record")));
+   let btn=c.status==="live"?`<button class="btn sm${act?"":" link"}" onclick="startModule('${c.module}')" ${S.user?"":"disabled"}>${d?"Review again":"Start"}</button>`:`<button class="btn sm${act?"":" link"}" onclick="recordLive('${c.code}')" ${S.user?"":"disabled"}>Add my date</button>`;
+   const doneTxt=d&&due?`<span class="done-on">Completed ${esc(dn?fmtShort(dn):d.date)}</span>`:"<span></span>";
+   const eyebrow=c.req||c.hours?`<div class="eyebrow">${c.req?'<span class="req">Required</span>':""}${c.hours?`<span>${c.hours} training hour${c.hours==1?"":"s"}</span>`:""}</div>`:"";
+   h+=`<div class="tcard t-${st.t}" data-code="${esc(c.code)}"><img class="cover" src="${esc(BH_COVER(c))}" alt="" loading="lazy" onerror="this.remove()"><div class="tbody">${status}${eyebrow}<h3>${esc(c.title)}</h3><div class="meta">${esc(c.who)}<br>${esc(c.freq)}</div><p class="small blurb">${esc(c.blurb)}</p>${c.link?`<p class="small lnk"><a href="${esc(c.link)}" target="_blank" rel="noopener">Go to the training</a>${c.linkNote?`<span class="lnote">${esc(c.linkNote)}</span>`:""}</p>`:""}${c.bhOffer?`<p class="small lnk">${esc(c.bhOffer)}</p>${S.user&&S.user.cloud&&!window.__pv?`<p class="lnk"><button class="btn sm link" onclick="askCpr(this)">Schedule with Benevolent House</button></p>`:""}`:""}<div class="foot">${doneTxt}${btn}</div></div></div>`});
   h+=`</div></details>`});
  h+=`<div class="card" style="margin-top:24px"><h3 style="margin-top:0">Questions?</h3><p>Call or text your case manager, or the Benevolent House on-call line, any hour. If a page will not load, try another browser or ask your case manager to help you complete the training one-on-one.</p></div>`;
  if(window.__pv)h=`<div class="pvbar">Viewing as ${esc(S.user.name)} (${esc(S.user.role||"Caregiver")}). This is their view. Nothing here can be changed.</div>`+h;
