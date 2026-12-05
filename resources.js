@@ -72,6 +72,8 @@ window.BH_RESOURCES=[
    {t:"Instagram",u:"https://www.instagram.com/benevolenthousecpa/"},
    {t:"TikTok",u:"https://www.tiktok.com/@benevolenthousecpa"},
    {t:"Benevolent House website",u:"https://benevolenthouse.org"}]},
-  {h:"Contact us",body:"Office hours are Monday through Friday, 9 AM to 4 PM, at (214) 774-4871. After hours and on weekends, use the after-hours contacts Benevolent House gave you. For anything about a child in your home, contact your case manager. In an emergency, call 911."}
+  {h:"Executive Director Open Door",body:"Have a question, an idea, a compliment or a concern? The Executive Director Open Door goes straight to Ms. Orr, and she reads every message. For day-to-day questions, your case manager is still the fastest help.",items:[
+   {t:"Open the Executive Director Open Door",u:"https://form.jotform.com/262975588469078"}]},
+  {h:"Contact us",body:"Office hours are Monday through Friday, 9 AM to 4 PM, at (214) 774-4871. After hours and on weekends, call Benevolent House on-call staff at (972) 268-1516. For anything about a child in your home, contact your case manager. In an emergency, call 911."}
  ]}
 ];
