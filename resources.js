@@ -3,35 +3,35 @@
 window.BH_RESOURCES=[
  {tab:"Policies and Forms",intro:"Benevolent House policies, agreements and forms, all in one place. Open any of them at any time.",sections:[
   {h:"Agency manual",items:[
-   {t:"Benevolent House Policies and Procedures Manual",u:"https://drive.google.com/file/d/1M0qBe40tGjaLdJeTEh8KChPBMTRTk1FX/view?usp=sharing"}]},
+   {t:"Benevolent House Policies and Procedures Manual",n:"The full caregiver handbook. Start here when you have a question.",u:"https://drive.google.com/file/d/1M0qBe40tGjaLdJeTEh8KChPBMTRTk1FX/view?usp=sharing"}]},
   {h:"Agreements",items:[
-   {t:"Foster Parent and Child-Placing Agency Agreement",u:"https://drive.google.com/file/d/1a9Q2E1zZbCJq0tO1EAsxC7DQqj_bJYvP/view?usp=sharing"},
-   {t:"Adoption Agreement Form",u:"https://drive.google.com/file/d/11zOs0tXPaQpqOlAWRawpuaQZeADsP4XR/view?usp=sharing"}]},
+   {t:"Foster Parent and Child-Placing Agency Agreement",n:"Your rights, responsibilities and expectations as a Benevolent House family.",u:"https://drive.google.com/file/d/1a9Q2E1zZbCJq0tO1EAsxC7DQqj_bJYvP/view?usp=sharing"},
+   {t:"Adoption Agreement Form",n:"The agreement for families moving forward with adoption.",u:"https://drive.google.com/file/d/11zOs0tXPaQpqOlAWRawpuaQZeADsP4XR/view?usp=sharing"}]},
   {h:"Policies",items:[
-   {t:"Placement Discharge Policy",u:"https://drive.google.com/file/d/1183HPWORae_GtYr9SCrCiiPch7YUNs_u/view?usp=sharing"},
-   {t:"Discipline Policy",u:"https://drive.google.com/file/d/12u_cqNESgxrVHc6lxf-CXA-P36wv4lOH/view?usp=sharing"},
-   {t:"Respite Care Policy",u:"/files/BH-Respite-Care-Policy.pdf"},
-   {t:"Medication Administration Policy",u:"https://drive.google.com/file/d/19l3ht6mexeFWgGEbHHQeVZG3hJMvORr_/view?usp=sharing"},
-   {t:"Normalcy and Prudent Parent Policy",u:"https://drive.google.com/file/d/1gvJMvDqN-gX-sx7YvzW7nfWe2qoDWsNO/view?usp=sharing"},
-   {t:"Frequent Visitor and Background Check Policy",u:"https://drive.google.com/file/d/1s8O2Z3HNHyGcHM1oIjYYwI3xG6EdmqfG/view?usp=sharing"},
-   {t:"Social Media and Confidentiality Policy",u:"https://drive.google.com/file/d/12PtvSkNdGKhogJ8wNMAhBPIbJsAUQhOg/view?usp=sharing"},
-   {t:"Corrective Action and Performance Improvement Policy",u:"https://drive.google.com/file/d/12rJR56pX8v5SugC7UGINSuszLcTMcHgz/view?usp=sharing"},
-   {t:"Emergency Behavior Intervention Policy",n:"New December 2026. Physical holds are an absolute last resort.",u:"/files/BH-Emergency-Behavior-Intervention-Policy.pdf"},
-   {t:"Children's Rights Policy",n:"New December 2026.",u:"/files/BH-Childrens-Rights-Policy.pdf"},
-   {t:"Daily Life for Children Policy",n:"New December 2026. Mail, phone, gifts, clothing, belongings, travel and more.",u:"/files/BH-Daily-Life-for-Children-Policy.pdf"},
-   {t:"Searches of a Child and Their Belongings Policy",n:"New December 2026.",u:"/files/BH-Searches-Policy.pdf"},
-   {t:"Missing Child and Runaway Policy",n:"New December 2026.",u:"/files/BH-Missing-Child-and-Runaway-Policy.pdf"},
-   {t:"Suicide Prevention, Intervention and Postvention Caregiver Guide",n:"New December 2026.",u:"/files/BH-Suicide-Prevention-Caregiver-Guide.pdf"},
-   {t:"Grievance Policy",u:"https://drive.google.com/file/d/1rQ_Bgs7xFDs6nOxWhc_6yea7asRFHVDB/view?usp=sharing"}]},
+   {t:"Placement Discharge Policy",n:"What happens when a child leaves your home, planned or unplanned.",u:"https://drive.google.com/file/d/1183HPWORae_GtYr9SCrCiiPch7YUNs_u/view?usp=sharing"},
+   {t:"Discipline Policy",n:"Approved ways to guide behavior, and the practices that are never allowed.",u:"https://drive.google.com/file/d/12u_cqNESgxrVHc6lxf-CXA-P36wv4lOH/view?usp=sharing"},
+   {t:"Respite Care Policy",n:"Need a break? Start with the support people you named during your home study. Overnight care and respite need approval first.",u:"/files/BH-Respite-Care-Policy.pdf"},
+   {t:"Medication Administration Policy",n:"How to give, store and record a child's medication.",u:"https://drive.google.com/file/d/19l3ht6mexeFWgGEbHHQeVZG3hJMvORr_/view?usp=sharing"},
+   {t:"Normalcy and Prudent Parent Policy",n:"Saying yes to everyday childhood activities, using your best parenting judgment.",u:"https://drive.google.com/file/d/1gvJMvDqN-gX-sx7YvzW7nfWe2qoDWsNO/view?usp=sharing"},
+   {t:"Frequent Visitor and Background Check Policy",n:"When an adult in your life needs a background check.",u:"https://drive.google.com/file/d/1s8O2Z3HNHyGcHM1oIjYYwI3xG6EdmqfG/view?usp=sharing"},
+   {t:"Social Media and Confidentiality Policy",n:"What you can and cannot share about a child in your care.",u:"https://drive.google.com/file/d/12PtvSkNdGKhogJ8wNMAhBPIbJsAUQhOg/view?usp=sharing"},
+   {t:"Corrective Action and Performance Improvement Policy",n:"How concerns are addressed, step by step, and how you take part.",u:"https://drive.google.com/file/d/12rJR56pX8v5SugC7UGINSuszLcTMcHgz/view?usp=sharing"},
+   {t:"Emergency Behavior Intervention Policy",n:"Physical holds are an absolute last resort, used only to keep someone safe.",u:"/files/BH-Emergency-Behavior-Intervention-Policy.pdf"},
+   {t:"Children's Rights Policy",n:"What every child in your home is entitled to, and how they can speak up safely.",u:"/files/BH-Childrens-Rights-Policy.pdf"},
+   {t:"Daily Life for Children Policy",n:"Mail, phones, gifts, clothing, belongings, trips and more.",u:"/files/BH-Daily-Life-for-Children-Policy.pdf"},
+   {t:"Searches of a Child and Their Belongings Policy",n:"When a search is allowed, how to do it respectfully, and what to record.",u:"/files/BH-Searches-Policy.pdf"},
+   {t:"Missing Child and Runaway Policy",n:"What to do right away if a child is missing or has run away.",u:"/files/BH-Missing-Child-and-Runaway-Policy.pdf"},
+   {t:"Suicide Prevention, Intervention and Postvention Caregiver Guide",n:"Warning signs to watch for, and what to do if you are worried about a child.",u:"/files/BH-Suicide-Prevention-Caregiver-Guide.pdf"},
+   {t:"Grievance Policy",n:"How to raise a concern or disagree with a decision.",u:"https://drive.google.com/file/d/1rQ_Bgs7xFDs6nOxWhc_6yea7asRFHVDB/view?usp=sharing"}]},
   {h:"Forms and tools",items:[
-   {t:"Respite Pre-Authorization Form (fillable)",u:"https://drive.google.com/file/d/12ejc-1LwNOv-04o_-1XebeSSw9KXUWJ5/view?usp=sharing"},
+   {t:"Respite Pre-Authorization Form (fillable)",n:"Send to your case manager before any overnight care or respite.",u:"https://drive.google.com/file/d/12ejc-1LwNOv-04o_-1XebeSSw9KXUWJ5/view?usp=sharing"},
    {t:"Serious Incident Report (SIR) Form",n:"Tell Benevolent House about serious incidents right away. As a mandated reporter, you can also report directly to the Texas Abuse Hotline at 1-800-252-5400. In an emergency, call 911.",u:"https://form.jotform.com/261068560503049"},
-   {t:"Daily Medication Administration Log (printable)",u:"https://drive.google.com/file/d/1_e_OAT9dHnneKs7zBN2iFjHTyZkHHTmw/view?usp=sharing"},
-   {t:"Fire and Severe Weather Drill Report Form",u:"https://form.jotform.com/261075999547071"},
+   {t:"Daily Medication Administration Log (printable)",n:"Print one for each child who takes medication.",u:"https://drive.google.com/file/d/1_e_OAT9dHnneKs7zBN2iFjHTyZkHHTmw/view?usp=sharing"},
+   {t:"Fire and Severe Weather Drill Report Form",n:"Report each fire and severe weather drill you practice at home.",u:"https://form.jotform.com/261075999547071"},
    {t:"Monthly Caregiver Progress Note",n:"Due by the 5th of each month for the month before, one for each child.",u:"https://form.jotform.com/252893935007060"}]},
   {h:"Reference",items:[
-   {t:"Foster Parent FAQ Sheet",u:"https://drive.google.com/file/d/1gaGFWpa_taqscQr6lmKr6m2LJP8LqDdx/view?usp=sharing"},
-   {t:"Texas Minimum Standards for Child-Placing Agencies (Chapter 749)",u:"https://www.hhs.texas.gov/providers/protective-services-providers/child-placing-agency-minimum-standards"}]}
+   {t:"Foster Parent FAQ Sheet",n:"Quick answers to the questions families ask most.",u:"https://drive.google.com/file/d/1gaGFWpa_taqscQr6lmKr6m2LJP8LqDdx/view?usp=sharing"},
+   {t:"Texas Minimum Standards for Child-Placing Agencies (Chapter 749)",n:"The state rules every Benevolent House home follows.",u:"https://www.hhs.texas.gov/providers/protective-services-providers/child-placing-agency-minimum-standards"}]}
  ]},
  {tab:"Benefits for Your Child",intro:"Extra benefits many families do not know about.",sections:[
   {h:"STAR Health over-the-counter items",feature:true,body:"Did you know? Every child on STAR Health (Superior HealthPlan) gets up to <b>$30 every quarter</b> for over-the-counter items such as vitamins, first aid supplies, allergy medicine, and other eligible personal care items, at no cost to you. Have the child's member ID ready. It is on the front of the STAR Health card.",
