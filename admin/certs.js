@@ -508,7 +508,9 @@ window.CERT_INFO={
 "Clear expectations and routines",
 "Specific praise and positive reinforcement",
 "Natural and logical consequences",
-"Fair is not always the same"
+"Fair is not always the same",
+"Privileges and devices; family contact never withheld",
+"Two sets of rules; same rules for every approved caregiver"
 ]
 ],
 [
