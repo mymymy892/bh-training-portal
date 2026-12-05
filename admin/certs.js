@@ -580,41 +580,46 @@ window.CERT_INFO={
 },
 "EC": {
 "head": "Empowering Care",
-"sub": "A Holistic Approach to Positive Discipline in Foster Care",
+"sub": "Positive Discipline in Foster Care",
 "kind": "in-service training in",
 "cols": [
 [
-"Positive discipline",
+"Discipline policy",
 [
-"Discipline as teaching, not punishment",
-"Why it differs in foster care",
-"Harms of negative discipline"
+"DFPS discipline policy (Form 2410)",
+"Only a caregiver who knows the child may discipline (749.1417)",
+"Prohibited practices, including corporal punishment (749.1303)",
+"Time-out used correctly"
 ]
 ],
 [
-"Policy",
+"Why it matters",
 [
-"Prohibited: physical punishment and emotional harm",
-"Appropriate use of time-outs"
+"What harsh discipline teaches a child from hard places",
+"Trauma, behavior and the need behind it",
+"Discipline as teaching, not punishment"
 ]
 ],
 [
 "Strategies",
 [
-"Clear expectations and boundaries",
-"Positive reinforcement and natural consequences",
-"Communication that builds trust"
+"Clear expectations and routines",
+"Specific praise and positive reinforcement",
+"Natural and logical consequences",
+"Fair is not always the same"
 ]
 ],
 [
-"PAPH refresher",
+"Hard moments",
 [
-"Triggers and de-escalation",
-"Holds as a last resort",
-"Practice scenarios"
+"Calming and de-escalation before it boils over",
+"No seclusion or mechanical or chemical restraint (749.1601)",
+"Holds as a last resort, always reported (review only)",
+"Caring for the caregiver"
 ]
 ]
-]
+],
+"kc": true
 },
 "SIS": {
 "head": "Let's Talk: Safe Infant Sleep",
