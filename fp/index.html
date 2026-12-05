@@ -179,15 +179,24 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--muted);font-s
 
 /* Calmer design (Dec 2026) */
 header.top{border-bottom:1px solid var(--line)}
-.btn.ghost{border:1px solid #D9CDBF;color:var(--ink)}
-.next{border:1px solid #EAE2D8;border-radius:12px}
+.btn.ghost{border:1.5px solid #8A6A50}
+.next{border:1px solid #EAE2D8;border-left:4px solid var(--green);border-radius:12px}
 .tcard{border:1px solid #EAE2D8;border-radius:12px;box-shadow:none}
-.pill{display:inline-flex;align-items:center;gap:6px;background:none!important;padding:0;border-radius:0;font-size:.8rem;font-weight:600}
-.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
-.pill.live,.pill.done{color:var(--green-dk)}.pill.soon{color:var(--brown-dk)}.pill.soon::before{background:transparent;box-shadow:inset 0 0 0 1.5px #9A8F87}
-.pill.req{color:#7A5400}.pill.req::before{background:#C98A1B}.pill.due{color:#9A2F1F}.pill.due::before{background:#B23A3A}.pill.ext{color:#2B4C8C}
-.hero p,.lead{max-width:68ch}
 .tcard:hover{transform:none;box-shadow:0 4px 14px rgba(60,40,20,.07)}
+.hero p,.lead{max-width:68ch}
+/* home switcher: My trainings / Family resources */
+.htabs{display:flex;gap:24px;border-bottom:1px solid var(--line);margin:4px 0 16px}
+.htabs button{background:none;border:0;padding:12px 0;font:inherit;font-weight:600;font-size:1.02rem;color:var(--muted);cursor:pointer;min-height:44px}
+.htabs button[aria-selected="true"]{color:var(--brown-dk);box-shadow:inset 0 -3px 0 var(--brown)}
+.rtabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}@media(max-width:600px){.rtabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.rtabs button{flex:0 0 auto}}
+.rtabs button{background:#fff;border:1px solid #EAE2D8;border-radius:999px;padding:8px 14px;font:inherit;font-weight:600;color:var(--brown-dk);cursor:pointer;min-height:44px}
+.rtabs button[aria-selected="true"]{background:var(--brown);border-color:var(--brown);color:#fff}
+.rsec{background:#fff;border:1px solid #EAE2D8;border-radius:12px;padding:16px 20px;margin:0 0 12px}
+.rsec h3{margin:0 0 6px;color:var(--brown-dk);font-size:1.05rem}
+.rsec.feature{border-left:4px solid var(--green)}
+.rsec p{margin:6px 0;max-width:72ch}.rsec ol{margin:8px 0;padding-left:1.3rem}.rsec li{margin:4px 0}
+.rlinks{list-style:none;padding:0;margin:6px 0 0}.rlinks li{padding:8px 0;border-top:1px solid #F1EBE3}.rlinks li:first-child{border-top:0}
+.rlinks a{font-weight:600;color:var(--green-dk)}.rlinks .n{display:block;font-size:.85rem;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -200,6 +209,7 @@ header.top{border-bottom:1px solid var(--line)}
 </div></header>
 <main class="wrap" id="app">
   <section id="view-home"></section>
+  <section id="view-resources" class="hidden"></section>
   <section id="view-start" class="hidden"></section>
   <section id="view-module" class="hidden"></section>
   <section id="view-quiz" class="hidden"></section>
@@ -209,6 +219,7 @@ header.top{border-bottom:1px solid var(--line)}
 <footer class="wrap" id="siteFoot" hidden>Benevolent House · Training records are kept by Benevolent House for licensing and T3C credentialing. Questions: call your case manager or the Benevolent House office at (214) 774-4871.</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="catalog.js"></script>
+<script src="resources.js"></script>
 <script>
 /* ===================== Benevolent House Training Portal: content ===================== */
 const PORTAL_VERSION = "1.0 (Nov 2026)";
@@ -506,6 +517,15 @@ function toggleRead(btn,el){if(reading){stopRead();return}if(!window.speechSynth
  const text=el.innerText.replace(/\s+/g," ");const u=new SpeechSynthesisUtterance(text);u.rate=.95;u.onend=()=>stopRead();reading=true;btn.classList.add("on");btn.textContent="Stop reading";speechSynthesis.speak(u)}
 
 /* ---------- home ---------- */
+
+function homeTabs(cur){if(!window.BH_RESOURCES)return "";return `<div class="htabs" role="tablist"><button role="tab" aria-selected="${cur==="t"}" onclick="renderHome()">My trainings</button><button role="tab" aria-selected="${cur==="r"}" onclick="renderResources(0)">Family resources</button></div>`}
+function renderResources(ti){const R=window.BH_RESOURCES||[];ti=Math.max(0,Math.min(R.length-1,ti|0));const T=R[ti];if(!T)return;
+ const link=i=>`<li><a href="${esc(i.u)}" target="_blank" rel="noopener">${esc(i.t)}</a>${i.n?`<span class="n">${esc(i.n)}</span>`:""}</li>`;
+ let h=`<div class="hero"><div><h1>Family Resources</h1><p>Policies, forms, benefits and community help, ready whenever you need them.</p></div></div>`+homeTabs("r")+
+ `<div class="rtabs" role="tablist">${R.map((x,i)=>`<button role="tab" aria-selected="${i===ti}" onclick="renderResources(${i})">${esc(x.tab)}</button>`).join("")}</div>`+
+ (T.intro?`<p class="lead" style="margin:0 0 12px">${esc(T.intro)}</p>`:"")+
+ T.sections.map(sec=>`<div class="rsec${sec.feature?" feature":""}"><h3>${esc(sec.h)}</h3>${sec.body?`<p>${sec.body}</p>`:""}${sec.steps?`<p style="margin-bottom:0"><b>Three ways to order:</b></p><ol>${sec.steps.map(x=>`<li>${x}</li>`).join("")}</ol>`:""}${sec.after?`<p>${esc(sec.after)}</p>`:""}${sec.items&&sec.items.length?`<ul class="rlinks">${sec.items.map(link).join("")}</ul>`:""}</div>`).join("");
+ $("#view-resources").innerHTML=h;show("resources")}
 function renderHome(){
  if(S.user&&S.user.cloud&&!window.__bhChecked){$("#userChip").textContent="";$("#view-home").innerHTML=`<div class="card"><p>Loading your trainings…</p></div>`;show("home");return}
  $("#userChip").textContent=userLabel();
@@ -521,7 +541,7 @@ function renderHome(){
   items.sort((a,b)=>a.k-b.k||(a.due&&b.due?a.due-b.due:0)||groups.indexOf(a.c.group)-groups.indexOf(b.c.group));
   const row=({c,due,k},n)=>`<li class="${n>=3?"more":""}"><span><b>${esc(c.title)}</b> ${c.hours?`<span class="hrs">${c.hours} hr</span>`:""}<br><span class="why">${k===-1?`Due by ${esc(fmtDate(due))} for the T3C credential`:k===0?`Due since ${esc(fmtDate(due))}. Benevolent House will send you what you need.`:k===1?`Due by ${esc(fmtDate(due))}`:c.status==="soon"?"Coming soon. Ask your case manager how to complete it for now.":""}</span></span>${c.status==="live"?`<button class="btn sm" onclick="startModule('${c.module}')">Start</button>`:`<button class="btn ghost sm" onclick="recordLive('${c.code}')">Add my date</button>`}</li>`;
   const dueI=items.filter(x=>x.k<2),reqI=items.filter(x=>x.k===2);let n=0;
-  h+=`<div class="next" id="nextBox"><h2>Your next steps</h2>${items.length?`${dueI.length?`<h3>Due now or soon</h3><ol>${dueI.map(x=>row(x,n++)).join("")}</ol>`:""}${reqI.length?`<h3>Required, not completed yet</h3><ol>${reqI.map(x=>row(x,n++)).join("")}</ol>`:""}${items.length>3?`<p style="margin:8px 0 0"><button class="btn ghost sm" id="moreBtn" onclick="const b=document.getElementById('nextBox');b.classList.toggle('open');this.textContent=b.classList.contains('open')?'Show fewer':'Show ${items.length-3} more'">Show ${items.length-3} more</button></p>`:""}`:`<p style="margin:0"><b>You are all caught up.</b> Nothing is coming due right now.</p>`}</div>`}
+  h+=homeTabs("t")+`<div class="next" id="nextBox"><h2>Your next steps</h2>${items.length?`${dueI.length?`<h3>Due now or soon</h3><ol>${dueI.map(x=>row(x,n++)).join("")}</ol>`:""}${reqI.length?`<h3>Required, not completed yet</h3><ol>${reqI.map(x=>row(x,n++)).join("")}</ol>`:""}${items.length>3?`<p style="margin:8px 0 0"><button class="btn ghost sm" id="moreBtn" onclick="const b=document.getElementById('nextBox');b.classList.toggle('open');this.textContent=b.classList.contains('open')?'Show fewer':'Show ${items.length-3} more'">Show ${items.length-3} more</button></p>`:""}`:`<p style="margin:0"><b>You are all caught up.</b> Nothing is coming due right now.</p>`}</div>`}
  const signedIn=!!(S.user&&S.user.cloud);
  {const f=document.getElementById("siteFoot");if(f)f.hidden=!(signedIn||window.__pv)}
  if(!signedIn&&!window.__pv){h+=`<div class="card" style="margin-top:16px"><h3 style="margin-top:0">For Benevolent House families and staff</h3><p>This portal is for verified Benevolent House caregivers, staff and contracted providers. Sign in above with the email address Benevolent House has on file, and your trainings and due dates will appear here.</p><p style="margin-bottom:6px"><b>Interested in becoming a foster parent?</b></p><p><a class="btn" id="applyBtn" href="https://family.binti.com/users/signup/benevolent-house-texas-initial" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;line-height:normal;box-sizing:border-box;width:176px;padding-left:0;padding-right:0;text-align:center;white-space:nowrap">Apply Online Now</a> <span class="small" style="margin-left:8px">or call (214) 774-4871</span></p></div>`;$("#view-home").innerHTML=h;show("home");if($("#bhsHost"))BHSignIn($("#bhsHost"),adoptUser,{profile:window.__bhNeedProfile||null,prefill:S.user&&!S.user.cloud?S.user:null,message:S.user&&!S.user.cloud?"Your trainings are saved on this device. Sign in once with your email so they are kept for good, on any phone or computer.":""});return}
