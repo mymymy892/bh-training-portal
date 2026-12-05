@@ -436,34 +436,15 @@ window.CERT_INFO={
 },
 "CC": {
 "head": "Cultural Competence",
-"sub": "Benevolent House annual training",
+"sub": "Walk in Their Shoes",
 "kind": "in-service training in",
 "cols": [
-[
-"Understanding culture",
-[
-"What culture is",
-"Why culture matters in family support",
-"Cultural competence versus awareness"
-]
+["Foundations", ["What culture is, above and below the surface", "Awareness, sensitivity and competence (Benevolent House policy)", "Honest self-assessment of assumptions and comfort zones"]],
+["Children's rights", ["Protection from discrimination and harassment", "Language, faith and family connections (Texas Family Code 263.008; DFPS Form 2530)", "Interpreters: never the child"]],
+["In the home", ["Food, faith and traditions", "Hair and skin care for Black and biracial children", "Responding to hurtful comments and repairing mistakes"]],
+["Connection", ["Cultural humility", "Family as the child defines it", "Cultural Connections Plan"]]
 ],
-[
-"Building competence",
-[
-"How cultural competence is acquired",
-"Individual and organizational self-assessment",
-"Identifying cross-cultural dynamics"
-]
-],
-[
-"In practice",
-[
-"Valuing diversity",
-"Adapting services and communication to families",
-"Resources for continued learning"
-]
-]
-]
+"kc": true
 },
 "CYB": {
 "head": "Cybersecurity Awareness",
