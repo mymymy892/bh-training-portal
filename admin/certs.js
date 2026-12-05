@@ -32,7 +32,7 @@ window.CERT_INFO={
 "Family and support network engagement (T3C-8)",
 "Kinship caregiver support (T3C-11)",
 "Aftercare planning and contacts (T3C-9)",
-"Paid Intermittent Alternate Care: stays over 72 hours (T3C-12)"
+"Intermittent Alternate Care: stays over 72 hours (T3C-12)"
 ]
 ],
 [

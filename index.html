@@ -195,8 +195,9 @@ header.top{border-bottom:1px solid var(--line)}
 .rsec h3{margin:0 0 6px;color:var(--brown-dk);font-size:1.05rem}
 .rsec.feature{border-left:4px solid var(--green)}
 .rsec p{margin:6px 0;max-width:72ch}.rsec ol{margin:8px 0;padding-left:1.3rem}.rsec li{margin:4px 0}
-.rlinks{list-style:none;padding:0;margin:6px 0 0}.rlinks li{padding:8px 0;border-top:1px solid #F1EBE3}.rlinks li:first-child{border-top:0}
-.rlinks a{font-weight:600;color:var(--green-dk)}.rlinks .n{display:block;font-size:.85rem;color:var(--muted)}
+.rlinks{list-style:none;padding:0;margin:6px 0 0}.rlinks li{padding:11px 0;border-top:1px solid #F1EBE3;display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:start}.rlinks li:first-child{border-top:0}.rlinks .tag{grid-column:2;grid-row:1;font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);border:1px solid #E3DACF;border-radius:999px;padding:2px 8px;white-space:nowrap;margin-top:2px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.rlinks a{font-weight:600;color:var(--green-dk);text-decoration:none}.rlinks a:hover,.rlinks a:focus-visible{text-decoration:underline}.rlinks .n{display:block;grid-column:1;font-size:.85rem;color:var(--muted);margin-top:2px}
 </style>
 </head>
 <body>
@@ -520,7 +521,8 @@ function toggleRead(btn,el){if(reading){stopRead();return}if(!window.speechSynth
 
 function homeTabs(cur){if(!window.BH_RESOURCES)return "";return `<div class="htabs" role="tablist"><button role="tab" aria-selected="${cur==="t"}" onclick="renderHome()">My trainings</button><button role="tab" aria-selected="${cur==="r"}" onclick="renderResources(0)">Family resources</button></div>`}
 function renderResources(ti){const R=window.BH_RESOURCES||[];ti=Math.max(0,Math.min(R.length-1,ti|0));const T=R[ti];if(!T)return;
- const link=i=>`<li><a href="${esc(i.u)}" target="_blank" rel="noopener">${esc(i.t)}</a>${i.n?`<span class="n">${esc(i.n)}</span>`:""}</li>`;
+ const kind=u=>/jotform\.com/.test(u)?"Form":/\.docx?($|\?|&)/i.test(u)?"Word":/\.pdf($|\?)|drive\.google\.com\/file/.test(u)?"PDF":"Website";
+ const link=i=>`<li><a href="${esc(i.u)}" target="_blank" rel="noopener">${esc(i.t)}<span class="sr-only"> (${kind(i.u)}, opens in a new tab)</span></a><span class="tag" aria-hidden="true">${kind(i.u)}</span>${i.n?`<span class="n">${esc(i.n)}</span>`:""}</li>`;
  let h=`<div class="hero"><div><h1>Family Resources</h1><p>Policies, forms, benefits and community help, ready whenever you need them.</p></div></div>`+homeTabs("r")+
  `<div class="rtabs" role="tablist">${R.map((x,i)=>`<button role="tab" aria-selected="${i===ti}" onclick="renderResources(${i})">${esc(x.tab)}</button>`).join("")}</div>`+
  (T.intro?`<p class="lead" style="margin:0 0 12px">${esc(T.intro)}</p>`:"")+

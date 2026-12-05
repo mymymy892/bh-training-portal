@@ -507,7 +507,7 @@ const ACK_LS=()=>"bh_acks_"+(ME&&ME.id||"");
 const ackKey=h=>"inactive6:"+h;
 async function loadAcks(){ACKS={};const cut=Date.now()-ACK_DAYS*864e5;
  try{const loc=JSON.parse(localStorage.getItem(ACK_LS())||"{}");Object.keys(loc).forEach(k=>{if(Date.parse(loc[k])>cut)ACKS[k]=loc[k]})}catch(e){}
- try{const r=await BHC.client().from("access_log").select("target,at").eq("actor",ME.id).eq("action","alert_ack").gte("at",new Date(cut).toISOString());
+ try{const ses=await BHC.session();const myId=ses&&ses.user&&ses.user.id;if(!myId)throw 0;const r=await BHC.client().from("access_log").select("target,at").eq("actor",myId).eq("action","alert_ack").gte("at",new Date(cut).toISOString());
   if(!r.error)(r.data||[]).forEach(x=>{const k=ackKey(x.target);if(!ACKS[k]||Date.parse(ACKS[k])<Date.parse(x.at))ACKS[k]=x.at})}catch(e){}
  try{localStorage.setItem(ACK_LS(),JSON.stringify(ACKS))}catch(e){}}
 const localYmd=d=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
@@ -522,7 +522,7 @@ function sixMonthAlert(){const late=lateHomes();if(!late.length)return "";
  return `<div class="alert6 noprint" aria-label="Inactive homes past 6 months"><b>${late.length===1?"1 inactive home has":late.length+" inactive homes have"} reached 6 months. Consider closing or keeping inactive with a review date:</b><ul class="acklist">${late.map(h=>{const u=ackUntil(h);return `<li><a href="#" data-gohome="${esc(h.home)}">${esc(h.home)}</a> (inactive ${esc(h.span.text)})${u?` <span class="small ackd">Seen by you. Back in your count on ${esc(u.toLocaleDateString("en-US",{month:"long",day:"numeric"}))}.</span>`:` <button class="btn ghost sm ackbtn" data-ack="${esc(h.home)}" aria-label="Got it, ${esc(h.home)}">Got it</button>`}</li>`}).join("")}</ul><div class="small" style="color:#7A1F1F">Got it clears a home from your own count for ${ACK_DAYS} days. This notice stays until each home is closed or kept inactive with a review date.</div></div>`}
 function wireAlert(){document.querySelectorAll("[data-gohome]").forEach(a=>a.onclick=e=>{e.preventDefault();hTab="Inactive";hSearch="";hMatch=null;hMatchOpen=false;hAdopt=false;renderHomes()});
  document.querySelectorAll("[data-ack]").forEach(b=>b.onclick=async e=>{e.preventDefault();const home=b.dataset.ack;b.disabled=true;
-  let error=null;try{const r=await BHC.client().from("access_log").insert({actor:ME.id,action:"alert_ack",target:home});error=r.error}catch(x){error=x}
+  let error=null;try{const ses=await BHC.session();if(!ses)throw new Error("Not signed in");const r=await BHC.client().from("access_log").insert({actor:ses.user.id,action:"alert_ack",target:home});error=r.error}catch(x){error=x}if(error)console.warn("alert_ack save failed",error);
   if(error){b.disabled=false;toast("Could not save. Please try again.");return}
   ACKS[ackKey(home)]=new Date().toISOString();try{localStorage.setItem(ACK_LS(),JSON.stringify(ACKS))}catch(x){}
   toast("Got it. Cleared from your count for "+ACK_DAYS+" days.");

@@ -7,21 +7,23 @@ window.BH_RESOURCES=[
   {h:"Agreements",items:[
    {t:"Foster Parent and Child-Placing Agency Agreement",n:"Your rights, responsibilities and expectations as a Benevolent House family.",u:"https://drive.google.com/file/d/1a9Q2E1zZbCJq0tO1EAsxC7DQqj_bJYvP/view?usp=sharing"},
    {t:"Adoption Agreement Form",n:"The agreement for families moving forward with adoption.",u:"https://drive.google.com/file/d/11zOs0tXPaQpqOlAWRawpuaQZeADsP4XR/view?usp=sharing"}]},
-  {h:"Policies",items:[
-   {t:"Placement Discharge Policy",n:"What happens when a child leaves your home, planned or unplanned.",u:"https://drive.google.com/file/d/1183HPWORae_GtYr9SCrCiiPch7YUNs_u/view?usp=sharing"},
+  {h:"Policies: Caring for the child",items:[
    {t:"Discipline Policy",n:"Approved ways to guide behavior, and the practices that are never allowed.",u:"https://drive.google.com/file/d/12u_cqNESgxrVHc6lxf-CXA-P36wv4lOH/view?usp=sharing"},
-   {t:"Respite Care Policy",n:"Need a break? Start with the support people you named during your home study.",u:"/files/BH-Respite-Care-Policy.pdf"},
    {t:"Medication Administration Policy",n:"How to give, store and record a child's medication.",u:"https://drive.google.com/file/d/19l3ht6mexeFWgGEbHHQeVZG3hJMvORr_/view?usp=sharing"},
    {t:"Normalcy and Prudent Parent Policy",n:"Saying yes to everyday childhood activities, using your best parenting judgment.",u:"https://drive.google.com/file/d/1gvJMvDqN-gX-sx7YvzW7nfWe2qoDWsNO/view?usp=sharing"},
-   {t:"Frequent Visitor and Background Check Policy",n:"When an adult in your life needs a background check.",u:"https://drive.google.com/file/d/1s8O2Z3HNHyGcHM1oIjYYwI3xG6EdmqfG/view?usp=sharing"},
-   {t:"Social Media and Confidentiality Policy",n:"What you can and cannot share about a child in your care.",u:"https://drive.google.com/file/d/12PtvSkNdGKhogJ8wNMAhBPIbJsAUQhOg/view?usp=sharing"},
-   {t:"Corrective Action and Performance Improvement Policy",n:"How concerns are addressed, step by step, and how you take part.",u:"https://drive.google.com/file/d/12rJR56pX8v5SugC7UGINSuszLcTMcHgz/view?usp=sharing"},
-   {t:"Emergency Behavior Intervention Policy",n:"Physical holds are an absolute last resort, used only to keep someone safe.",u:"/files/BH-Emergency-Behavior-Intervention-Policy.pdf"},
-   {t:"Children's Rights Policy",n:"What every child is entitled to, and how to speak up safely.",u:"/files/BH-Childrens-Rights-Policy.pdf"},
    {t:"Daily Life for Children Policy",n:"Mail, phones, gifts, clothing, belongings, trips and more.",u:"/files/BH-Daily-Life-for-Children-Policy.pdf"},
+   {t:"Children's Rights Policy",n:"What every child is entitled to, and how to speak up safely.",u:"/files/BH-Childrens-Rights-Policy.pdf"}]},
+  {h:"Policies: Safety and emergencies",items:[
+   {t:"Emergency Behavior Intervention Policy",n:"Physical holds are an absolute last resort, used only to keep someone safe.",u:"/files/BH-Emergency-Behavior-Intervention-Policy.pdf"},
    {t:"Searches of a Child and Their Belongings Policy",n:"When a search is allowed, how to do it respectfully, and what to record.",u:"/files/BH-Searches-Policy.pdf"},
    {t:"Missing Child and Runaway Policy",n:"What to do right away if a child is missing or has run away.",u:"/files/BH-Missing-Child-and-Runaway-Policy.pdf"},
-   {t:"Suicide Prevention, Intervention and Postvention Caregiver Guide",n:"Warning signs to watch for, and what to do if you are worried about a child.",u:"/files/BH-Suicide-Prevention-Caregiver-Guide.pdf"},
+   {t:"Suicide Prevention, Intervention and Postvention Caregiver Guide",n:"Warning signs to watch for, and what to do if you are worried about a child.",u:"/files/BH-Suicide-Prevention-Caregiver-Guide.pdf"}]},
+  {h:"Policies: Your home and our partnership",items:[
+   {t:"Respite Care Policy",n:"Need a break? Start with the support people you named during your home study.",u:"/files/BH-Respite-Care-Policy.pdf"},
+   {t:"Frequent Visitor and Background Check Policy",n:"When an adult in your life needs a background check.",u:"https://drive.google.com/file/d/1s8O2Z3HNHyGcHM1oIjYYwI3xG6EdmqfG/view?usp=sharing"},
+   {t:"Social Media and Confidentiality Policy",n:"What you can and cannot share about a child in your care.",u:"https://drive.google.com/file/d/12PtvSkNdGKhogJ8wNMAhBPIbJsAUQhOg/view?usp=sharing"},
+   {t:"Placement Discharge Policy",n:"What happens when a child leaves your home, planned or unplanned.",u:"https://drive.google.com/file/d/1183HPWORae_GtYr9SCrCiiPch7YUNs_u/view?usp=sharing"},
+   {t:"Corrective Action and Performance Improvement Policy",n:"How concerns are addressed, step by step, and how you take part.",u:"https://drive.google.com/file/d/12rJR56pX8v5SugC7UGINSuszLcTMcHgz/view?usp=sharing"},
    {t:"Grievance Policy",n:"How to raise a concern or disagree with a decision.",u:"https://drive.google.com/file/d/1rQ_Bgs7xFDs6nOxWhc_6yea7asRFHVDB/view?usp=sharing"}]},
   {h:"Forms and tools",items:[
    {t:"Respite Pre-Authorization Form (fillable)",n:"Send to your case manager before any overnight care or respite.",u:"https://drive.google.com/file/d/12ejc-1LwNOv-04o_-1XebeSSw9KXUWJ5/view?usp=sharing"},
