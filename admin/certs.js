@@ -448,34 +448,15 @@ window.CERT_INFO={
 },
 "CYB": {
 "head": "Cybersecurity Awareness",
-"sub": "Keeping children and youth safe online",
+"sub": "Safe Online, Together",
 "kind": "in-service training in",
 "cols": [
-[
-"Online risks",
-[
-"Online enticement and grooming",
-"Sexting and sextortion",
-"Warning signs and risk factors"
-]
+["Normal life online", ["Phones and social media as part of normalcy (DFPS policy 6481)", "House rules, privacy settings and age-appropriate oversight", "A child's private messages under Benevolent House policy"]],
+["Online risks", ["Online enticement and grooming warning signs", "Sextortion: response steps and mandated reporting", "Cyberbullying"]],
+["Privacy", ["Protecting a child's privacy when you post", "Written consent for publicity photos", "Scam texts, passwords and two-step sign-in"]],
+["Your plan", ["Family tech plan", "Reporting to Benevolent House, law enforcement and the CyberTipline", "988 Suicide and Crisis Lifeline"]]
 ],
-[
-"Apps and devices",
-[
-"Smartphones and common social media apps",
-"Social media as part of normalcy"
-]
-],
-[
-"Protecting youth",
-[
-"Rules for posting, friends and location",
-"Privacy settings and checking accounts",
-"Birth family contact online, with the caseworker",
-"Reporting to the CyberTipline"
-]
-]
-]
+"kc": true
 },
 "DFPS-CYB": {
 "head": "DFPS Cybersecurity Training Certification",
