@@ -18,10 +18,12 @@ window.CATALOG=[
   blurb:"What changes and what stays the same under Texas Child-Centered Care. Required before Benevolent House operates under its Active Full Credential."},
  {code:"T3C-PP-S", dueBy:"2026-11-17", renew:0, aud:"staff", title:"T3C Policy and Procedure Training (Staff Session)", hours:1, who:"Every staff member who carries out a T3C function", freq:"Once, before carrying out a T3C function; then the annual 1-hour refresher", status:"live", group:"T3C Credential", module:"t3c_staff", req:true,
   blurb:"The procedures staff carry out: referrals, reviews and confirmations, documenting engagement, aftercare, credentialing homes, and CQI data."},
- {code:"TST-8", renew:0, aud:"both", title:"Trauma Systems Therapy for Foster Care (TST-FC) Pre-Service", hours:8, who:"All caregivers and staff", freq:"Once, before serving a child under T3C", status:"record", group:"T3C Credential", req:true,
+ {code:"TST-8", renew:0, aud:"both", title:"Trauma Systems Therapy for Foster Care (TST-FC) Pre-Service", hours:8, who:"All caregivers and staff", freq:"Once, before the home is verified (staff: before working with children)", status:"record", group:"T3C Credential", req:true,
   blurb:"Benevolent House's Treatment Model. Four modules: The Alarm System, Find the Pattern, In the Moment, Safe and Responsive."},
- {code:"TST-Q", renew:3, cycle:"quarter", window:45, aud:"both", title:"TST-FC Ongoing Training (Quarterly Sessions)", hours:1, who:"All caregivers and staff", freq:"Four 1-hour sessions a year, one each quarter", status:"soon", group:"T3C Credential", req:true,
-  blurb:"Q1 The Alarm System · Q2 Find the Pattern · Q3 In the Moment · Q4 Safe and Responsive. One session each quarter."},
+ {code:"TST-OV", renew:12, aud:"billing", title:"TST-FC Overview for Contracted Billing Staff", hours:1, who:"Contracted billing staff (Back Office)", freq:"Before billing a T3C Service Package, then every 12 months", status:"record", group:"T3C Credential", req:true,
+  blurb:"One hour: what TST-FC is and why Benevolent House uses it (40 minutes, from the opening and Module 1), and the Service Packages and billing requirements (20 minutes), which is the billing portion of the T3C Policy and Procedure Training."},
+{code:"TST-Q", renew:3, cycle:"quarter", start:"2027-01-01", window:45, aud:"both", title:"TST-FC Ongoing Training (Quarterly Sessions)", hours:1, who:"All caregivers and staff", freq:"Four 1-hour sessions a year, one each quarter", status:"live", module:"tst-q", group:"T3C Credential", req:true,
+  blurb:"Session 1, The Alarm System, is open now: what trauma is, the low road, fight, flight and freeze, and updating your child's Managing Emotions Guide. Sessions 2 to 4 open in their quarters."},
  {code:"CWB", renew:3, cycle:"quarter", window:45, aud:"caregiver", link:"https://form.jotform.com/252847200087052", linkNote:"Fill it out any time during the quarter, by the last day of March, June, September or December.", linkLabel:"Open the check-in", title:"Quarterly Caregiver Well-Being and Support Check-In", hours:0, who:"All caregivers", freq:"Once each quarter, same cycle for every family", status:"record", group:"T3C Credential", req:true,
   blurb:"A short check-in on how you and your household are doing, so Benevolent House can support you."},
  {code:"HT-BTO", renew:0, aud:"none", title:"Human Trafficking Training (Be The One, earlier course)", hours:2, who:"Earlier records only", freq:"Replaced by the DFPS Universal course in November 2026", status:"record", group:"Required Annual",
@@ -30,53 +32,55 @@ window.CATALOG=[
   blurb:"The DFPS Universal Human Trafficking Prevention curriculum, taught by Haddie Mashburn, a DFPS-trained Benevolent House trainer. Narrated, with videos and a knowledge check."},
  {code:"LT-OR", renew:0, aud:"provider", title:"Licensed Therapist Orientation", hours:2, who:"Contracted Licensed Therapist", freq:"Once, before giving input on any child's plan; then TST-FC quarterly Sessions 2 and 3 each year", status:"live", group:"T3C Credential", module:"lt-or",
   blurb:"Nine months with Malik: the TST-FC model, the Managing Emotions Guide, safety and crisis plans, and your input at each 90-day review."},
- {code:"ORI", renew:0, aud:"both", title:"Benevolent House Orientation", hours:1, who:"New caregivers and staff", freq:"Once", status:"soon", group:"Pre-Service",
-  blurb:"Who we are, how we work, who to call, and what the first 30 days look like."},
- {code:"PAPH", renew:12, aud:"both", title:"Prevention of Aggression and Physical Holds (PAPH)", hours:8, who:"All caregivers and staff", freq:"Pre-service, then as required", status:"soon", group:"Required Annual",
-  blurb:"Safe responses in the moment, in TST-FC language."},
- {code:"SP", renew:12, aud:"both", title:"Suicide Prevention and Screening", hours:1, who:"All caregivers and staff", freq:"Annual", status:"soon", group:"Required Annual",
-  blurb:"Warning signs, how to ask, and what to do next."},
- {code:"ASK", renew:12, aud:"both", link:"https://texassuicideprevention.org/training/ask-basic-gatekeeper/", linkNote:"After you register, choose the AS+K? Basic Gatekeeper Training.", title:"AS+K (Ask about Suicide to Save a Life)", hours:1, who:"All caregivers and staff", freq:"As required", status:"record", group:"Required Annual",
+ {code:"ORI", renew:0, aud:"both", title:"Benevolent House Orientation: Welcome to the Team", hours:1, who:"New caregivers and staff", freq:"Once, before verification or before starting work", status:"live", module:"ori", group:"Pre-Service",
+  blurb:"Follow Amber and Ryan Kowalski from verification day through their first placement. Who we are, the rules that guide every home, the agreement you sign, prudent parenting, and who to call."},
+ {code:"PAPH", renew:12, aud:"both", title:"Prevention of Aggression and Physical Holds (PAPH)", hours:8, who:"All caregivers and staff", freq:"Before caring for a child, then every year", status:"live", module:"paph", group:"Required Annual",
+  blurb:"A season with the Kesslers: why behavior happens, preventing a crisis, bringing a child back down, and the strict rules for a hold. Complete the online part here, then the in-person skills session with Benevolent House staff."},
+ {code:"SP", renew:12, aud:"both", title:"Suicide Prevention and Screening: Ask Directly", hours:1, who:"All caregivers and staff", freq:"Annual", status:"live", module:"sp", group:"Required Annual",
+  blurb:"A season with the Carvers and Kayla. Notice the signs, practice asking the hardest question out loud, learn what the screening means, and help build a safety plan."},
+ {code:"ASK", renew:24, aud:"both", link:"https://texassuicideprevention.org/training/ask-basic-gatekeeper/", linkNote:"After you register, choose the AS+K? Basic Gatekeeper Training.", title:"AS+K (Ask about Suicide to Save a Life)", hours:1, who:"All caregivers and staff", freq:"Every two years", status:"record", group:"Every Two Years",
   blurb:"Outside training. Upload your certificate to record it."},
- {code:"CC", renew:12, aud:"both", title:"Cultural Competence", hours:3, who:"All caregivers and staff", freq:"Annual", status:"soon", group:"Required Annual",
-  blurb:"Serving every child and family with respect for culture, language, faith, and identity."},
- {code:"CYB", renew:12, aud:"both", title:"Cybersecurity Awareness", hours:1, who:"All caregivers and staff", freq:"Annual", status:"soon", group:"Required Annual",
-  blurb:"Protecting children's information on phones, email, and shared computers."},
+ {code:"CC", renew:12, aud:"both", title:"Cultural Competence: Walk in Their Shoes", hours:3, who:"All caregivers and staff", freq:"Annual", status:"live", module:"cc", group:"Required Annual",
+  blurb:"A year with the Hollands as three children join their home. See it through the children's eyes, make the calls at the dinner table, on wash day and in the driveway, and build your Cultural Connections Plan."},
+ {code:"CYB", renew:12, aud:"both", title:"Cybersecurity Awareness: Safe Online, Together", hours:1, who:"All caregivers and staff", freq:"Annual", status:"live", module:"cyb", group:"Required Annual",
+  blurb:"A week with Diane and the two teens in her care, worked through on a pretend phone. Spot the messages that are not what they seem, decide what to do at eleven at night, and write your family tech plan."},
  {code:"DFPS-CYB", renew:12, aud:"staff", title:"DFPS Cybersecurity Training Certification (Form 4530)", hours:1, who:"Staff with DFPS system access", freq:"Annual, by June 30", status:"record", group:"Required Annual",
   blurb:"Taken on the DFPS site. Record the completion date here and keep Form 4530 on file."},
- {code:"DOC", renew:0, aud:"both", title:"Documentation and STAR Health", hours:2, who:"Caregivers and staff", freq:"Pre-service, then as needed", status:"soon", group:"Pre-Service",
-  blurb:"What to write down, where it goes, and how STAR Health services are arranged."},
- {code:"EDP", renew:12, aud:"caregiver", title:"Emergency and Disaster Preparedness and Water Safety", hours:2, who:"All caregivers", freq:"Annual", status:"soon", group:"Required Annual",
-  blurb:"Your home's plan for fire, weather, and water, and what Benevolent House needs on file."},
- {code:"EC", renew:12, aud:"caregiver", title:"Empowering Care", hours:2, who:"All caregivers", freq:"Annual", status:"soon", group:"Required Annual",
-  blurb:"Normalcy, voice, and choice for children in care."},
- {code:"SIS", renew:0, aud:"caregiver", title:"Safe Infant Sleep", hours:2, who:"Caregivers of infants", freq:"Before caring for an infant", status:"soon", group:"Pre-Service",
-  blurb:"Safe sleep practices required for every infant in care."},
- {code:"SIR", renew:12, aud:"both", title:"Serious Incident Reporting", hours:1.5, who:"All caregivers and staff", freq:"Within 14 days of verification or hire, then annual", status:"live", group:"Required Annual", module:"sir",
+ {code:"DOC", renew:0, aud:"both", title:"Documentation and STAR Health: If It Isn't Written Down", hours:2, who:"Caregivers and staff", freq:"Once, before the home is verified (staff: before working with children)", status:"live", module:"doc", group:"Pre-Service",
+  blurb:"Sofia's first month with the Nguyens. Write notes that help, keep the records every child needs, protect her privacy, and get STAR Health, 3 in 30, school and court paperwork right."},
+ {code:"EDP", renew:0, aud:"caregiver", title:"Emergency Preparedness and Water Safety: Ready Before It Happens", hours:2, who:"All caregivers", freq:"Once, before the home is verified", status:"live", module:"edp", group:"Pre-Service",
+  blurb:"A year with the Johnsons. Build the written plan the state requires, pack the go-bag, get through a tornado warning at two in the morning, and make the right calls at the lake and the backyard pool."},
+ {code:"EC", renew:12, aud:"both", title:"Empowering Care: Positive Discipline in Foster Care", hours:2, who:"All caregivers and staff", freq:"Annual", status:"live", group:"Required Annual", module:"ec",
+  blurb:"A month with the Coleman family: discipline that teaches, praise that works, consequences that make sense, and calming hard moments before they boil over."},
+ {code:"SIS", renew:0, aud:"caregiver", title:"Safe Infant Sleep", hours:1, who:"Caregivers in homes that care for a child younger than two", freq:"Before caring for a child younger than two", status:"live", module:"sis", group:"Pre-Service",
+  blurb:"A few months with Dana and Terrence Whitfield and baby Zuri. Set up a safe crib, get through the three a.m. feeding, say no kindly to well-meaning advice, and learn what changes when a baby starts to roll."},
+ {code:"SIR", renew:0, aud:"both", title:"Serious Incident Reporting", hours:1.5, who:"All caregivers and staff", freq:"Once, within 14 days of verification or hire", status:"live", group:"Pre-Service", module:"sir",
   blurb:"One week with the Delgado family: what counts as a serious incident, who to call, how fast, and what to write down."},
  {code:"SCPC", renew:12, aud:"caregiver", title:"Supporting Children Through Purposeful Care", hours:2, who:"All caregivers", freq:"Annual", status:"live", group:"Required Annual", module:"scpc",
   blurb:"Six weeks with the Bennett family: supervision, discipline that teaches, and the rights of every child in care."},
- {code:"MC", renew:12, aud:"caregiver", link:"https://www.dfps.texas.gov/Training/Medical_Consent/index.asp", linkNote:"Also sign and turn in Form 2759 (Acknowledgement of Completion).", title:"Medical Consent (Form 2759)", hours:1, who:"Caregivers who are medical consenters", freq:"Before serving as medical consenter", status:"record", group:"Pre-Service",
+ {code:"MC", renew:12, aud:"both", req:true, link:"https://www.dfps.texas.gov/training/medical_consent/default.asp", linkNote:"After the training, sign Form 2759. It is listed right below this training.", title:"DFPS Medical Consent Training", hours:2.5, who:"All caregivers and staff", freq:"Annual", status:"record", group:"DFPS Online (record)",
   blurb:"DFPS medical consent training. Record the completion date here."},
- {code:"DFPS-MR", renew:12, aud:"both", link:"https://learninghub.dfps.texas.gov/course/index.php", linkNote:"Search the DFPS Learning Hub for Mandatory Reporting: A Community Response.", title:"DFPS Mandatory Reporting Community Response Training", hours:1, who:"All caregivers and staff", freq:"Pre-service, then annual", status:"record", group:"DFPS Online (record)", req:true,
+ {code:"F2759", renew:12, aud:"both", form:true, req:true, linkNote:"Sign it right on the screen. Your name and your Medical Consent training date are filled in for you.", title:"Form 2759: Acknowledgement of Medical Consent Training", hours:0, who:"All caregivers and staff", freq:"Annual, signed the same day as the Medical Consent training", status:"record", group:"DFPS Online (record)",
+  blurb:"The signed DFPS form that goes with the Medical Consent training. Benevolent House keeps it in your file and gives a copy to the caseworker."},
+ {code:"DFPS-MR", renew:12, aud:"both", link:"https://learninghub.dfps.texas.gov/course/index.php?categoryid=9", linkNote:"Choose Mandatory Reporting Community Response for Youth and Families.", title:"DFPS Mandatory Reporting Community Response Training", hours:1, who:"All caregivers and staff", freq:"Pre-service, then annual", status:"record", group:"DFPS Online (record)", req:true,
   blurb:"Taken on the DFPS site. Record the completion date here."},
- {code:"DFPS-PM", renew:12, aud:"caregiver", link:"https://www.dfps.texas.gov/Training/Psychotropic_Medication/index.asp", title:"DFPS Psychotropic Medication Training", hours:2, who:"All caregivers", freq:"Pre-service, then annual", status:"record", group:"DFPS Online (record)", req:true,
+ {code:"DFPS-PM", renew:12, aud:"both", link:"https://www.dfps.texas.gov/Training/Psychotropic_Medication/default.asp", title:"DFPS Psychotropic Medication Training", hours:2, who:"All caregivers and staff", freq:"Pre-service, then annual", status:"record", group:"DFPS Online (record)", req:true,
   blurb:"Taken on the DFPS site. Required for the Mental & Behavioral Health credential."},
- {code:"DFPS-TIC", renew:12, aud:"caregiver", link:"https://www.dfps.texas.gov/Training/Trauma_Informed_Care/index.html", title:"DFPS Trauma Informed Care Training", hours:2, who:"All caregivers", freq:"Pre-service, then annual", status:"record", group:"DFPS Online (record)", req:true,
+ {code:"DFPS-TIC", renew:12, aud:"both", link:"https://www.dfps.texas.gov/Training/Trauma_Informed_Care/default.asp", title:"DFPS Trauma Informed Care Training", hours:2, who:"All caregivers and staff", freq:"Pre-service, then annual", status:"record", group:"DFPS Online (record)", req:true,
   blurb:"Taken on the DFPS site. Record the completion date here."},
- {code:"DFPS-NOR", renew:12, aud:"caregiver", link:"https://www.dfps.texas.gov/training/normalcy/index.asp", title:"DFPS Normalcy Training", hours:2, who:"All caregivers", freq:"Pre-service, then annual", status:"record", group:"DFPS Online (record)", req:true,
+ {code:"DFPS-NOR", renew:12, aud:"both", link:"https://www.dfps.texas.gov/training/normalcy/index.asp", title:"DFPS Normalcy Training", hours:2, who:"All caregivers and staff", freq:"Pre-service, then annual", status:"record", group:"DFPS Online (record)", req:true,
   blurb:"Taken on the DFPS site. Record the completion date here."},
- {code:"DFPS-SA", renew:12, window:30, aud:"caregiver", link:"https://traininghub.dfps.texas.gov", linkNote:"DFPS only lets you take this training within 30 days of your due date.", title:"DFPS Preventing and Recognizing Sexual Abuse Training", hours:1.5, who:"All caregivers", freq:"Pre-service, then annual", status:"record", group:"DFPS Online (record)", req:true,
+ {code:"DFPS-SA", renew:12, window:30, aud:"both", link:"https://traininghub.dfps.texas.gov/course/view.php?id=17", linkNote:"DFPS asks you to sign in or create a free account first. Benevolent House adds you to the DFPS Provider Portal before you can create the account, so call the office if it will not let you in. DFPS only lets you take this training within 30 days of your due date.", title:"DFPS Preventing and Recognizing Sexual Abuse Training", hours:1.5, who:"All caregivers and staff", freq:"Pre-service, then annual", status:"record", group:"DFPS Online (record)", req:true,
   blurb:"Taken on the DFPS site. Record the completion date here."},
  {code:"DFPS-TS", renew:0, aud:"caregiver", link:"https://agrilifelearn.tamu.edu/s/product/part-1-transporting-children-safely-in-child-care/01t4x000002ciMdAAI", linkNote:"Part 1 only.", title:"Transportation Safety Training", hours:2, who:"All caregivers", freq:"Pre-service", status:"record", group:"DFPS Online (record)",
   blurb:"Online. Record the completion date here."},
- {code:"DFPS-IC", renew:0, aud:"caregiver", link:"https://agrilifelearn.tamu.edu/s/product/infection-control-in-child-care-settings/01t4x000002ciMRAAY", title:"Infection Control and Communicable Disease Training", hours:2, who:"All caregivers", freq:"Pre-service", status:"record", group:"DFPS Online (record)",
+ {code:"DFPS-IC", renew:0, aud:"caregiver", link:"https://agrilifelearn.tamu.edu/s/product/infection-control-in-child-care-settings/01t4x000002ciMRAAY", title:"Infection Control and Communicable Disease Training", hours:1, who:"All caregivers", freq:"Pre-service", status:"record", group:"DFPS Online (record)",
   blurb:"Online. Record the completion date here."},
  {code:"DFPS-SB", renew:0, aud:"caregiver", link:"https://agrilifelearn.tamu.edu/s/product/brain-development-sudden-infant-death-syndrome-and-abusive-head-trauma-shaken-baby-syndrome/01t4x000002ciOsAAI", title:"Shaken Baby and Sudden Infant Death Training", hours:1, who:"Caregivers of infants", freq:"Pre-service", status:"record", group:"DFPS Online (record)",
   blurb:"Online. Record the completion date here."},
- {code:"DFPS-RP", renew:0, aud:"caregiver", link:"https://www.dfps.texas.gov/Training/Runaway_Prevention/default.asp", title:"DFPS Runaway Prevention Training", hours:2.5, who:"All caregivers", freq:"Pre-service", status:"record", group:"DFPS Online (record)",
+ {code:"DFPS-RP", renew:0, aud:"both", link:"https://www.dfps.texas.gov/Training/Runaway_Prevention/index.asp", title:"DFPS Runaway Prevention Training", hours:1, who:"All caregivers and staff", freq:"Pre-service", status:"record", group:"DFPS Online (record)",
   blurb:"Taken on the DFPS site. Record the completion date here."},
- {code:"CPR", renew:24, aud:"caregiver", bhOffer:"Benevolent House offers First Aid and CPR for $40 per caregiver, taught by our HSI-certified trainers. You may also use another approved provider.", title:"CPR and First Aid", hours:2, who:"All caregivers", freq:"Per certificate expiration", status:"record", group:"Outside Certificates",
+ {code:"CPR", renew:24, aud:"both", bhOffer:"Benevolent House offers First Aid and CPR for $40 per caregiver, taught by our HSI-certified trainers. You may also use another approved provider.", title:"CPR and First Aid", hours:2, who:"All caregivers and staff", freq:"Per certificate expiration", status:"record", group:"Outside Certificates",
   blurb:"Hands-on certification every two years. Take it with Benevolent House or another approved provider, then add your date and upload your card."},
 ];
 
@@ -87,15 +91,17 @@ window.BH_QEND=function(d){const t=window.BH_CT(d);return new Date(t.y,Math.floo
 window.BH_DUE=function(c,iso,now){now=now||new Date();
  /* quarterly items keep every family on the same calendar quarter. Never done: due by the end of this quarter.
     Done: due by the end of the quarter after the one it was done in, so a missed quarter shows as past due. */
- if(c&&c.cycle==="quarter"){if(iso){const t=new Date(iso);if(!isNaN(t)){const q=window.BH_QEND(t);return new Date(q.getFullYear(),q.getMonth()+4,0,12)}}return window.BH_QEND(now)}
+ if(c&&c.cycle==="quarter"){const st=c.start?new Date(c.start+"T12:00:00"):null;
+  /* a quarterly item with a start date is first due at the end of its first quarter; anything done before then counts for that first quarter */
+  if(iso){let t=new Date(iso);if(!isNaN(t)){if(st&&t<st)t=st;const q=window.BH_QEND(t);return new Date(q.getFullYear(),q.getMonth()+4,0,12)}}return window.BH_QEND(st&&now<st?st:now)}
  if(!c||!iso)return null;const m=+c.renew||0;if(!m)return null;const t=new Date(iso);if(isNaN(t))return null;const n=new Date(t);n.setMonth(n.getMonth()+m);return n};
 /* Which trainings a person sees: caregivers see caregiver trainings, staff see staff trainings,
    contracted providers see their orientation and the T3C core session. */
-window.BH_GROUP=function(type){if(!type)return "all";if(type==="Staff")return "staff";if(type==="Contracted Provider")return "provider";return "caregiver"};
-window.BH_FOR=function(c,type){const g=window.BH_GROUP(type);if(g==="all")return true;if(g==="provider")return c.aud==="provider"||c.code==="T3C-PP";return c.aud==="both"||c.aud===g};
+window.BH_GROUP=function(type){if(!type)return "all";if(type==="Staff")return "staff";if(type==="Contracted Provider")return "provider";if(type==="Contracted Billing")return "billing";return "caregiver"};
+window.BH_FOR=function(c,type){const g=window.BH_GROUP(type);if(c.aud==="billing"||g==="billing")return c.aud==="billing"&&g==="billing";if(g==="all")return true;if(g==="provider")return c.aud==="provider"||c.code==="T3C-PP";return c.aud==="both"||c.aud===g};
 /* Cover picture for each training tile, and the order groups appear in for families */
 window.BH_COVER=function(c){return "covers/"+String(c.code).toLowerCase()+".jpg"};
-window.BH_GROUPS=[["Pre-Service","Complete before your first placement."],["T3C Credential","Required for Benevolent House's T3C credential."],["Required Annual","Completed every year to keep your home current."],["DFPS Online (record)","Taken on the DFPS or partner website. Record your completion here."],["Outside Certificates","Hands-on certifications from an outside provider."]];
+window.BH_GROUPS=[["Pre-Service","Complete before your first placement."],["T3C Credential","Required for Benevolent House's T3C credential."],["Required Annual","Completed every year to keep your home current."],["Every Two Years","Completed every two years."],["DFPS Online (record)","Taken on the DFPS or partner website. Record your completion here."],["Outside Certificates","Hands-on certifications from an outside provider."]];
 /* Days before the due date that a training shows as coming due (some DFPS trainings can only be taken in the last 30 days) */
 window.BH_WINDOW=function(c){return +(c&&c.window)||90};
 
@@ -126,7 +132,8 @@ window.BH_WINDOW=function(c){return +(c&&c.window)||90};
    const add=(code,iso)=>{if(!latest[code]||new Date(iso)>new Date(latest[code]))latest[code]=iso};
    if(prof)(compsBy[prof.id]||[]).forEach(r=>add(r.course_code,r.completed_at));
    if(a.full_name&&nameCount[nm(a.full_name)]===1)(legByName[nm(a.full_name)]||[]).forEach(l=>add(l.course_code,l.completed_on+"T18:00:00Z"));
-   CAT.forEach(c=>{if(!W.BH_FOR(c,type))return;if(applicant&&c.code==="CWB")return;const iso=latest[c.code];if(!iso&&c.cycle!=="quarter")return;
+   CAT.forEach(c=>{if(!W.BH_FOR(c,type))return;if(applicant&&c.code==="CWB")return;/* Form 2759 is signed the same day as the Medical Consent training, so it comes due with it */
+    const iso=latest[c.code]||(c.code==="F2759"?latest["MC"]:null);if(!iso&&c.cycle!=="quarter")return;
     const due=W.BH_DUE(c,iso||null,now);if(!due)return;const dueStr=ymd(due);const days=dayNum(dueStr)-t0;
     const marks=marksFor(c).filter(m=>m>=days&&m-days<=CATCH_UP);
     out.push({email:nm(a.email),name,home:(prof&&prof.home_label)||a.home_label||"",type,code:c.code,title:c.title,link:c.link||"",linkLabel:c.linkLabel||"Go to the training",linkNote:c.linkNote||"",status:c.status,hours:c.hours,due:dueStr,days,
