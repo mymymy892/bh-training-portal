@@ -323,7 +323,7 @@ function drawForm(){
  const p=editing||{};const v=k=>esc(p[k]==null?"":p[k]);
  const sd=p.seven_day_at?new Date(new Date(p.seven_day_at).getTime()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):"";
  $("#view").innerHTML=nav("placements")+CSS+`<h1>${editing?"Edit placement":"New placement"}</h1>
- <p class="lead">${editing?"":"Saving this starts the family's first-30-days checklist and updates the snapshot. You choose below whether to send the two emails now."} Only the four items marked required are needed to save. Fill in the rest as you learn it; you can edit the placement any time.</p>
+ <p class="lead">${editing?"":"Saving this starts the family's first-30-days checklist and updates the snapshot. You choose below whether to send the two emails now."} Only the four items marked required are needed to save. Fill in the rest as you learn it; you can edit the placement any time. Anything you leave blank is simply left out of the family's welcome email, so it is fine to send it before you have every detail. If the 7-day visit is not set yet, the email tells the family you will reach out to schedule it.</p>
  <div class="card"><h3 style="margin-top:0">Child</h3><div class="pgrid">
   <div><label for="f_name">Child's name (Last, First) <span class="req">(required)</span></label><input id="f_name" value="${v("child_name")}"></div>
   <div><label for="f_dob">Date of birth <span class="req">(required)</span></label><input id="f_dob" type="date" value="${v("child_dob")}"></div>
@@ -346,7 +346,7 @@ function drawForm(){
   <div><label class="chk2"><input type="checkbox" id="f_psy" ${p.psych_due?"checked":""}> Caseworker asked for a psychological evaluation</label><div id="psyBox"><label for="f_psyd">Psychological evaluation due by</label><input id="f_psyd" type="date" value="${v("psych_due")}"></div></div></div>
  <h3>People</h3><div class="pgrid">
   <div><label for="f_cm">Benevolent House case manager</label><select id="f_cm">${CMS.map(s=>`<option ${p.case_manager===s?"selected":""}>${s}</option>`).join("")}</select></div>
-  <div><label for="f_7">7-day visit (date and time)</label><input id="f_7" type="datetime-local" value="${sd}"></div>
+  <div><label for="f_7">7-day visit (date and time, if already set)</label><input id="f_7" type="datetime-local" value="${sd}"></div>
   <div><label for="f_cw">Caseworker name</label><input id="f_cw" value="${v("cw_name")}"></div>
   <div><label for="f_cwp">Caseworker phone</label><input id="f_cwp" value="${v("cw_phone")}"></div>
   <div><label for="f_cwe">Caseworker email</label><input id="f_cwe" type="email" value="${v("cw_email")}"></div>

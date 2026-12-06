@@ -24,14 +24,14 @@ function dates(p: any) {
   if (p.three_day_needed) out.push(["3-Day Medical Exam", fmtDay(bizAdd(rem, 3))]);
   if (p.new_to_care) out.push(["Texas Health Steps medical checkup", fmtDay(add(rem, 30))]);
   if (p.new_to_care && dob) { const six = new Date(dob); six.setMonth(six.getMonth() + 6);
-    if (six <= rem) { out.push(["Schedule the Texas Health Steps dental checkup by", fmtDay(add(rem, 30))]); out.push(["Dental checkup overdue after", fmtDay(add(rem, 60))]); }
+    if (six <= rem) { out.push(["Texas Health Steps dental checkup scheduled", fmtDay(add(rem, 30))]); out.push(["Texas Health Steps dental checkup completed", fmtDay(add(rem, 60))]); }
     else out.push(["First Texas Health Steps dental checkup", fmtDay(add(six, 30))]); }
   if (a !== null && a >= 3 && a <= 17) {
     const c = [p.new_to_care ? add(rem, 30) : null, add(placed, Number(p.cans_days) === 30 ? 30 : 21)].filter(Boolean).sort((x: any, y: any) => x - y)[0] as Date;
     out.push(["CANS assessment", fmtDay(c)]);
   }
-  out.push(["Initial service plan meeting (we will invite you at least two weeks ahead)", fmtDay(p.isp_due ? D(p.isp_due)! : add(placed, 45))]);
-  if (p.psych_due) out.push(["Psychological evaluation", fmtDay(D(p.psych_due)!)]);
+  out.push(["Initial service plan meeting held (we will invite you at least two weeks ahead)", fmtDay(p.isp_due ? D(p.isp_due)! : add(placed, 45))]);
+  if (p.psych_due) out.push(["Psychological evaluation completed", fmtDay(D(p.psych_due)!)]);
   return out;
 }
 function button(href: string, label: string) {
@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
 <p>Thank you for opening your home to ${esc(kid)}. This email has everything due in the first 30 days, so nothing sneaks up on you.</p>
 ${visit}
 ${p.service_level ? `<p>${esc(kid)}'s ${p.t3c ? "T3C Service Package" : "service level"}: <b>${esc(p.service_level)}</b></p>` : ""}
-${ds.length ? `<p><b>Important dates for ${esc(kid)}</b></p><table role="presentation" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:15px">${ds.map(([l, d]) => `<tr><td style="border-bottom:1px solid #eee">${esc(l)}</td><td style="border-bottom:1px solid #eee"><b>${esc(d)}</b></td></tr>`).join("")}</table>` : ""}
+${ds.length ? `<p><b>What is due for ${esc(kid)}, and the date each one is due by</b><br><span style="font-size:15px">These are deadlines, not appointments. Your case manager will help you schedule each one.</span></p><table role="presentation" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:15px">${ds.map(([l, d]) => `<tr><td style="border-bottom:1px solid #eee">${esc(l)}</td><td style="border-bottom:1px solid #eee"><b>By ${esc(d)}</b></td></tr>`).join("")}</table>` : ""}
 <p>Your checklist in the portal has these dates plus the rest of what we need before the 7-day visit (belongings inventory, drill reports, doctor and school information), and you can upload papers right there.</p>
 ${button("https://portal.benevolenthouse.org/placement/", "Open my checklist")}
 <p>Before the first doctor visit, call STAR Health for a PCP change and a letter of eligibility. <a href="https://portal.benevolenthouse.org/star-health/" style="color:#226040;font-weight:bold">Here are the steps.</a></p>
