@@ -252,7 +252,7 @@ window.CERT_INFO={
 },
 "SIR": {
 "head": "Serious Incident Reporting",
-"sub": "Benevolent House annual training",
+"sub": "Benevolent House training",
 "kind": "in-service training in",
 "cols": [
 [
