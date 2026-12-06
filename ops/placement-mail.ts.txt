@@ -76,6 +76,11 @@ Deno.serve(async (req) => {
 <p>Hello, ${esc(last)} family,</p>
 <p>Thank you for opening your home to ${esc(kid)}. This email has everything due in the first 30 days, so nothing sneaks up on you.</p>
 ${visit}
+<p><b>Two short forms to sign within 24 hours of ${esc(kid)} arriving:</b></p>
+<ol style="margin-top:0">
+<li style="margin-bottom:8px"><a href="https://form.jotform.com/251328723175053" style="color:#226040;font-weight:bold">New Placement Acknowledgment: Timely Appointment Compliance</a><br><span style="font-size:15px">Confirms you understand the medical, dental and paperwork deadlines for a new placement.</span></li>
+<li><a href="https://form.jotform.com/251436132984156" style="color:#226040;font-weight:bold">Placement Discharge Policy Acknowledgment</a><br><span style="font-size:15px">Covers placement stability, how discharges work, and the use of respite care.</span></li>
+</ol>
 ${p.service_level ? `<p>${esc(kid)}'s ${p.t3c ? "T3C Service Package" : "service level"}: <b>${esc(p.service_level)}</b></p>` : ""}
 ${ds.length ? `<p><b>What is due for ${esc(kid)}, and the date each one is due by</b><br><span style="font-size:15px">These are deadlines, not appointments. Your case manager will help you schedule each one.</span></p><table role="presentation" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:15px">${ds.map(([l, d]) => `<tr><td style="border-bottom:1px solid #eee">${esc(l)}</td><td style="border-bottom:1px solid #eee"><b>By ${esc(d)}</b></td></tr>`).join("")}</table>` : ""}
 <p>Your checklist in the portal has these dates plus the rest of what we need before the 7-day visit (belongings inventory, drill reports, doctor and school information), and you can upload papers right there.</p>
