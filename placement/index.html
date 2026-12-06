@@ -61,7 +61,7 @@ const app=$("#app");let PL=[];
 const first=n=>{const s=String(n||"");return s.includes(",")?s.split(",")[1].trim().split(" ")[0]:s.split(" ")[0]};
 async function boot(){
  if(!window.BHC||!BHC.available()){app.innerHTML=`<div class="card">The portal could not load. Please refresh, or call (214) 774-4871.</div>`;return}
- const p=await BHC.profile();
+ let p;try{p=await BHC.profile()}catch(e){document.querySelector("main,#app,body").insertAdjacentHTML("afterbegin",`<div class="card" style="margin:16px">This page could not load. Please refresh, or call Benevolent House at (214) 774-4871.</div>`);return}
  if(!p||!p.full_name){app.innerHTML=`<div class="card" id="si"></div>`;BHSignIn($("#si"),()=>boot(),{message:"Sign in to see your new placement checklist."});return}
  await load();draw();
 }
@@ -97,7 +97,7 @@ function draw(){
  `<p class="meta">Need help with the first doctor visit? See the <a href="/star-health/">STAR Health steps</a>. Questions? Call your case manager or the office at (214) 774-4871. After hours, call Benevolent House on-call staff at (972) 268-1516.</p>`;
  $$("[data-done]").forEach(b=>b.onclick=async()=>{const[id,k,on]=b.dataset.done.split("|");b.disabled=true;const{error}=await BHC.client().rpc("pl_item",{p_id:+id,p_item:k,p_file:null,p_note:null,p_done:on==="1"});b.disabled=false;if(error){toast("Could not save. Please try again.");return}await load();draw();toast(on==="1"?"Marked done":"Updated")});
  $$("[data-note]").forEach(b=>b.onclick=()=>{const[id,k]=b.dataset.note.split("|");const cur=((PL.find(x=>x.id==id)||{}).items||{})[k];const box=document.createElement("div");box.innerHTML=`<label class="info" for="nt${id}${k}">Type the details</label><textarea id="nt${id}${k}">${esc(cur&&cur.note||"")}</textarea><div class="acts"><button class="btn sm">Save</button></div>`;b.replaceWith(box);const ta=box.querySelector("textarea");ta.focus();
-  box.querySelector("button").onclick=async()=>{const v=ta.value;const{error}=await BHC.client().rpc("pl_item",{p_id:+id,p_item:k,p_file:null,p_note:v,p_done:!!v.trim()});if(error){toast("Could not save. Please try again.");return}await load();draw();toast("Saved")}});
+  box.querySelector("button").onclick=async()=>{const v=ta.value;const{error}=await BHC.client().rpc("pl_item",{p_id:+id,p_item:k,p_file:null,p_note:v,p_done:v.trim()?true:!!(cur&&cur.done_at)});if(error){toast("Could not save. Please try again.");return}await load();draw();toast("Saved")}});
  $$("[data-up]").forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const[id,k]=inp.dataset.up.split("|");toast("Uploading…");try{const path=await BHC.uploadCert(f,"PL"+id+"-"+k);const{error}=await BHC.client().rpc("pl_item",{p_id:+id,p_item:k,p_file:path,p_note:null,p_done:true});if(error)throw error;await load();draw();toast("Uploaded. Thank you.")}catch(e){toast(e&&/PDF or a photo/.test(e.message)?e.message:"Could not upload. Please try again.")}});
 }
 boot();

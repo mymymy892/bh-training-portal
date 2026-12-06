@@ -113,7 +113,7 @@ const STATUS={notice:["note","Notice sent"],pending:["wait","Waiting for approva
 
 async function boot(){
  if(!window.BHC||!BHC.available()){app.innerHTML=`<div class="card">The portal could not load. Please refresh, or call ${OFFICE}.</div>`;return}
- const p=await BHC.profile();
+ let p;try{p=await BHC.profile()}catch(e){document.querySelector("main,#app,body").insertAdjacentHTML("afterbegin",`<div class="card" style="margin:16px">This page could not load. Please refresh, or call Benevolent House at (214) 774-4871.</div>`);return}
  if(!p||!p.full_name){app.innerHTML=`<div class="card" id="si"></div>`;BHSignIn($("#si"),()=>boot(),{message:"Sign in to send a time away or respite request."});return}
  ME=p;
  const c=BHC.client();const r=await c.rpc("my_home");HOME=r.data||"";

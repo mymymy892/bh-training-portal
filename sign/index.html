@@ -52,7 +52,7 @@ async function boot(){
  const agency=x.role==="agency";
  const kind=x.care_type==="respite"?"respite":"overnight care";
  const kids=(x.children||[]).map(k=>esc(k.name)).join(", ");
- app.innerHTML=`<h1>${agency?"Agency approval":"Respite provider signature"}</h1>
+ app.innerHTML=`<h1>${agency?"Agency approval":(kind==="respite"?"Respite provider signature":"Overnight care provider signature")}</h1>
  <p>${esc(x.family||"A Benevolent House foster family")} asked you to sign for ${kind}.</p>
  <div class="card"><dl>
   <dt>Children</dt><dd>${kids}</dd>

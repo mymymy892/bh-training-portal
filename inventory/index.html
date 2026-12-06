@@ -76,7 +76,7 @@ const store={get(k){try{return JSON.parse(sessionStorage.getItem(k)||"null")}cat
 
 async function boot(){
  if(!window.BHC||!BHC.available()){app.innerHTML=`<div class="card">The portal could not load. Please refresh, or call (214) 774-4871.</div>`;return}
- ME=await BHC.profile();
+ try{ME=await BHC.profile()}catch(e){document.querySelector("main,#app,body").insertAdjacentHTML("afterbegin",`<div class="card" style="margin:16px">This page could not load. Please refresh, or call Benevolent House at (214) 774-4871.</div>`);return}
  if(!ME||!ME.full_name){app.innerHTML=`<div class="card" id="si"></div>`;BHSignIn($("#si"),()=>boot(),{message:"Sign in to see the belongings inventory."});return}
  await load();route();
 }
@@ -104,7 +104,7 @@ function drawList(){
   <div class="row"><div class="what"><b>Is ${esc(first(p.child_name))} leaving your home?</b><div class="meta">Complete the discharge inventory before the child leaves, and print a copy. A copy goes with the child's caseworker.</div></div>
    ${(()=>{const dx=(p.inventories||[]).find(i=>i.kind==="discharge");return dx?`<button class="btn ghost sm" data-view="${p.id}|discharge|">View or print</button>${!dx.reviewed&&dx.source!=="paper"?`<button class="btn ghost sm" data-fill="${p.id}|discharge|">Make a change</button>`:""}`:`<button class="btn ghost sm" data-fill="${p.id}|discharge|">Start the discharge inventory</button>`})()}</div>
   </section>`}).join("")+
- `<p class="meta">Prefer paper? The paper form is in the <a href="/files/BH-Daily-Life-for-Children-Policy.pdf" target="_blank" rel="noopener">Daily Life for Children policy</a>. Give it to your case manager and they will add it here. Questions? Call your case manager or the office at (214) 774-4871.</p>`;
+ `<p class="meta">Prefer paper? Print the <a href="/files/BH-Belongings-Inventory-Form.pdf" target="_blank" rel="noopener">Belongings Inventory Form</a>. Give it to your case manager and they will add it here. Questions? Call your case manager or the office at (214) 774-4871.</p>`;
  $$("[data-fill]").forEach(b=>b.onclick=()=>{const[p,k,q]=b.dataset.fill.split("|");go({p,k,q})});
  $$("[data-view]").forEach(b=>b.onclick=()=>{const[p,k,q]=b.dataset.view.split("|");go({p,k,q,view:"1"})});
 }
