@@ -610,19 +610,20 @@ function sign2759View(){const iso=mcISO();const nm=(S.user&&S.user.name)||"";
  $("#view-start").innerHTML=`<h1>Form 2759</h1><div class="card"><h3 style="margin-top:0">Acknowledgement and Certificate of Completion of Medical Consent Training</h3>
  <p class="small">Sign right here on the screen. No printing or scanning. Benevolent House keeps the signed form in your file and gives a copy to the caseworker.</p>
  ${f2759Preview(nm,us)}
- <p class="small" style="margin:8px 0 0">This is the DFPS form itself (Form K-905-2759). Your name, your Medical Consent training date and Benevolent House are filled in. Your signature and today's date go on the signature line when you sign below.</p>
+ <p class="small" style="margin:8px 0 0">This is the DFPS form itself (Form K-905-2759). Your name and your Medical Consent training date are filled in, and every date on the form is your training date. Your signature goes on the signature line when you sign below. Haddie Mashburn signs the certificate part for Benevolent House after you.</p>
  <label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="ack2759" style="width:auto;margin-top:4px"> <span>I have read the statement above and it is true.</span></label>
  <label for="sig2759" style="margin-top:12px">Sign with your finger or mouse</label>
  <canvas id="sig2759" style="width:100%;max-width:520px;height:150px;border:2px dashed #b9ae95;border-radius:10px;background:#fff;touch-action:none;display:block"></canvas>
  <p><button class="btn ghost" type="button" onclick="sigClear()">Clear signature</button></p>
  <p><button class="btn" id="go2759" onclick="submit2759()">Sign and submit</button> <button class="btn ghost" onclick="renderHome()">Cancel</button></p></div>`;show("start");sigInit()}
+const F2759_ISSUER="Haddie Mashburn";
 function f2759Preview(nm,us){const B=location.pathname.indexOf("/fp/")>=0?"../":"";const t=new Date(),td=String(t.getMonth()+1).padStart(2,"0")+"/"+String(t.getDate()).padStart(2,"0")+"/"+t.getFullYear();
  const at=(x0,y0,x1,y1,h,st)=>`style="position:absolute;left:${(x0/612*100).toFixed(2)}%;top:${(y0/792*100).toFixed(2)}%;width:${((x1-x0)/612*100).toFixed(2)}%;height:${((y1-y0)/792*100).toFixed(2)}%;${st||""}"`;
- const tx=(x0,y0,x1,y1,v)=>`<div ${at(x0,y0,x1,y1)}><span style="position:absolute;left:2px;bottom:6%;font:1.9cqw/1 Helvetica,Arial,sans-serif;color:#0b2a6b;white-space:nowrap">${esc(v)}</span></div>`;
+ const tx=(x0,y0,x1,y1,v)=>`<div ${at(x0,y0,x1,y1)}><span style="position:absolute;left:2.2cqw;bottom:6%;font:1.9cqw/1 Helvetica,Arial,sans-serif;color:#0b2a6b;white-space:nowrap">${esc(v)}</span></div>`;
  return `<div id="f2759p" style="position:relative;container-type:inline-size;border:1px solid #d8d2c4;border-radius:8px;overflow:hidden;background:#fff;max-width:640px"><img src="${B}files/DFPS-Form-2759-page.png" alt="DFPS Form 2759, Acknowledgement and Certificate of Completion of Medical Consent Training" style="display:block;width:100%">
- ${tx(79,274,390,293,nm)}${tx(396,458,536,477,td)}${tx(159,535,342,555,nm)}${tx(87,612,167,631,us)}${tx(120,649,511,668,"Benevolent House")}
+ ${tx(79,274,390,293,nm)}${tx(396,458,536,477,us)}${tx(159,535,342,555,nm)}${tx(87,612,167,631,us)}${tx(120,649,511,668,F2759_ISSUER)}
  <div ${at(73,594,84,605,0,"display:flex;align-items:center;justify-content:center;font:bold 1.9cqw/1 Arial;color:#0b2a6b")}>X</div>
- <img id="f2759sig" alt="" ${at(80,447,380,477,0,"object-fit:contain;object-position:left bottom;display:none")}></div>`}
+ <img id="f2759sig" alt="" ${at(90,447,390,477,0,"object-fit:contain;object-position:left bottom;display:none")}></div>`}
 let SIG=null;
 window.addEventListener("resize",()=>{const cv=document.getElementById("sig2759");if(cv&&SIG&&cv.clientWidth&&Math.abs(cv.width/(window.devicePixelRatio||1)-cv.clientWidth)>2)sigInit()});
 function sigInit(){const cv=$("#sig2759");const r=window.devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;const x=cv.getContext("2d");x.scale(r,r);x.lineWidth=2.4;x.lineCap="round";x.lineJoin="round";x.strokeStyle="#1b2a4a";SIG={cv,x,ink:0,down:false};
@@ -636,11 +637,10 @@ async function build2759(sigPng){if(!window.PDFLib){await new Promise((ok,no)=>{
  const doc=await PDFLib.PDFDocument.load(bytes);const f=doc.getForm();const iso=mcISO();const p=iso.split("-");const us=p[1]+"/"+p[2]+"/"+p[0];const nm=(S.user&&S.user.name)||"";
  const plain=v=>String(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\x20-\x7E]/g,"");
  const set=(n,v)=>{try{f.getTextField(n).setText(v)}catch(e){try{f.getTextField(n).setText(plain(v))}catch(e2){}}};
- const t=new Date(),signed=String(t.getMonth()+1).padStart(2,"0")+"/"+String(t.getDate()).padStart(2,"0")+"/"+t.getFullYear();
- set("Medical Consenter (print name)",nm);set("Date Signed",signed);set("(Medical Consenter)",nm);set("on (date)",us);set("(DFPS Staff or Residential Child Care Provider)","Benevolent House");
+  const pad=v=>"    "+v;set("Medical Consenter (print name)",pad(nm));set("Date Signed",pad(us));set("(Medical Consenter)",pad(nm));set("on (date)",pad(us));set("(DFPS Staff or Residential Child Care Provider)",pad(F2759_ISSUER));
  const ckX=(pg0=>{pg0.drawLine({start:{x:74.7,y:188.8},end:{x:81.8,y:195.9},thickness:1.2});pg0.drawLine({start:{x:74.7,y:195.9},end:{x:81.8,y:188.8},thickness:1.2})});
  try{f.removeField(f.getField("Digital Signature – Medical Consenter or Print and Sign Form"))}catch(e){}
- const img=await doc.embedPng(sigPng);const pg=doc.getPage(0);const bw=290,bh=26;const sc=Math.min(bw/img.width,bh/img.height);pg.drawImage(img,{x:82,y:792-477+1,width:img.width*sc,height:img.height*sc});
+ const img=await doc.embedPng(sigPng);const pg=doc.getPage(0);const bw=290,bh=26;const sc=Math.min(bw/img.width,bh/img.height);pg.drawImage(img,{x:92,y:792-477+1,width:img.width*sc,height:img.height*sc});
  f.flatten();ckX(pg);doc.setTitle("Form 2759 "+nm);doc.setAuthor("Benevolent House");doc.setCreator("Benevolent House");doc.setProducer("Benevolent House");
  return await doc.save()}
 function sigTrim(){const cv=SIG.cv,x=cv.getContext("2d"),d=x.getImageData(0,0,cv.width,cv.height).data;let a=cv.width,b=cv.height,c=0,e=0;for(let y=0;y<cv.height;y++)for(let i=0;i<cv.width;i++){if(d[(y*cv.width+i)*4+3]>0){if(i<a)a=i;if(i>c)c=i;if(y<b)b=y;if(y>e)e=y}}
@@ -653,7 +653,7 @@ async function submit2759(){if(sending2759)return;if(!$("#ack2759").checked){toa
   const c=CATALOG.find(x=>x.code==="F2759");const iso=mcISO();const p=iso.split("-");const us=p[1]+"/"+p[2]+"/"+p[0];const at=new Date(iso+"T12:00:00").toISOString();
   await logToForms({title:c.title,code:c.code,score:"",pass:"Pass",date:us,time:fmtTime(new Date()),hours:"0",answers:"Signed on screen in the portal.",ack:"Yes",sig:nm,trainer:""});
   let fp=null,upFail=!(S.user&&S.user.cloud);if(S.user&&S.user.cloud){try{fp=await BHC.uploadCert(file,c.code);if(!fp)upFail=true}catch(e){upFail=true}
-   try{await BHC.addCompletion({code:c.code,title:c.title,hours:"0",completed_at:at,answers:{signed_on_screen:new Date().toISOString()},trainer:"",file_path:fp,source:"esign"})}catch(e){upFail=true}}
+   try{if(!(await BHC.addCompletion({code:c.code,title:c.title,hours:"0",completed_at:at,answers:{signed_on_screen:new Date().toISOString()},trainer:"",file_path:fp,source:"esign"})))upFail=true}catch(e){upFail=true}}
   S.done[c.code]={date:us,hours:"0",trainer:"",iso:at};saveStore(S);
   const url=URL.createObjectURL(file);$("#view-start").innerHTML=`<h1>Form 2759 is signed</h1><div class="card"><p>Thank you. ${upFail?"Your form is signed, but it did not reach Benevolent House. Please download it and email it to your case manager.":"Your signed form is saved in your Benevolent House file."}</p><p><a class="btn ghost" href="${url}" download="${esc(file.name)}">Download my copy</a> <button class="btn" onclick="renderHome()">Back to my trainings</button></p></div>`;show("start")}
  catch(e){toast("That did not go through. Please try again or call (214) 774-4871.");btn.disabled=false;btn.textContent="Sign and submit"}
