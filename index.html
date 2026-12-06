@@ -560,7 +560,7 @@ function renderHome(){
    const status=`<div class="status s-${st.t}"><i aria-hidden="true"></i><b>${esc(st.l)}</b>${st.s?`<span>${esc(st.s)}</span>`:""}</div>`;
    /* one primary action, only when something is needed now; otherwise a quiet text link */
    const act=overdue||soon||(!d&&(c.cycle==="quarter"||c.status==="live"||(c.req&&c.status==="record")));
-   let btn=c.status==="live"?`<button class="btn sm${act?"":" link"}" onclick="startModule('${c.module}')" ${S.user?"":"disabled"}>${d?"Review again":"Start"}</button>`:`<button class="btn sm${act?"":" link"}" onclick="recordLive('${c.code}')" ${S.user?"":"disabled"}>Add my date</button>`;
+   let btn=c.status==="live"?`<button class="btn sm${act?"":" link"}" onclick="startModule('${c.module}')" ${S.user?"":"disabled"}>${d?"Review again":"Start"}</button>`:`<button class="btn sm${act?"":" link"}" onclick="recordLive('${c.code}')" ${S.user?"":"disabled"}>${c.form?(d?"Sign again":"Sign the form"):"Add my date"}</button>`;
    const doneTxt=d&&due?`<span class="done-on">Completed ${esc(dn?fmtShort(dn):d.date)}</span>`:"<span></span>";
    const eyebrow=c.req||c.hours?`<div class="eyebrow">${c.req?'<span class="req">Required</span>':""}${c.hours?`<span>${c.hours} training hour${c.hours==1?"":"s"}</span>`:""}</div>`:"";
    h+=`<div class="tcard t-${st.t}" data-code="${esc(c.code)}"><img class="cover" src="${esc(BH_COVER(c))}" alt="" loading="lazy" onerror="this.remove()"><div class="tbody">${status}${eyebrow}<h3>${esc(c.title)}</h3><div class="meta">${esc(c.who)}<br>${esc(c.freq)}</div><p class="small blurb">${esc(c.blurb)}</p>${c.link?`<p class="small lnk"><a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.linkLabel||"Go to the training")}</a>${c.linkNote?`<span class="lnote">${esc(c.linkNote)}</span>`:""}</p>`:""}${c.bhOffer?`<p class="small lnk">${esc(c.bhOffer)}</p>${S.user&&S.user.cloud&&!window.__pv?`<p class="lnk"><button class="btn sm link" onclick="askCpr(this)">Schedule with Benevolent House</button></p>`:""}`:""}<div class="foot">${doneTxt}${btn}</div></div></div>`});
@@ -595,31 +595,62 @@ function readTrainer(){const v=($("#rTrainerSel")||{}).value||"";if(v==="__other
  // a Benevolent House trainer typed by hand is always saved with the correct spelling
  if(/ha[dt]+ie|mashb|ashb/i.test(t))return "Haddie Mashburn";if(/tanya/i.test(t))return "Tanya J. Orr";if(/christopher|chris\b|mr\.? orr/i.test(t))return "Christopher R. Orr";return t}return v}
 function recordLive(code){const c=CATALOG.find(x=>x.code===code);
+ if(code==="F2759")return sign2759View();
  $("#view-start").innerHTML=`<h1>Record a completion</h1><div class="card"><h3 style="margin-top:0">${esc(c.title)}</h3><p class="small">Use this when you completed the training with a Benevolent House trainer, on the DFPS site, or with an outside provider. Benevolent House checks the record against the sign-in sheet or certificate.</p>
  <div class="row"><div><label for="rDate">${c.form?"Date of your Medical Consent training":"Date completed"}</label><input type="date" id="rDate" max="2099-12-31" value="${c.code==="F2759"?mcISO():""}"></div><div><label>Hours credited</label><p style="margin:6px 0 0"><b>${esc(String(c.hours))}</b> <span class="small muted">set by Benevolent House</span></p></div></div>
  ${c.form?"":`<label for="rTrainerSel">Trainer or provider</label><select id="rTrainerSel" onchange="document.getElementById('rTrainerOther').style.display=this.value==='__other'?'':'none'">${trainerOptions(c)}</select>
  <div id="rTrainerOther" style="display:none"><label for="rTrainer">Name of the outside trainer or organization</label><input type="text" id="rTrainer" placeholder="e.g., American Red Cross"></div>`}
  ${c.link?`<p class="small"><a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.linkLabel||"Go to the training")}</a>${c.linkNote?" · "+esc(c.linkNote):""}</p>`:""}
- ${c.code==="F2759"?`<p><button class="btn" type="button" onclick="fill2759(this)">Get my Form 2759, filled in</button></p><p class="small">Your name and your Medical Consent training date are already filled in. Print it, sign it, then upload a photo or scan of the signed form below.</p>`:""}${S.user&&S.user.cloud?`<label for="rFile">${c.form?"Upload your signed form (PDF or photo)":"Upload your certificate (optional, PDF or photo)"}</label><input type="file" id="rFile" accept="application/pdf,image/*"><p class="small">A photo of the certificate works. Benevolent House keeps it with your training record.</p>`:""}
+ ${S.user&&S.user.cloud?`<label for="rFile">${c.form?"Upload your signed form (PDF or photo)":"Upload your certificate (optional, PDF or photo)"}</label><input type="file" id="rFile" accept="application/pdf,image/*"><p class="small">A photo of the certificate works. Benevolent House keeps it with your training record.</p>`:""}
  <p><button class="btn" onclick="submitLive('${code}')">Submit record</button> <button class="btn ghost" onclick="renderHome()">Cancel</button></p></div>`;show("start")}
 async function askCpr(b){if(!window.BHC)return;b.disabled=true;b.textContent="Sending…";try{const ses=await BHC.session();const r=await fetch("https://vlnkonohruekslfoazzx.supabase.co/functions/v1/training-reminders?mode=cpr_request",{method:"POST",headers:{"Content-Type":"application/json",apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk",Authorization:"Bearer "+(ses&&ses.access_token)},body:"{}"});
  if(!r.ok)throw 0;b.textContent="Request sent";toast("Thank you. Ms. Orr and Ms. Mashburn will contact you to schedule First Aid and CPR.")}catch(e){b.disabled=false;b.textContent="Schedule with Benevolent House";toast("That did not send. Please call (214) 774-4871.")}}
 function mcISO(){const m=S.done&&S.done["MC"];if(!m)return "";if(m.iso)return m.iso.slice(0,10);const p=(m.date||"").split("/");return p.length===3?p[2]+"-"+p[0].padStart(2,"0")+"-"+p[1].padStart(2,"0"):""}
-async function fill2759(b){const iso=mcISO();if(!iso){toast("Record your DFPS Medical Consent Training first, then come back for this form.");return}
- b.disabled=true;b.textContent="Preparing your form…";
- try{if(!window.PDFLib){await new Promise((ok,no)=>{const s=document.createElement("script");s.src=(location.pathname.indexOf("/fp/")>=0?"../":"")+"pdf-lib.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
-  const bytes=await (await fetch((location.pathname.indexOf("/fp/")>=0?"../":"")+"files/DFPS-Form-2759.pdf")).arrayBuffer();
-  const doc=await PDFLib.PDFDocument.load(bytes);const f=doc.getForm();const p=iso.split("-");const us=p[1]+"/"+p[2]+"/"+p[0];const nm=(S.user&&S.user.name)||"";
-  const set=(n,v)=>{try{f.getTextField(n).setText(v)}catch(e){}};
-  set("Medical Consenter (print name)",nm);set("Date Signed",us);set("(Medical Consenter)",nm);set("on (date)",us);set("(DFPS Staff or Residential Child Care Provider)","Benevolent House");
-  try{f.getCheckBox("Caregiver Medical Consent Training").check()}catch(e){}
-  doc.setTitle("Form 2759 "+nm);doc.setAuthor("Benevolent House");
-  const out=await doc.save();const url=URL.createObjectURL(new Blob([out],{type:"application/pdf"}));
-  const a=document.createElement("a");a.href=url;a.download="Form 2759 "+nm.replace(/[^A-Za-z0-9 ]/g,"")+".pdf";document.body.appendChild(a);a.click();a.remove();
-  const rd=document.getElementById("rDate");if(rd&&!rd.value)rd.value=iso;
-  toast("Your form is ready. Print it, sign it, and upload the signed copy below.")}
- catch(e){toast("The form did not open. Please call (214) 774-4871.")}
- b.disabled=false;b.textContent="Get my Form 2759, filled in"}
+function sign2759View(){const iso=mcISO();const nm=(S.user&&S.user.name)||"";
+ if(!iso){$("#view-start").innerHTML=`<h1>Form 2759</h1><div class="card"><p>Record your DFPS Medical Consent Training first. Form 2759 uses the same date, so it opens once that training is recorded.</p><p><button class="btn" onclick="recordLive('MC')">Record Medical Consent Training</button> <button class="btn ghost" onclick="renderHome()">Back</button></p></div>`;show("start");return}
+ const p=iso.split("-"),us=p[1]+"/"+p[2]+"/"+p[0];
+ $("#view-start").innerHTML=`<h1>Form 2759</h1><div class="card"><h3 style="margin-top:0">Acknowledgement and Certificate of Completion of Medical Consent Training</h3>
+ <p class="small">Sign right here on the screen. No printing or scanning. Benevolent House keeps the signed form in your file and gives a copy to the caseworker.</p>
+ <div style="border:1px solid #d8d2c4;border-radius:10px;padding:14px 16px;background:#fffdf8">
+ <p>I, <b>${esc(nm)}</b>, acknowledge that I</p><ul style="margin-top:0"><li>have received the DFPS approved Medical Consent training,</li><li>understand the principles of informed consent for all types of healthcare, and</li><li>understand the principles of informed consent for psychotropic medications, and that non-pharmacological interventions should be considered and discussed with the prescribing practitioner before consenting to the use of a psychotropic medication.</li></ul>
+ <p class="small" style="margin-bottom:0">Medical Consent training date: <b>${us}</b> (from your training record). The form is dated the same day.</p></div>
+ <label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="ack2759" style="width:auto;margin-top:4px"> <span>I have read the statement above and it is true.</span></label>
+ <label for="sig2759" style="margin-top:12px">Sign with your finger or mouse</label>
+ <canvas id="sig2759" style="width:100%;max-width:520px;height:150px;border:2px dashed #b9ae95;border-radius:10px;background:#fff;touch-action:none;display:block"></canvas>
+ <p><button class="btn ghost" type="button" onclick="sigClear()">Clear signature</button></p>
+ <p><button class="btn" id="go2759" onclick="submit2759()">Sign and submit</button> <button class="btn ghost" onclick="renderHome()">Cancel</button></p></div>`;show("start");sigInit()}
+let SIG=null;
+function sigInit(){const cv=$("#sig2759");const r=window.devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;const x=cv.getContext("2d");x.scale(r,r);x.lineWidth=2.4;x.lineCap="round";x.lineJoin="round";x.strokeStyle="#1b2a4a";SIG={cv,x,ink:0,down:false};
+ const pt=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+ cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);SIG.down=true;const[a,b]=pt(e);x.beginPath();x.moveTo(a,b)};
+ cv.onpointermove=e=>{if(!SIG.down)return;const[a,b]=pt(e);x.lineTo(a,b);x.stroke();SIG.ink++};
+ cv.onpointerup=cv.onpointercancel=()=>{SIG.down=false}}
+function sigClear(){if(!SIG)return;SIG.x.clearRect(0,0,SIG.cv.width,SIG.cv.height);SIG.ink=0}
+async function build2759(sigPng){if(!window.PDFLib){await new Promise((ok,no)=>{const s=document.createElement("script");s.src=(location.pathname.indexOf("/fp/")>=0?"../":"")+"pdf-lib.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+ const bytes=await (await fetch((location.pathname.indexOf("/fp/")>=0?"../":"")+"files/DFPS-Form-2759.pdf")).arrayBuffer();
+ const doc=await PDFLib.PDFDocument.load(bytes);const f=doc.getForm();const iso=mcISO();const p=iso.split("-");const us=p[1]+"/"+p[2]+"/"+p[0];const nm=(S.user&&S.user.name)||"";
+ const set=(n,v)=>{try{f.getTextField(n).setText(v)}catch(e){}};
+ set("Medical Consenter (print name)",nm);set("Date Signed",us);set("(Medical Consenter)",nm);set("on (date)",us);set("(DFPS Staff or Residential Child Care Provider)","Benevolent House");
+ try{f.getCheckBox("Caregiver Medical Consent Training").check()}catch(e){}
+ try{f.removeField(f.getField("Digital Signature – Medical Consenter or Print and Sign Form"))}catch(e){}
+ const img=await doc.embedPng(sigPng);const pg=doc.getPage(0);const bw=290,bh=26;const sc=Math.min(bw/img.width,bh/img.height);pg.drawImage(img,{x:82,y:792-477+1,width:img.width*sc,height:img.height*sc});
+ f.flatten();doc.setTitle("Form 2759 "+nm);doc.setAuthor("Benevolent House");doc.setCreator("Benevolent House");doc.setProducer("Benevolent House");
+ return await doc.save()}
+function sigTrim(){const cv=SIG.cv,x=cv.getContext("2d"),d=x.getImageData(0,0,cv.width,cv.height).data;let a=cv.width,b=cv.height,c=0,e=0;for(let y=0;y<cv.height;y++)for(let i=0;i<cv.width;i++){if(d[(y*cv.width+i)*4+3]>0){if(i<a)a=i;if(i>c)c=i;if(y<b)b=y;if(y>e)e=y}}
+ if(c<=a||e<=b)return null;const o=document.createElement("canvas");o.width=c-a+8;o.height=e-b+8;o.getContext("2d").drawImage(cv,a-4,b-4,o.width,o.height,0,0,o.width,o.height);return o.toDataURL("image/png")}
+let sending2759=false;
+async function submit2759(){if(sending2759)return;if(!$("#ack2759").checked){toast("Please check the box to confirm the statement.");return}if(!SIG||SIG.ink<8){toast("Please sign in the box.");return}
+ const png=sigTrim();if(!png){toast("Please sign in the box.");return}
+ const btn=$("#go2759");sending2759=true;btn.disabled=true;btn.textContent="Submitting…";
+ try{const out=await build2759(png);const nm=(S.user&&S.user.name)||"";const file=new File([out],"Form 2759 "+nm.replace(/[^A-Za-z0-9 ]/g,"")+".pdf",{type:"application/pdf"});
+  const c=CATALOG.find(x=>x.code==="F2759");const iso=mcISO();const p=iso.split("-");const us=p[1]+"/"+p[2]+"/"+p[0];const at=new Date(iso+"T12:00:00").toISOString();
+  await logToForms({title:c.title,code:c.code,score:"",pass:"Pass",date:us,time:fmtTime(new Date()),hours:"0",answers:"Signed on screen in the portal.",ack:"Yes",sig:nm,trainer:""});
+  let fp=null,upFail=false;if(S.user&&S.user.cloud){try{fp=await BHC.uploadCert(file,c.code)}catch(e){upFail=true}
+   try{await BHC.addCompletion({code:c.code,title:c.title,hours:"0",completed_at:at,answers:{signed_on_screen:new Date().toISOString()},trainer:"",file_path:fp,source:"esign"})}catch(e){}}
+  S.done[c.code]={date:us,hours:"0",trainer:"",iso:at};saveStore(S);
+  const url=URL.createObjectURL(file);$("#view-start").innerHTML=`<h1>Form 2759 is signed</h1><div class="card"><p>Thank you. ${upFail?"Your form is signed, but it did not reach Benevolent House. Please download it and email it to your case manager.":"Your signed form is saved in your Benevolent House file."}</p><p><a class="btn ghost" href="${url}" download="${esc(file.name)}">Download my copy</a> <button class="btn" onclick="renderHome()">Back to my trainings</button></p></div>`;show("start")}
+ catch(e){toast("That did not go through. Please try again or call (214) 774-4871.");btn.disabled=false;btn.textContent="Sign and submit"}
+ sending2759=false}
 let submittingLive=false;
 async function submitLive(code){if(submittingLive)return;const sbtn=document.querySelector('#view-start .btn');submittingLive=true;if(sbtn)sbtn.disabled=true;try{await submitLiveInner(code)}finally{submittingLive=false;if(sbtn)sbtn.disabled=false}}
 async function submitLiveInner(code){const c=CATALOG.find(x=>x.code===code);const d=$("#rDate").value.trim(),h=String(c.hours),t=readTrainer();
@@ -628,7 +659,7 @@ async function submitLiveInner(code){const c=CATALOG.find(x=>x.code===code);cons
  await logToForms({title:c.title,code:c.code,score:"",pass:"Pass",date:dUS,time:fmtTime(now),hours:h,answers:"Recorded by participant: live/outside completion.",ack:"",sig:"",trainer:t});
  let upFail=false;if(S.user&&S.user.cloud){const f=f0;let fp=null;if(f){try{fp=await BHC.uploadCert(f,c.code)}catch(e){upFail=true}}
   try{await BHC.addCompletion({code:c.code,title:c.title,hours:h,completed_at:new Date(d+"T12:00:00").toISOString(),answers:{trainer:t},trainer:t,file_path:fp,source:fp?"upload":"live"})}catch(e){}}
- S.done[c.code]={date:dUS,hours:h,trainer:t,iso:new Date(d+"T12:00:00").toISOString()};saveStore(S);toast(upFail?"Recorded. The certificate did not upload; please give it to your case manager.":"Recorded. Thank you.");renderHome()}
+ S.done[c.code]={date:dUS,hours:h,trainer:t,iso:new Date(d+"T12:00:00").toISOString()};saveStore(S);toast(upFail?"Recorded. The certificate did not upload; please give it to your case manager.":"Recorded. Thank you.");if(c.code==="MC"){sign2759View();return}renderHome()}
 
 /* ---------- module ---------- */
 let M=null, idx=0, timer=null, remain=0;
