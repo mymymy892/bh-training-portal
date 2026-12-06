@@ -339,41 +339,14 @@ window.CERT_INFO={
 "PAPH": {
 "head": "Prevention of Aggression and Physical Holds",
 "sub": "PAPH",
-"kind": "in-service training in",
+"kind": "training in",
 "cols": [
-[
-"Understanding behavior",
-[
-"Stages of cognitive development",
-"Fostering self-esteem",
-"Positive interactions: listen 80%, talk 20%",
-"Reading a child's goal of behavior"
-]
+["Understanding behavior", ["Development, trauma and the low road (TST-FC)", "What a behavior is for", "Building self-esteem; listen 80%, talk 20%"]],
+["Prevention and de-escalation", ["Routines, limits, choices and redirection", "Power struggles and the crisis cycle", "Verbal and nonverbal de-escalation; keeping others safe"]],
+["Emergency behavior intervention", ["When a hold is allowed; Stop and Check", "What is never allowed (26 TAC 749.1601 to 749.1605)", "Blocks, releases, standing and sitting basket holds, safe release"]],
+["After an emergency", ["Care, debriefing and reporting", "Specific, factual documentation"]]
 ],
-[
-"Prevention",
-[
-"Constructive guidance: limits, choices, redirection",
-"Spotting a crisis before it starts",
-"Verbal and nonverbal intervention",
-"Avoiding and leaving power struggles"
-]
-],
-[
-"Physical intervention",
-[
-"Holds taught: block, basket, standing, sitting, side",
-"Releasing a child from a hold",
-"Escapes: bites, chokes, hair pulls"
-]
-],
-[
-"Records",
-[
-"Specific, factual behavior notes"
-]
-]
-]
+"kc": true
 },
 "SP": {
 "head": "Suicide Prevention and Screening",

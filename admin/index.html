@@ -244,7 +244,7 @@ function dueOf(c,comp){return comp?window.BH_DUE(c,comp.completed_at):c.cycle===
 const nm=s=>String(s||"").trim().toLowerCase().replace(/\s+/g," ");
 const typeOf=p=>p.caregiver_type||"Foster Caregiver";
 function catFor(p){const m=latestBy(p.id);const known=new Set(CAT.map(c=>c.code));
- return CAT.filter(c=>window.BH_FOR(c,typeOf(p))||m[c.code]).concat(Object.values(m).filter(r=>!known.has(r.course_code)).map(r=>({code:r.course_code,title:r.course_title||r.course_code,hours:r.hours,freq:"Earlier record",renew:0,group:"Other"})))}
+ return CAT.filter(c=>window.BH_FOR(c,typeOf(p))||m[c.code]).concat(Object.values(m).filter(r=>!known.has(r.course_code)&&r.course_code!=="PAPH-ON").map(r=>({code:r.course_code,title:r.course_title||r.course_code,hours:r.hours,freq:"Earlier record",renew:0,group:"Other"})))}
 function statusOf(c,comp){
  if(!comp&&c.cycle!=="quarter")return c.req?{k:"none",t:"Not yet completed"}:{k:"",t:""};
  const due=dueOf(c,comp);if(!due)return{k:"ok",t:"Complete"};
@@ -545,6 +545,8 @@ function renderToday(){const H=homesList();const by=k=>H.filter(h=>h.standing===
  const noPref=act.filter(x=>!x.prefs);
  const items=[];const oq=openQs();
  if(oq.length)items.push({c:"r",h:`<a href="#" data-tgo="qs">${oq.length===1?"1 caregiver question needs":oq.length+" caregiver questions need"} an answer.</a> ${oq.slice(0,3).map(q=>{const p=qPerson(q);return `${esc(p?(p.full_name||p.email):"A caregiver")} (${esc(courseTitle(q.course_code))}): "${esc(q.question.length>90?q.question.slice(0,90)+"…":q.question)}"`}).join("; ")}${oq.length>3?"; and more":""}`});
+ {const ip=PEOPLE.filter(p=>{const m=latestBy(p.id);const on=m["PAPH-ON"];if(!on)return false;const f=m["PAPH"];return !f||new Date(on.completed_at)>new Date(f.completed_at)}).map(p=>{const on=latestBy(p.id)["PAPH-ON"];return {p,days:Math.floor((Date.now()-new Date(on.completed_at))/864e5)}}).sort((a,b)=>b.days-a.days);
+  if(ip.length)items.push({c:ip.some(x=>x.days>14)?"r":"b",h:`${ip.length===1?"1 person has":ip.length+" people have"} finished the PAPH online part and need the in-person skills session: ${ip.slice(0,6).map(x=>`<a href="#" data-openp="${esc(x.p.id)}">${esc(x.p.full_name||x.p.email)}</a> (${x.days} day${x.days===1?"":"s"} ago)`).join(", ")}${ip.length>6?", and more":""}. After the session, add the PAPH training record (8 hours) with the session date.`})}
  six.forEach(x=>items.push({c:"r",h:`<a href="#" data-thome="${esc(x.home)}">${esc(x.home)}</a> has been inactive ${esc(x.span.text)}. Consider closing or keeping it inactive.`}));
  five.forEach(x=>items.push({c:"",h:`<a href="#" data-thome="${esc(x.home)}">${esc(x.home)}</a> reaches 6 months inactive on ${esc(fmtYmd(x.span.sixDate))}.`}));
  if(over.length)items.push({c:"r",h:`<a href="#" data-tgo="over">${over.length} ${over.length===1?"person has":"people have"} a past-due training.</a> ${over.slice(0,6).map(x=>`<a href="#" data-pname="${esc(x.p.email||"")}" data-pn="${esc(x.p.full_name||"")}" data-only="over">${esc(x.p.full_name||x.p.email)}</a>`).join(", ")}${over.length>6?", and more":""}`});
@@ -558,6 +560,7 @@ function renderToday(){const H=homesList();const by=k=>H.filter(h=>h.standing===
  <div class="card"><h2 style="margin-top:0">Needs attention</h2>${items.length?`<ul class="attn">${items.map(i=>`<li><span class="dot ${i.c}" aria-hidden="true"></span><div>${i.h}</div></li>`).join("")}</ul>`:`<p class="muted" style="margin:0">Nothing needs attention right now.</p>`}</div>`;
  $("#view").innerHTML=h;wireNav();
  document.querySelectorAll("[data-thome]").forEach(a=>a.onclick=e=>{e.preventDefault();const x=homesList().find(z=>z.home===a.dataset.thome);if(x)homeHistory(x)});
+ document.querySelectorAll("a[data-openp]").forEach(a=>a.onclick=e=>{e.preventDefault();renderPerson(a.dataset.openp)});
  document.querySelectorAll("[data-tgo]").forEach(a=>a.onclick=e=>{e.preventDefault();const g=a.dataset.tgo;if(g==="qs"){showQuestions();return}if(["Active","Applicant","Inactive"].includes(g)){hTab=g;hSearch="";hMatch=null;hMatchOpen=false;hAdopt=false;renderHomes()}else if(g==="homes"){hTab="Active";hSearch="";hMatch=null;hMatchOpen=false;hAdopt=false;renderHomes()}else if(g==="over"){listFilter="over";stFilter="current";filter="";homeFilter="";renderList()}else if(g==="t3c"){listFilter="";renderList();setTimeout(()=>{const c=$("#t3cCard");c&&c.scrollIntoView({behavior:"smooth"})},50)}})}
 function prefSummary(p){const a=[];if(p.type)a.push(p.type.toLowerCase());if(p.age_min!=null||p.age_max!=null)a.push(`ages ${p.age_min!=null?p.age_min:"?"} to ${p.age_max!=null?p.age_max:"?"}`);if(p.gender&&p.gender!=="Any")a.push(p.gender.toLowerCase());if(p.count)a.push(p.count+(+p.count===1?" child":" children"));if(p.county)a.push(p.county+" County");return a.join(", ")}
 const COUNTIES=["Collin","Dallas","Denton","Ellis","Grayson","Hunt","Johnson","Kaufman","Navarro","Rockwall","Tarrant"];

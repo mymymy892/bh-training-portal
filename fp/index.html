@@ -552,7 +552,9 @@ function renderHome(){
   gl.forEach(c=>{const d=S.done[c.code];
    const due=nextDue(c,d);const overdue=due&&due<new Date();const soon=due&&!overdue&&(due-new Date())<BH_WINDOW(c)*864e5;const dn=doneOn(d);
    /* one status per card: a colored dot, a short word, and the one date that matters */
-   const st=!d&&c.cycle==="quarter"?{t:overdue?"due":"soon",l:"Due by "+fmtShort(due)}:d?(overdue?{t:"due",l:"Past due",s:"Was due "+fmtShort(due)}:soon?{t:"soon",l:"Coming due",s:"Due "+fmtShort(due)}:due?{t:"ok",l:"Current",s:"Renews "+fmtShort(due)}:{t:"ok",l:"Completed",s:dn?fmtShort(dn):d.date}):c.status==="live"?{t:"ready",l:"Ready to start"}:c.status==="record"?{t:"none",l:"Not recorded yet"}:{t:"none",l:"Coming soon"};
+   const onp=c.code==="PAPH"&&S.done["PAPH-ON"]&&(!d||doneOn(S.done["PAPH-ON"])>doneOn(d))?S.done["PAPH-ON"]:null;
+   let st=!d&&c.cycle==="quarter"?{t:overdue?"due":"soon",l:"Due by "+fmtShort(due)}:d?(overdue?{t:"due",l:"Past due",s:"Was due "+fmtShort(due)}:soon?{t:"soon",l:"Coming due",s:"Due "+fmtShort(due)}:due?{t:"ok",l:"Current",s:"Renews "+fmtShort(due)}:{t:"ok",l:"Completed",s:dn?fmtShort(dn):d.date}):c.status==="live"?{t:"ready",l:"Ready to start"}:c.status==="record"?{t:"none",l:"Not recorded yet"}:{t:"none",l:"Coming soon"};
+   if(onp)st={t:"soon",l:"Online part done",s:"Next: your in-person session with Benevolent House"};
    const status=`<div class="status s-${st.t}"><i aria-hidden="true"></i><b>${esc(st.l)}</b>${st.s?`<span>${esc(st.s)}</span>`:""}</div>`;
    /* one primary action, only when something is needed now; otherwise a quiet text link */
    const act=overdue||soon||(!d&&(c.cycle==="quarter"||c.status==="live"||(c.req&&c.status==="record")));
