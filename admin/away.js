@@ -1,4 +1,4 @@
-/* Staff Dashboard: Time Away and Respite (preview, leadership only until approved). */
+/* Staff Dashboard: Time Away and Respite (leadership and staff with the Manage families permission). */
 (function(){
 const OFFICE_CHECKS=[["provider_phone","Provider confirmed by phone (required to approve)"],["ten_days","10 or more days notice"],["bgc","Provider background checks on file"],["t3c_home","T3C: provider is a verified BH home, TST-FC complete"],["mbh","Mental and Behavioral Health package: home verified for treatment services"],["parent","Respite: parent or caseworker informed; plan and length explained to child"],["conflict","No conflict of care with children already in the provider home"]];
 const STATUS={notice:["none","Notice"],pending:["due","Waiting"],approved:["ok","Approved"],not_approved:["over","Not approved"],cancelled:["none","Cancelled"]};
@@ -38,7 +38,7 @@ window.awayPendingCount=()=>TA.filter(x=>x.status==="pending").length;
 
 function draw(){
  const tabs=[["queue","Requests"],["cal","Calendar"],["days","T3C respite days"],["log","Log a paper or phone request"]];
- $("#view").innerHTML=nav("away")+`<h1>Time away and respite <span class="pill due" style="vertical-align:middle">Preview</span></h1>
+ $("#view").innerHTML=nav("away")+`<h1>Time away and respite</h1>
  <p class="lead">Trips, sleepovers, overnight care and respite from every home, in one place. Staff with the Manage families permission see this tab.</p>
  ${(()=>{const now=Date.now(),pend=TA.filter(x=>x.status==="pending"),soon=pend.filter(x=>{const d=(new Date(x.start_at)-now)/864e5;return d>=0&&d<=3}).length,late=pend.filter(x=>new Date(x.start_at)<now&&x.kind!=="emergency").length,trips=TA.filter(x=>x.kind==="trip"&&x.status==="notice"&&x.dfps_needed&&!x.dfps_approved&&new Date(x.end_at)>now).length;
    return `<div class="card" style="border-left:4px solid ${soon||late?"var(--red)":"var(--line)"}"><b>Needs action today:</b> ${pend.length} waiting for a decision, ${soon} starting within 3 days, ${late} started without approval, ${trips} ${trips===1?"trip":"trips"} without confirmed caseworker approval.</div>`})()}
