@@ -27,7 +27,7 @@ function dates(p: any) {
     if (six <= rem) { out.push(["Schedule the Texas Health Steps dental checkup by", fmtDay(add(rem, 30))]); out.push(["Dental checkup overdue after", fmtDay(add(rem, 60))]); }
     else out.push(["First Texas Health Steps dental checkup", fmtDay(add(six, 30))]); }
   if (a !== null && a >= 3 && a <= 17) {
-    const c = [p.new_to_care ? add(rem, 30) : null, add(placed, 21)].filter(Boolean).sort((x: any, y: any) => x - y)[0] as Date;
+    const c = [p.new_to_care ? add(rem, 30) : null, add(placed, Number(p.cans_days) === 30 ? 30 : 21)].filter(Boolean).sort((x: any, y: any) => x - y)[0] as Date;
     out.push(["CANS assessment", fmtDay(c)]);
   }
   out.push(["Initial service plan meeting (we will invite you at least two weeks ahead)", fmtDay(p.isp_due ? D(p.isp_due)! : add(placed, 45))]);

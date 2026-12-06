@@ -23,8 +23,8 @@
    if(six<=rem)it({key:"thsteps_dental",label:"Texas Health Steps dental checkup",due:add(rem,30),info:"Schedule it by this date. It is overdue after "+window.PL_FMT(add(rem,60))+".",upload:true});
    else it({key:"thsteps_dental",label:"First Texas Health Steps dental checkup",due:add(six,30),info:"Due within 30 days after the child turns 6 months old.",upload:true})}
   if(age!==null&&age>=3&&age<=17){
-   const due=minD([newCare?add(rem,30):null, add(placed,21)]);
-   it({key:"cans",label:"CANS assessment",due,info:"Benevolent House's deadline is 21 days after placement, the earliest any SSCC or T3C service package requires.",upload:true})}
+   const cd=+p.cans_days===30?30:21;const due=minD([newCare?add(rem,30):null, add(placed,cd)]);
+   it({key:"cans",label:"CANS assessment",due,info:"Due "+cd+" days after placement, as the child's SSCC or service package requires.",upload:true})}
   {const isp=D(p.isp_due)||add(placed,45);it({key:"isp",label:"Initial service plan meeting",staffLabel:"Initial service plan meeting (invite the family at least 2 weeks ahead)",due:isp,who:"staff",info:"Your case manager will invite you at least two weeks before the meeting. You are part of the service planning team."})}
   if(p.psych_due)it({key:"psych",label:"Psychological evaluation",due:D(p.psych_due),who:"staff",info:"The child's caseworker asked for this evaluation. Your case manager will help you schedule it."});
   if(age!==null&&age<3)it({key:"eci",label:"Early Childhood Intervention (ECI)",info:"Ask the child's caseworker whether an ECI referral was made, and tell your case manager what they say.",noDue:true});

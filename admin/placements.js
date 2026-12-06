@@ -323,7 +323,7 @@ function drawForm(){
  const p=editing||{};const v=k=>esc(p[k]==null?"":p[k]);
  const sd=p.seven_day_at?new Date(new Date(p.seven_day_at).getTime()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):"";
  $("#view").innerHTML=nav("placements")+CSS+`<h1>${editing?"Edit placement":"New placement"}</h1>
- <p class="lead">${editing?"":"Saving this starts the family's first-30-days checklist and updates the snapshot. You choose below whether to send the two emails now."}</p>
+ <p class="lead">${editing?"":"Saving this starts the family's first-30-days checklist and updates the snapshot. You choose below whether to send the two emails now."} Only the four items marked required are needed to save. Fill in the rest as you learn it; you can edit the placement any time.</p>
  <div class="card"><h3 style="margin-top:0">Child</h3><div class="pgrid">
   <div><label for="f_name">Child's name (Last, First) <span class="req">(required)</span></label><input id="f_name" value="${v("child_name")}"></div>
   <div><label for="f_dob">Date of birth <span class="req">(required)</span></label><input id="f_dob" type="date" value="${v("child_dob")}"></div>
@@ -341,6 +341,7 @@ function drawForm(){
   <div id="remBox"><label for="f_rem">Date the child came into care <span class="req">(required)</span></label><input id="f_rem" type="date" value="${v("removal_date")}"></div>
   <div><label class="chk2"><input type="checkbox" id="f_3d" ${p.three_day_needed?"checked":""}> Caseworker says a 3-Day Medical Exam is needed</label></div>
   <div><label class="chk2"><input type="checkbox" id="f_kin" ${p.kinship_home?"checked":""}> Verified kinship home (inventory at admission and discharge only)</label></div>
+  <div><label>CANS due</label><label class="chk2" style="font-weight:400"><input type="radio" name="f_cans" value="21" ${p.cans_days!==30?"checked":""}> 21 days after placement</label><label class="chk2" style="font-weight:400"><input type="radio" name="f_cans" value="30" ${p.cans_days===30?"checked":""}> 30 days after placement</label><span class="small muted">Use what the SSCC or the child's service package requires. If unsure, 21 days.</span></div>
   <div><label for="f_isp">Initial service plan meeting by</label><input id="f_isp" type="date" value="${v("isp_due")}"><span class="small muted">Leave blank to use the Minimum Standards limit, 45 days after placement. Enter an earlier date if the SSCC or the child's package requires it.</span></div>
   <div><label class="chk2"><input type="checkbox" id="f_psy" ${p.psych_due?"checked":""}> Caseworker asked for a psychological evaluation</label><div id="psyBox"><label for="f_psyd">Psychological evaluation due by</label><input id="f_psyd" type="date" value="${v("psych_due")}"></div></div></div>
  <h3>People</h3><div class="pgrid">
@@ -367,7 +368,7 @@ function drawForm(){
   if(!q.child_name||!q.home_label||!q.placement_date){e.textContent="Add the child's name, the home and the placement date.";return}
   if(!q.child_dob){e.textContent="Add the child's date of birth, so the due dates are right.";return}
   if(q.new_to_care&&!q.removal_date){e.textContent="Add the date the child came into care.";return}
-  const ex={p_type:$("#f_type").value,p_isp:$("#f_isp").value||null,p_psych:$("#f_psy").checked?($("#f_psyd").value||null):null};
+  const ex={p_type:$("#f_type").value,p_isp:$("#f_isp").value||null,p_psych:$("#f_psy").checked?($("#f_psyd").value||null):null,p_cans:+((document.querySelector('input[name="f_cans"]:checked')||{}).value||21)};
   if($("#f_psy").checked&&!ex.p_psych){e.textContent="Add the date the psychological evaluation is due, or uncheck it.";return}
   const okE=s=>!s||/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(s);if(!okE(q.cw_email)||!okE(q.cw_sup_email)){e.textContent="Check the email addresses (one address in each box).";return}
   const sendW=!editing&&$("#m_w").checked,sendR=!editing&&$("#m_r").checked;
