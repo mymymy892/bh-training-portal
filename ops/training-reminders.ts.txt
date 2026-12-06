@@ -132,9 +132,11 @@ window.BH_WINDOW=function(c){return +(c&&c.window)||90};
    const add=(code,iso)=>{if(!latest[code]||new Date(iso)>new Date(latest[code]))latest[code]=iso};
    if(prof)(compsBy[prof.id]||[]).forEach(r=>add(r.course_code,r.completed_at));
    if(a.full_name&&nameCount[nm(a.full_name)]===1)(legByName[nm(a.full_name)]||[]).forEach(l=>add(l.course_code,l.completed_on+"T18:00:00Z"));
-   CAT.forEach(c=>{if(!W.BH_FOR(c,type))return;if(applicant&&c.code==="CWB")return;/* Form 2759 is signed the same day as the Medical Consent training, so it comes due with it */
-    const iso=latest[c.code]||(c.code==="F2759"?latest["MC"]:null);if(!iso&&c.cycle!=="quarter")return;
-    const due=W.BH_DUE(c,iso||null,now);if(!due)return;const dueStr=ymd(due);const days=dayNum(dueStr)-t0;
+   CAT.forEach(c=>{if(!W.BH_FOR(c,type))return;if(applicant&&c.code==="CWB")return;const iso=latest[c.code];
+    /* Form 2759 not signed yet by someone who has the Medical Consent training: due 30 days after that training, and never before December 22, 2026 (when this reminder began) */
+    const f2759=c.code==="F2759"&&!iso&&latest["MC"]?new Date(Math.max(new Date(latest["MC"]).getTime()+30*864e5,Date.parse("2026-12-22T18:00:00Z"))):null;
+    if(!iso&&!f2759&&c.cycle!=="quarter")return;
+    const due=f2759||W.BH_DUE(c,iso||null,now);if(!due)return;const dueStr=ymd(due);const days=dayNum(dueStr)-t0;
     const marks=marksFor(c).filter(m=>m>=days&&m-days<=CATCH_UP);
     out.push({email:nm(a.email),name,home:(prof&&prof.home_label)||a.home_label||"",type,code:c.code,title:c.title,link:c.link||"",linkLabel:c.linkLabel||"Go to the training",linkNote:c.linkNote||"",status:c.status,hours:c.hours,due:dueStr,days,
      window:+(c.window)||60,marks,staff:STAFF_MARKS.includes(days)})})});

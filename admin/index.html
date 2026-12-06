@@ -509,6 +509,7 @@ const spanTxt=sp=>sp?(sp.total===0?"Started today":sp.text):"";
 function standingOfPerson(p){const e=(p.email||"").toLowerCase();let a=APPROVED.find(x=>x.email===e);if(a&&a.alias_of)a=APPROVED.find(x=>x.email===a.alias_of)||a;
  if(!a&&p.full_name)a=APPROVED.find(x=>!x.alias_of&&x.full_name&&nm(x.full_name)===nm(p.full_name));
  /* someone with no account of their own (an earlier record, or a co-caregiver listed under the household's account) follows the home's status */
+ if(!a&&(p.role==="staff"||p.role==="leadership"))return "Staff";
  if(!a&&p.home_label){const H=APPROVED.filter(x=>!x.alias_of&&x.access==="caregiver"&&x.home_label&&nm(x.home_label)===nm(p.home_label));const rank=["Active","Applicant","Inactive","Withdrawn","Closed"];if(H.length)a=H.sort((x,y)=>rank.indexOf(x.standing||"Active")-rank.indexOf(y.standing||"Active"))[0]}
  if(!a)return p.role==="staff"||p.role==="leadership"?"Staff":"";if(a.access!=="caregiver")return "Staff";if(a.caregiver_type==="Contracted Provider")return "Provider";return a.standing||"Active"}
 
