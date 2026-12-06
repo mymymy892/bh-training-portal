@@ -20,7 +20,8 @@ function span(from,to){const a=D(from),b=to?D(to):new Date();if(!a)return"";let 
 function ageTxt(dob){if(!dob)return"";const b=D(dob),n=new Date();let m=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth();if(n.getDate()<b.getDate())m--;return m<24?m+" mo":Math.floor(m/12)+" yr"}
 const APP=()=>typeof APPROVED!=="undefined"?APPROVED:[];
 const homesActive=()=>[...new Set(APP().filter(a=>a.access==="caregiver"&&a.active&&a.home_label&&(a.standing||"Active")==="Active").map(a=>a.home_label))];
-const allHomes=()=>[...new Set(APP().filter(a=>a.access==="caregiver"&&a.active&&a.home_label).map(a=>a.home_label))].sort();
+/* homes a child can be placed in: verified homes in Active standing (a home being edited stays in the list) */
+const allHomes=()=>[...new Set(APP().filter(a=>a.access==="caregiver"&&a.active&&a.home_label&&!a.alias_of&&(a.standing||"Active")==="Active"&&a.caregiver_type!=="Contracted Provider").map(a=>a.home_label).concat(editing&&editing.home_label?[editing.home_label]:[]))].sort();
 const homeInfo=h=>{const r=APP().filter(a=>a.home_label===h);const iv=r.map(a=>a.initial_verified).filter(Boolean).sort()[0];return{verified:iv,standing:(r[0]||{}).standing}};
 const itemsOf=id=>{const m={};ITEMS.filter(i=>i.placement_id===id).forEach(i=>m[i.item]=i);return m};
 const nameOf=id=>{const p=(typeof PEOPLE!=="undefined"?PEOPLE:[]).find(x=>x.id===id);return p?p.full_name:"staff"};
