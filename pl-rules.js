@@ -36,7 +36,7 @@
   it({key:"drills",label:"Fire drill and severe weather drill with the child",due:byVisit,link:DRILL,linkLabel:"Submit the drill report"});
   it({key:"pcp",label:"Doctor (PCP) the child will see",due:byVisit,note:true,info:"Type the doctor's name and office, or upload the PCP change confirmation."});
   it({key:"school",label:"School or child care information",due:byVisit,note:true,upload:true,info:"Fill in the school or child care the child attends. If the child is not enrolled yet, choose that under Type.",
-   fields:[["Name of school or child care","text"],["Type","select",["Public school","Charter school","Private school","Child care center","Licensed child care home","Homeschool","Not enrolled yet","Other"]],["Address","text"],["Phone number","tel"],["Enrollment or start date","date"],["Grade or classroom (if known)","text"]]});
+   fields:[["Name of school or child care","text"],["Type","select",["Public school","Charter school","Private school","Child care center","Licensed child care home","Not enrolled yet","Other"]],["If Other, what type","text",null,"Type=Other"],["Address","text"],["Phone number","tel"],["Enrollment or start date","date"],["Grade or classroom (if known)","text"]]});
   it({key:"binder",label:"Child's binder set up",due:byVisit,info:"Keep the child's documents together so they are ready when asked for."});
   it({key:"medlog",label:"Medication log started (only if the child takes medicine)",due:placed,link:MEDLOG,linkLabel:"Open the medication log",optional:true});
   it({key:"other_docs",label:"Other documents you received",upload:true,noDue:true,info:"Court orders, birth certificate, Medicaid card, immunization record, CPS service plan, or anything else from the caseworker."});
