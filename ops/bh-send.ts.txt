@@ -1,0 +1,73 @@
+// Benevolent House: one sender for the automated emails (visit links, reminders, progress notes, check-ins).
+// Sends through the portal's email service from notify.benevolenthouse.org, so links open directly
+// (the Gmail connector rewrote every link through a google.com redirect page).
+// Every email also goes, as a hidden copy, to benevolenthouse.2016@gmail.com, and replies go there too,
+// so the existing "never send twice" checks and Ms. Orr's Stop replies keep working.
+// Called by the scheduled tasks with the header x-bh-key (secret BH_SEND_KEY). Every send is logged in mail_log.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+const ARCHIVE = "benevolenthouse.2016@gmail.com";
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
+const list = (x: unknown) => (Array.isArray(x) ? x : x ? [x] : []).map((e) => String(e).trim()).filter(Boolean);
+const okAddr = (a: string) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i.test(a);
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({ error: "use POST" }, 405);
+  const want = Deno.env.get("BH_SEND_KEY") || "";
+  if (!want || req.headers.get("x-bh-key") !== want) return json({ error: "not allowed" }, 403);
+  let b: any = {}; try { b = await req.json(); } catch (_) { return json({ error: "bad json" }, 400); }
+  const url = Deno.env.get("SUPABASE_URL")!;
+  let admin = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!admin) { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); admin = k.default || Object.values(k)[0] as string || ""; } catch (_) { /* none */ } }
+  const sb = createClient(url, admin, { auth: { persistSession: false } });
+  const key = Deno.env.get("RESEND_API_KEY") || "";
+  const action = String(b.action || "send");
+
+  if (action === "sent") {
+    const ref = String(b.ref || "").trim();
+    if (!ref) return json({ error: "missing ref" }, 400);
+    const { data } = await sb.from("mail_log").select("id,created_at").eq("ref", ref).eq("status", "sent").limit(1);
+    return json({ ref, sent: !!(data && data.length), at: data && data[0] ? data[0].created_at : null });
+  }
+
+  if (action === "bounces") {
+    const days = Math.min(Math.max(Number(b.days) || 8, 1), 30);
+    const since = new Date(Date.now() - days * 864e5).toISOString();
+    const { data } = await sb.from("mail_log").select("id,resend_id,to_addr,cc_addr,subject,created_at,last_event").eq("status", "sent").gte("created_at", since).not("resend_id", "is", null).limit(500);
+    const bounced: any[] = [];
+    for (const r of data || []) {
+      let ev = r.last_event || "";
+      if (!["bounced", "delivered", "complained"].includes(ev)) {
+        try { const x = await fetch("https://api.resend.com/emails/" + r.resend_id, { headers: { Authorization: "Bearer " + key } }); if (x.ok) { ev = (await x.json()).last_event || ev; await sb.from("mail_log").update({ last_event: ev }).eq("id", r.id); } } catch (_) { /* keep going */ }
+      }
+      if (ev === "bounced") bounced.push({ to: r.to_addr, subject: r.subject, sent: r.created_at });
+    }
+    return json({ days, checked: (data || []).length, bounced, addresses: Array.from(new Set(bounced.flatMap((x) => x.to.map((a: string) => a.toLowerCase())))) });
+  }
+
+  // send
+  const to = list(b.to), cc = list(b.cc), bcc = list(b.bcc);
+  const subject = String(b.subject || "").trim(), html = String(b.html || "");
+  if (!to.length || !subject || !html) return json({ error: "to, subject and html are required" }, 400);
+  const bad = [...to, ...cc, ...bcc].filter((a) => !okAddr(a));
+  if (bad.length) return json({ error: "bad address: " + bad.join(", ") }, 400);
+  let ref = String(b.ref || "").trim();
+  if (!ref) { const m = html.replace(/<[^>]+>/g, " ").match(/Ref:\s*([A-Za-z0-9][A-Za-z0-9._-]{2,120})/g); if (m) ref = m[m.length - 1].replace(/^Ref:\s*/, ""); }
+  if (ref && !b.allow_repeat) {
+    const { data } = await sb.from("mail_log").select("id").eq("ref", ref).eq("status", "sent").limit(1);
+    if (data && data.length) return json({ skipped: true, reason: "already sent", ref });
+  }
+  if (!key) return json({ error: "email is not set up" }, 500);
+  const fromName = String(b.from_name || "Benevolent House").replace(/[<>"]/g, "");
+  const allBcc = Array.from(new Set([...bcc, ARCHIVE].map((a) => a.toLowerCase()))).filter((a) => !to.concat(cc).map((x) => x.toLowerCase()).includes(a));
+  const atts = (Array.isArray(b.attachments) ? b.attachments : []).map((a: any) => ({ filename: String(a.filename || "file.pdf"), content: String(a.content || a.content_b64 || "") })).filter((a: any) => a.content);
+  const payload: any = { from: `${fromName} <notices@notify.benevolenthouse.org>`, to, subject, html, reply_to: list(b.reply_to).length ? list(b.reply_to) : [ARCHIVE] };
+  if (cc.length) payload.cc = cc;
+  if (allBcc.length) payload.bcc = allBcc;
+  if (b.text) payload.text = String(b.text);
+  if (atts.length) payload.attachments = atts;
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const body = await r.text();
+  let id: string | null = null; try { id = JSON.parse(body).id || null; } catch (_) { /* none */ }
+  await sb.from("mail_log").insert({ source: String(b.source || "").slice(0, 60) || null, ref: ref || null, to_addr: to, cc_addr: cc, subject: subject.slice(0, 300), resend_id: id, status: r.ok ? "sent" : "failed", error: r.ok ? null : body.slice(0, 300), attachments: atts.length });
+  return r.ok ? json({ sent: true, id, ref: ref || null, to, cc }) : json({ error: "Email " + r.status + ": " + body.slice(0, 300) }, 502);
+});
