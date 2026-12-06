@@ -609,22 +609,28 @@ function sign2759View(){const iso=mcISO();const nm=(S.user&&S.user.name)||"";
  const p=iso.split("-"),us=p[1]+"/"+p[2]+"/"+p[0];
  $("#view-start").innerHTML=`<h1>Form 2759</h1><div class="card"><h3 style="margin-top:0">Acknowledgement and Certificate of Completion of Medical Consent Training</h3>
  <p class="small">Sign right here on the screen. No printing or scanning. Benevolent House keeps the signed form in your file and gives a copy to the caseworker.</p>
- <div style="border:1px solid #d8d2c4;border-radius:10px;padding:14px 16px;background:#fffdf8">
- <p>I, <b>${esc(nm)}</b>, acknowledge that I</p><ul style="margin-top:0"><li>have received the DFPS approved Medical Consent training,</li><li>understand the principles of informed consent for all types of healthcare, and</li><li>understand the principles of informed consent for psychotropic medications, and that non-pharmacological interventions should be considered and discussed with the prescribing practitioner before consenting to the use of a psychotropic medication.</li></ul>
- <p class="small" style="margin-bottom:0">Medical Consent training date: <b>${us}</b> (from your training record). The certificate shows this date, and your record is dated the same day. The signature line shows today's date, the day you sign.</p></div>
+ ${f2759Preview(nm,us)}
+ <p class="small" style="margin:8px 0 0">This is the DFPS form itself (Form K-905-2759). Your name, your Medical Consent training date and Benevolent House are filled in. Your signature and today's date go on the signature line when you sign below.</p>
  <label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="ack2759" style="width:auto;margin-top:4px"> <span>I have read the statement above and it is true.</span></label>
  <label for="sig2759" style="margin-top:12px">Sign with your finger or mouse</label>
  <canvas id="sig2759" style="width:100%;max-width:520px;height:150px;border:2px dashed #b9ae95;border-radius:10px;background:#fff;touch-action:none;display:block"></canvas>
  <p><button class="btn ghost" type="button" onclick="sigClear()">Clear signature</button></p>
  <p><button class="btn" id="go2759" onclick="submit2759()">Sign and submit</button> <button class="btn ghost" onclick="renderHome()">Cancel</button></p></div>`;show("start");sigInit()}
+function f2759Preview(nm,us){const B=location.pathname.indexOf("/fp/")>=0?"../":"";const t=new Date(),td=String(t.getMonth()+1).padStart(2,"0")+"/"+String(t.getDate()).padStart(2,"0")+"/"+t.getFullYear();
+ const at=(x0,y0,x1,y1,h,st)=>`style="position:absolute;left:${(x0/612*100).toFixed(2)}%;top:${(y0/792*100).toFixed(2)}%;width:${((x1-x0)/612*100).toFixed(2)}%;height:${((y1-y0)/792*100).toFixed(2)}%;${st||""}"`;
+ const tx=(x0,y0,x1,y1,v)=>`<div ${at(x0,y0,x1,y1)}><span style="position:absolute;left:2px;bottom:6%;font:1.9cqw/1 Helvetica,Arial,sans-serif;color:#0b2a6b;white-space:nowrap">${esc(v)}</span></div>`;
+ return `<div id="f2759p" style="position:relative;container-type:inline-size;border:1px solid #d8d2c4;border-radius:8px;overflow:hidden;background:#fff;max-width:640px"><img src="${B}files/DFPS-Form-2759-page.png" alt="DFPS Form 2759, Acknowledgement and Certificate of Completion of Medical Consent Training" style="display:block;width:100%">
+ ${tx(79,274,390,293,nm)}${tx(396,458,536,477,td)}${tx(159,535,342,555,nm)}${tx(87,612,167,631,us)}${tx(120,649,511,668,"Benevolent House")}
+ <div ${at(73,594,84,605,0,"display:flex;align-items:center;justify-content:center;font:bold 1.9cqw/1 Arial;color:#0b2a6b")}>X</div>
+ <img id="f2759sig" alt="" ${at(80,447,380,477,0,"object-fit:contain;object-position:left bottom;display:none")}></div>`}
 let SIG=null;
 window.addEventListener("resize",()=>{const cv=document.getElementById("sig2759");if(cv&&SIG&&cv.clientWidth&&Math.abs(cv.width/(window.devicePixelRatio||1)-cv.clientWidth)>2)sigInit()});
 function sigInit(){const cv=$("#sig2759");const r=window.devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;const x=cv.getContext("2d");x.scale(r,r);x.lineWidth=2.4;x.lineCap="round";x.lineJoin="round";x.strokeStyle="#1b2a4a";SIG={cv,x,ink:0,down:false};
  const pt=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left-cv.clientLeft,e.clientY-b.top-cv.clientTop]};
  cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);SIG.down=true;const[a,b]=pt(e);x.beginPath();x.moveTo(a,b)};
  cv.onpointermove=e=>{if(!SIG.down)return;const[a,b]=pt(e);x.lineTo(a,b);x.stroke();SIG.ink++};
- cv.onpointerup=cv.onpointercancel=()=>{SIG.down=false}}
-function sigClear(){if(!SIG)return;SIG.x.clearRect(0,0,SIG.cv.width,SIG.cv.height);SIG.ink=0}
+ cv.onpointerup=cv.onpointercancel=()=>{SIG.down=false;const u=SIG.ink>8&&sigTrim(),im=document.getElementById("f2759sig");if(im){if(u){im.src=u;im.style.display="block"}else im.style.display="none"}}}
+function sigClear(){if(!SIG)return;SIG.x.clearRect(0,0,SIG.cv.width,SIG.cv.height);SIG.ink=0;const im=document.getElementById("f2759sig");if(im)im.style.display="none"}
 async function build2759(sigPng){if(!window.PDFLib){await new Promise((ok,no)=>{const s=document.createElement("script");s.src=(location.pathname.indexOf("/fp/")>=0?"../":"")+"pdf-lib.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
  const bytes=await (await fetch((location.pathname.indexOf("/fp/")>=0?"../":"")+"files/DFPS-Form-2759.pdf")).arrayBuffer();
  const doc=await PDFLib.PDFDocument.load(bytes);const f=doc.getForm();const iso=mcISO();const p=iso.split("-");const us=p[1]+"/"+p[2]+"/"+p[0];const nm=(S.user&&S.user.name)||"";
