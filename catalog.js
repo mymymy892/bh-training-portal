@@ -38,7 +38,7 @@ window.CATALOG=[
   blurb:"A year with the Johnsons. Build the written plan the state requires, pack the go-bag, get through a tornado warning at two in the morning, and make the right calls at the lake and the backyard pool."},
  {code:"EC", renew:12, aud:"both", title:"Empowering Care: Positive Discipline in Foster Care", hours:2, who:"All caregivers and staff", freq:"Annual", status:"live", group:"Required Annual", module:"ec",
   blurb:"A month with the Coleman family: discipline that teaches, praise that works, consequences that make sense, and calming hard moments before they boil over."},
- {code:"SIS", renew:0, aud:"caregiver", title:"Safe Infant Sleep", hours:1, who:"Caregivers in homes that care for a child younger than two", freq:"Before caring for a child younger than two", status:"soon", module:"sis", group:"Pre-Service",
+ {code:"SIS", renew:0, aud:"caregiver", title:"Safe Infant Sleep", hours:1, who:"Caregivers in homes that care for a child younger than two", freq:"Before caring for a child younger than two", status:"live", module:"sis", group:"Pre-Service",
   blurb:"A few months with Dana and Terrence Whitfield and baby Zuri. Set up a safe crib, get through the three a.m. feeding, say no kindly to well-meaning advice, and learn what changes when a baby starts to roll."},
  {code:"SIR", renew:12, aud:"both", title:"Serious Incident Reporting", hours:1.5, who:"All caregivers and staff", freq:"Within 14 days of verification or hire, then annual", status:"live", group:"Required Annual", module:"sir",
   blurb:"One week with the Delgado family: what counts as a serious incident, who to call, how fast, and what to write down."},
