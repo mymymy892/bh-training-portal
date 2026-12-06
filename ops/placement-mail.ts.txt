@@ -30,7 +30,7 @@ function dates(p: any) {
     const c = [p.new_to_care ? add(rem, 30) : null, add(placed, Number(p.cans_days) === 30 ? 30 : 21)].filter(Boolean).sort((x: any, y: any) => x - y)[0] as Date;
     out.push(["CANS assessment", fmtDay(c)]);
   }
-  out.push(["Initial service plan meeting held (we will invite you at least two weeks ahead)", fmtDay(p.isp_due ? D(p.isp_due)! : add(placed, 45))]);
+  out.push(["Initial service plan meeting held (we will invite you at least two weeks ahead)", fmtDay(p.isp_due ? D(p.isp_due)! : add(placed, 30))]);
   if (p.psych_due) out.push(["Psychological evaluation completed", fmtDay(D(p.psych_due)!)]);
   return out;
 }
@@ -42,8 +42,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "use POST" }, 405);
   let body: any = {}; try { body = await req.json(); } catch (_) { body = {}; }
+  const test = body.test === true;
   const id = Number(body.placement_id), kind = String(body.kind || "");
-  if (!id || !["welcome", "records"].includes(kind)) return json({ error: "missing placement or kind" }, 400);
+  if ((!id && !test) || !["welcome", "records"].includes(kind)) return json({ error: "missing placement or kind" }, 400);
   const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const url = Deno.env.get("SUPABASE_URL")!;
   const anon = Deno.env.get("SUPABASE_ANON_KEY") || "sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk";
@@ -56,7 +57,11 @@ Deno.serve(async (req) => {
   const asUser = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
   const { data: ok } = await asUser.rpc("ta_staff");
   if (!ok) return json({ error: "not allowed" }, 403);
-  const { data: p } = await asUser.from("placements").select("*").eq("id", id).maybeSingle();
+  // Test mode: a sample child, sent only to the staff member who clicked, through the real sender. Nothing is saved.
+  let me = "";
+  if (test) { const { data: u } = await asUser.auth.getUser(tok); me = (u && u.user && u.user.email) || ""; if (!me) return json({ error: "not allowed" }, 403); }
+  const SAMPLE = { child_name: "Sample, Maya", child_dob: "2016-03-10", dfps_id: "1234567", home_label: "Sample, Test", placement_date: new Date().toISOString().slice(0, 10), removal_date: new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10), new_to_care: true, three_day_needed: true, case_manager: "Haddie Mashburn", seven_day_at: null, service_level: "Basic Service Package", t3c: true, cans_days: 30, isp_due: null, psych_due: null, cw_name: "Jordan Lee", cw_phone: "(214) 555-0100", cw_email: me, cw_sup_email: null };
+  const { data: p } = test ? { data: SAMPLE as any } : await asUser.from("placements").select("*").eq("id", id).maybeSingle();
   if (!p) return json({ error: "not allowed" }, 403);
   const sb = createClient(url, admin, { auth: { persistSession: false } });
   const cmEmail = CM_EMAIL[(p.case_manager || "").toLowerCase()] || "hmashburn@benevolenthouse.org";
@@ -65,7 +70,7 @@ Deno.serve(async (req) => {
 
   let to: string[] = [], cc: string[] = [], subject = "", html = "";
   if (kind === "welcome") {
-    const { data: fam } = await sb.from("approved_people").select("email").eq("home_label", p.home_label).eq("active", true).eq("access", "caregiver");
+    const { data: fam } = test ? { data: [{ email: me }] } : await sb.from("approved_people").select("email").eq("home_label", p.home_label).eq("active", true).eq("access", "caregiver");
     to = (fam || []).map((r: any) => r.email).filter(Boolean);
     if (!to.length) return json({ error: "no family email on file for this home" }, 409);
     const last = String(p.home_label).split(",")[0].trim();
@@ -90,7 +95,7 @@ ${button("https://portal.benevolenthouse.org/placement/", "Open my checklist")}
 <p>Thank you for all you do,<br>Benevolent House</p></div>`;
   } else {
     if (!p.cw_email) return json({ error: "no caseworker email on this placement" }, 409);
-    to = [p.cw_email]; cc = [p.cw_sup_email, "corr@benevolenthouse.org"].filter(Boolean) as string[];
+    to = [p.cw_email]; cc = test ? [] : [p.cw_sup_email, "corr@benevolenthouse.org"].filter(Boolean) as string[];
     subject = `Service plan notice and records request: ${child}`;
     html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#2B2320;max-width:620px">
 <p>Hello${p.cw_name ? ", " + esc(p.cw_name) : ""},</p>
@@ -106,9 +111,11 @@ ${button("https://portal.benevolenthouse.org/placement/", "Open my checklist")}
 <p>Please reply to this email with the documents, or send them to ${esc(cmEmail)}. If something is not available yet, just let us know.</p>
 <p>Thank you,<br>${esc(p.case_manager || "Benevolent House")}${TITLE[(p.case_manager || "").toLowerCase()] ? "<br>" + TITLE[(p.case_manager || "").toLowerCase()] : ""}<br>Benevolent House<br>(214) 774-4871</p></div>`;
   }
+  if (test) subject = "TEST: " + subject;
   const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: FROM, to, cc: cc.length ? cc : undefined, reply_to: replyTo, subject, html }) });
+    body: JSON.stringify({ from: FROM, to, cc: cc.length ? cc : undefined, reply_to: test ? [me] : replyTo, subject, html }) });
   const sentTo = to.concat(cc.map((c) => "cc " + c)).join(", ");
+  if (test) return r.ok ? json({ sent: true, to: sentTo, test: true }) : json({ error: ("Email " + r.status + ": " + (await r.text())).slice(0, 300) }, 502);
   if (!r.ok) {
     const err = ("Email " + r.status + ": " + (await r.text())).slice(0, 300);
     await sb.from("placements").update(kind === "welcome" ? { welcome_error: err } : { records_error: err }).eq("id", id);

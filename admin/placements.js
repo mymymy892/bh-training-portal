@@ -109,7 +109,7 @@ function draw(){
   <td data-l="SSCC and level">${esc(p.sscc||"")}<br><span class="small muted">${esc(p.service_level||"")}${p.t3c?" · T3C":""}</span></td>
   <td data-l="Case manager" class="small">${esc(p.case_manager||"")}</td>
   <td data-l="First 30 days" class="small">${st}${em}${invp}</td></tr>`};
- $("#view").innerHTML=nav("placements")+CSS+`<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><h1 style="margin-bottom:0">Placements <span class="pill due" style="vertical-align:middle">Preview</span></h1><p class="lead" style="margin-top:4px">Always current. The math is done for you, as of today.</p></div><button class="btn" id="plNew">New placement</button></div>
+ $("#view").innerHTML=nav("placements")+CSS+`<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><h1 style="margin-bottom:0">Placements <span class="pill due" style="vertical-align:middle">Preview</span></h1><p class="lead" style="margin-top:4px">Always current. The math is done for you, as of today.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="plTest" title="Sends a sample family email and a sample caseworker email to your own inbox">Send me test emails</button><button class="btn" id="plNew">New placement</button></div></div>
  ${census()}
  ${filtBar}
  <div class="tscroll"><table class="hometable"><thead><tr><th>Child</th><th>Placed</th><th>Region</th><th>SSCC and level</th><th>Case manager</th><th>First 30 days</th></tr></thead><tbody>
@@ -120,6 +120,7 @@ function draw(){
  <p class="small muted">Recently discharged: ${PLS.filter(p=>p.discharge_date).sort((a,b)=>a.discharge_date<b.discharge_date?1:-1).slice(0,5).map(p=>esc(p.child_name)+" ("+esc(dshort(p.discharge_date))+", "+daysBetween(p.placement_date,p.discharge_date)+" days in placement)").join("; ")||"none yet"}</p>
  <div id="plDetail"></div>`;
  wireNav();
+ $("#plTest").onclick=async()=>{const b=$("#plTest");b.disabled=true;const out=[];try{const ses=await BHC.session();for(const kind of ["welcome","records"]){const r=await fetch(MAILFN,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({test:true,kind})});const j=await r.json();out.push((kind==="welcome"?"Family email":"Caseworker email")+(j.sent?" sent to "+j.to:" not sent: "+(j.error||"unknown")))}}catch(e){out.push("Not sent")}b.disabled=false;toast(out.join(". "))};
  $("#plNew").onclick=()=>{editing=null;mode="form";draw()};
  document.querySelectorAll("[data-pl]").forEach(b=>b.onclick=()=>{openPl=+b.dataset.pl;detail()});
  const setF=(k,v)=>{FILT[k]=v;openPl=null;draw();const el=document.getElementById({q:"fq",cm:"fcm",sscc:"fsscc",region:"freg",age:"fage",flag:"fflag",sort:"fsort"}[k]);if(el){el.focus();if(k==="q")el.setSelectionRange(el.value.length,el.value.length)}};
@@ -146,7 +147,7 @@ function detail(){
  <table class="hometable"><tbody>
  <tr><td>Home</td><td>${esc(p.home_label)}${hi.verified?` · licensed ${esc(dshort(hi.verified))} (${esc(span(hi.verified))})`:""}</td></tr>
  <tr><td>Child</td><td>${esc(ageTxt(p.child_dob))} old · born ${esc(dshort(p.child_dob))}${p.dfps_id?" · Person ID "+esc(p.dfps_id):""}</td></tr>
- <tr><td>Placement</td><td>${esc(dshort(p.placement_date))} · ${daysBetween(p.placement_date,p.discharge_date||new Date().toISOString())} days (${esc(span(p.placement_date,p.discharge_date))})${p.discharge_date?" · discharged "+esc(dshort(p.discharge_date)):""}${p.new_to_care?"<br>New to care, came into care "+esc(dshort(p.removal_date)):""}</td></tr>
+ <tr><td>Placement</td><td>${esc(dshort(p.placement_date))} · ${daysBetween(p.placement_date,p.discharge_date||new Date().toISOString())} days (${esc(span(p.placement_date,p.discharge_date))})${p.discharge_date?" · discharged "+esc(dshort(p.discharge_date)):""}${p.new_to_care?"<br>Emergency removal, came into care "+esc(dshort(p.removal_date)):"<br>Subsequent placement"}</td></tr>
  <tr><td>Region, SSCC, level</td><td>${esc(region(p.county)||"?")} (${esc(p.county||"county not set")}) · ${esc(p.sscc||"")} ${esc(p.service_level||"")}${p.t3c?" · T3C":""}</td></tr>
  <tr><td>Case manager</td><td>${esc(p.case_manager||"not set")}</td></tr>
  <tr><td>Caseworker</td><td>${esc(p.cw_name||"not set")}${p.cw_phone?" · "+esc(p.cw_phone):""}${p.cw_email?" · "+esc(p.cw_email):""}${p.cw_sup_name?"<br>Supervisor: "+esc(p.cw_sup_name)+(p.cw_sup_email?" · "+esc(p.cw_sup_email):""):""}</td></tr>
@@ -338,12 +339,12 @@ function drawForm(){
   <div><label for="f_sscc">SSCC</label><select id="f_sscc"><option value=""></option>${SSCCS.map(s=>`<option ${p.sscc===s?"selected":""}>${s}</option>`).join("")}</select></div>
   <div><label for="f_lvl">Service level or T3C Service Package</label><input id="f_lvl" value="${v("service_level")}"></div>
   <div><label class="chk2"><input type="checkbox" id="f_t3c" ${p.t3c?"checked":""}> Served under T3C</label></div>
-  <div><label class="chk2"><input type="checkbox" id="f_new" ${p.new_to_care?"checked":""}> First placement after coming into care</label></div>
+  <div><label>Removal type</label><label class="chk2" style="font-weight:400"><input type="radio" name="f_rt" id="f_new" value="er" ${p.new_to_care?"checked":""}> Emergency removal (first placement after coming into care)</label><label class="chk2" style="font-weight:400"><input type="radio" name="f_rt" id="f_sub" value="sub" ${p.new_to_care?"":"checked"}> Subsequent placement</label></div>
   <div id="remBox"><label for="f_rem">Date the child came into care <span class="req">(required)</span></label><input id="f_rem" type="date" value="${v("removal_date")}"></div>
   <div><label class="chk2"><input type="checkbox" id="f_3d" ${p.three_day_needed?"checked":""}> Caseworker says a 3-Day Medical Exam is needed</label></div>
   <div><label class="chk2"><input type="checkbox" id="f_kin" ${p.kinship_home?"checked":""}> Verified kinship home (inventory at admission and discharge only)</label></div>
   <div><label>CANS due</label><label class="chk2" style="font-weight:400"><input type="radio" name="f_cans" value="21" ${p.cans_days!==30?"checked":""}> 21 days after placement</label><label class="chk2" style="font-weight:400"><input type="radio" name="f_cans" value="30" ${p.cans_days===30?"checked":""}> 30 days after placement</label><span class="small muted">Use what the SSCC or the child's service package requires. If unsure, 21 days.</span></div>
-  <div><label for="f_isp">Initial service plan meeting by</label><input id="f_isp" type="date" value="${v("isp_due")}"><span class="small muted">Leave blank to use the Minimum Standards limit, 45 days after placement. Enter an earlier date if the SSCC or the child's package requires it.</span></div>
+  <div><label for="f_isp">Initial service plan meeting by</label><input id="f_isp" type="date" value="${v("isp_due")}"><span class="small muted">Leave blank to use 30 days after placement, the Benevolent House timeline. Enter a different date if the SSCC or the child's package requires it.</span></div>
   <div><label class="chk2"><input type="checkbox" id="f_psy" ${p.psych_due?"checked":""}> Caseworker asked for a psychological evaluation</label><div id="psyBox"><label for="f_psyd">Psychological evaluation due by</label><input id="f_psyd" type="date" value="${v("psych_due")}"></div></div></div>
  <h3>People</h3><div class="pgrid">
   <div><label for="f_cm">Benevolent House case manager</label><select id="f_cm">${CMS.map(s=>`<option ${p.case_manager===s?"selected":""}>${s}</option>`).join("")}</select></div>
@@ -357,7 +358,7 @@ function drawForm(){
  <p class="small" id="f_err" style="color:var(--red)"></p>
  <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="f_save">${editing?"Save changes":"Save placement"}</button><button class="btn ghost" id="f_cancel">Cancel</button></p></div>`;
  wireNav();
- const rem=()=>{$("#remBox").style.display=$("#f_new").checked?"":"none"};$("#f_new").onchange=rem;rem();
+ const rem=()=>{$("#remBox").style.display=$("#f_new").checked?"":"none"};$("#f_new").onchange=rem;$("#f_sub").onchange=rem;rem();
  const psy=()=>{$("#psyBox").style.display=$("#f_psy").checked?"":"none"};$("#f_psy").onchange=psy;psy();
  $("#f_type").onchange=()=>{if($("#f_type").value==="Kinship")$("#f_kin").checked=true};
  $("#f_cancel").onclick=()=>{mode="list";editing=null;draw()};

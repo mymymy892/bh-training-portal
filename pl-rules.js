@@ -25,7 +25,7 @@
   if(age!==null&&age>=3&&age<=17){
    const cd=+p.cans_days===30?30:21;const due=minD([newCare?add(rem,30):null, add(placed,cd)]);
    it({key:"cans",label:"CANS assessment",due,info:"Due "+cd+" days after placement, as the child's SSCC or service package requires.",upload:true})}
-  {const isp=D(p.isp_due)||add(placed,45);it({key:"isp",label:"Initial service plan meeting",staffLabel:"Initial service plan meeting (invite the family at least 2 weeks ahead)",due:isp,who:"staff",info:"Your case manager will invite you at least two weeks before the meeting. You are part of the service planning team."})}
+  {const isp=D(p.isp_due)||add(placed,30);it({key:"isp",label:"Initial service plan meeting",staffLabel:"Initial service plan meeting (invite the family at least 2 weeks ahead)",due:isp,who:"staff",info:"Your case manager will invite you at least two weeks before the meeting. You are part of the service planning team."})}
   if(p.psych_due)it({key:"psych",label:"Psychological evaluation",due:D(p.psych_due),who:"staff",info:"The child's caseworker asked for this evaluation. Your case manager will help you schedule it."});
   if(age!==null&&age<3)it({key:"eci",label:"Early Childhood Intervention (ECI)",info:"Ask the child's caseworker whether an ECI referral was made, and tell your case manager what they say.",noDue:true});
   it({key:"star_call",label:"Call STAR Health for a PCP change and a letter of eligibility",due:add(placed,3),info:"Step-by-step instructions are on the STAR Health page.",link:STAR,linkLabel:"Open the STAR Health steps"});
