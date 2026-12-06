@@ -68,7 +68,6 @@ textarea{min-height:84px}
 </style>
 </head>
 <body>
-<div class="preview" id="pvBar">Preview: Benevolent House is testing this page. Families do not see it yet.</div>
 <header class="top"><div class="wrap topbar">
   <img src="/bh-logo.png" alt="Benevolent House">
   <div class="brand">Benevolent House<small>Time Away and Respite</small></div>
@@ -133,7 +132,7 @@ function list(){
  const open=MINE.filter(x=>x.status!=="cancelled"&&new Date(x.end_at)>now);
  const past=MINE.filter(x=>x.status!=="cancelled"&&new Date(x.end_at)<=now&&x.status!=="not_approved");
  app.innerHTML=`<h1>Time away and respite</h1>
- <p class="lead">Planning a trip, a sleepover for your child, or a break while someone else cares for your child? Start here. Your case manager sees each request right away.</p>
+ <p class="lead">Planning a trip, a sleepover for your child, or a break while someone else cares for your child? Start here. Your case manager sees each request right away. Your requests stay on this page, and each one shows whether it is waiting for approval, approved or not approved, with any note from Benevolent House.</p>
  <p><button class="btn" id="newBtn">New request</button></p>
  <div class="info"><b>Emergency?</b> Call first: ${OFFICE} during office hours, or Benevolent House on-call staff ${ONCALL} after hours. Then complete an Emergency care request within one business day.</div>
  <h2>Current and upcoming</h2>
