@@ -364,7 +364,7 @@ window.CERT_INFO={
 "head": "AS+K? Ask About Suicide to Save a Life",
 "sub": "Suicide prevention gatekeeper training",
 "kind": "training in",
-"by": "Delivered online by the Texas Suicide Prevention Collaborative (texassuicideprevention.org)",
+"by": "Provided by the Texas Suicide Prevention Collaborative (texassuicideprevention.org)",
 "cols": [
 [
 "Topics covered",
@@ -563,7 +563,7 @@ window.CERT_INFO={
 "head": "Medical Consent Training",
 "sub": "DFPS Form 2759",
 "kind": "online training in",
-"by": "Delivered online by the Texas Department of Family and Protective Services",
+"by": "Provided by the Texas Department of Family and Protective Services",
 "cols": [
 [
 "Topics covered",
@@ -586,7 +586,7 @@ window.CERT_INFO={
 "head": "Mandatory Reporting: A Community Response Guide",
 "sub": "For Reporting and Supporting Youth and Families",
 "kind": "online training in",
-"by": "Delivered online by the Texas Department of Family and Protective Services",
+"by": "Provided by the Texas Department of Family and Protective Services",
 "cols": [
 [
 "Topics covered",
@@ -610,7 +610,7 @@ window.CERT_INFO={
 "head": "Psychotropic Medication Training",
 "sub": "Texas DFPS",
 "kind": "online training in",
-"by": "Delivered online by the Texas Department of Family and Protective Services",
+"by": "Provided by the Texas Department of Family and Protective Services",
 "cols": [
 [
 "Topics covered",
@@ -636,7 +636,7 @@ window.CERT_INFO={
 "head": "Trauma Informed Care Training",
 "sub": "Texas DFPS",
 "kind": "online training in",
-"by": "Delivered online by the Texas Department of Family and Protective Services",
+"by": "Provided by the Texas Department of Family and Protective Services",
 "cols": [
 [
 "Topics covered",
@@ -658,7 +658,7 @@ window.CERT_INFO={
 "head": "Normalcy Training",
 "sub": "Texas DFPS",
 "kind": "online training in",
-"by": "Delivered online by the Texas Department of Family and Protective Services",
+"by": "Provided by the Texas Department of Family and Protective Services",
 "cols": [
 [
 "Topics covered",
@@ -683,7 +683,7 @@ window.CERT_INFO={
 "head": "Preventing and Recognizing Sexual Abuse and Victimization of Youth in Foster Care",
 "sub": "Texas DFPS",
 "kind": "online training in",
-"by": "Delivered online by the Texas Department of Family and Protective Services",
+"by": "Provided by the Texas Department of Family and Protective Services",
 "cols": [
 [
 "Topics covered",
@@ -707,7 +707,7 @@ window.CERT_INFO={
 "head": "Runaway Prevention Training",
 "sub": "Texas DFPS",
 "kind": "online training in",
-"by": "Delivered online by the Texas Department of Family and Protective Services",
+"by": "Provided by the Texas Department of Family and Protective Services",
 "cols": [
 [
 "Topics covered",
@@ -729,7 +729,7 @@ window.CERT_INFO={
 "head": "Transportation Safety Training",
 "sub": "Transporting Children Safely",
 "kind": "online training in",
-"by": "Delivered online by Texas A&M AgriLife Extension",
+"by": "Provided by Texas A&M AgriLife Extension",
 "cols": [
 [
 "Topics covered",
@@ -750,7 +750,7 @@ window.CERT_INFO={
 "head": "Infection Control and Communicable Disease Training",
 "sub": "Infection Control in Child Care Settings",
 "kind": "online training in",
-"by": "Delivered online by Texas A&M AgriLife Extension",
+"by": "Provided by Texas A&M AgriLife Extension",
 "cols": [
 [
 "Topics covered",
@@ -771,7 +771,7 @@ window.CERT_INFO={
 "head": "Shaken Baby and Sudden Infant Death Training",
 "sub": "Brain Development, SIDS and Abusive Head Trauma",
 "kind": "online training in",
-"by": "Delivered online by Texas A&M AgriLife Extension",
+"by": "Provided by Texas A&M AgriLife Extension",
 "cols": [
 [
 "Topics covered",

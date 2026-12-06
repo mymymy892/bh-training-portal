@@ -3,7 +3,7 @@
 window.BH_RESOURCES=[
  {tab:"Policies and Forms",intro:"Benevolent House policies, agreements and forms, all in one place. Open any of them at any time.",sections:[
   {h:"Agency manual",items:[
-   {t:"Benevolent House Policies and Procedures Manual",n:"The full caregiver handbook. Start here when you have a question.",u:"https://drive.google.com/file/d/1M0qBe40tGjaLdJeTEh8KChPBMTRTk1FX/view?usp=sharing"}]},
+   {t:"Benevolent House Policies and Procedures Manual",n:"The full caregiver handbook. Start here when you have a question.",u:"/files/BH-Policies-and-Procedures-Manual.pdf"}]},
   {h:"Agreements",items:[
    {t:"Foster Parent and Child-Placing Agency Agreement",n:"Your rights, responsibilities and expectations as a Benevolent House family.",u:"https://drive.google.com/file/d/1a9Q2E1zZbCJq0tO1EAsxC7DQqj_bJYvP/view?usp=sharing"},
    {t:"Adoption Agreement Form",n:"The agreement for families moving forward with adoption.",u:"https://drive.google.com/file/d/11zOs0tXPaQpqOlAWRawpuaQZeADsP4XR/view?usp=sharing"}]},

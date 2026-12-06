@@ -338,7 +338,7 @@ async function sendPaper(p){const to=emailOf(p);const picks=[...document.querySe
 async function openPaper(i){const w=window.open("","_blank");const{data,error}=await BHC.client().storage.from("staff-files").createSignedUrl(PAPER[i][2],300);if(error||!data){if(w)w.close();toast("Could not open the packet");return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl}
 const canRecord=p=>can("record_trainings")&&p.id!==ME.id&&(p.legacy||canFix(p));
 const canFixRec=(p,r)=>r&&(r.legacy?can("record_trainings")&&p.id!==ME.id:canFix(p));
-const CAT_LABEL={"Pre-Service":"Pre-service","T3C Credential":"T3C","Required Annual":"Annual","DFPS Online (record)":"DFPS","Outside Certificates":"Certification","Other":"Other"};
+const CAT_LABEL={"Pre-Service":"Pre-service","T3C Credential":"T3C","Required Annual":"Annual","Every Two Years":"Every 2 years","DFPS Online (record)":"DFPS","Outside Certificates":"Certification","Other":"Other"};
 function printLog(p){const m=latestBy(p.id);const rows=catFor(p).map(c=>({c,r:m[c.code]})).filter(x=>x.r||(x.c.req&&window.BH_FOR(x.c,typeOf(p))));
  const yr=Date.now()-365*864e5;const hrsYear=rows.filter(x=>x.r&&new Date(x.r.completed_at)>yr).reduce((a,x)=>a+(+x.r.hours||0),0);
  return `<div class="printdoc"><div class="pd-head"><img src="../bh-logo.png" alt=""><div><div class="pd-org">Benevolent House</div><div class="pd-addr">PO Box 2518, Red Oak, TX 75154 · (214) 774-4871 · benevolenthouse.org</div></div><div class="pd-title">Caregiver Training Record</div></div>
@@ -767,7 +767,7 @@ const STAFF_FORMS=[
   ["Belongings Inventory (families fill in and sign it in the portal)","/inventory/"],
   ["Belongings Inventory Form (printable backup)","/files/BH-Belongings-Inventory-Form.pdf"]]],
  ["Policies",[
-  ["Policies and Procedures Manual","https://drive.google.com/file/d/1M0qBe40tGjaLdJeTEh8KChPBMTRTk1FX/view"],
+  ["Policies and Procedures Manual","/files/BH-Policies-and-Procedures-Manual.pdf"],
   ["Emergency Behavior Intervention Policy","/files/BH-Emergency-Behavior-Intervention-Policy.pdf"],
   ["Missing Child and Runaway Policy","/files/BH-Missing-Child-and-Runaway-Policy.pdf"],
   ["Searches of a Child and Their Belongings Policy","/files/BH-Searches-Policy.pdf"],

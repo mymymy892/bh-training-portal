@@ -24,7 +24,7 @@ window.CATALOG=[
   blurb:"A season with the Kesslers: why behavior happens, preventing a crisis, bringing a child back down, and the strict rules for a hold. Complete the online part here, then the in-person skills session with Benevolent House staff."},
  {code:"SP", renew:12, aud:"both", title:"Suicide Prevention and Screening: Ask Directly", hours:1, who:"All caregivers and staff", freq:"Annual", status:"live", module:"sp", group:"Required Annual",
   blurb:"A season with the Carvers and Kayla. Notice the signs, practice asking the hardest question out loud, learn what the screening means, and help build a safety plan."},
- {code:"ASK", renew:24, aud:"both", link:"https://texassuicideprevention.org/training/ask-basic-gatekeeper/", linkNote:"After you register, choose the AS+K? Basic Gatekeeper Training.", title:"AS+K (Ask about Suicide to Save a Life)", hours:1, who:"All caregivers and staff", freq:"As required", status:"record", group:"Required Annual",
+ {code:"ASK", renew:24, aud:"both", link:"https://texassuicideprevention.org/training/ask-basic-gatekeeper/", linkNote:"After you register, choose the AS+K? Basic Gatekeeper Training.", title:"AS+K (Ask about Suicide to Save a Life)", hours:1, who:"All caregivers and staff", freq:"Every two years", status:"record", group:"Every Two Years",
   blurb:"Outside training. Upload your certificate to record it."},
  {code:"CC", renew:12, aud:"both", title:"Cultural Competence: Walk in Their Shoes", hours:3, who:"All caregivers and staff", freq:"Annual", status:"live", module:"cc", group:"Required Annual",
   blurb:"A year with the Hollands as three children join their home. See it through the children's eyes, make the calls at the dinner table, on wash day and in the driveway, and build your Cultural Connections Plan."},
@@ -85,6 +85,6 @@ window.BH_GROUP=function(type){if(!type)return "all";if(type==="Staff")return "s
 window.BH_FOR=function(c,type){const g=window.BH_GROUP(type);if(c.aud==="billing"||g==="billing")return c.aud==="billing"&&g==="billing";if(g==="all")return true;if(g==="provider")return c.aud==="provider"||c.code==="T3C-PP";return c.aud==="both"||c.aud===g};
 /* Cover picture for each training tile, and the order groups appear in for families */
 window.BH_COVER=function(c){return "covers/"+String(c.code).toLowerCase()+".jpg"};
-window.BH_GROUPS=[["Pre-Service","Complete before your first placement."],["T3C Credential","Required for Benevolent House's T3C credential."],["Required Annual","Completed every year to keep your home current."],["DFPS Online (record)","Taken on the DFPS or partner website. Record your completion here."],["Outside Certificates","Hands-on certifications from an outside provider."]];
+window.BH_GROUPS=[["Pre-Service","Complete before your first placement."],["T3C Credential","Required for Benevolent House's T3C credential."],["Required Annual","Completed every year to keep your home current."],["Every Two Years","Completed every two years."],["DFPS Online (record)","Taken on the DFPS or partner website. Record your completion here."],["Outside Certificates","Hands-on certifications from an outside provider."]];
 /* Days before the due date that a training shows as coming due (some DFPS trainings can only be taken in the last 30 days) */
 window.BH_WINDOW=function(c){return +(c&&c.window)||90};
