@@ -178,7 +178,7 @@ function detail(){
  <h3>First 30 days</h3>
  <table class="hometable"><thead><tr><th>Item</th><th>Due</th><th>Status</th></tr></thead><tbody>
  ${it.map(i=>{const d=done[i.key];const isDone=!!(d&&d.done_at);const pre=p.source==="tracker"&&(now-D(p.placement_date))/864e5>30;const late=!isDone&&!pre&&i.due&&eod(i.due)<now&&!i.noDue&&!i.optional;
-  return `<tr><td>${esc(i.staffLabel||i.label)}${i.optional?' <span class="small muted">(if needed)</span>':""}</td><td>${i.noDue?"":i.timed?esc(dtime(i.due)):esc(window.PL_FMT(i.due))}${i.later?'<br><span class="small muted">coming up later</span>':""}</td><td>${isDone?`<span class="pill ok">Done ${esc(dshort(d.done_at))}</span>`:late?`<span class="pill over">Past due</span>`:pre?`<span class="pill ok">Before portal tracking</span>`:`<span class="pill due">Open</span>`}${d&&d.note?`<br><span class="small">${esc(d.note)}</span>`:""}${d&&d.file_path?` <button class="btn ghost sm" data-file="${esc(d.file_path)}">Open file</button>`:""} <button class="btn ghost sm" data-tog="${i.key}|${isDone?0:1}">${isDone?"Undo":"Mark done"}</button></td></tr>`}).join("")}
+  return `<tr><td>${esc(i.staffLabel||i.label)}${i.optional?' <span class="small muted">(if needed)</span>':""}</td><td>${i.noDue?"":i.timed?esc(dtime(i.due)):esc(window.PL_FMT(i.due))}${i.later?'<br><span class="small muted">coming up later</span>':""}</td><td>${isDone?`<span class="pill ok">Done ${esc(dshort(d.done_at))}</span>`:late?`<span class="pill over">Past due</span>`:pre?`<span class="pill ok">Before portal tracking</span>`:`<span class="pill due">Open</span>`}${d&&d.note?`<br><span class="small" style="white-space:pre-line">${esc(d.note)}</span>`:""}${d&&d.file_path?` <button class="btn ghost sm" data-file="${esc(d.file_path)}">Open file</button>`:""} <button class="btn ghost sm" data-tog="${i.key}|${isDone?0:1}">${isDone?"Undo":"Mark done"}</button></td></tr>`}).join("")}
  </tbody></table></div>`;
  $("#plCard").scrollIntoView({block:"start"});
  $("#plClose").onclick=()=>{openPl=null;box.innerHTML=""};
@@ -354,7 +354,7 @@ function drawForm(){
   <div><label for="f_cwe">Caseworker email</label><input id="f_cwe" type="email" value="${v("cw_email")}"></div>
   <div><label for="f_sup">Caseworker's supervisor</label><input id="f_sup" value="${v("cw_sup_name")}"></div>
   <div><label for="f_supe">Supervisor email</label><input id="f_supe" type="email" value="${v("cw_sup_email")}"></div></div>
- ${editing?"":`<h3>Emails</h3><label class="chk2"><input type="checkbox" id="m_w" checked> Send the welcome email and checklist to the family now</label><label class="chk2" style="margin-top:6px"><input type="checkbox" id="m_r" checked> Send the service plan notice and records request to the caseworker now (copies to the supervisor and Mr. Orr)</label>`}
+ ${editing?"":`<h3>Emails</h3><label class="chk2"><input type="checkbox" id="m_w" checked> Send the welcome email and checklist to the family now (copies to the case manager and Ms. Orr)</label><label class="chk2" style="margin-top:6px"><input type="checkbox" id="m_r" checked> Send the service plan notice and records request to the caseworker now (copies to the supervisor, the case manager, Ms. Orr and Mr. Orr)</label>`}
  <p class="small" id="f_err" style="color:var(--red)"></p>
  <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="f_save">${editing?"Save changes":"Save placement"}</button><button class="btn ghost" id="f_cancel">Cancel</button></p></div>`;
  wireNav();

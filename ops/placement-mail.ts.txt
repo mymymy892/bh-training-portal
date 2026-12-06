@@ -1,6 +1,7 @@
 // Benevolent House: new placement emails, sent when staff save a placement in the portal.
 //   kind "welcome": to the foster family, with the child's first-30-days dates and a link to their checklist.
-//   kind "records": to the child's caseworker (copy to the caseworker's supervisor), asking for the child's records.
+//   kind "records": to the child's caseworker (copies to the caseworker's supervisor, the case manager, Ms. Orr and Mr. Orr), asking for the child's records.
+//   The welcome email copies the case manager and Ms. Orr, so they can see it went out.
 // Only staff with the Manage families permission can send. The time sent and the recipients are saved on the placement.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const FROM = "Benevolent House <placements@notify.benevolenthouse.org>";
@@ -73,6 +74,7 @@ Deno.serve(async (req) => {
     const { data: fam } = test ? { data: [{ email: me }] } : await sb.from("approved_people").select("email").eq("home_label", p.home_label).eq("active", true).eq("access", "caregiver");
     to = (fam || []).map((r: any) => r.email).filter(Boolean);
     if (!to.length) return json({ error: "no family email on file for this home" }, 409);
+    cc = test ? [] : [cmEmail, "torr@benevolenthouse.org"];
     const last = String(p.home_label).split(",")[0].trim();
     const ds = dates(p);
     const visit = p.seven_day_at ? `<p>Your case manager, <b>${esc(p.case_manager || "")}</b>, will visit on <b>${esc(fmtWhen(new Date(p.seven_day_at)))}</b>.</p>` : `<p>Your case manager, <b>${esc(p.case_manager || "")}</b>, will reach out to set up the 7-day visit.</p>`;
@@ -95,7 +97,7 @@ ${button("https://portal.benevolenthouse.org/placement/", "Open my checklist")}
 <p>Thank you for all you do,<br>Benevolent House</p></div>`;
   } else {
     if (!p.cw_email) return json({ error: "no caseworker email on this placement" }, 409);
-    to = [p.cw_email]; cc = test ? [] : [p.cw_sup_email, "corr@benevolenthouse.org"].filter(Boolean) as string[];
+    to = [p.cw_email]; cc = test ? [] : [p.cw_sup_email, cmEmail, "torr@benevolenthouse.org", "corr@benevolenthouse.org"].filter(Boolean) as string[];
     subject = `Service plan notice and records request: ${child}`;
     html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#2B2320;max-width:620px">
 <p>Hello${p.cw_name ? ", " + esc(p.cw_name) : ""},</p>
@@ -111,6 +113,7 @@ ${button("https://portal.benevolenthouse.org/placement/", "Open my checklist")}
 <p>Please reply to this email with the documents, or send them to ${esc(cmEmail)}. If something is not available yet, just let us know.</p>
 <p>Thank you,<br>${esc(p.case_manager || "Benevolent House")}${TITLE[(p.case_manager || "").toLowerCase()] ? "<br>" + TITLE[(p.case_manager || "").toLowerCase()] : ""}<br>Benevolent House<br>(214) 774-4871</p></div>`;
   }
+  cc = Array.from(new Set(cc.map((c) => c.toLowerCase()))).filter((c) => !to.map((t) => t.toLowerCase()).includes(c));
   if (test) subject = "TEST: " + subject;
   const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
     body: JSON.stringify({ from: FROM, to, cc: cc.length ? cc : undefined, reply_to: test ? [me] : replyTo, subject, html }) });
