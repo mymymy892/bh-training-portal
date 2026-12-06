@@ -640,10 +640,10 @@ async function build2759(sigPng){if(!window.PDFLib){await new Promise((ok,no)=>{
  const set=(n,v)=>{try{f.getTextField(n).setText(v)}catch(e){try{f.getTextField(n).setText(plain(v))}catch(e2){}}};
  const t=new Date(),signed=String(t.getMonth()+1).padStart(2,"0")+"/"+String(t.getDate()).padStart(2,"0")+"/"+t.getFullYear();
  set("Medical Consenter (print name)",nm);set("Date Signed",signed);set("(Medical Consenter)",nm);set("on (date)",us);set("(DFPS Staff or Residential Child Care Provider)","Benevolent House");
- try{f.getCheckBox("Caregiver Medical Consent Training").check()}catch(e){}
+ const ckX=(pg0=>{pg0.drawLine({start:{x:74.7,y:188.8},end:{x:81.8,y:195.9},thickness:1.2});pg0.drawLine({start:{x:74.7,y:195.9},end:{x:81.8,y:188.8},thickness:1.2})});
  try{f.removeField(f.getField("Digital Signature – Medical Consenter or Print and Sign Form"))}catch(e){}
  const img=await doc.embedPng(sigPng);const pg=doc.getPage(0);const bw=290,bh=26;const sc=Math.min(bw/img.width,bh/img.height);pg.drawImage(img,{x:82,y:792-477+1,width:img.width*sc,height:img.height*sc});
- f.flatten();doc.setTitle("Form 2759 "+nm);doc.setAuthor("Benevolent House");doc.setCreator("Benevolent House");doc.setProducer("Benevolent House");
+ f.flatten();ckX(pg);doc.setTitle("Form 2759 "+nm);doc.setAuthor("Benevolent House");doc.setCreator("Benevolent House");doc.setProducer("Benevolent House");
  return await doc.save()}
 function sigTrim(){const cv=SIG.cv,x=cv.getContext("2d"),d=x.getImageData(0,0,cv.width,cv.height).data;let a=cv.width,b=cv.height,c=0,e=0;for(let y=0;y<cv.height;y++)for(let i=0;i<cv.width;i++){if(d[(y*cv.width+i)*4+3]>0){if(i<a)a=i;if(i>c)c=i;if(y<b)b=y;if(y>e)e=y}}
  if(c<=a||e<=b)return null;const o=document.createElement("canvas");o.width=c-a+8;o.height=e-b+8;o.getContext("2d").drawImage(cv,a-4,b-4,o.width,o.height,0,0,o.width,o.height);return o.toDataURL("image/png")}
