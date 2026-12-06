@@ -333,13 +333,16 @@ function drawForm(){
  <h3>Placement</h3><div class="pgrid">
   <div><label for="f_home">Foster home <span class="req">(required)</span></label><select id="f_home"><option value="">Choose a home</option>${allHomes().map(h=>`<option ${p.home_label===h?"selected":""}>${esc(h)}</option>`).join("")}</select></div>
   <div><label for="f_pd">Placement date <span class="req">(required)</span></label><input id="f_pd" type="date" value="${v("placement_date")}"></div>
+  <div><label for="f_type">Placement type</label><select id="f_type"><option value=""></option>${["Foster","Kinship","Adoptive"].map(s=>`<option ${p.placement_type===s?"selected":""}>${s}</option>`).join("")}</select></div>
   <div><label for="f_sscc">SSCC</label><select id="f_sscc"><option value=""></option>${SSCCS.map(s=>`<option ${p.sscc===s?"selected":""}>${s}</option>`).join("")}</select></div>
   <div><label for="f_lvl">Service level or T3C Service Package</label><input id="f_lvl" value="${v("service_level")}"></div>
   <div><label class="chk2"><input type="checkbox" id="f_t3c" ${p.t3c?"checked":""}> Served under T3C</label></div>
   <div><label class="chk2"><input type="checkbox" id="f_new" ${p.new_to_care?"checked":""}> First placement after coming into care</label></div>
   <div id="remBox"><label for="f_rem">Date the child came into care <span class="req">(required)</span></label><input id="f_rem" type="date" value="${v("removal_date")}"></div>
   <div><label class="chk2"><input type="checkbox" id="f_3d" ${p.three_day_needed?"checked":""}> Caseworker says a 3-Day Medical Exam is needed</label></div>
-  <div><label class="chk2"><input type="checkbox" id="f_kin" ${p.kinship_home?"checked":""}> Verified kinship home (inventory at admission and discharge only)</label></div></div>
+  <div><label class="chk2"><input type="checkbox" id="f_kin" ${p.kinship_home?"checked":""}> Verified kinship home (inventory at admission and discharge only)</label></div>
+  <div><label for="f_isp">Initial service plan meeting by</label><input id="f_isp" type="date" value="${v("isp_due")}"><span class="small muted">Leave blank to use the Minimum Standards limit, 45 days after placement. Enter an earlier date if the SSCC or the child's package requires it.</span></div>
+  <div><label class="chk2"><input type="checkbox" id="f_psy" ${p.psych_due?"checked":""}> Caseworker asked for a psychological evaluation</label><div id="psyBox"><label for="f_psyd">Psychological evaluation due by</label><input id="f_psyd" type="date" value="${v("psych_due")}"></div></div></div>
  <h3>People</h3><div class="pgrid">
   <div><label for="f_cm">Benevolent House case manager</label><select id="f_cm">${CMS.map(s=>`<option ${p.case_manager===s?"selected":""}>${s}</option>`).join("")}</select></div>
   <div><label for="f_7">7-day visit (date and time)</label><input id="f_7" type="datetime-local" value="${sd}"></div>
@@ -353,6 +356,8 @@ function drawForm(){
  <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="f_save">${editing?"Save changes":"Save placement"}</button><button class="btn ghost" id="f_cancel">Cancel</button></p></div>`;
  wireNav();
  const rem=()=>{$("#remBox").style.display=$("#f_new").checked?"":"none"};$("#f_new").onchange=rem;rem();
+ const psy=()=>{$("#psyBox").style.display=$("#f_psy").checked?"":"none"};$("#f_psy").onchange=psy;psy();
+ $("#f_type").onchange=()=>{if($("#f_type").value==="Kinship")$("#f_kin").checked=true};
  $("#f_cancel").onclick=()=>{mode="list";editing=null;draw()};
  $("#f_save").onclick=async()=>{const e=$("#f_err");e.textContent="";
   const q={id:editing?editing.id:"",child_name:$("#f_name").value.trim(),child_dob:$("#f_dob").value,sex:$("#f_sex").value,dfps_id:$("#f_id").value.trim(),county:$("#f_county").value.trim(),
@@ -362,11 +367,14 @@ function drawForm(){
   if(!q.child_name||!q.home_label||!q.placement_date){e.textContent="Add the child's name, the home and the placement date.";return}
   if(!q.child_dob){e.textContent="Add the child's date of birth, so the due dates are right.";return}
   if(q.new_to_care&&!q.removal_date){e.textContent="Add the date the child came into care.";return}
+  const ex={p_type:$("#f_type").value,p_isp:$("#f_isp").value||null,p_psych:$("#f_psy").checked?($("#f_psyd").value||null):null};
+  if($("#f_psy").checked&&!ex.p_psych){e.textContent="Add the date the psychological evaluation is due, or uncheck it.";return}
   const okE=s=>!s||/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(s);if(!okE(q.cw_email)||!okE(q.cw_sup_email)){e.textContent="Check the email addresses (one address in each box).";return}
   const sendW=!editing&&$("#m_w").checked,sendR=!editing&&$("#m_r").checked;
   if(sendR&&!q.cw_email){e.textContent="Add the caseworker's email, or uncheck the records request.";return}
   $("#f_save").disabled=true;const{data,error}=await BHC.client().rpc("pl_save",{p:q});$("#f_save").disabled=false;
   if(error){e.textContent="Could not save: "+error.message;return}
+  {const x=await BHC.client().rpc("pl_extra",Object.assign({p_id:data},ex));if(x.error)toast("Saved, but the placement type and dates did not save: "+x.error.message)}
   if(editing||$("#f_kin").checked){const k=await BHC.client().rpc("pl_kinship",{p_id:data,p_on:$("#f_kin").checked});if(k.error)toast("Saved, but the kinship setting did not save: "+k.error.message)}
   const ses=await BHC.session();const msgs=[];
   for(const kind of [sendW?"welcome":null,sendR?"records":null].filter(Boolean)){try{const r=await fetch(MAILFN,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({placement_id:data,kind})});const j=await r.json();msgs.push((kind==="welcome"?"Welcome":"Records request")+(j.sent?" sent":" not sent: "+(j.error||"")))}catch(x){msgs.push(kind+" not sent")}}
