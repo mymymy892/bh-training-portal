@@ -13,11 +13,11 @@ window.BHC=(function(){
  async function profile(force){
   if(meLoaded&&!force)return me;
   const s=await session();if(!s){me=null;uid=null;meLoaded=true;return null}uid=s.user.id;
-  const{data,error}=await client().from("profiles").select("id,email,full_name,role,caregiver_type,home_label,home_id").eq("id",s.user.id).maybeSingle();
+  const{data,error}=await client().from("profiles").select("id,email,full_name,role,caregiver_type,home_label,home_id,created_at").eq("id",s.user.id).maybeSingle();
   if(error){const x=new Error("profile_unavailable");x.unavailable=true;throw x}
   if(data){const r=await client().rpc("my_role");if(r.error){const x=new Error("profile_unavailable");x.unavailable=true;throw x}if(r.data==="none"){me=null;meLoaded=true;return null}}
   me=data?Object.assign(data,{_email:s.user.email}):null;meLoaded=!!data;return me}
- function asUser(p){return p?{name:p.full_name||"",email:p._email||p.email||"",home:p.home_label||"",role:p.caregiver_type||"",cloud:true,id:p.id,access:p.role}:null}
+ function asUser(p){return p?{name:p.full_name||"",email:p._email||p.email||"",home:p.home_label||"",role:p.caregiver_type||"",cloud:true,id:p.id,access:p.role,joined:p.created_at||null}:null}
  async function sendCode(email,meta){const c=client();if(!c)throw new Error("offline");
   const{error}=await c.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname,data:meta||{}}});
   if(error)throw error;return true}
