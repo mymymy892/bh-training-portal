@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benevolent House</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light">
+<style>
+:root{--brown:#7B4B2A;--brown-dk:#5E3920;--green:#2E7D4F;--green-dk:#226040;--cream:#FBF7F2;--sand:#F1E8DD;--ink:#2B2320;--muted:#6B5F58;--line:#E3D7C9;--red:#B23A3A;--amber:#7A5400;--amber-bg:#FFF4D6;--red-bg:#FBE9E7;--green-bg:#E3F3E9}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5}
+a{color:var(--green)}button,input,select,textarea{font-family:inherit;font-size:1rem}
+.btn{display:inline-flex;align-items:center;gap:.4rem;border:2px solid var(--green-dk);border-radius:9px;padding:.6rem 1rem;font-weight:700;background:var(--green-dk);color:#fff;cursor:pointer}
+.btn:hover{background:#1a4d33}.btn.ghost{background:#fff;color:var(--brown-dk);border:2px solid var(--brown)}.btn.ghost:hover{background:var(--sand)}
+.btn.sm{padding:.35rem .65rem;font-size:.88rem;border-radius:7px}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.red{background:var(--red);border-color:var(--red)}
+:focus-visible{outline:3px solid var(--brown);outline-offset:2px}
+header.top{background:#fff;border-bottom:4px solid var(--brown)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.topbar{display:flex;align-items:center;gap:14px;padding-block:10px;flex-wrap:wrap}
+.topbar img{height:48px}.brand{font-weight:700;color:var(--brown);font-size:1.1rem;line-height:1.1}.brand small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:3px}
+.spacer{flex:1}
+main{padding-block:20px 60px}
+h1{font-size:1.6rem;color:var(--brown);margin:.2rem 0 .4rem}h2{font-size:1.2rem;color:var(--brown);margin:1.3rem 0 .5rem}h3{font-size:1rem;color:var(--brown-dk);margin:1rem 0 .3rem}
+.muted{color:var(--muted)}.small{font-size:.88rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.navbar{display:flex;gap:4px;flex-wrap:wrap;background:var(--brown);border-radius:12px;padding:6px;margin:10px 0 16px}
+.navbar button{background:none;border:0;color:#fff;font-weight:700;padding:.55rem 1rem;border-radius:8px;cursor:pointer;min-height:42px}
+.navbar button[aria-selected=true]{background:#fff;color:var(--brown-dk)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.bar select,.bar input,.f input,.f select,.f textarea{padding:.5rem .65rem;border:1px solid #8A7B70;border-radius:8px;background:#fff;color:var(--ink)}
+.tscroll{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:#FCFAF7}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:700;background:#FCFAF7}tr.grp td{background:var(--sand);font-weight:700;color:var(--brown-dk)}
+.pill{display:inline-block;border-radius:999px;padding:.1rem .6rem;font-size:.8rem;font-weight:700;white-space:nowrap}
+.pill.ok{background:var(--green-bg);color:#1c5a37}.pill.due{background:var(--amber-bg);color:var(--amber)}.pill.over{background:var(--red-bg);color:#8f2a2a}.pill.na{background:var(--sand);color:var(--brown-dk)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+@media(max-width:700px){.tiles{grid-template-columns:1fr}}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px}.tile b{display:block;font-size:1.6rem;color:var(--brown);font-variant-numeric:tabular-nums}.tile span{color:var(--muted);font-size:.88rem}
+.need{list-style:none;margin:0;padding:0}.need li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}.need li:last-child{border-bottom:0}
+.need .t{flex:1}.steps{display:flex;gap:6px;flex-wrap:wrap}.step{border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:.84rem;background:#fff}
+.step.done{background:var(--green-bg);border-color:#b9dcc6}.step.late{background:var(--red-bg);border-color:#e8b9b3}.step.wait{background:var(--amber-bg);border-color:#ead9a3}
+dialog{border:0;border-radius:14px;padding:0;max-width:560px;width:calc(100% - 24px);box-shadow:0 20px 60px rgba(0,0,0,.3)}dialog::backdrop{background:rgba(40,30,25,.5)}
+.f{padding:18px 20px}.f label{display:block;font-weight:700;margin:10px 0 3px;font-size:.92rem}.f input,.f select,.f textarea{width:100%}.f textarea{min-height:90px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.7rem 1.1rem;border-radius:10px;z-index:9;max-width:90%}
+@media print{.noprint,.navbar,header.top{display:none!important}body{background:#fff}.card,.tscroll{border:0}table{font-size:9.5pt}@page{size:landscape;margin:.4in}}
+</style>
+</head>
+<body>
+<header class="top noprint"><div class="wrap topbar"><img src="../bh-logo.png" alt="Benevolent House"><div class="brand">Benevolent House<small id="sub">Portal</small></div><div class="spacer"></div><a class="btn ghost sm" href="../admin/">Staff Dashboard</a></div></header>
+<main class="wrap" id="app"><p class="muted">Loading…</p></main>
+<dialog id="dlg"></dialog>
+<script src="../vendor/supabase-2.117.3.js"></script>
+<script src="../bh-cloud.js"></script>
+<script src="money.js"></script>
+</body>
+</html>
