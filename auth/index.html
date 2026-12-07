@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Level Authorizations · Benevolent House</title>
+<meta name="robots" content="noindex"><meta name="color-scheme" content="light">
+<style>
+:root{--brown:#7B4B2A;--brown-dk:#5E3920;--green-dk:#226040;--cream:#FBF7F2;--sand:#F1E8DD;--ink:#2B2320;--muted:#6B5F58;--line:#E3D7C9;--red:#B23A3A;--amber:#7A5400;--amber-bg:#FFF4D6;--red-bg:#FBE9E7;--green-bg:#E3F3E9}
+*{box-sizing:border-box}html,body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5}
+button,input,select{font-family:inherit;font-size:1rem}a{color:var(--green-dk)}
+.btn{display:inline-flex;align-items:center;border:2px solid var(--green-dk);border-radius:9px;padding:.6rem 1rem;font-weight:700;background:var(--green-dk);color:#fff;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--brown-dk);border-color:var(--brown)}.btn.sm{padding:.35rem .65rem;font-size:.88rem}.btn:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--brown);outline-offset:2px}
+header.top{background:#fff;border-bottom:4px solid var(--brown)}.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+.topbar{display:flex;align-items:center;gap:14px;padding-block:10px;flex-wrap:wrap}.topbar img{height:48px}.brand{font-weight:700;color:var(--brown);font-size:1.1rem}.spacer{flex:1}
+main{padding-block:20px 60px}h1{font-size:1.6rem;color:var(--brown);margin:.2rem 0 .4rem}h2{font-size:1.2rem;color:var(--brown);margin:1.3rem 0 .5rem}
+.muted{color:var(--muted)}.small{font-size:.88rem}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.tscroll{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:#FCFAF7}
+.pill{display:inline-block;border-radius:999px;padding:.1rem .6rem;font-size:.8rem;font-weight:700;white-space:nowrap}.pill.ok{background:var(--green-bg);color:#1c5a37}.pill.due{background:var(--amber-bg);color:var(--amber)}.pill.over{background:var(--red-bg);color:#8f2a2a}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.row{grid-template-columns:1fr}}
+label{display:block;font-weight:700;margin:10px 0 3px;font-size:.92rem}.f input,.f select{width:100%;padding:.5rem .65rem;border:1px solid #8A7B70;border-radius:8px;background:#fff;color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.7rem 1.1rem;border-radius:10px}
+</style></head>
+<body>
+<header class="top"><div class="wrap topbar"><img src="../bh-logo.png" alt="Benevolent House"><div class="brand">Benevolent House</div><div class="spacer"></div><a class="btn ghost sm" href="../admin/">Staff Dashboard</a></div></header>
+<main class="wrap" id="app"><p class="muted">Loading…</p></main>
+<script src="../vendor/supabase-2.117.3.js"></script><script src="../bh-cloud.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s),app=$("#app");
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const D=s=>s?new Date(String(s).slice(0,10)+"T12:00:00"):null,fd=s=>{const d=D(s);return d?(d.getMonth()+1)+"/"+d.getDate()+"/"+d.getFullYear():""};
+const LEVELS={basic:"Basic",standard:"Standard",moderate:"Moderate",specialized:"Specialized",intense:"Intense",therapeutic:"Therapeutic"};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const left=s=>Math.round((D(s)-D(today()))/864e5);
+function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3800)}
+let sb,KIDS=[],AU=[];
+async function load(){
+ const a=await sb.from("placements").select("child_name,dfps_id,home_label,level_code,discharge_date").is("discharge_date",null).order("child_name");
+ const b=await sb.from("child_authorizations").select("*").is("voided_at",null).order("eff_from",{ascending:false});
+ if(a.error||b.error)throw new Error("load");KIDS=a.data||[];AU=b.data||[];render()}
+function render(){
+ const cur={};AU.forEach(x=>{if(x.eff_from<=today()&&(!cur[x.dfps_id]||x.eff_from>cur[x.dfps_id].eff_from))cur[x.dfps_id]=x});
+ const inCare=new Set(KIDS.map(k=>k.dfps_id));
+ const exp=Object.values(cur).filter(x=>x.eff_to&&inCare.has(x.dfps_id)&&left(x.eff_to)<=60).sort((a,b)=>a.eff_to<b.eff_to?-1:1);
+ const none=KIDS.filter(k=>k.dfps_id&&!["basic","standard",null].includes(k.level_code)&&!(cur[k.dfps_id]&&(!cur[k.dfps_id].eff_to||cur[k.dfps_id].eff_to>=today())));
+ const nofile=AU.filter(x=>!x.file_path&&inCare.has(x.dfps_id));
+ app.innerHTML=`<h1>Level authorizations</h1><p class="muted" style="margin-top:0">Upload each child's level of care authorization (and T3C service package authorization) here. The portal keeps the dates and reminds you 60, 30 and 14 days before one expires.</p>
+ ${exp.length?`<div class="card"><h2 style="margin-top:0">Expiring or expired (${exp.length})</h2>${exp.map(x=>`<div><span class="pill ${left(x.eff_to)<0?"over":left(x.eff_to)<=14?"over":"due"}">${left(x.eff_to)<0?"Expired "+fd(x.eff_to):"Expires "+fd(x.eff_to)+" ("+left(x.eff_to)+" days)"}</span> <b>${esc(x.child_name)}</b>, ${esc(LEVELS[x.level])}</div>`).join("")}</div>`:""}
+ ${none.length?`<div class="card"><h2 style="margin-top:0">Children with no current authorization (${none.length})</h2><p class="small muted" style="margin-top:0">These children are above the basic level and need a current form on file.</p>${none.map(k=>`<div><b>${esc(k.child_name)}</b>, ${esc(LEVELS[k.level_code]||"")} (${esc(k.home_label)})</div>`).join("")}</div>`:""}
+ <div class="card f"><h2 style="margin-top:0">Add an authorization</h2>
+ <div class="row"><div><label for="k">Child</label><select id="k"><option value="">Choose a child</option>${KIDS.filter(k=>k.dfps_id).map(k=>`<option value="${esc(k.dfps_id)}">${esc(k.child_name)} (${esc(k.home_label)})</option>`).join("")}</select></div><div><label for="kind">Type of form</label><select id="kind"><option value="loc">Level of care authorization</option><option value="t3c">T3C service package authorization</option></select></div></div>
+ <div class="row"><div><label for="lv">Level</label><select id="lv">${Object.keys(LEVELS).map(l=>`<option value="${l}">${LEVELS[l]}</option>`).join("")}</select></div><div><label for="lb">Level or package exactly as written on the form (optional)</label><input id="lb" maxlength="80"></div></div>
+ <div class="row"><div><label for="ef">Effective date</label><input id="ef" type="date"></div><div><label for="et">Expiration date</label><input id="et" type="date"></div></div>
+ <label for="fl">The form (PDF or photo)</label><input id="fl" type="file" accept=".pdf,image/*">
+ <p style="margin:14px 0 0"><button class="btn" id="add">Save authorization</button></p></div>
+ ${nofile.length?`<p class="small muted">${nofile.length} ${nofile.length===1?"record has":"records have"} dates but no form uploaded yet. Add the form with the same dates and the older record can be removed.</p>`:""}
+ <h2>On file</h2><div class="tscroll"><table><thead><tr><th>Child</th><th>Level</th><th>Effective</th><th>Expires</th><th>Form</th><th>Entered</th><th></th></tr></thead><tbody>${AU.map(x=>`<tr><td><b>${esc(x.child_name)}</b></td><td>${esc(LEVELS[x.level])}${x.label?`<br><span class="small muted">${esc(x.label)}</span>`:""}</td><td>${fd(x.eff_from)}</td><td>${fd(x.eff_to)||"None"}</td><td>${x.file_path?`<a href="#" data-f="${esc(x.file_path)}">Open</a>`:`<span class="muted small">Not uploaded</span>`}</td><td class="small muted">${fd(x.entered_at)}</td><td><button class="btn ghost sm" data-v="${x.id}">Remove</button></td></tr>`).join("")||`<tr><td colspan="7" class="muted">None yet.</td></tr>`}</tbody></table></div>`;
+ $("#add").onclick=async()=>{const kid=KIDS.find(k=>k.dfps_id===$("#k").value);if(!kid||!$("#ef").value){toast("Choose the child and the effective date.");return}
+  if($("#et").value&&$("#et").value<$("#ef").value){toast("The expiration date is before the effective date.");return}
+  $("#add").disabled=true;let path=null;const f=$("#fl").files[0];
+  try{if(f){path=kid.dfps_id+"/"+Date.now()+"-"+f.name.replace(/[^A-Za-z0-9._ -]/g,"");const u=await sb.storage.from("authorizations").upload(path,f);if(u.error)throw u.error}
+   const r=await sb.rpc("auth_save",{p:{dfps_id:kid.dfps_id,child_name:kid.child_name,kind:$("#kind").value,level:$("#lv").value,label:$("#lb").value,eff_from:$("#ef").value,eff_to:$("#et").value,file_path:path}});if(r.error)throw r.error;
+   toast("Saved");await load()}catch(e){toast("Could not save. "+(e.message||""));$("#add").disabled=false}};
+ app.querySelectorAll("[data-f]").forEach(a=>a.onclick=async e=>{e.preventDefault();const{data,error}=await sb.storage.from("authorizations").createSignedUrl(a.dataset.f,120);if(error)toast("Could not open the form");else window.open(data.signedUrl,"_blank","noopener")});
+ app.querySelectorAll("[data-v]").forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Click again to remove";return}const r=await sb.rpc("auth_void",{p_id:+b.dataset.v});if(r.error)toast("Could not remove");else{toast("Removed");await load()}});
+}
+async function start(){
+ if(!window.BHC||!BHC.available()){app.innerHTML=`<div class="card">This page could not load. Check your connection and refresh.</div>`;return}
+ sb=BHC.client();let p=null;try{p=await BHC.profile()}catch(e){}
+ if(!p){app.innerHTML=`<div class="card" id="si"></div>`;window.BHSignIn($("#si"),()=>start(),{roles:["Staff"]});return}
+ const ok=await sb.rpc("bh_is_staff");if(!ok.data){app.innerHTML=`<div class="card">This page is for Benevolent House staff. Return to the <a href="../">portal</a>.</div>`;return}
+ try{await load()}catch(e){app.innerHTML=`<div class="card">This page is for Benevolent House staff. Return to the <a href="../admin/">Staff Dashboard</a>.</div>`}
+}
+start();
+})();
+</script>
+</body></html>
