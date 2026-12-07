@@ -182,10 +182,11 @@ returns jsonb language sql stable set search_path = public, money as $$
       (select f.daily from money.fp_rates f where f.level = dd.level and f.eff_from <= dd.d and (f.eff_to is null or f.eff_to >= dd.d) order by f.eff_from desc limit 1) as fp_rate,
       r.daily as payer_rate, r.payer_label, r.age_min, r.age_max
     from dd left join lateral (
-      select rt.daily, rt.payer_label, rt.age_min, rt.age_max from money.rate_schedules s join money.rates rt on rt.schedule_id = s.id
-      where p_money and s.payer_id = dd.payer_id and s.in_use = (not p_other) and s.eff_from <= dd.d and (s.eff_to is null or s.eff_to >= dd.d)
-        and rt.level = dd.level and coalesce(dd.age, 0) between rt.age_min and rt.age_max
-      order by s.eff_from desc, s.id limit 1) r on true),
+      select rt.daily, rt.payer_label, rt.age_min, rt.age_max from money.rates rt
+      where p_money and rt.schedule_id = (select s.id from money.rate_schedules s where s.payer_id = dd.payer_id and s.in_use = (not p_other)
+              and s.eff_from <= dd.d and (s.eff_to is null or s.eff_to >= dd.d) order by s.eff_from desc, s.id limit 1)
+        and rt.level = dd.level and (dd.age between rt.age_min and rt.age_max or (dd.age is null and rt.age_min = 0 and rt.age_max >= 99))
+      order by rt.age_min desc, rt.id limit 1) r on true),
   isl as (
     select pr.*, pr.d - (row_number() over (partition by placement_id, level, level_src, coalesce(auth_id,0), coalesce(payer_id,''), coalesce(payer_rate,-1), coalesce(fp_rate,-1) order by d))::int as grp
     from pr),
@@ -229,7 +230,7 @@ begin
           order by s.payer_id, s.created_at) from money.statements s where s.service_month = m), '[]'::jsonb),
       'deposits', coalesce((select jsonb_agg(to_jsonb(d) order by d.received_on) from money.deposits d where d.service_month = m), '[]'::jsonb),
       'mail', coalesce((select jsonb_agg(to_jsonb(c) order by c.sent_on) from money.correspondence c where c.service_month = m), '[]'::jsonb),
-      'auths', coalesce((select jsonb_agg(to_jsonb(a) order by a.child_name, a.eff_from) from public.child_authorizations a where a.voided_at is null and a.eff_from <= m2 and (a.eff_to is null or a.eff_to >= m - 120)), '[]'::jsonb),
+      'auths', coalesce((select jsonb_agg(to_jsonb(a) order by a.child_name, a.eff_from) from public.child_authorizations a where a.voided_at is null and (a.eff_to is null or a.eff_to >= m - 120)), '[]'::jsonb),
       'late', coalesce((select jsonb_agg(jsonb_build_object('child', p.child_name, 'home', p.home_label, 'what', 'placement', 'event', p.placement_date, 'entered', p.created_at) order by p.created_at desc)
           from public.placements p where p.source = 'portal' and p.placement_date between m and m2 and (p.created_at at time zone 'America/Chicago')::date > p.placement_date + 3), '[]'::jsonb),
       'open_items', coalesce((select jsonb_agg(to_jsonb(o) order by (o.status = 'done'), o.id) from money.open_items o), '[]'::jsonb),
@@ -243,7 +244,7 @@ end $$;
 
 create or replace function public.money_save(p_what text, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, money as $$
-declare nid bigint := nullif(p->>'id','')::bigint; del boolean := coalesce((p->>'delete')::boolean, false); l jsonb;
+declare nid bigint := case when p_what = 'payer' then null else nullif(p->>'id','')::bigint end; del boolean := coalesce((p->>'delete')::boolean, false); l jsonb;
 begin
   if not public.bh_is_lead() then raise exception 'Not allowed'; end if;
   if p_what = 'payer' then

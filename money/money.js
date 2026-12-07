@@ -13,7 +13,7 @@ const MONTHS=["January","February","March","April","May","June","July","August",
 const mName=s=>{const d=D(s);return MONTHS[d.getMonth()]+" "+d.getFullYear()};
 const LEVELS={basic:"Basic",standard:"Standard",moderate:"Moderate",specialized:"Specialized",intense:"Intense",therapeutic:"Therapeutic"};
 const lvl=c=>LEVELS[c]||"Not set";
-const levelCode=t=>{t=String(t||"");return /therap|thp|tep|treatment/i.test(t)?"therapeutic":/intens/i.test(t)?"intense":/spec|tier ?3/i.test(t)?"specialized":/mod|tier ?2/i.test(t)?"moderate":/standard/i.test(t)?"standard":/basic|tier ?1/i.test(t)?"basic":null};
+const levelCode=t=>{t=String(t||"");return /therap|thp|tep|treatment/i.test(t)?"therapeutic":/intens/i.test(t)?"intense":/spec|tier ?3/i.test(t)?"specialized":/mod|tier ?2/i.test(t)?"moderate":/standard/i.test(t)?"standard":/basic|baisc|tier ?1/i.test(t)?"basic":null};
 const sum=(a,f)=>a.reduce((t,x)=>t+(+f(x)||0),0);
 const key1=s=>String(s||"").toLowerCase().split(/[ ,&]/)[0];
 let TAB="home",MONTH=null,DATA=null,SETUP=null,PAYER=null,REV=true,sb=null;
@@ -41,7 +41,8 @@ function form(title,fields,vals,onSave,onDelete,delLabel){
 function expected(payer){return DATA.lines.filter(l=>l.payer===payer)}
 function compare(st){
  const ex=expected(st.payer_id),by={},out=[];
- ex.slice().sort((a,b)=>a.start<b.start?-1:1).forEach(l=>{(by[l.pid]=by[l.pid]||{e:[],s:[]}).e.push(l)});
+ ex.slice().sort((a,b)=>a.start<b.start?-1:1).forEach(l=>{(by[l.pid||("name:"+l.child)]=by[l.pid||("name:"+l.child)]||{e:[],s:[]}).e.push(l)});
+ [].forEach(l=>{(by[l.pid]=by[l.pid]||{e:[],s:[]}).e.push(l)});
  (st.lines||[]).forEach(l=>{const k=l.pid||("name:"+l.child_name);(by[k]=by[k]||{e:[],s:[]}).s.push(l)});
  const mEnd=addDays(ymd(new Date(D(DATA.month).getFullYear(),D(DATA.month).getMonth()+1,1)),-1);
  Object.keys(by).forEach(pid=>{const g=by[pid],why=[];
@@ -55,15 +56,16 @@ function compare(st){
     if(last.discharged&&last.discharged<=addDays(mEnd,1)&&!DATA.lines.some(l=>l.pid===pid&&l.start===last.discharged))why.push(`Discharged ${fd(last.discharged)}. The day of discharge is not paid, so ${eN} days (${fmd(first.start)} through ${fmd(last.end)}), not ${sN}.`);
     else if(first.placed>=DATA.month)why.push(`Placed ${fd(first.placed)}, so ${eN} days, not ${sN}.`);
     else why.push(`Days: we count ${eN}, the statement shows ${sN}.`)}
-   const eR=[...new Set(g.e.map(x=>+x.rate))],sR=[...new Set(g.s.map(x=>+x.rate))];
+   const eR=[...new Set(g.e.map(x=>+x.rate))].sort((a,b)=>a-b),sR=[...new Set(g.s.map(x=>+x.rate))].sort((a,b)=>a-b);
    if(g.e.some(x=>x.rate==null))why.push("No rate on file for this child's level and age. Add it under Rates and payers.");
    else if(eR.join()!==sR.join())why.push(`Rate: we expect ${eR.map(usd).join(" and ")} (${lvl(g.e[0].level)}, age ${g.e[0].age}), the statement shows ${sR.map(usd).join(" and ")}.`);
    const eL=[...new Set(g.e.map(x=>x.level))],sL=[...new Set(g.s.map(x=>levelCode(x.level_label)))];
-   if(eL.join()!==sL.join())why.push(`Level: we show ${eL.map(lvl).join(" then ")}, the statement shows ${g.s.map(x=>x.level_label).join(", ")}.`);
+   if(eL.slice().sort().join()!==sL.slice().sort().join()&&!g.s.every(x=>g.e.some(y=>y.rate_label&&y.rate_label===x.level_label)))why.push(`Level: we show ${eL.map(lvl).join(" then ")}, the statement shows ${g.s.map(x=>x.level_label).join(", ")}.`);
    const sH=g.s.map(x=>String(x.home||"").toLowerCase()).join(" | ");
    if(g.e.some(x=>!new RegExp("\\b"+key1(x.home).replace(/[^a-z0-9]/g,".")+"\\b").test(sH))){const mv=g.e.length>1?g.e.map(x=>`${x.home.split(",")[0]} home ${fmd(x.start)} to ${fmd(x.end)}`).join("; "):`our records show the ${g.e[0].home.split(",")[0]} home`;
     why.push(`Home: ${mv}. The statement shows ${g.s.map(x=>x.home).join(", ")}.${Math.abs(eA-sA)<.005?" No payment change.":""}`)}
   }
+  if(!why.length&&Math.abs(eA-sA)>=.005)why.push(`Amount: we expect ${usd(eA)}, the statement shows ${usd(sA)}, with the same days, level and rate. Look for an adjustment or deduction.`);
   out.push({pid,name,eN,sN,eA,sA,diff:Math.round((eA-sA)*100)/100,why,e:g.e,s:g.s,status:(st.status&&st.status[pid])||null})});
  out.sort((a,b)=>(b.why.length>0)-(a.why.length>0)||a.name.localeCompare(b.name));
  return out}
@@ -88,7 +90,7 @@ function needs(){
  const nl=DATA.lines.filter(l=>!l.level);if(nl.length)add("due",`No level on file for: ${[...new Set(nl.map(l=>l.child))].join("; ")}. Set it on the placement or add the authorization.`,["ct"]);
  const na=DATA.lines.filter(l=>l.level&&l.level_src!=="auth"&&!["basic","standard"].includes(l.level));
  if(na.length)add("due",`Paid above the basic level with no current authorization on file: ${[...new Set(na.map(l=>`${l.child} (${lvl(l.level)})`))].join("; ")}.`,["ct"]);
- DATA.auths.filter(a=>a.eff_to).forEach(a=>{const left=days(T,a.eff_to);const inCare=DATA.lines.some(l=>l.pid===a.dfps_id&&(!l.discharged));const newer=DATA.auths.some(b=>b.dfps_id===a.dfps_id&&b.eff_from>a.eff_to);
+ DATA.auths.filter(a=>a.eff_to).forEach(a=>{const left=days(T,a.eff_to);const inCare=DATA.lines.some(l=>l.pid===a.dfps_id&&(!l.discharged));const newer=DATA.auths.some(b=>b.dfps_id===a.dfps_id&&b.id!==a.id&&(!b.eff_to||b.eff_to>a.eff_to));
   if(!inCare||newer)return;if(left<0)add("over",`Authorization expired ${fd(a.eff_to)}: ${a.child_name} (${lvl(a.level)}). No newer one is on file.`,["ct"]);else if(left<=60)add(left<=14?"over":"due",`Authorization expires ${fd(a.eff_to)} (${left} ${left===1?"day":"days"}): ${a.child_name} (${lvl(a.level)}).`,["ct"])});
  (DATA.late||[]).forEach(x=>add("na",`Entered late: ${x.child} (${x.home}) was placed ${fd(x.event)} and entered ${fd(x.entered)}.`,["ct"]));
  const o={over:0,due:1,na:2};N.sort((a,b)=>o[a.sev]-o[b.sev]);return N}
@@ -113,7 +115,7 @@ function rHome(){
  const ct=DATA.ct;
  shell(`<div class="card"><h2 style="margin-top:0">Needs you (${N.length})</h2>${N.length?`<ul class="need">${N.map(n=>`<li><span class="pill ${n.sev}">${n.sev==="over"?"Now":n.sev==="due"?"Soon":"Note"}</span><span class="t">${esc(n.text)}</span>${n.go?`<button class="btn sm ghost" data-go="${esc(n.go.join("|"))}">Open</button>`:""}</li>`).join("")}</ul>`:`<p class="muted" style="margin:0">Nothing needs you for ${mName(MONTH)}.</p>`}</div>
  <h2>${mName(MONTH)} by payer</h2><div class="tscroll"><table><tbody>${rows||`<tr><td class="muted">No placement days this month.</td></tr>`}
- <tr><td><b>Client tracking to Back Office</b><br><span class="small muted">Foster parent payout ${usd(sum(DATA.lines,x=>x.fp_pay))}</span></td><td><div class="steps"><span class="step done">Sheet ready below</span><span class="step wait">Haddie: not yet</span><span class="step wait">You: not yet</span><span class="step wait">Not sent to Back Office</span></div></td><td><button class="btn sm ghost" data-go="ct">Open</button></td></tr></tbody></table></div>
+ <tr><td><b>Client tracking to Back Office</b><br><span class="small muted">Foster parent payout ${usd(sum(DATA.lines,x=>x.fp_pay))}</span></td><td><div class="steps"><span class="step done">Sheet ready below</span><span class="step wait">Staff review: not yet</span><span class="step wait">Your approval: not yet</span><span class="step wait">Not sent to Back Office</span></div></td><td><button class="btn sm ghost" data-go="ct">Open</button></td></tr></tbody></table></div>
  <h2>Open items</h2><div class="tscroll"><table><thead><tr><th>Item</th><th>Who</th><th>Status</th><th></th></tr></thead><tbody>${DATA.open_items.map(o=>`<tr><td><b>${esc(o.title)}</b>${o.detail?`<br><span class="small muted">${esc(o.detail)}</span>`:""}</td><td>${esc(o.owner||"")}</td><td><span class="pill ${o.status==="done"?"ok":o.status==="waiting"?"due":"na"}">${o.status==="done"?"Done":o.status==="waiting"?"Waiting":"Open"}</span></td><td><button class="btn sm ghost" data-oi="${o.id}">Edit</button></td></tr>`).join("")}</tbody></table></div>
  <p class="noprint"><button class="btn sm" id="oiAdd">Add an open item</button></p>`);
  const oiF=[{k:"title",label:"Item"},{k:"detail",label:"Details",type:"area"},{k:"owner",label:"Who has it"},{k:"status",label:"Status",type:"select",options:[["open","Open"],["waiting","Waiting on someone"],["done","Done"]]}];
@@ -148,7 +150,7 @@ function rCheck(){
   {k:"paste",label:"Lines (optional: copy the rows from the payer's spreadsheet, including the heading row, and paste here)",type:"area",ph:"Client Name\tPID\t..."}];
  async function stSave(v,id){const row={id,payer_id:PAYER,service_month:MONTH,kind:v.kind,received_on:v.received_on,respond_by:v.respond_by,paid_on:v.paid_on,total:v.total,note:v.note};
   if(v.file&&v.file.length){const f=v.file[0],path=`${MONTH.slice(0,7)}/${PAYER}/${Date.now()}-${f.name.replace(/[^A-Za-z0-9._ -]/g,"")}`;const{error}=await sb.storage.from("money").upload(path,f);if(error){toast("The file did not upload");throw error}row.file_path=path;row.file_name=f.name}
-  if(v.paste){const L=parsePaste(v.paste);if(!L.length){toast("Could not read those lines. Include the heading row.");throw new Error("paste")}row.lines=L;if(!row.total)row.total=sum(L,x=>x.amount).toFixed(2)}
+  if(v.paste){const L=parsePaste(v.paste);if(!L.length){toast("Could not read those lines. Include the heading row.");throw new Error("paste")}row.lines=L;row.total=sum(L,x=>x.amount).toFixed(2)}
   await save("statement",row)}
  if($("#stAdd"))$("#stAdd").onclick=()=>form("Add the statement for "+mName(MONTH),stF,{received_on:DATA.today},v=>stSave(v,null));
  if($("#stEdit"))$("#stEdit").onclick=()=>form("Statement for "+mName(MONTH),stF,st,v=>stSave(v,st.id),()=>save("statement",{id:st.id,delete:true}),"Remove this statement and its lines");
@@ -167,12 +169,12 @@ function wireMail(list,payer){
  app.querySelectorAll("[data-mail]").forEach(b=>b.onclick=()=>{const m=list.find(x=>x.id==b.dataset.mail);form("Email or form",mF,Object.assign({},m,{sent_on:String(m.sent_on).slice(0,10)}),v=>mSave(v,m,payer),()=>save("mail",{id:m.id,delete:true}))});
 }
 function parsePaste(t){const rows=t.split(/\r?\n/).map(r=>r.split("\t")).filter(r=>r.some(c=>c.trim()));if(rows.length<2)return[];
- const h=rows[0].map(x=>x.toLowerCase().trim()),col=(...n)=>h.findIndex(x=>n.some(k=>x.includes(k)));
- const ix={child_name:col("client name","child"),pid:col("pid"),home:col("foster home","home name","facility"),start_date:col("start"),end_date:col("end"),level_label:col("loc","level","package"),days:col("# of days","days","nights"),rate:col("rate"),amount:col("total","amount"),adjustment:col("adjust"),legal_county:col("county")};
+ const h=rows[0].map(x=>x.toLowerCase().trim()),col=(...n)=>{for(const k of n){const i=h.findIndex(x=>new RegExp("(^|[^a-z])"+k.replace(/[#]/g,"\\$&")+"($|[^a-z])").test(x));if(i>=0)return i}return -1};
+ const ix={child_name:col("client name","child","name"),pid:col("pid","client id"),home:col("foster home name","home name","facility","home"),start_date:col("start date","pay start date","start"),end_date:col("end date","pay end date","end"),level_label:col("service package / loc","loc","level of care","level"),days:col("# of days","days","nights"),rate:col("rate"),amount:col("total","amount","amount paid","billing"),adjustment:col("adjustment"),legal_county:col("legal county","county")};
  if(ix.child_name<0||ix.amount<0)return[];
  const dt=s=>{s=String(s||"").trim();let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(m)return(m[3].length===2?"20"+m[3]:m[3])+"-"+m[1].padStart(2,"0")+"-"+m[2].padStart(2,"0");return /^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):""};
- const num=s=>String(s||"").replace(/[$,\s]/g,"");
- return rows.slice(1).map(r=>{const g=k=>ix[k]>=0?(r[ix[k]]||"").trim():"";return{child_name:g("child_name"),pid:g("pid"),home:g("home"),start_date:dt(g("start_date")),end_date:dt(g("end_date")),level_label:g("level_label"),days:num(g("days")),rate:num(g("rate")),amount:num(g("amount")),adjustment:g("adjustment"),legal_county:g("legal_county")}}).filter(x=>x.child_name&&x.pid&&x.amount!=="")}
+ const num=s=>{s=String(s||"").replace(/[$,\s]/g,"");return /^\(.*\)$/.test(s)?"-"+s.slice(1,-1):s};
+ return rows.slice(1).map(r=>{const g=k=>ix[k]>=0?(r[ix[k]]||"").trim():"";return{child_name:g("child_name"),pid:g("pid"),home:g("home"),start_date:dt(g("start_date")),end_date:dt(g("end_date")),level_label:g("level_label"),days:num(g("days"))===""?"":String(Math.round(+num(g("days")))),rate:num(g("rate")),amount:num(g("amount")),adjustment:g("adjustment"),legal_county:g("legal_county")}}).filter(x=>x.child_name&&x.pid&&x.amount!=="")}
 
 function rCT(){
  const L=DATA.lines,groups={};L.forEach(l=>{const p=l.payer||"~none";(groups[p]=groups[p]||{})[l.home]=(groups[p][l.home]||[]).concat(l)});
@@ -231,7 +233,8 @@ async function start(){
  sb=BHC.client();let p=null;try{p=await BHC.profile()}catch(e){}
  if(!p){app.innerHTML=`<div class="card" id="si"></div>`;window.BHSignIn($("#si"),()=>start(),{roles:["Staff"]});return}
  let role="none";try{const r=await sb.rpc("my_role");role=r.data}catch(e){}
- if(role!=="leadership"){app.innerHTML=`<div class="card"><h1>Page not found</h1><p>Return to the <a href="../admin/">Staff Dashboard</a>.</p></div>`;return}
+ let lead=false;try{lead=!!(await sb.rpc("bh_is_lead")).data}catch(e){}
+ if(role!=="leadership"||!lead){app.innerHTML=`<div class="card"><h1>Page not found</h1><p>Return to the <a href="../admin/">Staff Dashboard</a>.</p></div>`;return}
  document.title="Money · Benevolent House";$("#sub").textContent="Leadership only";
  const t=new Date();MONTH=ymd(new Date(t.getFullYear(),t.getMonth()-1,1));
  const q=new URLSearchParams(location.search).get("m");if(/^\d{4}-\d{2}$/.test(q||""))MONTH=q+"-01";
