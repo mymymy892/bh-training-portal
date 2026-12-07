@@ -41,7 +41,7 @@ function form(title,fields,vals,onSave,onDelete){
 function expected(payer){return DATA.lines.filter(l=>l.payer===payer)}
 function compare(st){
  const ex=expected(st.payer_id),by={},out=[];
- ex.forEach(l=>{(by[l.pid]=by[l.pid]||{e:[],s:[]}).e.push(l)});
+ ex.slice().sort((a,b)=>a.start<b.start?-1:1).forEach(l=>{(by[l.pid]=by[l.pid]||{e:[],s:[]}).e.push(l)});
  (st.lines||[]).forEach(l=>{const k=l.pid||("name:"+l.child_name);(by[k]=by[k]||{e:[],s:[]}).s.push(l)});
  const mEnd=addDays(ymd(new Date(D(DATA.month).getFullYear(),D(DATA.month).getMonth()+1,1)),-1);
  Object.keys(by).forEach(pid=>{const g=by[pid],why=[];
@@ -60,8 +60,8 @@ function compare(st){
    else if(eR.join()!==sR.join())why.push(`Rate: we expect ${eR.map(usd).join(" and ")} (${lvl(g.e[0].level)}, age ${g.e[0].age}), the statement shows ${sR.map(usd).join(" and ")}.`);
    const eL=[...new Set(g.e.map(x=>x.level))],sL=[...new Set(g.s.map(x=>levelCode(x.level_label)))];
    if(eL.join()!==sL.join())why.push(`Level: we show ${eL.map(lvl).join(" then ")}, the statement shows ${g.s.map(x=>x.level_label).join(", ")}.`);
-   const eH=g.e.map(x=>key1(x.home)),sH=g.s.map(x=>key1(x.home));
-   if(eH.some(h=>!sH.includes(h))){const mv=g.e.length>1?g.e.map(x=>`${x.home.split(",")[0]} home ${fmd(x.start)} to ${fmd(x.end)}`).join("; "):`our records show the ${g.e[0].home.split(",")[0]} home`;
+   const sH=g.s.map(x=>String(x.home||"").toLowerCase()).join(" | ");
+   if(g.e.some(x=>!new RegExp("\\b"+key1(x.home).replace(/[^a-z0-9]/g,".")+"\\b").test(sH))){const mv=g.e.length>1?g.e.map(x=>`${x.home.split(",")[0]} home ${fmd(x.start)} to ${fmd(x.end)}`).join("; "):`our records show the ${g.e[0].home.split(",")[0]} home`;
     why.push(`Home: ${mv}. The statement shows ${g.s.map(x=>x.home).join(", ")}.${Math.abs(eA-sA)<.005?" No payment change.":""}`)}
   }
   out.push({pid,name,eN,sN,eA,sA,diff:Math.round((eA-sA)*100)/100,why,e:g.e,s:g.s,status:(st.status&&st.status[pid])||null})});
@@ -83,9 +83,10 @@ function needs(){
   else if(left<=3)add("due",`Waiting on ${pName(m.payer_id)} to answer the ${fd(m.sent_on)} email. Expected by ${fd(m.reply_by)}.`,["check",m.payer_id])});
  payers.forEach(p=>{if(!pFull(p).active)return;if(!DATA.statements.some(s=>s.payer_id===p)){const ex=expected(p);add("due",`${pName(p)}: no statement on file for ${mName(DATA.month)}. We expect ${ex.some(x=>x.rate==null)?"payment":usd(sum(ex,x=>x.billing))} for ${new Set(ex.map(x=>x.pid)).size} ${new Set(ex.map(x=>x.pid)).size===1?"child":"children"}.`,["check",p])}});
  const np=DATA.lines.filter(l=>!l.payer);if(np.length){const kids=[...new Set(np.map(l=>l.child))];add("over",`${kids.length} ${kids.length===1?"child has":"children have"} no payer on file for ${mName(DATA.month)}: ${kids.join("; ")}. Legal ${[...new Set(np.map(l=>l.county||"county not set"))].length===1?"county":"counties"}: ${[...new Set(np.map(l=>l.county||"not set"))].join(", ")}.`,["rates"])}
- const nr=DATA.lines.filter(l=>l.payer&&l.rate==null);if(nr.length)add("due",`No payer rate on file for: ${[...new Set(nr.map(l=>`${l.child} (${pName(l.payer)}, ${lvl(l.level)}, age ${l.age})`))].join("; ")}.`,["rates"]);
- const nf=DATA.lines.filter(l=>l.fp_rate==null);if(nf.length)add("due",`No foster parent rate on file for: ${[...new Set(nf.map(l=>`${l.child} (${lvl(l.level)})`))].join("; ")}.`,["rates"]);
- const na=DATA.lines.filter(l=>l.level_src!=="auth"&&!["basic","standard"].includes(l.level));
+ const nr=DATA.lines.filter(l=>l.payer&&l.level&&l.rate==null);if(nr.length)add("due",`No payer rate on file for: ${[...new Set(nr.map(l=>`${l.child} (${pName(l.payer)}, ${lvl(l.level)}, age ${l.age})`))].join("; ")}.`,["rates"]);
+ const nf=DATA.lines.filter(l=>l.level&&l.fp_rate==null);if(nf.length)add("due",`No foster parent rate on file for: ${[...new Set(nf.map(l=>`${l.child} (${lvl(l.level)})`))].join("; ")}.`,["rates"]);
+ const nl=DATA.lines.filter(l=>!l.level);if(nl.length)add("due",`No level on file for: ${[...new Set(nl.map(l=>l.child))].join("; ")}. Set it on the placement or add the authorization.`,["ct"]);
+ const na=DATA.lines.filter(l=>l.level&&l.level_src!=="auth"&&!["basic","standard"].includes(l.level));
  if(na.length)add("due",`Paid above the basic level with no current authorization on file: ${[...new Set(na.map(l=>`${l.child} (${lvl(l.level)})`))].join("; ")}.`,["ct"]);
  DATA.auths.filter(a=>a.eff_to).forEach(a=>{const left=days(T,a.eff_to);const inCare=DATA.lines.some(l=>l.pid===a.dfps_id&&(!l.discharged));const newer=DATA.auths.some(b=>b.dfps_id===a.dfps_id&&b.eff_from>a.eff_to);
   if(!inCare||newer)return;if(left<0)add("over",`Authorization expired ${fd(a.eff_to)}: ${a.child_name} (${lvl(a.level)}). No newer one is on file.`,["ct"]);else if(left<=60)add(left<=14?"over":"due",`Authorization expires ${fd(a.eff_to)} (${left} ${left===1?"day":"days"}): ${a.child_name} (${lvl(a.level)}).`,["ct"])});

@@ -229,7 +229,7 @@ begin
           order by s.payer_id, s.created_at) from money.statements s where s.service_month = m), '[]'::jsonb),
       'deposits', coalesce((select jsonb_agg(to_jsonb(d) order by d.received_on) from money.deposits d where d.service_month = m), '[]'::jsonb),
       'mail', coalesce((select jsonb_agg(to_jsonb(c) order by c.sent_on) from money.correspondence c where c.service_month = m), '[]'::jsonb),
-      'auths', coalesce((select jsonb_agg(to_jsonb(a) order by a.child_name, a.eff_from) from public.child_authorizations a where a.voided_at is null and a.eff_from <= m2 and (a.eff_to is null or a.eff_to >= m)), '[]'::jsonb),
+      'auths', coalesce((select jsonb_agg(to_jsonb(a) order by a.child_name, a.eff_from) from public.child_authorizations a where a.voided_at is null and a.eff_from <= m2 and (a.eff_to is null or a.eff_to >= m - 120)), '[]'::jsonb),
       'late', coalesce((select jsonb_agg(jsonb_build_object('child', p.child_name, 'home', p.home_label, 'what', 'placement', 'event', p.placement_date, 'entered', p.created_at) order by p.created_at desc)
           from public.placements p where p.source = 'portal' and p.placement_date between m and m2 and (p.created_at at time zone 'America/Chicago')::date > p.placement_date + 3), '[]'::jsonb),
       'open_items', coalesce((select jsonb_agg(to_jsonb(o) order by (o.status = 'done'), o.id) from money.open_items o), '[]'::jsonb),
