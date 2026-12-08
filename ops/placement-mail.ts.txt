@@ -4,6 +4,30 @@
 //   The welcome email copies the case manager and Ms. Orr, so they can see it went out.
 // Only staff with the Manage families permission can send. The time sent and the recipients are saved on the placement.
 import { createClient } from "jsr:@supabase/supabase-js@2";
+
+// Sent Emails tab (Dec 8, 2026): keep the full email so staff can open it and send it again.
+// Private signing links are blanked out in the saved copy (and that email cannot be resent from the tab).
+// Attachments are not kept; only their file names. If saving the full copy fails, a short record is still saved.
+async function logMail(sb: any, source: string, msg: any, res: Response | null, extra: { ok?: boolean; err?: string; ref?: string; private?: boolean } = {}) {
+  try {
+    const ok = res ? res.ok : !!extra.ok;
+    let rid: string | null = null, err: string | null = extra.err || null;
+    if (res) { try { const t = await res.clone().text(); try { rid = JSON.parse(t).id || null; } catch (_) { /* none */ } if (!ok) err = t; } catch (_) { /* body unreadable */ } }
+    const arr = (x: unknown) => (Array.isArray(x) ? x : x ? [x] : []).map((e) => String(e));
+    const atts = Array.isArray(msg.attachments) ? msg.attachments : [];
+    let html = String(msg.html || "");
+    const LINK = /((?:[?&]|&amp;)(?:t|token|sig|key|code|access_token|auth|otp|invite)=)[^"'&\s<]{8,}/g;
+    const hasLink = new RegExp(LINK.source).test(html);
+    if (hasLink) html = html.replace(LINK, "$1private");
+    const base: any = { source, ref: extra.ref || null, to_addr: arr(msg.to), cc_addr: arr(msg.cc), subject: String(msg.subject || "").slice(0, 300),
+      resend_id: rid, status: ok ? "sent" : "failed", error: ok ? null : (err || "").slice(0, 300), attachments: atts.length };
+    const full = { ...base, html, private: !!extra.private, no_resend: hasLink ? "link" : atts.length ? "attachment" : null,
+      att_names: atts.map((a: any) => String(a.filename || "attachment")),
+      payload: { from: msg.from, reply_to: arr(msg.reply_to), bcc: arr(msg.bcc), ...(msg.text && !hasLink ? { text: String(msg.text) } : {}) } };
+    const { error } = await sb.from("mail_log").insert(full);
+    if (error) await sb.from("mail_log").insert(base);
+  } catch (_) { /* logging never stops an email */ }
+}
 const FROM = "Benevolent House <placements@notify.benevolenthouse.org>";
 const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.org", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -115,8 +139,10 @@ ${button("https://portal.benevolenthouse.org/placement/", "Open my checklist")}
   }
   cc = Array.from(new Set(cc.map((c) => c.toLowerCase()))).filter((c) => !to.map((t) => t.toLowerCase()).includes(c));
   if (test) subject = "TEST: " + subject;
+  const outMsg = { from: FROM, to, cc: cc.length ? cc : undefined, reply_to: test ? [me] : replyTo, subject, html };
   const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: FROM, to, cc: cc.length ? cc : undefined, reply_to: test ? [me] : replyTo, subject, html }) });
+    body: JSON.stringify(outMsg) });
+  if (!test) await logMail(sb, "placement-" + kind, outMsg, r, { ref: "placement:" + id + ":" + kind });
   const sentTo = to.concat(cc.map((c) => "cc " + c)).join(", ");
   if (test) return r.ok ? json({ sent: true, to: sentTo, test: true }) : json({ error: ("Email " + r.status + ": " + (await r.text())).slice(0, 300) }, 502);
   if (!r.ok) {

@@ -1,0 +1,77 @@
+// Benevolent House: send a logged email again from the Staff Dashboard's Sent Emails tab (Dec 8, 2026).
+// The signed-in staff member may change the To and CC addresses first (add one, or take out a wrong one).
+// Only emails that person can see in the tab can be resent (the database rules decide that).
+// The hidden archive copy and reply-to address are kept from the original. Emails with a private signing link
+// or an attachment are not resent from here (they are resent from the page where they started).
+// Limits: at most 10 addresses per resend, and 20 resends per person in 24 hours.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.org", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const list = (x: unknown) => Array.from(new Set((Array.isArray(x) ? x : []).map((e) => String(e).trim().toLowerCase()).filter(Boolean)));
+const okAddr = (a: string) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i.test(a);
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "use POST" }, 405);
+  let b: any = {}; try { b = await req.json(); } catch (_) { return json({ error: "bad request" }, 400); }
+  const url = Deno.env.get("SUPABASE_URL")!;
+  let admin = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!admin) { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); admin = k.default || Object.values(k)[0] as string || ""; } catch (_) { /* none */ } }
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") || "sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk";
+  const sb = createClient(url, admin, { auth: { persistSession: false } });
+  const auth = req.headers.get("authorization") || "";
+  const { data: u } = await sb.auth.getUser(auth.replace(/^Bearer\s+/i, ""));
+  const me = (u?.user?.email || "").toLowerCase();
+  if (!me) return json({ error: "Please sign in again." }, 401);
+  const { data: meRows } = await sb.from("approved_people").select("access,active,permissions").ilike("email", me.replace(/[%_\\]/g, "\\$&"));
+  const meRow = (meRows || []).find((x: any) => x.active && ["staff", "leadership"].includes(x.access));
+  if (!meRow) return json({ error: "You do not have access to resend emails." }, 403);
+  const canFamilies = meRow.access === "leadership" || (meRow.permissions || []).includes("manage_families");
+
+  // check, as the signed-in person, that they are allowed to see this email
+  const asMe = createClient(url, anon, { auth: { persistSession: false }, global: { headers: { Authorization: auth } } });
+  const id = Number(b.id);
+  const { data: seen } = await asMe.from("mail_log").select("id").eq("id", id).maybeSingle();
+  if (!seen) return json({ error: "That email was not found." }, 404);
+  const { data: row } = await sb.from("mail_log").select("id,source,ref,subject,html,payload,status,no_resend,private").eq("id", id).maybeSingle();
+  if (!row || !row.html || !row.payload) return json({ error: "The full text of this email was not saved, so it cannot be sent again from here." }, 400);
+  if (row.no_resend === "link") return json({ error: "This email has a private signing link. Please send it again from the page where it started (for example, Time Away)." }, 400);
+  if (row.no_resend === "attachment") return json({ error: "This email had an attachment. Please send it again from the page where it started." }, 400);
+  // a resend of a resend counts back to the first email
+  let root: any = row;
+  if (row.resent_of) { const { data: o } = await sb.from("mail_log").select("id,ref,status").eq("id", row.resent_of).maybeSingle(); if (o) root = o; }
+  const pm = /^placement:(\d+):(welcome|records)$/.exec(root.ref || "");
+  if (pm && !canFamilies) return json({ error: "Placement emails can be sent again by staff who manage families." }, 403);
+
+  const to = list(b.to), cc = list(b.cc).filter((a) => !to.includes(a));
+  if (!to.length) return json({ error: "Please keep at least one address in To." }, 400);
+  if (to.length + cc.length > 10) return json({ error: "Please send to 10 addresses or fewer." }, 400);
+  const bad = [...to, ...cc].filter((a) => !okAddr(a));
+  if (bad.length) return json({ error: "Please check these addresses: " + bad.join(", ") }, 400);
+  const since = new Date(Date.now() - 864e5).toISOString();
+  const { count } = await sb.from("mail_log").select("id", { count: "exact", head: true }).eq("resent_by", me).gte("created_at", since);
+  if ((count || 0) >= 20) return json({ error: "You have sent 20 emails again today. Please ask Ms. Orr if more are needed." }, 429);
+  const key = Deno.env.get("RESEND_API_KEY") || ""; if (!key) return json({ error: "Email is not set up." }, 500);
+
+  const p = row.payload || {};
+  const bcc = list(p.bcc).filter((a) => !to.includes(a) && !cc.includes(a));
+  const msg: any = { from: p.from || "Benevolent House <notices@notify.benevolenthouse.org>", to, subject: row.subject, html: row.html };
+  if (cc.length) msg.cc = cc;
+  if (bcc.length) msg.bcc = bcc;
+  if (p.reply_to && p.reply_to.length) msg.reply_to = p.reply_to;
+  if (p.text) msg.text = p.text;
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
+  const body = await r.text();
+  let rid: string | null = null; try { rid = JSON.parse(body).id || null; } catch (_) { /* none */ }
+  // a resend that fixes a failed email carries its reference, so the scheduled tasks see it as sent and do not send it a third time
+  const ref = r.ok && root.status === "failed" ? root.ref : null;
+  await sb.from("mail_log").insert({ source: row.source, ref, to_addr: to, cc_addr: cc, subject: row.subject, html: row.html, payload: p, private: row.private,
+    resend_id: rid, status: r.ok ? "sent" : "failed", error: r.ok ? null : body.slice(0, 300), attachments: 0, resent_of: root.id, resent_by: me });
+  if (!r.ok) return json({ error: "The email did not go out. Please try again in a few minutes." }, 502);
+  // a new placement email that is sent again also clears the "not sent" flag on the Placements page
+  if (pm) {
+    const now = new Date().toISOString(), sentTo = to.concat(cc.map((c) => "cc " + c)).join(", ");
+    await sb.from("placements").update(pm[2] === "welcome" ? { welcome_sent_at: now, welcome_sent_to: sentTo, welcome_error: null } : { records_sent_at: now, records_sent_to: sentTo, records_error: null }).eq("id", Number(pm[1]));
+  }
+  return json({ sent: true, to, cc });
+});

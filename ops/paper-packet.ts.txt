@@ -3,6 +3,30 @@
 // "record trainings" (or leadership) can send, and only to an active email on the approved list.
 // mode=import (one time): copies the packets from the portal into private storage if they are not already there.
 import { createClient } from "jsr:@supabase/supabase-js@2";
+
+// Sent Emails tab (Dec 8, 2026): keep the full email so staff can open it and send it again.
+// Private signing links are blanked out in the saved copy (and that email cannot be resent from the tab).
+// Attachments are not kept; only their file names. If saving the full copy fails, a short record is still saved.
+async function logMail(sb: any, source: string, msg: any, res: Response | null, extra: { ok?: boolean; err?: string; ref?: string; private?: boolean } = {}) {
+  try {
+    const ok = res ? res.ok : !!extra.ok;
+    let rid: string | null = null, err: string | null = extra.err || null;
+    if (res) { try { const t = await res.clone().text(); try { rid = JSON.parse(t).id || null; } catch (_) { /* none */ } if (!ok) err = t; } catch (_) { /* body unreadable */ } }
+    const arr = (x: unknown) => (Array.isArray(x) ? x : x ? [x] : []).map((e) => String(e));
+    const atts = Array.isArray(msg.attachments) ? msg.attachments : [];
+    let html = String(msg.html || "");
+    const LINK = /((?:[?&]|&amp;)(?:t|token|sig|key|code|access_token|auth|otp|invite)=)[^"'&\s<]{8,}/g;
+    const hasLink = new RegExp(LINK.source).test(html);
+    if (hasLink) html = html.replace(LINK, "$1private");
+    const base: any = { source, ref: extra.ref || null, to_addr: arr(msg.to), cc_addr: arr(msg.cc), subject: String(msg.subject || "").slice(0, 300),
+      resend_id: rid, status: ok ? "sent" : "failed", error: ok ? null : (err || "").slice(0, 300), attachments: atts.length };
+    const full = { ...base, html, private: !!extra.private, no_resend: hasLink ? "link" : atts.length ? "attachment" : null,
+      att_names: atts.map((a: any) => String(a.filename || "attachment")),
+      payload: { from: msg.from, reply_to: arr(msg.reply_to), bcc: arr(msg.bcc), ...(msg.text && !hasLink ? { text: String(msg.text) } : {}) } };
+    const { error } = await sb.from("mail_log").insert(full);
+    if (error) await sb.from("mail_log").insert(base);
+  } catch (_) { /* logging never stops an email */ }
+}
 const FROM = "Benevolent House Training <training@notify.benevolenthouse.org>";
 const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.org", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -20,7 +44,7 @@ Deno.serve(async (req) => {
   let admin = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   if (!admin) { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); admin = k.default || Object.values(k)[0] as string || ""; } catch (_) { /* none */ } }
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, admin, { auth: { persistSession: false } });
-  // setup: copy the packets from the portal into private storage (the source is fixed to the portal itself)
+  // one-time setup: copy the packets from the portal into private storage, only if they are not there yet
   if (body.mode === "import") {
     const out: string[] = [];
     for (const [code, p] of Object.entries(PAPER)) {
@@ -57,6 +81,7 @@ Deno.serve(async (req) => {
 <p>Thank you,<br>Benevolent House</p></div>`;
   const msg = { from: FROM, to: [to], reply_to: [me], subject: p.title + " (paper copy)", html, attachments: [{ filename: p.name, content: b64(pdf) }] };
   const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
+  await logMail(sb, "paper-copy", msg, r);
   if (!r.ok) return json({ error: "The email could not be sent (" + r.status + ")." }, 502);
   try { await sb.from("access_log").insert({ actor: u!.user!.id, action: "paper_sent", target: body.course + " to " + to }); } catch (_) { /* best effort */ }
   return json({ ok: true, sentTo: to });

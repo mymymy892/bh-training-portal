@@ -5,6 +5,30 @@
 // ?mode=count: only counts what would go out today (no names)
 // ?mode=sample: leadership only (signed-in token required); sends example emails to staff
 import { createClient } from "jsr:@supabase/supabase-js@2";
+
+// Sent Emails tab (Dec 8, 2026): keep the full email so staff can open it and send it again.
+// Private signing links are blanked out in the saved copy (and that email cannot be resent from the tab).
+// Attachments are not kept; only their file names. If saving the full copy fails, a short record is still saved.
+async function logMail(sb: any, source: string, msg: any, res: Response | null, extra: { ok?: boolean; err?: string; ref?: string; private?: boolean } = {}) {
+  try {
+    const ok = res ? res.ok : !!extra.ok;
+    let rid: string | null = null, err: string | null = extra.err || null;
+    if (res) { try { const t = await res.clone().text(); try { rid = JSON.parse(t).id || null; } catch (_) { /* none */ } if (!ok) err = t; } catch (_) { /* body unreadable */ } }
+    const arr = (x: unknown) => (Array.isArray(x) ? x : x ? [x] : []).map((e) => String(e));
+    const atts = Array.isArray(msg.attachments) ? msg.attachments : [];
+    let html = String(msg.html || "");
+    const LINK = /((?:[?&]|&amp;)(?:t|token|sig|key|code|access_token|auth|otp|invite)=)[^"'&\s<]{8,}/g;
+    const hasLink = new RegExp(LINK.source).test(html);
+    if (hasLink) html = html.replace(LINK, "$1private");
+    const base: any = { source, ref: extra.ref || null, to_addr: arr(msg.to), cc_addr: arr(msg.cc), subject: String(msg.subject || "").slice(0, 300),
+      resend_id: rid, status: ok ? "sent" : "failed", error: ok ? null : (err || "").slice(0, 300), attachments: atts.length };
+    const full = { ...base, html, private: !!extra.private, no_resend: hasLink ? "link" : atts.length ? "attachment" : null,
+      att_names: atts.map((a: any) => String(a.filename || "attachment")),
+      payload: { from: msg.from, reply_to: arr(msg.reply_to), bcc: arr(msg.bcc), ...(msg.text && !hasLink ? { text: String(msg.text) } : {}) } };
+    const { error } = await sb.from("mail_log").insert(full);
+    if (error) await sb.from("mail_log").insert(base);
+  } catch (_) { /* logging never stops an email */ }
+}
 const FROM = "Benevolent House Training <training@notify.benevolenthouse.org>";
 const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.org", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -211,15 +235,18 @@ async function all(q: () => any) {
   }
 }
 // returns null when sent, otherwise the error; quota=true means stop for today
+let LOGSB: any = null;
 async function send(key: string, msg: Record<string, unknown>): Promise<{ err: string; quota: boolean } | null> {
   for (let n = 0; n < 3; n++) {
     const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
-    if (r.ok) return null;
+    if (r.ok) { if (LOGSB) await logMail(LOGSB, "training-reminders", msg, r); return null; }
     const t = (await r.text()).slice(0, 300);
-    if (r.status === 429 && /daily|quota|limit/i.test(t) && !/second/i.test(t)) return { err: "Resend daily limit: " + t, quota: true };
+    if (r.status === 429 && /daily|quota|limit/i.test(t) && !/second/i.test(t)) { if (LOGSB) await logMail(LOGSB, "training-reminders", msg, null, { err: "Daily email limit reached" }); return { err: "Resend daily limit: " + t, quota: true }; }
     if (r.status === 429) { await sleep(1500); continue; }
+    if (LOGSB) await logMail(LOGSB, "training-reminders", msg, null, { err: "Resend " + r.status + ": " + t });
     return { err: "Resend " + r.status + ": " + t, quota: false };
   }
+  if (LOGSB) await logMail(LOGSB, "training-reminders", msg, null, { err: "Rate limit, tried 3 times" });
   return { err: "Resend rate limit", quota: false };
 }
 
@@ -233,6 +260,7 @@ Deno.serve(async (req) => {
   let admin = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   if (!admin) { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); admin = k.default || Object.values(k)[0] as string || ""; } catch (_) { /* none */ } }
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, admin, { auth: { persistSession: false } });
+  LOGSB = sb;
   try {
     const { data: set } = await sb.from("reminder_settings").select("*").eq("id", 1).maybeSingle();
     const replyTo: string[] = set?.reply_to || ["torr@benevolenthouse.org", "hmashburn@benevolenthouse.org"];

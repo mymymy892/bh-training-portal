@@ -4,7 +4,32 @@
 // Every email also goes, as a hidden copy, to benevolenthouse.2016@gmail.com, and replies go there too,
 // so the existing "never send twice" checks and Ms. Orr's Stop replies keep working.
 // Called by the scheduled tasks with the header x-bh-key (secret BH_SEND_KEY). Every send is logged in mail_log.
+// Pass private: true for emails meant only for leadership (they are then hidden from other staff in Sent Emails).
 import { createClient } from "jsr:@supabase/supabase-js@2";
+
+// Sent Emails tab (Dec 8, 2026): keep the full email so staff can open it and send it again.
+// Private signing links are blanked out in the saved copy (and that email cannot be resent from the tab).
+// Attachments are not kept; only their file names. If saving the full copy fails, a short record is still saved.
+async function logMail(sb: any, source: string, msg: any, res: Response | null, extra: { ok?: boolean; err?: string; ref?: string; private?: boolean } = {}) {
+  try {
+    const ok = res ? res.ok : !!extra.ok;
+    let rid: string | null = null, err: string | null = extra.err || null;
+    if (res) { try { const t = await res.clone().text(); try { rid = JSON.parse(t).id || null; } catch (_) { /* none */ } if (!ok) err = t; } catch (_) { /* body unreadable */ } }
+    const arr = (x: unknown) => (Array.isArray(x) ? x : x ? [x] : []).map((e) => String(e));
+    const atts = Array.isArray(msg.attachments) ? msg.attachments : [];
+    let html = String(msg.html || "");
+    const LINK = /((?:[?&]|&amp;)(?:t|token|sig|key|code|access_token|auth|otp|invite)=)[^"'&\s<]{8,}/g;
+    const hasLink = new RegExp(LINK.source).test(html);
+    if (hasLink) html = html.replace(LINK, "$1private");
+    const base: any = { source, ref: extra.ref || null, to_addr: arr(msg.to), cc_addr: arr(msg.cc), subject: String(msg.subject || "").slice(0, 300),
+      resend_id: rid, status: ok ? "sent" : "failed", error: ok ? null : (err || "").slice(0, 300), attachments: atts.length };
+    const full = { ...base, html, private: !!extra.private, no_resend: hasLink ? "link" : atts.length ? "attachment" : null,
+      att_names: atts.map((a: any) => String(a.filename || "attachment")),
+      payload: { from: msg.from, reply_to: arr(msg.reply_to), bcc: arr(msg.bcc), ...(msg.text && !hasLink ? { text: String(msg.text) } : {}) } };
+    const { error } = await sb.from("mail_log").insert(full);
+    if (error) await sb.from("mail_log").insert(base);
+  } catch (_) { /* logging never stops an email */ }
+}
 const ARCHIVE = "benevolenthouse.2016@gmail.com";
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 const list = (x: unknown) => (Array.isArray(x) ? x : x ? [x] : []).map((e) => String(e).trim()).filter(Boolean);
@@ -66,8 +91,8 @@ Deno.serve(async (req) => {
   if (b.text) payload.text = String(b.text);
   if (atts.length) payload.attachments = atts;
   const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  await logMail(sb, String(b.source || "").slice(0, 60), payload, r, { ref: ref || undefined, private: !!b.private });
   const body = await r.text();
   let id: string | null = null; try { id = JSON.parse(body).id || null; } catch (_) { /* none */ }
-  await sb.from("mail_log").insert({ source: String(b.source || "").slice(0, 60) || null, ref: ref || null, to_addr: to, cc_addr: cc, subject: subject.slice(0, 300), resend_id: id, status: r.ok ? "sent" : "failed", error: r.ok ? null : body.slice(0, 300), attachments: atts.length });
   return r.ok ? json({ sent: true, id, ref: ref || null, to, cc }) : json({ error: "Email " + r.status + ": " + body.slice(0, 300) }, 502);
 });
