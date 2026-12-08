@@ -88,7 +88,7 @@ async function openMail(id,fromRow){
  const chips=(arr,k)=>arr.map((a,i)=>`<span class="chip">${esc(a)}${editing?`<button type="button" data-rm="${k}:${i}" aria-label="Remove ${esc(a)}">×</button>`:""}</span>`).join("")||`<span class="mls">None</span>`;
  const why=r.no_resend==="link"?"This email has a private link, so it cannot be sent again from here. Please send it again from "+(r.source==="time-away"?"the Time Away page.":"the page where it started.")
   :r.no_resend==="attachment"?"This email had an attachment, so it cannot be sent again from here. Please send it again from the page where it started."
-  :r.created_at<"2026-12-08"?"The full text was not saved for emails sent before December 8th, so it cannot be opened or sent again from here."
+  :r.created_at<"2026-12-08T14:00:00Z"?"This email went out before the Sent Emails tab started saving full copies (8 AM on December 8th), so it can be looked up here but not opened or sent again."
   :"The full text of this email was not saved, so it cannot be sent again from here.";
  const paint=()=>{
   ov.innerHTML=`<div class="mlb">
