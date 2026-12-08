@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   const id = Number(b.id);
   const { data: seen } = await asMe.from("mail_log").select("id").eq("id", id).maybeSingle();
   if (!seen) return json({ error: "That email was not found." }, 404);
-  const { data: row } = await sb.from("mail_log").select("id,source,ref,subject,html,payload,status,no_resend,private").eq("id", id).maybeSingle();
+  const { data: row } = await sb.from("mail_log").select("id,source,ref,subject,html,payload,status,no_resend,private,resent_of").eq("id", id).maybeSingle();
   if (!row || !row.html || !row.payload) return json({ error: "The full text of this email was not saved, so it cannot be sent again from here." }, 400);
   if (row.no_resend === "link") return json({ error: "This email has a private signing link. Please send it again from the page where it started (for example, Time Away)." }, 400);
   if (row.no_resend === "attachment") return json({ error: "This email had an attachment. Please send it again from the page where it started." }, 400);
