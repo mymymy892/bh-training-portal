@@ -184,7 +184,7 @@ function detail(){
  $("#plClose").onclick=()=>{openPl=null;box.innerHTML=""};
  $("#plEdit").onclick=()=>{editing=p;mode="form";draw()};
  $("#plDis")&&($("#plDis").onclick=async()=>{if(!invsOf(p.id).some(i=>i.kind==="discharge")&&!confirm("There is no discharge inventory yet. The contract requires one to go with the CPS caseworker at discharge. If you record the discharge now, the family can still complete it in the portal for 7 days. Record the discharge?"))return;const d=prompt("Discharge date (MM/DD/YYYY):",new Date().toLocaleDateString("en-US"));if(!d)return;const m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(!m){toast("Use MM/DD/YYYY");return}const r=prompt("Reason (optional):","")||"";
-  const{error}=await BHC.client().rpc("pl_discharge",{p_id:p.id,p_date:`${m[3]}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`,p_reason:r});if(error){toast(error.message);return}toast("Discharge saved");openPl=null;renderPlacements()});
+  const{error}=await BHC.client().rpc("pl_discharge",{p_id:p.id,p_date:`${m[3]}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`,p_reason:r});if(error){toast(error.message);return}toast("Discharge saved. Next: the discharge summary.");openPl=null;if(window.paperworkFor&&await window.paperworkFor({kind:"discharge",placement:p.id}))return;renderPlacements()});
  wireInv(p);
  document.querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>recForm(p,b.dataset.rec));
  document.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>spForm(p,+b.dataset.sp));
@@ -325,7 +325,7 @@ function drawForm(){
  const p=editing||{};const v=k=>esc(p[k]==null?"":p[k]);
  const sd=p.seven_day_at?new Date(new Date(p.seven_day_at).getTime()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):"";
  $("#view").innerHTML=nav("placements")+CSS+`<h1>${editing?"Edit placement":"New placement"}</h1>
- <p class="lead">${editing?"":"Saving this starts the family's first-30-days checklist and updates the snapshot. You choose below whether to send the two emails now."} Only the four items marked required are needed to save. Fill in the rest as you learn it; you can edit the placement any time. Anything you leave blank is simply left out of the family's welcome email, so it is fine to send it before you have every detail. If the 7-day visit is not set yet, the email tells the family you will reach out to schedule it.</p>
+ <p class="lead">${editing?"":"Saving this starts the family's first-30-days checklist, updates the snapshot, and opens the 72-hour plan and admission assessment in Paperwork. You choose below whether to send the two emails now."} Only the four items marked required are needed to save. Fill in the rest as you learn it; you can edit the placement any time. Anything you leave blank is simply left out of the family's welcome email, so it is fine to send it before you have every detail. If the 7-day visit is not set yet, the email tells the family you will reach out to schedule it.</p>
  <div class="card"><h3 style="margin-top:0">Child</h3><div class="pgrid">
   <div><label for="f_name">Child's name (Last, First) <span class="req">(required)</span></label><input id="f_name" value="${v("child_name")}"></div>
   <div><label for="f_dob">Date of birth <span class="req">(required)</span></label><input id="f_dob" type="date" value="${v("child_dob")}"></div>
