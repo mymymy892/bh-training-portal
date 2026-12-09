@@ -1,0 +1,1474 @@
+{
+ "title": "Admission Assessment",
+ "sub": "26 TAC §749.1205, Minimum Standards for Child-Placing Agencies",
+ "blocks": [
+  {
+   "t": "kv",
+   "id": "date",
+   "q": "Date of admission",
+   "opt": false
+  },
+  {
+   "t": "kv",
+   "id": "time",
+   "q": "Time of admission",
+   "opt": false
+  },
+  {
+   "t": "kv",
+   "id": "atype",
+   "q": "Admission type",
+   "opt": false
+  },
+  {
+   "t": "section",
+   "x": "SECTION 1: GENERAL INFORMATION"
+  },
+  {
+   "t": "kv",
+   "id": "a1",
+   "q": "Child's Name",
+   "opt": false
+  },
+  {
+   "t": "kv",
+   "id": "a2",
+   "q": "DOB",
+   "opt": false
+  },
+  {
+   "t": "kv",
+   "id": "a3",
+   "q": "Age",
+   "opt": false
+  },
+  {
+   "t": "kv",
+   "id": "a4",
+   "q": "Gender",
+   "opt": false
+  },
+  {
+   "t": "kv",
+   "id": "a5",
+   "q": "Ethnicity",
+   "opt": false
+  },
+  {
+   "t": "kv",
+   "id": "a6",
+   "q": "Legal Status",
+   "opt": false
+  },
+  {
+   "t": "kv",
+   "id": "a7",
+   "q": "Level of Care",
+   "opt": false
+  },
+  {
+   "t": "kv",
+   "id": "a8",
+   "q": "Level of care determination",
+   "opt": false
+  },
+  {
+   "t": "sub",
+   "x": "Referral and Placement Information"
+  },
+  {
+   "t": "kv",
+   "id": "a9",
+   "q": "Referral Source",
+   "opt": false
+  },
+  {
+   "t": "kv",
+   "id": "a10",
+   "q": "Managing Conservator",
+   "opt": false
+  },
+  {
+   "t": "kv",
+   "id": "a11",
+   "q": "MC Phone",
+   "opt": false
+  },
+  {
+   "t": "kv",
+   "id": "a12",
+   "q": "MC Agency Address",
+   "opt": true
+  },
+  {
+   "t": "sub",
+   "x": "Foster Home Information"
+  },
+  {
+   "t": "kv",
+   "id": "a13",
+   "q": "Foster Family",
+   "opt": false
+  },
+  {
+   "t": "kv",
+   "id": "a14",
+   "q": "Phone",
+   "opt": false
+  },
+  {
+   "t": "kv",
+   "id": "a15",
+   "q": "Address",
+   "opt": false
+  },
+  {
+   "t": "kv",
+   "id": "a16",
+   "q": "City, State, Zip",
+   "opt": true
+  },
+  {
+   "t": "kv",
+   "id": "a17",
+   "q": "County",
+   "opt": false
+  },
+  {
+   "t": "section",
+   "x": "SECTION 2: PRESENTING PROBLEM / CIRCUMSTANCES LEADING TO REFERRAL"
+  },
+  {
+   "t": "text",
+   "id": "a18",
+   "q": "Describe the circumstances that led to this child's referral for substitute care. Include a description of the problem, duration, whether it is worsening, and perspectives from the youth, parent(s), and agency staff. Explain the reason for this specific placement."
+  },
+  {
+   "t": "section",
+   "x": "SECTION 3: PLACEMENT EVALUATION"
+  },
+  {
+   "t": "text",
+   "id": "a19",
+   "q": "Discuss the initial evaluation of the appropriate placement selected for this child. Include rationale for why this specific foster home was chosen, considering the child's needs, the foster parent's strengths and training, cultural matching, and any other relevant factors."
+  },
+  {
+   "t": "part",
+   "x": "PART 2: CLINICAL ASSESSMENT"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 4: DEPRESSION & SUICIDALITY ASSESSMENT"
+  },
+  {
+   "t": "pick",
+   "id": "a20",
+   "q": "1) Has youth had thoughts of suicide?",
+   "o": [
+    "Yes",
+    "No",
+    "N/A",
+    "Not known"
+   ]
+  },
+  {
+   "t": "pick",
+   "id": "a21",
+   "q": "2) Has youth made any suicide gestures/attempts?",
+   "o": [
+    "Yes",
+    "No",
+    "N/A",
+    "Not known"
+   ]
+  },
+  {
+   "t": "pick",
+   "id": "a22",
+   "q": "3) Does youth have a plan for carrying out suicide?",
+   "o": [
+    "Yes",
+    "No",
+    "N/A",
+    "Not known"
+   ]
+  },
+  {
+   "t": "pick",
+   "id": "a23",
+   "q": "4) Does youth have access to the means to carry it out?",
+   "o": [
+    "Yes",
+    "No",
+    "N/A",
+    "Not known"
+   ]
+  },
+  {
+   "t": "pick",
+   "id": "a24",
+   "q": "5) Does youth report feeling depressed?",
+   "o": [
+    "Yes",
+    "No",
+    "N/A",
+    "Not known"
+   ]
+  },
+  {
+   "t": "pick",
+   "id": "a25",
+   "q": "6) Have there been any changes in sleep patterns (difficulty falling asleep, staying asleep, or waking early)?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a26",
+   "q": "If yes, describe:",
+   "opt": true
+  },
+  {
+   "t": "pick",
+   "id": "a27",
+   "q": "7) Have there been any changes in eating patterns?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "pick",
+   "id": "a28",
+   "q": "Has youth gained or lost weight?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a29",
+   "q": "If yes, describe:",
+   "opt": true
+  },
+  {
+   "t": "pick",
+   "id": "a30",
+   "q": "8) Does youth report being frequently tearful?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "pick",
+   "id": "a31",
+   "q": "Irritable / Moody / Tired / Poor concentration?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a32",
+   "q": "If yes, describe:",
+   "opt": true
+  },
+  {
+   "t": "text",
+   "id": "a33",
+   "q": "Strengths:"
+  },
+  {
+   "t": "text",
+   "id": "a34",
+   "q": "Needs:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 5: ABUSE HISTORY"
+  },
+  {
+   "t": "pick",
+   "id": "a35",
+   "q": "1) Has youth ever been physically abused?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "pick",
+   "id": "a36",
+   "q": "2) Has youth ever been sexually abused?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "pick",
+   "id": "a37",
+   "q": "3) Has youth ever been emotionally abused?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "pick",
+   "id": "a38",
+   "q": "4) Has youth ever experienced neglect?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "pick",
+   "id": "expl",
+   "q": "Has youth ever been exploited, including trafficking?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a39",
+   "q": "5) When did the abuse/neglect occur and by whom?"
+  },
+  {
+   "t": "text",
+   "id": "a40",
+   "q": "6) Who is aware of this history?"
+  },
+  {
+   "t": "text",
+   "id": "a41",
+   "q": "7) What interventions or services have been provided to address the abuse/neglect history?"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 6: TRAUMA HISTORY"
+  },
+  {
+   "t": "text",
+   "id": "a42",
+   "q": "1) Identify all known traumatic experiences, including approximate dates and the child's age at the time of each event:"
+  },
+  {
+   "t": "text",
+   "id": "a43",
+   "q": "2) Describe the child's current trauma-related symptoms or behaviors (e.g., nightmares, hypervigilance, avoidance, emotional dysregulation, triggers):"
+  },
+  {
+   "t": "text",
+   "id": "a44",
+   "q": "3) What trauma-informed interventions or services are currently in place or recommended?"
+  },
+  {
+   "t": "text",
+   "id": "a45",
+   "q": "Strengths:"
+  },
+  {
+   "t": "text",
+   "id": "a46",
+   "q": "Needs:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 7: YOUTH'S BEHAVIOR"
+  },
+  {
+   "t": "text",
+   "id": "a47",
+   "q": "1) Appropriate behaviors:"
+  },
+  {
+   "t": "text",
+   "id": "a48",
+   "q": "2) Is youth generally compliant or non-compliant? Describe:"
+  },
+  {
+   "t": "text",
+   "id": "a49",
+   "q": "3) What kinds of maladaptive behavior does youth exhibit?"
+  },
+  {
+   "t": "sub",
+   "x": "4) High-Risk Behaviors"
+  },
+  {
+   "t": "pick",
+   "id": "a50",
+   "q": "Does youth exhibit any high-risk behaviors?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a51",
+   "q": "If yes, describe specific behaviors, frequency, and severity:",
+   "opt": true
+  },
+  {
+   "t": "pick",
+   "id": "a52",
+   "q": "5) Has youth been in any legal trouble or current legal involvement?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a53",
+   "q": "If yes, describe:",
+   "opt": true
+  },
+  {
+   "t": "pick",
+   "id": "a54",
+   "q": "6) Does youth have a history of violent behavior toward people, pets, or property?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a55",
+   "q": "If yes, describe:",
+   "opt": true
+  },
+  {
+   "t": "pick",
+   "id": "a56",
+   "q": "7) Known contraindications to use of restraint?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a57",
+   "q": "If yes, describe:",
+   "opt": true
+  },
+  {
+   "t": "sub",
+   "x": "Behavioral Level of Functioning Summary"
+  },
+  {
+   "t": "text",
+   "id": "a58",
+   "q": "Synthesize the behavioral information above into an overall assessment of the child's current behavioral level of functioning:"
+  },
+  {
+   "t": "text",
+   "id": "a59",
+   "q": "Strengths:"
+  },
+  {
+   "t": "text",
+   "id": "a60",
+   "q": "Needs:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 8: CHEMICAL USE/ABUSE"
+  },
+  {
+   "t": "pick",
+   "id": "a61",
+   "q": "Does youth have any history of substance use or abuse?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a62",
+   "q": "1) What drugs has youth used?"
+  },
+  {
+   "t": "inline",
+   "id": "a63",
+   "q": "2) Age at first use:"
+  },
+  {
+   "t": "text",
+   "id": "a64",
+   "q": "3) Drugs currently being used (quantity and frequency):"
+  },
+  {
+   "t": "text",
+   "id": "a65",
+   "q": "4) When did youth last use?"
+  },
+  {
+   "t": "pick",
+   "id": "a66",
+   "q": "5) Has youth experienced withdrawal symptoms, blackouts, or increase in tolerance?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a67",
+   "q": "6) Services needed:"
+  },
+  {
+   "t": "text",
+   "id": "a68",
+   "q": "Strengths:"
+  },
+  {
+   "t": "text",
+   "id": "a69",
+   "q": "Needs:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 9: SCHOOL / EDUCATION"
+  },
+  {
+   "t": "pick",
+   "id": "a70",
+   "q": "1) Is youth currently attending school?",
+   "o": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "t": "inline",
+   "id": "a71",
+   "q": "2) School name and grade:"
+  },
+  {
+   "t": "text",
+   "id": "a72",
+   "q": "3) What are youth's average grades, and has there been a change from usual?"
+  },
+  {
+   "t": "text",
+   "id": "a73",
+   "q": "4) Discuss youth's special achievements in school:"
+  },
+  {
+   "t": "pick",
+   "id": "a74",
+   "q": "5) Are there any behavior problems at school?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a75",
+   "q": "If yes, describe:",
+   "opt": true
+  },
+  {
+   "t": "pick",
+   "id": "a76",
+   "q": "6) Does youth receive any Special Education services (IEP/504)?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a77",
+   "q": "If yes, describe services and accommodations:",
+   "opt": true
+  },
+  {
+   "t": "pick",
+   "id": "a78",
+   "q": "7) Available educational testing information?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a79",
+   "q": "If yes, summarize results:",
+   "opt": true
+  },
+  {
+   "t": "sub",
+   "x": "Educational Level of Functioning Summary"
+  },
+  {
+   "t": "text",
+   "id": "a80",
+   "q": "Synthesize the educational information above into an overall assessment of the child's current educational level of functioning:"
+  },
+  {
+   "t": "text",
+   "id": "a81",
+   "q": "Strengths:"
+  },
+  {
+   "t": "text",
+   "id": "a82",
+   "q": "Needs:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 10: MEDICAL/DENTAL HISTORY"
+  },
+  {
+   "t": "pick",
+   "id": "a83",
+   "q": "1) Any birth complications (drug exposed, alcohol exposed, difficult delivery, etc.)?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a84",
+   "q": "If yes, describe and note any follow-up needed:",
+   "opt": true
+  },
+  {
+   "t": "inline",
+   "id": "a85",
+   "q": "2) Youth's current weight:"
+  },
+  {
+   "t": "table",
+   "id": "a87",
+   "cols": [
+    "Childhood Illness",
+    "Age at Onset",
+    "Resolved?",
+    "Follow-Up Needed"
+   ],
+   "first": [
+    "Chronic Ear Infections",
+    "Chickenpox",
+    "Measles",
+    "Mumps",
+    "Allergies (specify)",
+    "Asthma",
+    "Chronic Colds",
+    "Other (specify)"
+   ],
+   "q": "Childhood Illness History:"
+  },
+  {
+   "t": "text",
+   "id": "a88",
+   "q": "Allergies, chronic conditions and every medical diagnosis that requires treatment:"
+  },
+  {
+   "t": "text",
+   "id": "a89",
+   "q": "3) Most recent medical exam, date and results:"
+  },
+  {
+   "t": "text",
+   "id": "a90",
+   "q": "4) Most recent dental exam, date and results:"
+  },
+  {
+   "t": "text",
+   "id": "a91",
+   "q": "Dental treatment notes:"
+  },
+  {
+   "t": "table",
+   "id": "a93",
+   "cols": [
+    "Medication Name",
+    "Dosage",
+    "Frequency",
+    "Purpose"
+   ],
+   "q": "Current Medications:"
+  },
+  {
+   "t": "table",
+   "id": "a95",
+   "cols": [
+    "Provider Name",
+    "Specialty",
+    "Address",
+    "Phone"
+   ],
+   "q": "Medical/Dental Providers:"
+  },
+  {
+   "t": "text",
+   "id": "a96",
+   "q": "Strengths:"
+  },
+  {
+   "t": "text",
+   "id": "a97",
+   "q": "Needs:"
+  },
+  {
+   "t": "part",
+   "x": "PART 3: SOCIAL & FAMILY HISTORY"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 11: FAMILY RELATIONSHIPS"
+  },
+  {
+   "t": "text",
+   "id": "a98",
+   "q": "1) How does youth get along with family/foster family members?"
+  },
+  {
+   "t": "pick",
+   "id": "a99",
+   "q": "2) Have there been recent changes in family relationships (separation, divorce, death, moves)?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a100",
+   "q": "If yes, describe:",
+   "opt": true
+  },
+  {
+   "t": "text",
+   "id": "a101",
+   "q": "Strengths:"
+  },
+  {
+   "t": "text",
+   "id": "a102",
+   "q": "Needs:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 12: SIBLINGS"
+  },
+  {
+   "t": "table",
+   "id": "a104",
+   "cols": [
+    "Name",
+    "Age",
+    "Gender",
+    "Current Location",
+    "Contact Status"
+   ],
+   "q": "Sibling Information:"
+  },
+  {
+   "t": "text",
+   "id": "a105",
+   "q": "Where is the child originally from?"
+  },
+  {
+   "t": "text",
+   "id": "a106",
+   "q": "Describe the quality of sibling relationships:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 13: SOCIAL HISTORY"
+  },
+  {
+   "t": "text",
+   "id": "a107",
+   "q": "1) Discuss the past/existing relationships with birth parents:"
+  },
+  {
+   "t": "text",
+   "id": "a108",
+   "q": "2) Discuss the quality of child's relationships with birth parents:"
+  },
+  {
+   "t": "text",
+   "id": "a109",
+   "q": "3) Discuss the past/existing relationships with siblings:"
+  },
+  {
+   "t": "text",
+   "id": "a110",
+   "q": "4) Discuss the quality of sibling relationships:"
+  },
+  {
+   "t": "text",
+   "id": "a111",
+   "q": "5) Discuss past/existing relationships with extended family members and other significant adults and children:"
+  },
+  {
+   "t": "text",
+   "id": "a112",
+   "q": "6) Discuss quality of relationships with extended family members and other significant adults and children:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 14: FAMILY BACKGROUND DATA"
+  },
+  {
+   "t": "pick",
+   "id": "a113",
+   "q": "1) Does the youth live with the biological parents?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a114",
+   "q": "If no, explain:",
+   "opt": true
+  },
+  {
+   "t": "text",
+   "id": "a115",
+   "q": "2) Who is the Managing Conservator of this youth? (Name, agency, contact person, phone):"
+  },
+  {
+   "t": "pick",
+   "id": "a116",
+   "q": "3) Has there been a divorce in the family?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a117",
+   "q": "If yes, when and why?",
+   "opt": true
+  },
+  {
+   "t": "pick",
+   "id": "a118",
+   "q": "4) Does the youth have contact with the non-custodial parent(s)?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a119",
+   "q": "Describe contact frequency and quality:"
+  },
+  {
+   "t": "pick",
+   "id": "a120",
+   "q": "5) Is either parent remarried?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a121",
+   "q": "6) How does youth feel about the divorce and any stepchildren?"
+  },
+  {
+   "t": "text",
+   "id": "a122",
+   "q": "7) If there has been a death in the immediate family, when, and what was the impact on the youth?"
+  },
+  {
+   "t": "text",
+   "id": "a123",
+   "q": "8) What family/foster family members are willing to be involved in treatment?"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 15: HOME ENVIRONMENT / FAMILY FUNCTIONING"
+  },
+  {
+   "t": "text",
+   "id": "a124",
+   "q": "Describe child's home environment and how the family functions as a unit:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 16: DEVELOPMENTAL/COGNITIVE HISTORY"
+  },
+  {
+   "t": "text",
+   "id": "a125",
+   "q": "Discuss child's developmental history (milestones, any delays, ECI involvement, etc.):"
+  },
+  {
+   "t": "text",
+   "id": "a126",
+   "q": "Discuss child's cognitive abilities (testing results, IQ, adaptive functioning):"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 17: RECREATION / INTERESTS / HOBBIES"
+  },
+  {
+   "t": "text",
+   "id": "a127",
+   "q": "1) What does the youth do for fun?"
+  },
+  {
+   "t": "text",
+   "id": "a128",
+   "q": "2) Is the youth involved in any team or individual sport?"
+  },
+  {
+   "t": "text",
+   "id": "a129",
+   "q": "3) How does the youth use leisure time?"
+  },
+  {
+   "t": "text",
+   "id": "a130",
+   "q": "4) Does the youth possess any musical/artistic abilities?"
+  },
+  {
+   "t": "text",
+   "id": "a131",
+   "q": "Strengths:"
+  },
+  {
+   "t": "text",
+   "id": "a132",
+   "q": "Needs:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 18: SPIRITUAL / CULTURAL"
+  },
+  {
+   "t": "text",
+   "id": "a133",
+   "q": "1) Does the youth profess any specific religion?"
+  },
+  {
+   "t": "text",
+   "id": "a134",
+   "q": "2) With what culture/ethnicity does the youth identify?"
+  },
+  {
+   "t": "text",
+   "id": "a135",
+   "q": "Strengths:"
+  },
+  {
+   "t": "text",
+   "id": "a136",
+   "q": "Needs:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 19: PSYCHOTIC SYMPTOMS SCREENING"
+  },
+  {
+   "t": "pick",
+   "id": "a137",
+   "q": "1) Has youth ever experienced hallucinations?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a138",
+   "q": "If yes, describe type and content:",
+   "opt": true
+  },
+  {
+   "t": "pick",
+   "id": "a139",
+   "q": "2) Has youth experienced delusional thinking?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a140",
+   "q": "If yes, describe content:",
+   "opt": true
+  },
+  {
+   "t": "pick",
+   "id": "a141",
+   "q": "3) Does youth exhibit paranoid thinking?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a142",
+   "q": "4) Describe any bizarre behavior noticed or reported by family/caregiver:"
+  },
+  {
+   "t": "text",
+   "id": "a143",
+   "q": "Strengths:"
+  },
+  {
+   "t": "text",
+   "id": "a144",
+   "q": "Needs:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 20: PLACEMENT HISTORY"
+  },
+  {
+   "t": "table",
+   "id": "a146",
+   "cols": [
+    "Placement (Name)",
+    "Dates",
+    "Age",
+    "Type",
+    "Reason"
+   ],
+   "q": "List all placements outside the home in chronological order:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 21: HISTORY OF PREVIOUS TREATMENT"
+  },
+  {
+   "t": "text",
+   "id": "a147",
+   "q": "1) Where has youth received treatment? With whom?"
+  },
+  {
+   "t": "pick",
+   "id": "a148",
+   "q": "2) Was consideration given to any history of inpatient or outpatient treatment?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a149",
+   "q": "Comments:",
+   "opt": true
+  },
+  {
+   "t": "text",
+   "id": "a150",
+   "q": "3) Reason for choosing treatment services for the child:"
+  },
+  {
+   "t": "pick",
+   "id": "a151",
+   "q": "4) Is youth currently receiving treatment? Where and with whom?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a152",
+   "q": "Describe current treatment:"
+  },
+  {
+   "t": "pick",
+   "id": "a153",
+   "q": "5) Is youth currently taking any psychotropic medication?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a154",
+   "q": "If yes, list medications (also documented in Section 10):",
+   "opt": true
+  },
+  {
+   "t": "pick",
+   "id": "a155",
+   "q": "6) Is there a psychiatric or psychological diagnostic assessment available?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "evalres",
+   "q": "Results of every psychiatric, psychological or psychosocial assessment, with date and evaluator:"
+  },
+  {
+   "t": "inline",
+   "id": "a156",
+   "q": "Diagnosis (DSM-5):"
+  },
+  {
+   "t": "sub",
+   "x": "Treatment services"
+  },
+  {
+   "t": "text",
+   "id": "trt",
+   "q": "If the child is admitted for treatment services: type of service, evaluation, evaluator and date. If not, say why this does not apply."
+  },
+  {
+   "t": "section",
+   "x": "SECTION 22: IMMEDIATE FAMILY PSYCHIATRIC HISTORY"
+  },
+  {
+   "t": "pick",
+   "id": "a157",
+   "q": "1) Has anyone in the biological/step family received treatment for psychiatric or substance abuse problems?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a158",
+   "q": "If yes, who and what treatment?",
+   "opt": true
+  },
+  {
+   "t": "pick",
+   "id": "a159",
+   "q": "2) Does anyone in the family have reported psychiatric or substance problems for which they have not received treatment?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a160",
+   "q": "If yes, describe:",
+   "opt": true
+  },
+  {
+   "t": "section",
+   "x": "SECTION 23: LEGAL / CRIMINAL HISTORY"
+  },
+  {
+   "t": "text",
+   "id": "a161",
+   "q": "Discuss current/past criminal or juvenile justice involvement, if any:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 24: SKILLS / SPECIAL INTERESTS"
+  },
+  {
+   "t": "text",
+   "id": "a162",
+   "q": "1) What skills does youth possess?"
+  },
+  {
+   "t": "pick",
+   "id": "a163",
+   "q": "2) Does youth have any special interests?",
+   "o": [
+    "Yes",
+    "No",
+    "Not known"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a164",
+   "q": "If yes, describe:",
+   "opt": true
+  },
+  {
+   "t": "part",
+   "x": "PART 4: COMPLIANCE & DISPOSITION"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 25: PLACEMENT PREFERENCES & EXPECTATIONS"
+  },
+  {
+   "t": "sub",
+   "x": "Placement Preferences"
+  },
+  {
+   "t": "text",
+   "id": "a165",
+   "q": "Child's placement preference:"
+  },
+  {
+   "t": "text",
+   "id": "a166",
+   "q": "Parent/birth family placement preference (or documentation that parent was unavailable to provide):"
+  },
+  {
+   "t": "text",
+   "id": "a167",
+   "q": "DFPS caseworker's placement preference:"
+  },
+  {
+   "t": "sub",
+   "x": "Expectations of Placement"
+  },
+  {
+   "t": "text",
+   "id": "a168",
+   "q": "Expectations of placement:"
+  },
+  {
+   "t": "inline",
+   "id": "a169",
+   "q": "Estimated length of stay in placement:"
+  },
+  {
+   "t": "inline",
+   "id": "a170",
+   "q": "Permanency Plan:"
+  },
+  {
+   "t": "text",
+   "id": "a171",
+   "q": "Family involvement:"
+  },
+  {
+   "t": "sub",
+   "x": "Child's Understanding of Placement"
+  },
+  {
+   "t": "text",
+   "id": "a172",
+   "q": "Describe the child's understanding of and response to consideration of placement:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 26: EFFORTS TO OBTAIN INFORMATION"
+  },
+  {
+   "t": "multi",
+   "id": "a174",
+   "q": "Sources consulted",
+   "o": [
+    "Common Application from DFPS",
+    "DFPS Caseworker interview",
+    "Previous CPA records",
+    "Psychological/Psychiatric evaluation",
+    "CANS Assessment",
+    "Medical records",
+    "School records",
+    "Court records",
+    "Previous ISPs",
+    "Therapist consultation",
+    "Other"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a175",
+   "q": "For any information NOT obtainable, identify the specific item(s) and describe efforts made:"
+  },
+  {
+   "t": "pick",
+   "id": "a176",
+   "q": "Were all items required for the admission assessment obtained?",
+   "o": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "t": "section",
+   "x": "SECTION 27: SERVICES AGENCY PLANS TO PROVIDE"
+  },
+  {
+   "t": "text",
+   "id": "a177",
+   "q": "Describe all services Benevolent House plans to provide to this child:"
+  },
+  {
+   "t": "sub",
+   "x": "Recommendations"
+  },
+  {
+   "t": "pick",
+   "id": "a179",
+   "q": "1) Further assessments and testing recommended?",
+   "o": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a180",
+   "q": "If yes, describe:",
+   "opt": true
+  },
+  {
+   "t": "text",
+   "id": "a181",
+   "q": "2) Recommended behavior management plan:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 28: GOALS OF PLACEMENT"
+  },
+  {
+   "t": "text",
+   "id": "a182",
+   "q": "IMMEDIATE GOALS:"
+  },
+  {
+   "t": "text",
+   "id": "a183",
+   "q": "LONG-RANGE GOALS:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 29: DISPOSITION"
+  },
+  {
+   "t": "text",
+   "id": "a184",
+   "q": "Provide clear information regarding why this child has been accepted into Benevolent House care and why the specific foster home placement was chosen:"
+  },
+  {
+   "t": "text",
+   "id": "a185",
+   "q": "Provide a rationale for the appropriateness of the admission:"
+  },
+  {
+   "t": "pick",
+   "id": "a186",
+   "q": "Did the agency obtain enough information necessary to facilitate service planning?",
+   "o": [
+    "Yes",
+    "No"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a187",
+   "q": "Comments:",
+   "opt": true
+  },
+  {
+   "t": "text",
+   "id": "a188",
+   "q": "Make a determination of whether Benevolent House can meet the needs of the child, based on an evaluation of the child's special strengths and needs:"
+  },
+  {
+   "t": "section",
+   "x": "SECTION 30: DOCUMENTS REVIEWED"
+  },
+  {
+   "t": "multi",
+   "id": "a189",
+   "q": "Documents reviewed",
+   "o": [
+    "Common Application",
+    "Previous Admission Assessment",
+    "Previous ISP/Service Plan",
+    "Psychological Evaluation",
+    "Psychiatric Evaluation",
+    "CANS Assessment",
+    "Previous Discharge Summary",
+    "Medical Records",
+    "School Records",
+    "Other",
+    "Court Records",
+    "Other Professional Assessment"
+   ]
+  },
+  {
+   "t": "text",
+   "id": "a190",
+   "q": "Comments:",
+   "opt": true
+  },
+  {
+   "t": "section",
+   "x": "SECTION 31: KINSHIP HOME (kinship placements only)"
+  },
+  {
+   "t": "text",
+   "id": "kinsafe",
+   "q": "Safety plans the caregivers will use",
+   "only": "kinship"
+  },
+  {
+   "t": "text",
+   "id": "kincans",
+   "q": "Most recent DFPS needs and strengths assessment (age 3 or older)",
+   "only": "kinship"
+  }
+ ],
+ "subkin": "26 TAC §749.4449, Minimum Standards for Child-Placing Agencies, Kinship Foster Homes"
+}

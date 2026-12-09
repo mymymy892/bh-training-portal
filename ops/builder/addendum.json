@@ -1,0 +1,161 @@
+{
+ "title": "Foster/Adoption Home Study Addendum",
+ "sub": "26 TAC §749.901 and §749.905, Minimum Standards for Child-Placing Agencies",
+ "blocks": [
+  {
+   "t": "section",
+   "x": "Household Overview"
+  },
+  {
+   "t": "kv",
+   "id": "home",
+   "q": "Home name"
+  },
+  {
+   "t": "kv",
+   "id": "type",
+   "q": "Addendum type"
+  },
+  {
+   "t": "kv",
+   "id": "addr",
+   "q": "Street address"
+  },
+  {
+   "t": "kv",
+   "id": "csz",
+   "q": "City, state, zip"
+  },
+  {
+   "t": "kv",
+   "id": "phone",
+   "q": "Home phone"
+  },
+  {
+   "t": "kv",
+   "id": "date",
+   "q": "Date of the change"
+  },
+  {
+   "t": "kv",
+   "id": "visit",
+   "q": "Home visit or interview"
+  },
+  {
+   "t": "section",
+   "x": "Foster/Adoptive Parent Information"
+  },
+  {
+   "t": "table",
+   "id": "parents",
+   "cols": [
+    "Name",
+    "Role",
+    "Cell phone",
+    "Email"
+   ]
+  },
+  {
+   "t": "section",
+   "x": "Household Members and Current Placements"
+  },
+  {
+   "t": "table",
+   "id": "house",
+   "q": "Living in the home full or part time",
+   "cols": [
+    "Name",
+    "Relationship",
+    "Age"
+   ]
+  },
+  {
+   "t": "table",
+   "id": "kids",
+   "q": "Children currently placed",
+   "cols": [
+    "Child",
+    "Age",
+    "Placement date"
+   ],
+   "opt": true
+  },
+  {
+   "t": "section",
+   "x": "Purpose of Addendum"
+  },
+  {
+   "t": "text",
+   "id": "purpose",
+   "q": ""
+  },
+  {
+   "t": "section",
+   "x": "Assessment of the Change"
+  },
+  {
+   "t": "text",
+   "id": "assess",
+   "q": ""
+  },
+  {
+   "t": "table",
+   "id": "checks",
+   "q": "Requirements reviewed",
+   "cols": [
+    "Requirement",
+    "Finding and date"
+   ],
+   "opt": true
+  },
+  {
+   "t": "section",
+   "x": "Effect on Each Child Placed in the Home"
+  },
+  {
+   "t": "text",
+   "id": "impact",
+   "q": ""
+  },
+  {
+   "t": "section",
+   "x": "Family Adjustment and Agency Support"
+  },
+  {
+   "t": "text",
+   "id": "support",
+   "q": ""
+  },
+  {
+   "t": "section",
+   "x": "Verification Status"
+  },
+  {
+   "t": "text",
+   "id": "vstat",
+   "q": ""
+  },
+  {
+   "t": "table",
+   "id": "cap",
+   "cols": [
+    "",
+    "Total capacity",
+    "Foster/adopt capacity",
+    "Ages verified",
+    "Ages for placement",
+    "Services"
+   ]
+  },
+  {
+   "t": "section",
+   "x": "Evaluation and Recommendation"
+  },
+  {
+   "t": "text",
+   "id": "eval",
+   "q": ""
+  }
+ ],
+ "subkin": "26 TAC §749.4503 and §749.4511, Minimum Standards for Child-Placing Agencies, Kinship Foster Homes"
+}

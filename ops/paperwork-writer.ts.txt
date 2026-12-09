@@ -1,0 +1,175 @@
+// Benevolent House Paperwork: the scheduled writer's door, and the email notices.
+//   Writer actions need the header x-pw-key. The database keeps only the key's fingerprint. The writer sees only documents that are
+//   waiting, and can only draft unstarted answers, hand in a document for approval, and mark approved documents as filed.
+//   action "notify" needs no key: it sends what is due once, never twice, and does nothing while notices are off.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.org", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const WRITTEN = ["plan72", "admission", "addendum"];
+const KIND: Record<string, string> = { closing: "Closing summary", transfer: "Transfer summary", discharge: "Discharge summary", plan72: "72-hour plan", admission: "Admission assessment", addendum: "Home study addendum" };
+const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const nkey = (n: any) => { const a = String(n || "").toLowerCase().replace(/,.*/, "").split(/\s+/).filter(Boolean); return a.length ? a[0] + " " + a[a.length - 1] : ""; };
+const b64 = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+const un64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+const esc=(x:any)=>String(x??"").replace(/[&<>"']/g,(c:string)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"} as any)[c]);
+const STD="https://www.hhs.texas.gov/sites/default/files/documents/doing-business-with-hhs/provider-portal/protective-services/ccl/min-standards/chapter-749-cpa.pdf";const PORTAL="https://portal.benevolenthouse.org/admin/";
+const btn=(t:string,u:string)=>`<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:10px 0 0"><tr><td bgcolor="#226040" style="background-color:#226040;border-radius:8px"><a href="${esc(u)}" style="display:inline-block;padding:11px 20px;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none"><span style="color:#ffffff">${esc(t)}</span></a></td></tr></table>`;
+const tag=(t:string,c:string)=>`<span style="display:inline-block;background-color:${c};color:#ffffff;font-size:12px;font-weight:bold;padding:3px 9px;border-radius:10px">${esc(t)}</span>`;
+function card(i:any){const late=i.days<0,c=late?"#9B2C2C":i.days===0?"#8A5A00":"#226040";
+ const when=late?`${-i.days} ${i.days===-1?"day":"days"} past due`:i.days===0?"Due today":`Due ${i.due}`;
+ return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px"><tr><td bgcolor="#FBF8F3" style="background-color:#FBF8F3;border:1px solid #E5DACD;border-left:5px solid ${c};border-radius:8px;padding:14px 16px;font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#2B2320">
+ <div style="margin-bottom:4px">${tag(when,c)}</div><div style="font-size:16px;font-weight:bold;color:#2B2320">${esc(i.title)}</div><div style="color:#5A4E46">${esc(i.event)}</div>${i.state?`<div style="color:#5A4E46"><b>State deadline:</b> ${esc(i.state[0])}</div><div style="color:#5A4E46"><b>Minimum standard:</b> <a href="${STD}" style="color:#226040">26 TAC &sect;${esc(i.state[1])}</a></div>`:""}<div style="margin-top:6px;color:#2B2320">${esc(i.ask)}</div>${btn(i.button,PORTAL+"?paperwork="+i.id)}</td></tr></table>`}
+function email({hello,intro,items,more,foot}:any){return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"></head><body style="margin:0;background-color:#F3EEE7"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3EEE7"><tr><td align="center" style="padding:22px 10px"><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%"><tr><td bgcolor="#ffffff" style="background-color:#ffffff;border-top:5px solid #2E7D4F;border-radius:8px;padding:24px">
+ <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td><img src="https://portal.benevolenthouse.org/bh-logo.png" width="52" alt="" style="display:block"></td><td style="padding-left:12px;font-family:Arial,sans-serif"><div style="font-size:18px;font-weight:bold;color:#7B4B2A">Benevolent House</div><div style="font-size:13px;color:#5A4E46">Paperwork</div></td></tr></table>
+ <p style="font-family:Arial,sans-serif;font-size:16px;line-height:1.55;color:#2B2320;margin:18px 0 6px">${esc(hello)}</p><p style="font-family:Arial,sans-serif;font-size:16px;line-height:1.55;color:#2B2320;margin:0 0 16px">${esc(intro)}</p>
+ ${items.map(card).join("")}${more?`<p style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#2B2320;margin:4px 0 12px">${esc(more)}</p>`:""}
+ <p style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#2B2320;margin:14px 0 0">${esc(foot)}</p><p style="font-family:Arial,sans-serif;font-size:15px;color:#2B2320;margin:14px 0 0">Thank you,<br>Benevolent House</p></td></tr></table></td></tr></table></body></html>`}
+
+
+const Z = "America/Chicago";
+const ymd = (d = new Date()) => d.toLocaleDateString("en-CA", { timeZone: Z });
+const D = (s: string) => new Date(s.slice(0, 10) + "T12:00:00Z");
+const diff = (a: string, b: string) => Math.round((D(b).getTime() - D(a).getTime()) / 864e5);
+const addD = (s: string, n: number) => new Date(D(s).getTime() + n * 864e5).toISOString().slice(0, 10);
+const ord = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+const part = (s: string, o: any) => D(s).toLocaleDateString("en-US", { timeZone: "UTC", ...o });
+const long = (s: string) => `${part(s, { weekday: "long" })}, ${part(s, { month: "long" })} ${ord(D(s).getUTCDate())}`;
+const kid = (n: string) => { n = String(n || ""); const i = n.indexOf(","); return i < 0 ? n : n.slice(i + 1).trim().split(" ")[0] + " " + n[0] + "."; };
+const home = (h: string) => String(h || "").split(",")[0].trim() + " home";
+const CM0 = "haddie mashburn"; // covers any child or home with no case manager recorded
+const LEAD = "torr@benevolenthouse.org";
+
+/* What each open item needs, from whom, by when. */
+function needs(w: any, p: any) {
+  const t = KIND[w.kind] + ": " + (w.placement_id ? kid(p?.child_name) : home(w.home_label)), out: any[] = [];
+  const ev = ({ closing: "Closed on ", transfer: "Transfer requested on ", discharge: `Left the ${home(w.home_label)} on `, plan72: `Placed in the ${home(w.home_label)} on `, admission: `Placed in the ${home(w.home_label)} on `, addendum: "Change on " } as any)[w.kind] + long(w.event_date);
+  const left = Number(w.data?._left) || 0;
+  if (w.flag_at) out.push({ what: "flag", who: "lead", due: w.final_due || w.info_due, title: t, event: ev, ask: `${w.flag_name || "Staff"} says this is a mistake. ${w.flag_why}${w.flag_date ? " (" + long(w.flag_date) + ")" : ""}: ${w.flag_note}`, button: "Decide" });
+  else if (w.status === "needs_info" || w.status === "changes") out.push({ what: "info", who: "cm", due: w.status === "changes" ? (w.final_due || w.info_due) : w.info_due, title: t, event: ev, button: w.drafted_at ? "Review and finish" : "Enter the information",
+    ask: w.flag_answer ? "This is still needed: " + w.flag_answer : w.status === "changes" ? (w.review_note ? "A change was asked for: " + w.review_note : "Please finish your changes and send it again.") : w.drafted_at ? (left ? `Most of it is filled in from the file. Please check it and answer the ${left} ${left === 1 ? "question" : "questions"} left.` : "It is filled in from the file. Please check it and send it on.") : "Please answer the questions. You can save and come back." });
+  if (w.status === "submitted" && w.unread) out.push({ what: "read", who: "cm", due: w.final_due || w.info_due, title: t, event: ev, ask: "It is written. Please read it and confirm it is right. It then goes to Ms. Orr.", button: "Read and confirm" });
+  else if (w.status === "submitted") out.push({ what: "review", who: "lead", due: w.final_due || w.info_due, title: t, event: ev, ask: "Ready for your approval.", button: "Read and approve" });
+  if (w.status === "writing" && !w.flag_at) out.push({ what: "write", who: "watch", due: w.final_due, title: t, event: ev, ask: "This is still being written. Open it to see whether an answer is missing.", button: "Open it" });
+  if (w.ccr_due && !w.ccr_on && !w.flag_at && w.status !== "cancelled") out.push({ what: "ccr", who: "cm", due: w.ccr_due, title: t, event: ev, ask: "This needs to be reported to Child Care Regulation. Enter the date once it is done.", button: "Record the report" });
+  const done = w.status === "approved" || w.status === "on_file";
+  if (w.kind === "plan72" && !w.provided_on && !w.flag_at && w.status !== "cancelled") out.push({ what: "give", who: "cm", due: addD(w.event_date, 1), title: t, event: ev, ask: "Within 24 hours, give the caregivers the child's reason for placement, health, medications and side effects, treatment and school needs, behaviors, suicide screening, supervision and restraint concerns. Then enter the date.", button: "Record the date" });
+  if (done && !w.provided_on && ["discharge", "transfer", "admission"].includes(w.kind)) out.push({ what: "give", who: "cm", due: w.kind === "admission" && w.approved_at ? addD(ymd(new Date(w.approved_at)), 5) : w.final_due, title: t, event: ev, ask: "It is approved and ready to print. Please send it, then enter who received it and when.", button: "Print and record" });
+  const k = !!w.kin, doc = ({ closing: k ? "749.4513(d)(3)" : "749.937(d)(4)", transfer: k ? "749.4513(c)(2)" : "749.937(c)(2)", discharge: "749.1251(d)", admission: k ? "749.4449(b)" : "749.1205(a)" } as any)[w.kind];
+  const st = (o: any) => o.what === "ccr" ? [long(o.due), k ? "749.4511(a)" : "749.933(a)"] : o.what === "give" && w.kind === "plan72" ? (k ? null : ["24 hours after admission", "749.1203(b)"]) : o.what === "give" && w.kind === "admission" ? (k ? null : [long(o.due), "749.1205(c)"]) : doc && w.final_due ? [long(w.final_due), doc] : null;
+  return out.map((o) => ({ ...o, id: w.id, state: st(o), w }));
+}
+/* Which step of the reminders an item is on today. Haddie: when it opens, on the due date, then 2, 5 and 7 days after. */
+function stage(days: number) { return days >= 7 ? "late7" : days >= 5 ? "late5" : days >= 2 ? "late2" : days >= 0 ? "due" : "open"; }
+
+/* every row, past the 1,000 row limit */
+async function all(q: () => any) { const out: any[] = []; for (let i = 0; ; i += 1000) { const { data, error } = await q().range(i, i + 999); if (error) throw error; out.push(...(data || [])); if (!data || data.length < 1000) return { data: out }; } }
+
+async function notify(sb: any, dry: boolean, testTo = "") {
+  const { data: set } = await sb.from("paperwork_settings").select("notices_on").eq("id", 1).maybeSingle();
+  if (!dry && !testTo && !set?.notices_on) return { off: true };
+  const [{ data: W }, { data: P }, { data: N }, { data: S }] = await Promise.all([sb.from("paperwork").select("id,kind,home_label,placement_id,event_date,info_due,final_due,ccr_due,ccr_on,status,data,review_note,drafted_at,opened_at,provided_on,approved_at,uploaded,docx_path,confirmed_at,flag_at,flag_why,flag_note,flag_date,flag_name,flag_answer,rev").neq("status", "cancelled"), all(() => sb.from("placements").select("id,home_label,child_name,case_manager,kinship_home,placement_date").order("id")), all(() => sb.from("paperwork_notices").select("*").order("paperwork_id").order("what").order("stage").order("due")), sb.from("approved_people").select("email,full_name,access,active,alias_of").in("access", ["staff", "leadership"])]);
+  // Ms. Orr, Dec 9, 2026: every home and child is Haddie's for now, so a record naming leadership goes to her too
+  // who the case manager is: the child's, or for a home the one on its newest placement
+  const key = nkey, CM: Record<string, [string, string]> = {};
+  for (const s of S || []) if (s.active !== false && !s.alias_of && s.access === "staff") CM[key(s.full_name)] = [String(s.full_name).split(" ")[0], s.email];
+  if (!CM[CM0]) CM[CM0] = ["Haddie", "hmashburn@benevolenthouse.org"];
+  const cmOf = (w: any, p: any) => { const n = key(p ? p.case_manager : (P || []).filter((x: any) => x.home_label === w.home_label && x.case_manager).sort((a: any, b: any) => String(b.placement_date).localeCompare(String(a.placement_date)))[0]?.case_manager); return CM[n] ? n : CM0; };
+  const today = ymd(), sent = new Set((N || []).map((n: any) => [n.paperwork_id, n.what, n.stage, n.due].join("|"))), groups: Record<string, any[]> = {}, lead: any[] = [];
+  for (const w of W || []) {
+    if (w.kind === "admission" && w.status === "needs_info" && (W || []).some((x: any) => x.kind === "plan72" && x.placement_id === w.placement_id && ["needs_info", "changes"].includes(x.status))) continue; // one form covers both
+    w.kin = w.placement_id ? !!(P || []).find((x: any) => x.id === w.placement_id)?.kinship_home : (P || []).some((x: any) => x.home_label === w.home_label && x.kinship_home);
+    w.unread = !!w.docx_path && !w.uploaded && !w.confirmed_at;
+    const p = (P || []).find((x: any) => x.id === w.placement_id);
+    for (const n of needs(w, p)) {
+      const late = diff(n.due, today), st = stage(late), has = (s: string) => sent.has([w.id, n.what, s, n.due].join("|"));
+      const item = { ...n, days: -late, due: n.due, dueTxt: late === -1 ? "tomorrow" : long(n.due) };
+      const age = (st0: string) => { const x = (N || []).find((x: any) => x.paperwork_id === w.id && x.what === n.what && x.due === n.due && x.stage === st0); return x ? (Date.now() - new Date(x.sent_at).getTime()) / 36e5 : 0; };
+      if (n.who === "lead") { if (!has("open")) lead.push({ ...item, st: "open" }); else if ((late >= -1 || n.what === "flag") && !has("due") && age("open") > (n.what === "flag" ? 44 : 20)) lead.push({ ...item, st: "due" }); continue; }
+      // a new form waits up to a day for its answers to be drafted, so the first email finds it mostly filled in
+      const fresh = n.what === "info" && w.kind !== "plan72" && !w.drafted_at && w.status === "needs_info" && Date.now() - new Date(w.opened_at).getTime() < 20 * 36e5 && late < 0;
+      if (n.who === "cm" && !has(st) && !fresh) { const k = cmOf(w, p); (groups[k] = groups[k] || []).push({ ...item, st }); }
+      if (late >= 7 && !has("lead7")) { const on = (N || []).filter((x: any) => x.paperwork_id === w.id && x.what === n.what && x.due === n.due && x.stage !== "open" && !x.stage.startsWith("lead")).map((x: any) => long(ymd(new Date(x.sent_at))).replace(/^\w+, /, "")); lead.push({ ...item, st: "lead7", button: "Open it", ask: (on.length ? `${CM[cmOf(w, p)][0]} was reminded on ${on.join(", ")}. ` : "") + n.ask }); }
+      else if (n.what !== "ccr" && n.what !== "give" && w.final_due && diff(today, w.final_due) <= 3 && (w.kind !== "plan72" || late > 0) && !has("lead3") && !has("lead7")) lead.push({ ...item, st: "lead3", button: "Open it", ask: (n.state ? "" : `Our own goal is ${long(w.final_due)}. `) + n.ask });
+    }
+  }
+  const hi = Number(new Date().toLocaleString("en-US", { timeZone: Z, hour: "numeric", hour12: false })) < 12 ? "Good morning" : "Good afternoon", out: any[] = [];
+  const sort = (a: any[]) => a.sort((x, y) => x.days - y.days);
+  const send = async (to: string, cc: string[], subject: string, name: string, intro: string, items: any[], foot: string) => {
+    items = sort(items); const show = items.slice(0, 5), rest = items.length - show.length;
+    const html = email({ hello: `${hi}, ${name},`, intro, items: show.map((i) => ({ ...i, due: i.dueTxt })), more: rest ? `${rest} more ${rest === 1 ? "is" : "are"} on the Paperwork page. Start with these.` : "", foot });
+    if (dry) { out.push({ to, subject, items: items.map((i) => i.title + " / " + i.what + " / " + i.st) }); return; }
+    const key = Deno.env.get("RESEND_API_KEY") || ""; if (!key) throw new Error("email is not set up");
+    const msg: any = { from: "Benevolent House <notices@notify.benevolenthouse.org>", to: [testTo || to], subject: (testTo ? "SAMPLE: " : "") + subject, html, reply_to: to === LEAD ? [LEAD] : [LEAD, to] }; if (cc.length && !testTo) msg.cc = cc;
+    // claim first, so two runs at once can never send the same notice twice
+    if (!testTo) { const { error } = await sb.from("paperwork_notices").insert(items.map((i) => ({ paperwork_id: i.id, what: i.what, stage: i.st, due: i.due }))); if (error) { out.push({ to, skipped: error.message }); return; } }
+    const tagKey = items.map((i) => [i.id, i.what, i.st, i.due, i.w.rev].join(".")).join("_") + to + today, idem = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tagKey)))).map((x) => x.toString(16).padStart(2, "0")).join("");
+    let r = { ok: false } as any, body = "";
+    try { r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", ...(testTo ? {} : { "Idempotency-Key": idem }) }, body: JSON.stringify(msg) }); body = await r.text(); } catch (e) { body = String(e); }
+    // not sent: give the claim back so the next run tries again
+    if (!r.ok && !testTo) for (const i of items) await sb.from("paperwork_notices").delete().match({ paperwork_id: i.id, what: i.what, stage: i.st, due: i.due }); let rid = null; try { rid = JSON.parse(body).id; } catch (_) { /* none */ }
+    await sb.from("mail_log").insert({ source: "paperwork", to_addr: msg.to, cc_addr: msg.cc || [], subject: msg.subject, resend_id: rid, status: r.ok ? "sent" : "failed", error: r.ok ? null : body.slice(0, 300), attachments: 0, html });
+    out.push({ to: msg.to, subject: msg.subject, sent: r.ok });
+  };
+  for (const [k, items] of Object.entries(groups)) {
+    const one = items.length === 1, i = items[0], allNew = items.every((x) => x.st === "open");
+    await send(CM[k][1], [LEAD], allNew ? (one ? `New: ${i.title.replace(": ", " for ").toLowerCase().replace(/ for .*/, "")} for ${i.title.split(": ")[1]}, due ${long(i.due)}` : `New: ${items.length} paperwork items are ready for you`) : `Friendly Reminder: ${one ? "1 paperwork item is" : items.length + " paperwork items are"} ready for you`,
+      CM[k][0], allNew ? (one ? "One new item is open for you." : "These are newly open for you, with the soonest first.") : "Here is what is ready for you today, with the most urgent first.", items, "You can save and come back any time. If something is holding one up, reply to this email and tell us what you need.");
+  }
+  if (lead.length) { const slip = lead.filter((x) => x.st.startsWith("lead")), fl = lead.filter((x) => x.what === "flag").length; await send(LEAD, [], slip.length ? `Needs you: ${slip.length} paperwork ${slip.length === 1 ? "item is" : "items are"} slipping` : fl ? `Please decide: ${fl} paperwork ${fl === 1 ? "item was" : "items were"} marked as a mistake` : `${lead.length} ${lead.length === 1 ? "document is" : "documents are"} ready for your approval`, "Ms. Orr", slip.length ? "These stayed open after their reminders or are close to the deadline." : fl ? "Reminders for an item marked as a mistake are paused until you agree or keep it due. The state deadline does not change." : "Please read and approve when you have a moment.", lead, "Approving adds your signature, makes it ready to print and files it in Google Drive."); }
+  return { out };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "use POST" }, 405);
+  let b: any = {}; try { b = await req.json(); } catch (_) { /* empty */ }
+  const url = Deno.env.get("SUPABASE_URL")!; let admin = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!admin) { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); admin = k.default || Object.values(k)[0] as string || ""; } catch (_) { /* none */ } }
+  const sb = createClient(url, admin, { auth: { persistSession: false } }), a = String(b.action || "");
+  try {
+    if (a === "notify") { const r: any = await notify(sb, false); return json(r.off ? r : { done: true, emails: r.out.length }); }
+    if (a === "sample") { // leadership: today's real notices, sent only to the person who asked
+      const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""), anon = Deno.env.get("SUPABASE_ANON_KEY") || "sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk";
+      const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
+      const { data: ok } = await me.rpc("bh_is_lead"), { data: u } = await me.auth.getUser(tok); if (!ok || !u?.user?.email) return json({ error: "not allowed" }, 403);
+      const r: any = await notify(sb, false, u.user.email); return json({ sent: r.out.filter((x: any) => x.sent).length, to: u.user.email });
+    }
+    const { data: good } = await sb.rpc("pw_key_ok", { p_key: req.headers.get("x-pw-key") || "" });
+    if (good !== true) return json({ error: "not allowed" }, 403);
+    if (a === "queue") {
+      const { data } = await sb.from("paperwork").select("id,kind,home_label,placement_id,event_date,info_due,final_due,status,rev,saved_at,drafted_at,file_path,filed_at,review_note,flag_at").is("flag_at", null).neq("status", "cancelled").order("final_due");
+      const { data: P } = await sb.from("placements").select("id,child_name"); const s = (w: any) => ({ id: w.id, kind: w.kind, rev: w.rev, subject: w.placement_id ? (P || []).find((p: any) => p.id === w.placement_id)?.child_name : w.home_label, home: w.home_label, event_date: w.event_date, info_due: w.info_due, final_due: w.final_due, review_note: w.review_note });
+      return json({ today: ymd(), draft: (data || []).filter((w: any) => w.kind !== "admission" && w.status === "needs_info" && !w.saved_at && !w.drafted_at).map(s), write: (data || []).filter((w: any) => w.status === "writing" && !w.file_path && WRITTEN.includes(w.kind)).map(s), file: (data || []).filter((w: any) => ["approved", "on_file"].includes(w.status) && !w.filed_at).map(s) });
+    }
+    const id = Number(b.id), { data: w } = await sb.from("paperwork").select("*").eq("id", id || 0).maybeSingle();
+    const open = w && !w.flag_at && ((w.status === "needs_info" && !w.saved_at) || (w.status === "writing" && !w.file_path) || (["approved", "on_file"].includes(w.status) && !w.filed_at));
+    if (!open) return json({ error: "That document is not waiting for the writer." }, 404);
+    // this document's files, plus those of the same placement's other documents
+    const { data: kin } = w.placement_id ? await sb.from("paperwork").select("id,kind,status,data").eq("placement_id", w.placement_id) : { data: [{ id }] }, ids = (kin || []).map((x: any) => x.id);
+    const { data: sup, error: supE } = await sb.from("paperwork_files").select("paperwork_id,path,name,added_name,added_at").in("paperwork_id", ids).is("removed_at", null); if (supE) throw supE;
+    if (a === "get") {
+      const got = await Promise.all([all(() => sb.from("placements").select("id,child_name,child_dob,sex,county,placement_date,discharge_date,discharge_reason,sscc,service_level,t3c,placement_type,new_to_care,removal_date,case_manager,cw_name,cw_phone,cw_email,kinship_home").eq("home_label", w.home_label).order("id")), sb.from("approved_people").select("full_name,email,phone,caregiver_type,standing,standing_since,initial_verified,current_verified").eq("home_label", w.home_label).eq("access", "caregiver").is("alias_of", null), sb.from("family_profiles").select("street,city,state,zip,county,home_phone").eq("home_label", w.home_label).maybeSingle(), w.placement_id ? sb.from("placement_records").select("rec_key,rec_date,rec_text").eq("placement_id", w.placement_id) : Promise.resolve({ data: [] })]);
+      const bad: any = got.find((x: any) => x.error); if (bad) throw bad.error;
+      const [{ data: kids }, { data: ppl }, { data: fam }, { data: rec }] = got as any[], sib = (kin || []).filter((x: any) => x.id !== id);
+      const sig: any = {}; if (["approved", "on_file"].includes(w.status)) { const { data: s, error: sE } = await sb.from("cert_assets").select("key,data").in("key", ["sig_corr", "sig_torr", "sig_haddie"]); if (sE) throw sE; const nm = [w.doc ? w.confirmed_name : w.submitted_name, w.approved_name].map(nkey); for (const x of s || []) if (nm.includes(({ sig_corr: "christopher orr", sig_torr: "tanya orr", sig_haddie: "haddie mashburn" } as any)[x.key])) sig[x.key] = x.data; }
+      return json({ item: w, child: (kids || []).find((k: any) => k.id === w.placement_id) || null, placements_in_home: kids || [], caregivers: ppl || [], address: fam || null, related: sib, supporting_files: sup || [], records: rec || [], signatures: sig });
+    }
+    if (a === "file") { // only files that belong to this document
+      const path = String(b.path || ""), own = Object.entries(w.data || {}).filter(([k]) => k === "cert" || k.startsWith("f_")).map(([, v]) => v), mine = [w.file_path, w.docx_path].filter(Boolean);
+      const belongs = new RegExp("/PW(" + ids.join("|") + ")-[0-9]+[.][a-z]+$").test(path);
+      const bucket = (/^PW\d+-\d+\.(pdf|docx)$/.test(path) && mine.includes(path)) || (sup || []).some((x: any) => x.path === path) ? "paperwork" : belongs && (own.includes(path) || mine.includes(path)) ? "certificates" : ""; if (!bucket) return json({ error: "not allowed" }, 403);
+      const { data, error } = await sb.storage.from(bucket).download(path); if (error || !data) return json({ error: "could not open" }, 404);
+      return json({ path, type: data.type, content: b64(new Uint8Array(await data.arrayBuffer())) });
+    }
+    if (a === "draft") { const { error } = await sb.rpc("pw_w_draft", { p_id: id, p_rev: Number(b.rev), p_data: b.data, p_note: String(b.note || "") }); return error ? json({ error: error.message }, 409) : json({ saved: true }); }
+    if (a === "document") {
+      const pdf = un64(String(b.pdf || "")), docx = un64(String(b.docx || "")); if (w.status !== "writing" || w.rev !== Number(b.rev)) return json({ error: "changed" }, 409);
+      if (String.fromCharCode(...pdf.subarray(0, 5)) !== "%PDF-" || docx[0] !== 80 || docx[1] !== 75) return json({ error: "bad file" }, 400);
+      const n = `PW${id}-${Date.now()}`; for (const [x, u, t] of [["pdf", pdf, "application/pdf"], ["docx", docx, DOCX]] as any) { const { error } = await sb.storage.from("paperwork").upload(`${n}.${x}`, u, { contentType: t }); if (error) return json({ error: error.message }, 500); }
+      const { error } = await sb.rpc("pw_w_document", { p_id: id, p_rev: Number(b.rev), p_pdf: n + ".pdf", p_docx: n + ".docx", p_doc: b.doc }); return error ? json({ error: error.message }, 409) : json({ submitted: true });
+    }
+    if (a === "filed") { const { error } = await sb.rpc("pw_w_filed", { p_id: id, p_rev: Number(b.rev), p_where: String(b.where || "") }); return error ? json({ error: error.message }, 409) : json({ saved: true }); }
+    return json({ error: "unknown action" }, 400);
+  } catch (e) { console.error(e); return json({ error: "Something went wrong" }, 500); }
+});

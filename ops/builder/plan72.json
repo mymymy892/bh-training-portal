@@ -1,0 +1,250 @@
+{
+ "title": "72-Hour Preliminary Service Plan",
+ "sub": "This preliminary plan remains in effect until the Initial Service Plan is completed.",
+ "blocks": [
+  {
+   "t": "kv",
+   "id": "eff",
+   "q": "Effective date"
+  },
+  {
+   "t": "kv",
+   "id": "cw",
+   "q": "CPS caseworker"
+  },
+  {
+   "t": "kv",
+   "id": "cwc",
+   "q": "Caseworker contact"
+  },
+  {
+   "t": "section",
+   "x": "General Information"
+  },
+  {
+   "t": "kv",
+   "id": "name",
+   "q": "Name of child"
+  },
+  {
+   "t": "kv",
+   "id": "dob",
+   "q": "DOB"
+  },
+  {
+   "t": "kv",
+   "id": "age",
+   "q": "Age"
+  },
+  {
+   "t": "kv",
+   "id": "sex",
+   "q": "Gender"
+  },
+  {
+   "t": "kv",
+   "id": "race",
+   "q": "Race"
+  },
+  {
+   "t": "kv",
+   "id": "eth",
+   "q": "Ethnicity"
+  },
+  {
+   "t": "kv",
+   "id": "legal",
+   "q": "Legal status"
+  },
+  {
+   "t": "kv",
+   "id": "sscc",
+   "q": "SSCC/Contractor"
+  },
+  {
+   "t": "kv",
+   "id": "goal",
+   "q": "Permanency goal"
+  },
+  {
+   "t": "kv",
+   "id": "mc",
+   "q": "Managing conservator"
+  },
+  {
+   "t": "kv",
+   "id": "fam",
+   "q": "Foster/adoptive family"
+  },
+  {
+   "t": "kv",
+   "id": "phone",
+   "q": "Phone"
+  },
+  {
+   "t": "kv",
+   "id": "addr",
+   "q": "Address of placement"
+  },
+  {
+   "t": "kv",
+   "id": "csz",
+   "q": "City, state, zip"
+  },
+  {
+   "t": "kv",
+   "id": "county",
+   "q": "County"
+  },
+  {
+   "t": "kv",
+   "id": "ref",
+   "q": "Referral source"
+  },
+  {
+   "t": "kv",
+   "id": "bha",
+   "q": "Benevolent House address"
+  },
+  {
+   "t": "kv",
+   "id": "bhp",
+   "q": "Benevolent House phone"
+  },
+  {
+   "t": "section",
+   "x": "Placement Information"
+  },
+  {
+   "t": "kv",
+   "id": "pdate",
+   "q": "Placement date"
+  },
+  {
+   "t": "kv",
+   "id": "ptype",
+   "q": "Initial or subsequent"
+  },
+  {
+   "t": "kv",
+   "id": "loc",
+   "q": "Level of care"
+  },
+  {
+   "t": "kv",
+   "id": "kind",
+   "q": "Type of placement"
+  },
+  {
+   "t": "text",
+   "id": "reason",
+   "q": "Reason for placement"
+  },
+  {
+   "t": "section",
+   "x": "Documents Available at Time of Plan Development"
+  },
+  {
+   "t": "multi",
+   "id": "docs",
+   "q": "Documents available and reviewed in developing this plan",
+   "o": [
+    "Common Application",
+    "Placement Summary (Form 2279)",
+    "CANS Assessment",
+    "Psychological Evaluation",
+    "Medical Records / Texas Health Steps",
+    "Hospital Discharge Summary",
+    "Court Documents",
+    "Prior Service Plan",
+    "School Records / IEP / ARD",
+    "DFPS Verbal/Written Communication",
+    "Foster Home Record",
+    "Other"
+   ]
+  },
+  {
+   "t": "section",
+   "x": "Treatment Plan"
+  },
+  {
+   "t": "text",
+   "id": "t1",
+   "q": "1. Immediate safety and supervision"
+  },
+  {
+   "t": "text",
+   "id": "t2",
+   "q": "2. Medical/dental care"
+  },
+  {
+   "t": "text",
+   "id": "t3",
+   "q": "3. Medications"
+  },
+  {
+   "t": "table",
+   "id": "meds",
+   "q": "Current medications",
+   "cols": [
+    "Medication",
+    "Dosage",
+    "Frequency",
+    "Purpose",
+    "Prescriber"
+   ],
+   "opt": true
+  },
+  {
+   "t": "text",
+   "id": "t4",
+   "q": "4. Nutrition and daily care"
+  },
+  {
+   "t": "text",
+   "id": "t5",
+   "q": "5. Visitation"
+  },
+  {
+   "t": "section",
+   "x": "Strengths and Needs"
+  },
+  {
+   "t": "text",
+   "id": "sn",
+   "q": "Strengths and needs"
+  },
+  {
+   "t": "section",
+   "x": "Special Needs"
+  },
+  {
+   "t": "text",
+   "id": "sp",
+   "q": "Identified special needs (medical diagnosis, special education, allergies, etc.)"
+  },
+  {
+   "t": "text",
+   "id": "sph",
+   "q": "How will this home meet these special needs?"
+  },
+  {
+   "t": "section",
+   "x": "Domain Assessment"
+  },
+  {
+   "t": "grid",
+   "id": "dom",
+   "cells": [
+    "Behavioral/Social",
+    "Physical/Medical",
+    "Environmental",
+    "Psychological/Emotional",
+    "Family/Cultural/Contact",
+    "Recreational",
+    "Educational/Cognitive/Development",
+    "Legal"
+   ]
+  }
+ ]
+}

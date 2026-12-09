@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Benevolent House document builder.
+  build.py check  KIND answers.json [--kinship]           list what is missing or wrong
+  build.py draft  KIND answers.json OUTDIR NAME [--kinship]   Word and PDF, no signatures (--kinship when child.kinship_home is true)
+  build.py final  KIND item.json    OUTDIR NAME          approved item (the 'get' reply): Word and PDF with the signatures and true dates
+KIND: plan72 admission addendum (answers keyed by id in KIND.json); closing transfer discharge are built from the approved portal form."""
+import sys,json,os,re,base64,io,subprocess,datetime,zoneinfo
+from docx import Document
+from docx.shared import Pt,Inches,RGBColor
+from docx.enum.text import WD_ALIGN_PARAGRAPH as AL
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+H=os.path.dirname(os.path.abspath(__file__));GREEN='2E7D4F';G=RGBColor(0x2e,0x7d,0x4f);GR=RGBColor(0x66,0x66,0x66)
+W3=('plan72','admission','addendum')
+ROLE={'christopher orr':('Christopher R. Orr, LCPAA','Chief Operating Officer','sig_corr'),'tanya orr':('Tanya Orr, LCPAA','Chief Executive Director','sig_torr'),'haddie mashburn':('Haddie R. Mashburn, LCPAA','Case Manager Supervisor','sig_haddie')}
+skel=lambda k:json.load(open(f'{H}/{k}.json',encoding='utf-8'))
+def empty(v): return v is None or (isinstance(v,(str,list,dict)) and not v)
+def check(k,a,kin=False):
+    bad=[]
+    if k in W3:
+        ids=set()
+        for b in skel(k)['blocks']:
+            i=b.get('id')
+            if not i: continue
+            ids.add(i);v=a.get(i)
+            if empty(v):
+                if not b.get('opt') and not(b.get('only')=='kinship' and not kin): bad.append(f"missing {i}: {b.get('q','')[:70]}")
+                continue
+            t=b['t']
+            if t=='pick' and v not in b['o']: bad.append(f"{i}: must be one of {b['o']}")
+            if t=='multi' and [x for x in v if x not in b['o'] and not x.startswith('Other')]: bad.append(f'{i}: unknown choice')
+            if t=='table' and any(len(r)!=len(b['cols']) for r in v): bad.append(f"{i}: each row needs {len(b['cols'])} cells")
+            if t=='grid' and [c for c in b['cells'] if empty(v.get(c))]: bad.append(f'{i}: every domain needs text')
+        bad+=[f'unknown id {x}' for x in a if x not in ids]
+    s=json.dumps(a,ensure_ascii=False)
+    if re.search('[–—]',s): bad.append('contains a long dash; use a comma, period or "to"')
+    if re.search(r'\b\d{3}-\d{2}-\d{4}\b',s): bad.append('contains a Social Security number; remove it')
+    if re.search(r'\b(TBD|TODO|lorem|AI|Claude|chatbot|language model)\b',s): bad.append('contains placeholder or tool wording')
+    return bad
+def shade(c,h):
+    e=OxmlElement('w:shd');e.set(qn('w:val'),'clear');e.set(qn('w:fill'),h);c._tc.get_or_add_tcPr().append(e)
+def field(p,f):
+    for t,x in(('begin',0),('',f),('end',0)):
+        r=p.add_run();r.font.size=Pt(8);r.font.color.rgb=GR
+        if t: e=OxmlElement('w:fldChar');e.set(qn('w:fldCharType'),t)
+        else: e=OxmlElement('w:instrText');e.set(qn('xml:space'),'preserve');e.text=x
+        r._r.append(e)
+class Doc:
+    def __init__(s,title,sub,meta):
+        d=s.d=Document();c=d.sections[0];c.page_width,c.page_height=Inches(8.5),Inches(11);c.left_margin=c.right_margin=Inches(.9);c.top_margin=Inches(1.15);c.header_distance=Inches(.4);c.bottom_margin=Inches(.8)
+        st=d.styles['Normal'];st.font.name='Calibri';st.font.size=Pt(11);st.paragraph_format.space_after=Pt(6);st.element.rPr.rFonts.set(qn('w:eastAsia'),'Calibri')
+        for n,z in(('Title',20),('Heading 1',13),('Heading 2',11.5)):
+            x=d.styles[n];x.font.name='Calibri';x.font.size=Pt(z);x.font.bold=True;x.font.color.rgb=G if n!='Title' else RGBColor(0x22,0x22,0x22)
+            rf=x.element.get_or_add_rPr().get_or_add_rFonts();[rf.attrib.pop(qn(q),None) for q in('w:asciiTheme','w:hAnsiTheme','w:eastAsiaTheme','w:cstheme')];rf.set(qn('w:ascii'),'Calibri');rf.set(qn('w:hAnsi'),'Calibri')
+        d.styles['Heading 1'].paragraph_format.space_before=Pt(14);d.styles['Heading 2'].paragraph_format.space_before=Pt(8)
+        for b in d.styles['Title'].element.iter(qn('w:pBdr')): b.getparent().remove(b);break
+        p=c.header.paragraphs[0];p.alignment=AL.CENTER
+        p.add_run().add_picture(H+'/../../bh-logo.png',height=Inches(.55))
+        p=c.footer.paragraphs[0];p.alignment=AL.CENTER;r=p.add_run('PO Box 2518  |  Red Oak, Texas 75154  |  (214) 774-4871  |  Page ');r.font.size=Pt(8);r.font.color.rgb=GR
+        field(p,'PAGE');r=p.add_run(' of ');r.font.size=Pt(8);r.font.color.rgb=GR;field(p,'NUMPAGES')
+        p=d.add_paragraph(title,style='Title');p.alignment=AL.CENTER;p.paragraph_format.space_after=Pt(2)
+        if sub: p=d.add_paragraph();p.alignment=AL.CENTER;r=p.add_run(sub);r.italic=True;r.font.size=Pt(9)
+        cp=d.core_properties;cp.author=cp.last_modified_by='Benevolent House';cp.title=meta;cp.comments='';cp.keywords=''
+        s.kv=[]
+    def flush(s):
+        if not s.kv: return
+        k=s.kv;s.kv=[];t=s.d.add_table(rows=0,cols=2);t.style='Table Grid';s.pale(t)
+        for i in range(0,len(k),2):
+            c=t.add_row().cells
+            for j,(q,v) in enumerate(k[i:i+2]): p=c[j].paragraphs[0];p.paragraph_format.space_after=Pt(2);p.add_run(q.rstrip(':')+': ').bold=True;p.add_run(v)
+        s.gap()
+    def pale(s,t):
+        b=OxmlElement('w:tblBorders')
+        for n in('top','left','bottom','right','insideH','insideV'): e=OxmlElement('w:'+n);[e.set(qn('w:'+a),v) for a,v in(('val','single'),('sz','4'),('color','CFC5B8'))];b.append(e)
+        t._tbl.tblPr.append(b)
+    def gap(s): p=s.d.add_paragraph();p.paragraph_format.space_after=Pt(2);p.paragraph_format.line_spacing=Pt(6)
+    def h(s,x,l=1): s.flush();s.d.add_heading(x,l)
+    def q(s,x):
+        if x: p=s.d.add_paragraph();p.paragraph_format.keep_with_next=True;p.paragraph_format.space_after=Pt(1);p.add_run(x).bold=True
+    def text(s,q,v):
+        s.flush();s.q(q)
+        for x in str(v).split('\n'):
+            if x.strip(): s.d.add_paragraph(x.strip())
+    def line(s,q,v): s.flush();p=s.d.add_paragraph();p.add_run(q.rstrip()+' ').bold=True;p.add_run(v)
+    def table(s,q,cols,rows):
+        s.flush();s.q(q);t=s.d.add_table(rows=1,cols=len(cols));t.style='Table Grid';s.pale(t)
+        for c,x in zip(t.rows[0].cells,cols): shade(c,'E8F1EB');p=c.paragraphs[0];p.paragraph_format.space_after=Pt(1);r=p.add_run(x);r.bold=True;r.font.size=Pt(10)
+        e=OxmlElement('w:tblHeader');t.rows[0]._tr.get_or_add_trPr().append(e)
+        for z in rows:
+            R=t.add_row();R._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
+            for c,x in zip(R.cells,z): p=c.paragraphs[0];p.paragraph_format.space_after=Pt(1);p.add_run(str(x)).font.size=Pt(10)
+        s.gap()
+    def picks(s,q,o,v,multi=False):
+        s.flush();v=v if multi else [v];extra=[x for x in v if x not in o]
+        if multi: s.q(q);p=s.d.add_paragraph()
+        else: p=s.d.add_paragraph();p.add_run(q+'  ').bold=True
+        for x in o:
+            m=x in v or(x=='Other' and extra);p.add_run(('☒ ' if m else '☐ ')+(extra[0] if x=='Other' and extra else x)+'    ')
+    def grid(s,cells,v):
+        s.flush();t=s.d.add_table(rows=0,cols=2);t.style='Table Grid';s.pale(t)
+        for i in range(0,len(cells),2):
+            for c,n in zip(t.add_row().cells,cells[i:i+2]): r=c.paragraphs[0].add_run(n);r.bold=True;r.font.color.rgb=G;c.add_paragraph(v[n])
+        s.gap()
+    def sign(s,w,sig):
+        s.flush();s.d.add_heading('Signatures',1);t=s.d.add_table(rows=0,cols=3);s.pale(t)
+        for l,n,at in(('Prepared by',w.get('confirmed_name') if w.get('doc') else w['submitted_name'],w.get('confirmed_at') if w.get('doc') else w['submitted_at']),('Approved by',w['approved_name'],w['approved_at'])):
+            z=re.sub(',.*','',str(n or '').lower()).split();k=ROLE.get(z[0]+' '+z[-1]) if z else None
+            if not n or not at: raise SystemExit(f'{l}: name or date missing')
+            k=k or (n,'Benevolent House',None)
+            R=t.add_row();R._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'));c=R.cells;c[0].paragraphs[0].add_run(l).bold=True;im=sig.get(k[2])
+            if k[2] and not im: raise SystemExit(f'{l}: signature image missing')
+            if im: c[0].add_paragraph().add_run().add_picture(io.BytesIO(base64.b64decode(im.split(',')[-1])),height=Inches(.5))
+            else: c[0].add_paragraph('Confirmed electronically in the Benevolent House portal')
+            c[1].paragraphs[0].add_run(k[0]).bold=True;c[1].add_paragraph(k[1]);c[2].paragraphs[0].add_run('Date: '+day(at))
+def day(at): 
+    d=datetime.datetime.fromisoformat(at.replace('Z','+00:00')).astimezone(zoneinfo.ZoneInfo('America/Chicago'));return f'{d.month}/{d.day}/{d.year}'
+def make(k,a,meta,item=None,sig=None,kin=False):
+    if k in W3:
+        S=skel(k);D=Doc(S['title'],S.get('subkin') if kin and S.get('subkin') else S['sub'],meta)
+        for b in S['blocks']:
+            t=b['t'];v=a.get(b.get('id'))
+            if t in('part','section'): D.h(b['x']);continue
+            if t=='sub': D.h(b['x'],2);continue
+            if empty(v): continue
+            if t=='kv': D.kv.append((b['q'],str(v)))
+            elif t=='text': D.text(b['q'],v)
+            elif t=='inline': D.line(b['q'],v)
+            elif t=='pick': D.picks(b['q'],b['o'],v)
+            elif t=='multi': D.picks(b['q'],b['o'],v,True)
+            elif t=='table': D.table(b.get('q',''),b['cols'],v)
+            elif t=='grid': D.grid(b['cells'],v)
+    else: # the portal's own printed summary, as HTML from forms.mjs
+        from lxml import html
+        r=html.fromstring(a);T=lambda e:'\n'.join(x.strip() for x in e.text_content().split('\n')).strip();D=Doc(T(r.xpath('//*[contains(@class,"mast")]//*[@class="t"]')[0]),'',meta);q=''
+        for e in r.xpath('//div[contains(@class,"pwdoc")]//*[self::h2 or self::h3 or self::p or self::table or @class="kt"]'):
+            c=e.get('class') or ''
+            if e.xpath('ancestor::table') or e.xpath('ancestor::*[contains(@class,"mast") or contains(@class,"draft")]'): continue
+            if e.tag=='h2' or c=='kt':
+                if T(e).lower().startswith('signature'): break
+                D.h(T(e));q=''
+            elif e.tag=='h3': q=T(e)
+            elif e.tag=='p':
+                if T(e): D.text(q,T(e))
+                q=''
+            elif c=='k':
+                for z in e.xpath('.//tr'):
+                    t=[T(x) for x in z.xpath('./td')]
+                    for m in range(0,len(t)-1,2):
+                        if t[m] and t[m+1]: D.kv.append((t[m],t[m+1]))
+                D.flush()
+            elif e.xpath('.//thead'): D.table(q,[T(x) for x in e.xpath('.//th')],[[T(x) for x in z.xpath('./td')] for z in e.xpath('.//tbody/tr')]);q=''
+    D.flush()
+    if item: D.sign(item,sig or {})
+    return D.d
+def save(d,out,name):
+    os.makedirs(out,exist_ok=True);f=f'{out}/{name}.docx';d.save(f)
+    subprocess.run(['soffice','--headless','--convert-to','pdf:writer_pdf_Export','--outdir',out,f],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    from pypdf import PdfReader,PdfWriter
+    p=f'{out}/{name}.pdf';w=PdfWriter(clone_from=p);w.metadata=None;w.add_metadata({'/Author':'Benevolent House','/Title':d.core_properties.title,'/Creator':'Benevolent House','/Producer':'Benevolent House'});w.write(p);print(f,p,len(w.pages),'pages')
+if __name__=='__main__':
+    KIN='--kinship' in sys.argv;sys.argv=[x for x in sys.argv if x!='--kinship'];m,k,f=sys.argv[1:4];J=json.load(open(f,encoding='utf-8'))
+    if m=='final':
+        w=J['item']
+        if w['status']!='approved' or w['kind']!=k: raise SystemExit('not approved')
+        a=w['doc'] if k in W3 else subprocess.run(['node',H+'/forms.mjs','html',f],check=True,capture_output=True,text=True).stdout
+        if not a: raise SystemExit('no document content')
+    elif k not in W3: raise SystemExit('summaries are built only after approval')
+    else: a=J;w=None
+    kin=bool((J.get('child') or {}).get('kinship_home') or (k=='addendum' and any(x.get('kinship_home') for x in J.get('placements_in_home') or []))) if m=='final' else KIN
+    bad=check(k,a,kin) if m!='final' else []
+    if m=='check': print('\n'.join(bad) or 'OK');sys.exit(bool(bad))
+    if bad: sys.exit('\n'.join(bad))
+    save(make(k,a,sys.argv[5],w,J.get('signatures') if w else None,kin),sys.argv[4],sys.argv[5])
