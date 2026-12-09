@@ -4,7 +4,8 @@
 (function(){
 let FILT={q:"",cm:"",sscc:"",region:"",age:"",flag:"",sort:"home"};let PLS=[],ITEMS=[],REFS=[],INVS=[],RECS=[],RECLOG=[],openPl=null,mode="list",editing=null;
 const MAILFN="https://vlnkonohruekslfoazzx.supabase.co/functions/v1/placement-mail";
-const CMS=["Haddie Mashburn","Tanya Orr","Christopher Orr"];
+/* everyone on staff can be a case manager, so a new hire shows up here once added to the portal */
+const CMS0=["Haddie Mashburn","Tanya Orr","Christopher Orr"];const cmList=cur=>[...new Set(CMS0.concat((typeof APPROVED==="undefined"?[]:APPROVED).filter(a=>a.active&&!a.alias_of&&a.access==="staff"&&a.full_name&&(a.permissions||[]).includes("manage_families")&&!/mashburn/i.test(a.full_name)).map(a=>a.full_name),cur?[cur]:[]))];
 const SSCCS=["TFCN","OCOK","EMPOWER","DFPS","Texans Together","Other"];
 const REFK={cans:"CANS assessment",psych_eval:"Psychological evaluation",psychiatric:"Psychiatric evaluation",therapy:"Therapy",eci:"ECI",thsteps_medical:"Texas Health Steps medical appointment",thsteps_dental:"Texas Health Steps dental appointment",other:"Other"};
 /* DFPS regions by county (Region 3 split by SSCC catchment: 3W west, 3E east) */
@@ -347,7 +348,7 @@ function drawForm(){
   <div><label for="f_isp">Initial service plan meeting by</label><input id="f_isp" type="date" value="${v("isp_due")}"><span class="small muted">Leave blank to use 30 days after placement, the Benevolent House timeline. Enter a different date if the SSCC or the child's package requires it.</span></div>
   <div><label class="chk2"><input type="checkbox" id="f_psy" ${p.psych_due?"checked":""}> Caseworker asked for a psychological evaluation</label><div id="psyBox"><label for="f_psyd">Psychological evaluation due by</label><input id="f_psyd" type="date" value="${v("psych_due")}"></div></div></div>
  <h3>People</h3><div class="pgrid">
-  <div><label for="f_cm">Benevolent House case manager</label><select id="f_cm">${CMS.map(s=>`<option ${p.case_manager===s?"selected":""}>${s}</option>`).join("")}</select></div>
+  <div><label for="f_cm">Benevolent House case manager</label><select id="f_cm">${cmList(p.case_manager).map(s=>`<option ${p.case_manager===s?"selected":""}>${s}</option>`).join("")}</select></div>
   <div><label for="f_7">7-day visit (date and time, if already set)</label><input id="f_7" type="datetime-local" value="${sd}"></div>
   <div><label for="f_cw">Caseworker name</label><input id="f_cw" value="${v("cw_name")}"></div>
   <div><label for="f_cwp">Caseworker phone</label><input id="f_cwp" value="${v("cw_phone")}"></div>
