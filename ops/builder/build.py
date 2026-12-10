@@ -109,7 +109,9 @@ class Doc:
             k=k or (n,'Benevolent House',None)
             R=t.add_row();R._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'));c=R.cells;c[0].paragraphs[0].add_run(l).bold=True;im=sig.get(k[2])
             if k[2] and not im: raise SystemExit(f'{l}: signature image missing')
-            if im: c[0].add_paragraph().add_run().add_picture(io.BytesIO(base64.b64decode(im.split(',')[-1])),height=Inches(.5))
+            if im:
+                pic=c[0].add_paragraph().add_run().add_picture(io.BytesIO(base64.b64decode(im.split(',')[-1])),height=Inches(.5))
+                if pic.width>Inches(1.85): pic.height=int(pic.height*Inches(1.85)/pic.width);pic.width=Inches(1.85)  # never wider than its box
             else: c[0].add_paragraph('Confirmed electronically in the Benevolent House portal')
             c[1].paragraphs[0].add_run(k[0]).bold=True;c[1].add_paragraph(k[1]);c[2].paragraphs[0].add_run('Date: '+day(at))
 def day(at): 

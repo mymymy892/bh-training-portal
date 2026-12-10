@@ -11,7 +11,7 @@ const ALWAYS=["Someone moved in","Someone moved out","Marriage, divorce or separ
 const sigKey=n=>{const a=String(n||"").toLowerCase().split(/\s+/).filter(Boolean);return a.length?SFILE[a[0]+" "+a[a.length-1]]:""};   /* written from the answers, then attached */
 const SFILE={"tanya orr":"sig_torr","christopher orr":"sig_corr","haddie mashburn":"sig_haddie"};
 const STITLE={sig_torr:["Tanya J. Orr, LCPAA","Chief Executive Director"],sig_corr:["Christopher R. Orr, LCPAA","Chief Operating Officer"],sig_haddie:["Haddie Mashburn, LCPAA","Case Manager Supervisor"]};
-const WFN="https://vlnkonohruekslfoazzx.supabase.co/functions/v1/paperwork-writer";let NOTICES=false;let FILES=[];const READ=new Set();let ROWS=[],PLS=[],FAM=[],RECS=[],tab="open",dirty=false,flush=null,seq=0;
+const WFN="https://vlnkonohruekslfoazzx.supabase.co/functions/v1/paperwork-writer";let NOTICES=false;let FILES=[];const READ=new Set();let ROWS=[],PLS=[],FAM=[],RECS=[],tab="open",only="",dirty=false,flush=null,seq=0;
 const c=()=>BHC.client();
 const ymd=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Chicago"});
 const D=s=>s?new Date(String(s).slice(0,10)+"T12:00:00"):null;
@@ -77,12 +77,13 @@ window.paperworkFor=async function(q){try{await load(true)}catch(e){return false
 function list(){dirty=false;flush=null;
  const L=openOnes(),fin=ROWS.filter(w=>!L.includes(w));
  const worst=w=>{const s=state(w).map(o=>o.due||"9999");return s.sort()[0]||"9999"};
- const rows=(tab==="open"?L.slice().sort((a,b)=>worst(a).localeCompare(worst(b))):fin);
- const late=L.filter(w=>state(w).some(o=>o.late)).length,rev=L.filter(w=>w.flag_at||(w.status==="submitted"&&!unread(w))).length;
+ const PICK={late:w=>state(w).some(o=>o.late),lead:w=>w.flag_at||(w.status==="submitted"&&!unread(w))};
+ const late=L.filter(PICK.late).length,rev=L.filter(PICK.lead).length;if(tab!=="open"||(only&&!L.some(PICK[only])))only="";
+ const rows=(tab==="open"?L.filter(w=>!only||PICK[only](w)).sort((a,b)=>worst(a).localeCompare(worst(b))):fin);
  const homes=[...new Set(homesList().filter(h=>["Active","Inactive","Closed"].includes(h.standing)).map(h=>h.home))].sort();
  const btn=w=>w.flag_at?(LEAD()?"Decide":"Open"):unread(w)?"Read and confirm":w.status==="submitted"&&LEAD()?"Review":waits(w)?"Open":["needs_info","changes"].includes(w.status)?(w.saved_at?"Continue":"Start"):"Open";
  $("#view").innerHTML=nav("paperwork")+CSS+`<h1>Paperwork</h1><p class="lead">When a home closes, a child leaves or a child is placed, the document it requires opens here by itself. Enter the information within 3 business days (the next day for a new placement), and the finished document is ready to print once it is approved.</p>
- <div class="stats">${[["",L.length,"Open"],["s-over",late,"Past due"],["s-app",rev,"Waiting for leadership"]].map(([k,n,l])=>`<div class="stat ${k}" style="cursor:default"><b>${n}</b><span>${l}</span></div>`).join("")}</div>
+ <div class="stats">${[["",L.length,"Open",""],["s-over",late,"Past due","late"],["s-app",rev,"Waiting for leadership","lead"]].map(([k,n,l,o])=>`<button type="button" class="stat ${k}" data-only="${o}" aria-pressed="${tab==="open"&&only===o&&!!o}"${n?"":` disabled style="cursor:default"`}><b>${n}</b><span>${l}</span></button>`).join("")}</div>
  ${LEAD()?`<div class="card small noprint" style="display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center"><span><b>Email notices:</b> <span id="ntState">${NOTICES?"On":"Off"}</span>. The child's or home's case manager hears when something opens, when it is due, and 2, 5 and 7 days after, in one email a day with 3 items at most. You hear when something needs approval or is slipping. Each notice shows the state deadline and the minimum standard.</span><button class="btn ghost sm" id="ntGo">${NOTICES?"Turn off":"Turn on"}</button><button class="btn ghost sm" id="ntTry">Send me a sample</button></div>`:""}
  <details class="card" id="pwRules"><summary><b>State deadlines at a glance</b></summary><div class="tscroll"><table class="hometable"><thead><tr><th>Item</th><th>Deadline</th><th>Minimum standard</th></tr></thead><tbody>${RULES.map(r=>`<tr><td data-l="Item">${esc(r[0])}</td><td data-l="Deadline">${esc(r[1])}</td><td data-l="Minimum standard">${r[2]?std(r[2])+(r[3]?`<br><span class="small">Kinship homes: ${std(r[3])}</span>`:""):"Not a state deadline"}</td></tr>`).join("")}</tbody></table></div><p class="small muted">From the Minimum Standards for Child-Placing Agencies, August 2026 edition. Each link opens the state's document. If it opens on page 1, search for the section number.</p></details>
  <details class="card" id="pwNew"><summary><b>Start an addendum or a transfer summary</b></summary>
@@ -91,12 +92,16 @@ function list(){dirty=false;flush=null;
   <div><label for="nh">Home</label><select id="nh"><option value="">Choose a home</option>${homes.map(h=>`<option>${esc(h)}</option>`).join("")}</select></div></div>
   <label for="nd" id="ndl">Date of the change</label><input id="nd" type="date" max="${ymd()}" value="${ymd()}" style="max-width:220px">
   <p><button class="btn sm" id="ngo">Start</button></p></details>
- <div class="tabs" role="tablist"><button role="tab" aria-selected="${tab==="open"}" data-pt="open">Open (${L.length})</button><button role="tab" aria-selected="${tab==="done"}" data-pt="done">Finished (${fin.length})</button></div>
+ <div class="tabs" role="tablist" id="pwList" style="scroll-margin-top:12px"><button role="tab" aria-selected="${tab==="open"}" data-pt="open">Open (${L.length})</button><button role="tab" aria-selected="${tab==="done"}" data-pt="done">Finished (${fin.length})</button></div>
+ ${only?`<p class="small"><b>Showing ${only==="late"?"past due":"waiting for leadership"} (${rows.length}).</b> <button class="btn ghost sm" id="pwAll">Show all open</button></p>`:""}
  ${rows.length?`<div class="tscroll"><table class="hometable"><thead><tr><th>Document</th><th>For</th><th>Event</th><th>State deadline</th><th>${tab==="open"?"What is next":"Result"}</th><th></th></tr></thead><tbody>${rows.map(w=>`<tr><td data-l="Document"><b>${esc(KIND[w.kind])}</b></td><td data-l="For">${esc(subject(w))}${w.placement_id?`<br><span class="small muted">${esc(flip(w.home_label))} home</span>`:""}${cmOf(w)?`<br><span class="small muted">Case manager: ${esc(cmOf(w))}</span>`:""}</td><td data-l="Event" class="small">${esc(EVENT[w.kind])}<br>${esc(fmt(w.event_date))}</td><td data-l="State deadline" class="small">${ruleOf(w)?`<b>${esc(fmt(w.final_due))}</b><br><span class="muted">${esc(ruleOf(w)[0])}</span><br>${std(ruleOf(w)[1])}`:`<span class="muted">None set. Our goal: ${esc(fmt(w.final_due))}</span>`}</td>
   <td data-l="${tab==="open"?"What is next":"Result"}" class="small">${tab==="open"?state(w).map(pill).join("<br>"):w.status==="approved"?`<span class="pill ok">Approved ${esc(stamp(w.approved_at))}</span> by ${esc(w.approved_name)}`:w.status==="on_file"?`<span class="pill ok">Completed copy on file</span>`:`Not needed: ${esc(w.closed_note||"")}`}</td>
   <td><button class="btn ${tab==="open"?"":"ghost"} sm" data-pw="${w.id}">${btn(w)}</button></td></tr>`).join("")}</tbody></table></div>`:`<div class="card muted">${tab==="open"?"Nothing is open. Every document is finished.":"No finished documents yet."}</div>`}`;
  wireNav();
- document.querySelectorAll("[data-pt]").forEach(b=>b.onclick=()=>{tab=b.dataset.pt;list()});
+ document.querySelectorAll("[data-pt]").forEach(b=>b.onclick=()=>{tab=b.dataset.pt;only="";list()});
+ /* the numbers at the top go straight to their items; a single item waiting for leadership opens right away */
+ document.querySelectorAll("[data-only]").forEach(b=>b.onclick=()=>{const o=b.dataset.only,m=o==="lead"&&LEAD()?L.filter(PICK.lead):[];if(m.length===1){open(m[0]);scrollTo(0,0);return}tab="open";only=o;list();$("#pwList").scrollIntoView({block:"start"})});
+ $("#pwAll")&&($("#pwAll").onclick=()=>{only="";list();$("#pwList").scrollIntoView({block:"start"})});
  document.querySelectorAll("[data-pw]").forEach(b=>b.onclick=()=>open(ROWS.find(x=>x.id===+b.dataset.pw)));
  $("#ntGo")&&($("#ntGo").onclick=async()=>{const on=!NOTICES;if(on&&!confirm("Turn on the email notices? Anything open now goes out at the next run, 7:40 AM or 3:40 PM."))return;const{error}=await c().rpc("pw_notices_set",{p_on:on});if(error){toast(error.message);return}NOTICES=on;toast(on?"Notices are on":"Notices are off");list()});
  $("#ntTry")&&($("#ntTry").onclick=async()=>{const b=$("#ntTry");b.disabled=true;try{const s=await BHC.session();const r=await fetch(WFN,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+s.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({action:"sample"})});const j=await r.json();toast(j.sent?`Sent ${j.sent} to ${j.to}`:j.error||"Nothing is due, so there is nothing to show")}catch(e){toast("Not sent")}b.disabled=false});
