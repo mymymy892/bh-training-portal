@@ -17,6 +17,9 @@ begin
   if p_type is not null and p_type not in ('Foster','Kinship','Adoptive') then raise exception 'Choose Foster, Kinship or Adoptive.'; end if;
   if p_sscc is not null and p_sscc not in ('TFCN','OCOK','EMPOWER','DFPS','Texans Together','Other') then raise exception 'Choose an SSCC.'; end if;
   if p_level is not null and (btrim(p_level) = '' or length(p_level) > 80) then raise exception 'Enter the level or service package.'; end if;
+  -- only fills a blank, so an old screen can never write over an answer saved since
+  if exists (select 1 from public.placements where id = p_id and ((p_type is not null and coalesce(btrim(placement_type),'') <> '') or (p_sscc is not null and coalesce(btrim(sscc),'') <> '')
+     or (p_level is not null and coalesce(btrim(service_level),'') <> ''))) then raise exception 'Someone already filled this in. Refresh the page.'; end if;
   update public.placements set placement_type = coalesce(p_type, placement_type), sscc = coalesce(p_sscc, sscc), service_level = coalesce(btrim(p_level), service_level), updated_at = now()
    where id = p_id and discharge_date is null;
   if not found then raise exception 'That placement is not open. Refresh the page.'; end if;
