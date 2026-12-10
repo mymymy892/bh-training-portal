@@ -7,7 +7,7 @@ create table if not exists public.home_docs (
   id bigint generated always as identity primary key,
   home_label text not null,
   item_code text not null check (item_code ~ '^[A-Z0-9-]{2,30}$'),
-  person text not null default '' check (length(person) <= 120),
+  person text not null default '' check (length(person) <= 120),   -- whose document, or which one (for example Upstairs)
   who text not null default 'family' check (who in ('family','staff')),
   status text not null default 'needed' check (status in ('needed','submitted','on_file','waived')),
   note text check (length(note) <= 400),            -- staff note the family sees, e.g. "Please sign a new one with your new address"
@@ -24,7 +24,7 @@ create table if not exists public.home_docs (
   updated_at timestamptz not null default now(),
   unique (home_label, item_code, person),
   -- Benevolent House's own items can never be shown to a family
-  constraint home_docs_staff_items check ((item_code in ('HOME-STUDY','ENV-HEALTH','HOME-INSP','VERIF-CERT','SERVICE-CALL','REFERENCE','BG-REQUEST','BG-ELIG','QLOG-1','QLOG-2','QLOG-3','QLOG-4')) = (who = 'staff'))
+  constraint home_docs_staff_items check ((item_code in ('HOME-STUDY','ENV-HEALTH','HOME-INSP','VERIF-CERT','SERVICE-CALL','REFERENCE','BG-REQUEST','BG-ELIG','BG-CLEAR','BG-RECHECK','REEVAL','FIRE-EVAL','QLOG-1','QLOG-2','QLOG-3','QLOG-4')) = (who = 'staff'))
 );
 create index if not exists home_docs_home on public.home_docs (home_label);
 create index if not exists home_docs_status on public.home_docs (status);
@@ -81,7 +81,7 @@ create policy home_docs_files_remove on storage.objects for delete to authentica
 -- Family view: what their home owes, what they sent, and what is on file. Staff-only items are never shown.
 create or replace function public.hd_mine() returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'home', d.home_label, 'key', public.hd_key(d.home_label), 'item', d.item_code, 'person', d.person,
-    'status', d.status, 'note', d.note, 'file_name', d.file_name, 'expires_on', d.expires_on, 'submitted_at', d.submitted_at, 'reviewed_at', d.reviewed_at)
+    'status', d.status, 'note', d.note, 'sent_back', (d.status = 'needed' and jsonb_array_length(d.prior) > 0), 'file_name', d.file_name, 'expires_on', d.expires_on, 'submitted_at', d.submitted_at, 'reviewed_at', d.reviewed_at)
     order by d.item_code, d.person), '[]'::jsonb)
   from public.home_docs d
   where d.who = 'family' and d.status <> 'waived' and public.pl_is_my_home(d.home_label) $$;
