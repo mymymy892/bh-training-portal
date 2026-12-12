@@ -2,7 +2,7 @@
    time in placement, age, region), the New placement form, each child's first-30-days status, the referral log
    (sent date, entered date and who, completed date), and the two placement emails. */
 (function(){
-let FILT={q:"",cm:"",sscc:"",region:"",age:"",flag:"",sort:"home"};let PLS=[],ITEMS=[],REFS=[],INVS=[],RECS=[],RECLOG=[],openPl=null,mode="list",editing=null;
+let FILT={q:"",cm:"",sscc:"",region:"",age:"",flag:"",sort:"home"};let IINV=[],PLS=[],ITEMS=[],REFS=[],INVS=[],RECS=[],RECLOG=[],openPl=null,mode="list",editing=null;
 const MAILFN="https://vlnkonohruekslfoazzx.supabase.co/functions/v1/placement-mail";
 /* everyone on staff can be a case manager, so a new hire shows up here once added to the portal */
 const CMS0=["Haddie Mashburn","Tanya Orr","Christopher Orr"];const cmList=cur=>[...new Set(CMS0.concat((typeof APPROVED==="undefined"?[]:APPROVED).filter(a=>a.active&&!a.alias_of&&a.access==="staff"&&a.full_name&&(a.permissions||[]).includes("manage_families")&&!/mashburn/i.test(a.full_name)).map(a=>a.full_name),cur?[cur]:[]))];
@@ -51,6 +51,7 @@ window.renderPlacements=async function(){
  const c=BHC.client();
  if(!APP().length){try{await loadApproved()}catch(e){}}
  const[a,b,r,iv,rc]=await Promise.all([c.from("placements").select("*").order("placement_date",{ascending:false}).range(0,4999),c.from("placement_items").select("*"),c.from("placement_referrals").select("*").order("sent_on"),c.from("placement_inventories").select("*"),c.from("placement_records").select("*").range(0,9999)]);
+ try{const q=await c.from("isp_invites").select("id,placement_id,cycle,meeting_at,zoom,recipients,subject,html,sent_to,sent_at,sent_by_name").order("sent_at",{ascending:false}).range(0,4999);IINV=q.error?[]:(q.data||[])}catch(e){IINV=[]}
  if(a.error){$("#view").innerHTML=nav("placements")+`<div class="card">Could not load: ${esc(a.error.message)}</div>`;wireNav();return}
  PLS=a.data||[];ITEMS=b.data||[];REFS=r.data||[];INVS=iv.data||[];RECS=(rc&&rc.data)||[];draw()};
 const invsOf=id=>INVS.filter(i=>i.placement_id===id);
@@ -189,6 +190,8 @@ function detail(){
  wireInv(p);
  document.querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>recForm(p,b.dataset.rec));
  document.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>spForm(p,+b.dataset.sp));
+ document.querySelectorAll("[data-ispinv]").forEach(b=>b.onclick=()=>ispInvForm(p,+b.dataset.ispinv));
+ document.querySelectorAll("[data-ispprint]").forEach(b=>b.onclick=()=>ispPrint(p,+b.dataset.ispprint));
  document.querySelectorAll("[data-mail]").forEach(b=>b.onclick=()=>sendMail(p,b.dataset.mail));
  document.querySelectorAll("[data-tog]").forEach(b=>b.onclick=async()=>{const[k,on]=b.dataset.tog.split("|");const{error}=await BHC.client().rpc("pl_item",{p_id:p.id,p_item:k,p_file:null,p_note:null,p_done:on==="1"});if(error){toast(error.message);return}renderPlacements()});
  document.querySelectorAll("[data-file]").forEach(b=>b.onclick=async()=>{const w=window.open("","_blank");const{data,error}=await BHC.client().storage.from("certificates").createSignedUrl(b.dataset.file,300);if(error||!data){if(w)w.close();toast("Could not open the file");return}w.location=data.signedUrl});
@@ -270,7 +273,10 @@ function spSection(p){
    else{const dl=Math.round((dd-t)/864e5);pill=dl<=14?`<span class="pill due">Due in ${dl} days</span>`:""}}
   const sig=g("sigs");if(sig&&/pending/i.test(sig.rec_text||""))pill+=` <span class="pill due">Signatures pending</span>`;
   const fu=g("fu");if(fu&&/yes/i.test(fu.rec_text||"")&&!g("fu_done"))pill+=` <span class="pill due">Follow-up open</span>`;
-  return `<tr><td><b>${n===0?"Initial service plan":"Service plan review "+n}</b>${pill?"<br>"+pill:""}</td>${SPF.map(([f])=>{const x=g(f);return `<td class="small">${x?esc((x.rec_date?dshort(x.rec_date):"")+(x.rec_text?(x.rec_date?" · ":"")+x.rec_text:"")):'<span class="muted">-</span>'}${x&&x.note&&f==="fu"?"<br>"+esc(x.note):""}</td>`}).join("")}
+  const iv=IINV.find(x=>x.placement_id===p.id&&x.cycle===n);
+  const ivTxt=iv?`<br><span class="small">Invitation emailed ${esc(dlocal(iv.sent_at))} for ${esc(ivWhen(iv.meeting_at))} to ${(iv.recipients||[]).length} ${(iv.recipients||[]).length===1?"person":"people"}</span> <button class="btn ghost sm" data-ispprint="${iv.id}">Print proof</button>`:"";
+  const ivBtn=p.discharge_date||mt&&mt.rec_date?"":`<br><button class="btn ghost sm" data-ispinv="${n}" style="margin-top:4px">${iv?"Send a new invitation":"Send meeting invitation"}</button>`;
+  return `<tr><td><b>${n===0?"Initial service plan":"Service plan review "+n}</b>${pill?"<br>"+pill:""}${ivTxt}${ivBtn}</td>${SPF.map(([f])=>{const x=g(f);return `<td class="small">${x?esc((x.rec_date?dshort(x.rec_date):"")+(x.rec_text?(x.rec_date?" · ":"")+x.rec_text:"")):'<span class="muted">-</span>'}${x&&x.note&&f==="fu"?"<br>"+esc(x.note):""}</td>`}).join("")}
   <td><button class="btn ghost sm" data-sp="${n}">Update</button></td></tr>`}).join("");
  const next=cyc.length;
  return head+`<div class="tscroll"><table class="hometable"><thead><tr><th>Plan</th>${SPF.map(f=>`<th>${f[1]}</th>`).join("")}<th></th></tr></thead><tbody>${rows||`<tr><td colspan="9" class="muted">No service plans on file yet.</td></tr>`}</tbody></table></div>
@@ -286,6 +292,55 @@ function spForm(p,n){const g=f=>recOf(p.id,`isp${n}_${f}`)||{};
    const same=k==="date"?(cur.rec_date||"")===v:(cur.rec_text||"")===v;if(same&&!(f==="fu"&&(cur.note||"")!==note))continue;if(!v&&!cur.placement_id)continue;
    const{error}=await BHC.client().rpc("pl_rec_set",{p_placement:p.id,p_key:`isp${n}_${f}`,p_date:k==="date"?(v||null):null,p_text:k==="text"?v:(v?"":"Cleared"),p_note:note});if(error){toast(error.message);return}}
   toast("Saved");renderPlacements()}}
+
+/* ---------- Service plan meeting invitation (Dec 11, 2026) ----------
+   Haddie enters the meeting date, time and Zoom link and picks who to invite. The email goes from Benevolent House to her,
+   with everyone else as a hidden copy so families never see each other's addresses. The portal keeps the full list,
+   and "Print proof" gives licensing and SSCC auditors a page showing who was invited and when. */
+const ivWhen=t=>{if(!t)return"";const d=new Date(t);const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",weekday:"long",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"}).formatToParts(d).map(x=>[x.type,x.value]));const n=+p.day,o=n%100>=11&&n%100<=13?"th":["th","st","nd","rd"][n%10]||"th";return `${p.weekday}, ${p.month} ${n}${o} at ${p.hour}:${p.minute} ${p.dayPeriod}`};
+const IV_WHO=["Parent","Caseworker","Caseworker's supervisor","Foster parent","Attorney ad litem","CASA","Guardian ad litem","Therapist","SSCC staff","Other"];
+function ispInvForm(p,n){const box=$("#spForm");
+ const fam=APP().filter(a=>a.active&&a.access==="caregiver"&&a.home_label===p.home_label&&!a.alias_of);
+ const prev=IINV.find(x=>x.placement_id===p.id);const fixed=new Set([p.cw_email,p.cw_sup_email,...fam.map(a=>a.email)].filter(Boolean).map(e=>e.toLowerCase()));
+ const extra=prev?(prev.recipients||[]).filter(r=>!fixed.has(r.email)):[];
+ const ck=(e,who,label,on)=>`<label class="chk2" style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-ivr="${esc(e)}" data-ivw="${esc(who)}" ${on?"checked":""}> ${esc(label)} <span class="small muted">${esc(e)}</span></label>`;
+ const row=(e,w)=>`<div class="ivrow" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><input type="email" class="ive" placeholder="name@example.com" value="${esc(e||"")}" style="flex:2;min-width:200px"><select class="ivw" style="flex:1;min-width:150px">${IV_WHO.map(o=>`<option ${o===(w||"Parent")?"selected":""}>${o}</option>`).join("")}</select><button type="button" class="btn ghost sm ivx">Remove</button></div>`;
+ box.innerHTML=`<div class="card"><h3 style="margin-top:0">Meeting invitation: ${n===0?"initial service plan":"service plan review "+n}</h3>
+ <p class="small muted" style="margin-top:0">Everyone is sent a hidden copy (BCC), so no one sees another person's email address. The portal keeps the full list, and Print proof shows who was invited and when.</p>
+ <div class="pgrid"><div><label for="iv_d">Meeting date</label><input type="date" id="iv_d"></div><div><label for="iv_t">Time (Central)</label><input type="time" id="iv_t" step="300"></div></div>
+ <label for="iv_z">Zoom link</label><input id="iv_z" type="url" placeholder="https://us02web.zoom.us/j/..." style="width:100%">
+ <label for="iv_l">Location <span class="small muted">(only if it is in person or by phone)</span></label><input id="iv_l" maxlength="200" style="width:100%">
+ <h4 style="margin-bottom:4px">Who to invite</h4>
+ ${p.cw_email?ck(p.cw_email,"Caseworker","Caseworker: "+(p.cw_name||""),true):`<p class="small" style="color:var(--brown-dk)">No caseworker email on this placement. Add it below, or with Edit on the placement.</p>`}
+ ${p.cw_sup_email?ck(p.cw_sup_email,"Caseworker's supervisor","Caseworker's supervisor: "+(p.cw_sup_name||""),false):""}
+ ${fam.map(a=>ck(a.email,"Foster parent","Foster parent: "+(a.full_name||""),true)).join("")}
+ <p class="small" style="margin:10px 0 2px"><b>Parents and others</b> (attorney, CASA, therapist, SSCC)${extra.length?`. Filled in from the last invitation, so check they still apply.`:""}</p>
+ <div id="ivRows">${(extra.length?extra:[{email:"",who:"Parent"}]).map(r=>row(r.email,r.who)).join("")}</div>
+ <p><button type="button" class="btn ghost sm" id="ivAdd">Add another person</button></p>
+ <label for="iv_m">Message <span class="small muted">(optional)</span></label><textarea id="iv_m" maxlength="1200" rows="3" style="width:100%"></textarea>
+ <p style="margin-top:12px"><button class="btn sm" id="ivGo">Send invitation</button> <button class="btn ghost sm" id="ivX">Cancel</button></p><p class="small" id="ivMsg" role="status"></p></div>`;
+ box.scrollIntoView({block:"nearest"});
+ const wireRows=()=>box.querySelectorAll(".ivx").forEach(b=>b.onclick=()=>{b.closest(".ivrow").remove()});wireRows();
+ $("#ivAdd").onclick=()=>{$("#ivRows").insertAdjacentHTML("beforeend",row("",""));wireRows()};
+ $("#ivX").onclick=()=>{box.innerHTML=""};
+ $("#ivGo").onclick=async()=>{const d=$("#iv_d").value,t=$("#iv_t").value,z=$("#iv_z").value.trim(),l=$("#iv_l").value.trim();
+  if(!d||!t){toast("Add the meeting date and time.");return}if(!z&&!l){toast("Add the Zoom link or where the meeting is held.");return}
+  const rec=[...box.querySelectorAll("[data-ivr]")].filter(c=>c.checked).map(c=>({email:c.dataset.ivr,who:c.dataset.ivw}));
+  for(const r of box.querySelectorAll(".ivrow")){const e=r.querySelector(".ive").value.trim();if(!e)continue;if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/.test(e)){toast("Check this email address: "+e);return}rec.push({email:e.toLowerCase(),who:r.querySelector(".ivw").value})}
+  if(!rec.length){toast("Choose at least one person to invite.");return}
+  if(!confirm(`Send the meeting invitation for ${ivWhenLocal(d,t)} to ${rec.length} ${rec.length===1?"person":"people"} as hidden copies?`))return;
+  const b=$("#ivGo");b.disabled=true;$("#ivMsg").textContent="Sending…";
+  try{const ses=await BHC.session();const r=await fetch(MAILFN,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({placement_id:p.id,kind:"isp_invite",cycle:n,meeting_at:d+"T"+t,zoom:z,location:l,message:$("#iv_m").value,recipients:rec})});
+   const j=await r.json().catch(()=>({}));if(!j.sent){b.disabled=false;$("#ivMsg").textContent="";toast("Not sent: "+(j.error||"please try again"));return}
+   toast(`Invitation sent to ${j.count} ${j.count===1?"person":"people"}.`);renderPlacements()}catch(e){b.disabled=false;$("#ivMsg").textContent="";toast("Not sent. Please check your connection and try again.")}}}
+const ivWhenLocal=(d,t)=>{const[y,m,dd]=d.split("-").map(Number);const[h,mi]=t.split(":").map(Number);const x=new Date(y,m-1,dd,h,mi);const n=dd,o=n%100>=11&&n%100<=13?"th":["th","st","nd","rd"][n%10]||"th";return x.toLocaleDateString("en-US",{weekday:"long",month:"long"})+" "+n+o+" at "+x.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
+function ispPrint(p,id){const iv=IINV.find(x=>x.id===id);if(!iv)return;const w=window.open("","_blank");if(!w){toast("Allow pop-ups to print");return}
+ const sent=new Date(iv.sent_at).toLocaleString("en-US",{timeZone:"America/Chicago",month:"long",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
+ w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Service plan meeting invitation</title><style>body{font-family:Arial,Helvetica,sans-serif;color:#2B2320;max-width:760px;margin:30px auto;padding:0 20px;font-size:14px}h1{font-size:20px;margin:8px 0 4px}table{border-collapse:collapse;width:100%;margin:8px 0 16px}td,th{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top}th{background:#F1ECE6}.email{border:1px solid #ccc;padding:12px 16px;border-radius:6px}@media print{button{display:none}}</style></head><body>
+ <img src="${location.origin}/bh-logo.png" alt="Benevolent House" style="height:48px"><h1>Service plan meeting invitation</h1>
+ <table><tr><th style="width:30%">Child</th><td>${esc(p.child_name)}</td></tr><tr><th>Plan</th><td>${iv.cycle===0?"Initial service plan":"Service plan review "+iv.cycle}</td></tr><tr><th>Meeting</th><td>${esc(ivWhen(iv.meeting_at))} (Central Time)</td></tr><tr><th>Sent</th><td>${esc(sent)} by ${esc(iv.sent_by_name||"")}</td></tr><tr><th>From</th><td>${esc(iv.sent_to)} (Benevolent House)</td></tr><tr><th>Subject</th><td>${esc(iv.subject)}</td></tr></table>
+ <h2 style="font-size:16px">Invited (each received a hidden copy)</h2><table><tr><th>Email</th><th>Role</th></tr>${(iv.recipients||[]).map(r=>`<tr><td>${esc(r.email)}</td><td>${esc(r.who)}</td></tr>`).join("")}</table>
+ <h2 style="font-size:16px">The email</h2><div class="email">${iv.html}</div><p><button onclick="print()">Print</button></p></body></html>`);w.document.close()}
 
 function invSection(p){
  const sch=invSch(p);const dx=invsOf(p.id).find(i=>i.kind==="discharge");
