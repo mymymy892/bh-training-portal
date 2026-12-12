@@ -383,7 +383,7 @@ function openPersonBy(email,name){const e=(email||"").toLowerCase();const a=APPR
 let LOGONLY=null;
 function wireNames(){document.querySelectorAll("[data-pname]").forEach(a=>a.onclick=e=>{e.preventDefault();e.stopPropagation();if(openPersonBy(a.dataset.pname,a.dataset.pn||"")&&a.dataset.only){LOGONLY=a.dataset.only;renderPerson(sel.id)}})}
 function renderPerson(id){sel=PEOPLE.find(p=>p.id===id);if(!sel)return;const p=sel;
- let h=nav("records")+`<div class="noprint bar"><button class="btn ghost sm" id="back">All people</button><span class="spacer"></span><a class="btn ghost sm" href="../?view=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">See their view</a>${can("print_records")?`<button class="btn ghost sm" id="allCerts">Print all certificates</button><button class="btn sm" onclick="window.print()">Print training log</button>`:""}</div>
+ let h=nav("records")+`<div class="noprint bar"><button class="btn ghost sm" id="back">All people</button><span class="spacer"></span><a class="btn ghost sm" href="../?view=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">See their view</a>${!PREVIEW&&can("manage_staff")&&p.id!==ME.id&&APPROVED.some(a=>a.email===(p.email||"").toLowerCase()&&a.active&&["staff","leadership"].includes(a.access))?`<a class="btn ghost sm" href="./?as=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">See their Staff Dashboard</a>`:""}${can("print_records")?`<button class="btn ghost sm" id="allCerts">Print all certificates</button><button class="btn sm" onclick="window.print()">Print training log</button>`:""}</div>
  ${printLog(p)}<div class="screenonly">
  <h1>${esc(p.full_name||p.email)}</h1><p class="lead">${p.home_label?(homesList().some(h=>h.home===p.home_label)?`<a href="#" id="toHome" title="Open this home">${esc(p.home_label)}</a>`:esc(p.home_label)):""}${p.caregiver_type?" · "+esc(p.caregiver_type):""} · ${esc(p.email)}</p>${(()=>{const s=summary(p);const pb=(k,cls,txt)=>`<button type="button" class="pill ${cls} pillbtn${LOGONLY===k?" on":""}" data-only="${k}" title="Show only these trainings">${txt}</button>`;return `<div class="strip">${s.over?pb("over","over",s.over+" past due"):""}${s.due?pb("due","due",s.due+" due soon"):""}${s.missing?pb("none","none",s.missing+" not started"):""}${!s.over&&!s.due&&!s.missing?`<span class="pill ok">All required trainings current</span>`:""}${LOGONLY?` <a href="#" id="showAll" class="small">Show all trainings</a>`:(s.over||s.due||s.missing)?` <span class="small muted">Click any of these to see just those trainings.</span>`:""}</div>`})()}<div id="logwrap">${logTable(p)}</div>
  <details class="legend noprint"><summary>About these records</summary><p>"Portal course" trainings are graded and signed in the portal. "BH record" comes from the training records kept before the portal. "Self-reported" means the person recorded the training themselves; it becomes "Verified" once staff checks the sign-in sheet or certificate. Use Edit on that row to correct a date, hours or trainer; every change is kept in the history below. Staff do not enter or edit their own records. Leadership can enter and correct their own, and every entry and change is kept in the history below and on the Activity page.</p></details>
@@ -1030,12 +1030,33 @@ function editSite(x){const isNew=!x;x=x||{name:"",cat:"Other",url:"",login:"",us
   if(res.error){toast("Could not save: "+res.error.message);return}BHC.log("site_edit",row.name);toast("Saved");renderSites()};
  $("#sdel")&&($("#sdel").onclick=async()=>{if(!confirmRemove("site:"+x.id))return;const{error}=await BHC.client().from("bh_sites").delete().eq("id",x.id);if(error){toast("Could not delete: "+error.message);return}BHC.log("site_delete",x.name);toast("Deleted");renderSites()})}
 let pwWarned=0;function confirm2(){if(Date.now()-pwWarned<6000)return true;pwWarned=Date.now();toast("Please do not save passwords here. Press Save again if this is not a password.");return false}
+/* ---------- Leadership preview (Dec 11, 2026): see the Staff Dashboard exactly as a staff member's access shows it.
+   Read only: every save, send, upload or log is stopped, so nothing changes while previewing. ---------- */
+let PREVIEW=null;
+async function startPreview(){const id=new URLSearchParams(location.search).get("as");if(!id||!can("manage_staff"))return;
+ const c=BHC.client();const{data:t}=await c.from("profiles").select("id,email,full_name,role,caregiver_type,home_label,home_id,created_at").eq("id",id).maybeSingle();if(!t)return;
+ const{data:a}=await c.from("approved_people").select("access,permissions,active").eq("email",(t.email||"").toLowerCase()).maybeSingle();
+ PERMS=a&&a.access==="leadership"?PERMS.slice():(a&&a.active&&a.permissions)||[];PREVIEW={name:t.full_name||t.email,me:ME};ME=Object.assign(t,{_email:t.email});
+ const NO={message:"Preview only. Nothing was saved."};
+ const dead=()=>{const x=new Proxy(function(){},{get(_,k){if(k==="then")return(ok,bad)=>Promise.resolve({data:null,error:NO}).then(ok,bad);return()=>x},apply(){return x}});return x};
+ const READ=new Set(["my_permissions","my_legacy_training","staff_questions","staff_activity","inactive_reasons","activity_extra"]);
+ const wrap=(o,bad)=>new Proxy(o,{get(t,k){if(bad.includes(k))return dead;const v=t[k];return typeof v==="function"?v.bind(t):v}});
+ const real=BHC.client;BHC.client=()=>{const cl=real();return new Proxy(cl,{get(t,k){
+  if(k==="rpc")return(fn,...r)=>fn==="my_role"?Promise.resolve({data:ME.role,error:null}):READ.has(fn)?t.rpc(fn,...r):dead();
+  if(k==="from")return tb=>wrap(t.from(tb),["insert","update","upsert","delete"]);
+  if(k==="storage")return{from:b=>wrap(t.storage.from(b),["upload","remove","update","move","copy"])};
+  const v=t[k];return typeof v==="function"?v.bind(t):v}})};
+ BHC.log=()=>Promise.resolve();BHC.visit=()=>Promise.resolve();BHC.uploadCert=async()=>{toast(NO.message);return null};
+ const rf=window.fetch.bind(window);window.fetch=(u,o)=>{const m=((o&&o.method)||"GET").toUpperCase();if(m!=="GET"&&/functions\/v1\/|jotform/.test(String(u))){toast(NO.message);return Promise.resolve(new Response(JSON.stringify({error:NO.message}),{status:403,headers:{"Content-Type":"application/json"}}))}return rf(u,o)};
+ const bar=document.createElement("div");bar.className="noprint";bar.setAttribute("role","status");bar.style.cssText="position:sticky;top:0;z-index:50;background:#FFF4D6;border-bottom:2px solid #E9B949;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:.95rem";
+ bar.innerHTML=`<b>Previewing the Staff Dashboard as ${esc(PREVIEW.name)}.</b><span>This is what their access shows. Nothing you click here is saved or sent.</span><a class="btn ghost sm" href="./">Exit preview</a>`;document.body.prepend(bar)}
 let idleT=null;function idle(){clearTimeout(idleT);idleT=setTimeout(async()=>{if(window.paperworkFlush)await window.paperworkFlush();await BHC.signOut();location.reload()},30*60*1000)}
 ["click","keydown","mousemove","touchstart"].forEach(ev=>document.addEventListener(ev,idle,{passive:true}));
 async function start(u){
  let p;try{p=await BHC.profile(true)}catch(e){}
  if(!p){$("#view").innerHTML=`<div class="card"><h1>This page is for Benevolent House staff</h1><p>Your email is not set up for the admin page. Your own trainings are on the <a href="../">portal home</a>.</p><p><button class="btn ghost sm" id="so">Sign out</button></p></div>`;$("#so").onclick=async()=>{await BHC.signOut();location.reload()};return}
  ME=p;try{const r=await BHC.client().rpc("my_permissions");PERMS=r.data||[]}catch(e){PERMS=[]}
+ try{await startPreview()}catch(e){console.warn("preview",e)}
  $("#who").textContent=(p.full_name||p._email);$("#hdrOut").classList.remove("hidden");$("#hdrOut").onclick=async()=>{if(window.paperworkFlush)await window.paperworkFlush();await BHC.signOut();location.reload()};
  if(!(can("view_training")||can("manage_families"))){$("#view").innerHTML=`<div class="card"><h1>This page is for Benevolent House staff</h1><p>You are signed in as ${esc(p.full_name||p._email)}. Your own trainings and certificates are on the <a href="../">portal home</a>.</p><p><button class="btn ghost sm" id="so">Sign out</button></p></div>`;$("#so").onclick=async()=>{await BHC.signOut();location.reload()};return}
  idle();try{BHC.visit()}catch(e){}$("#view").innerHTML=`<div class="card">Loading…</div>`;

@@ -119,6 +119,11 @@ def day(at):
 def make(k,a,meta,item=None,sig=None,kin=False):
     if k in W3:
         S=skel(k);D=Doc(S['title'],S.get('subkin') if kin and S.get('subkin') else S['sub'],meta)
+        if k=='addendum': # Dec 11, 2026 (Ms. Orr): the addendum's effective date is the date of the change, shown at the top
+            ev=(item or {}).get('event_date') if isinstance(item,dict) else None
+            try: ed=datetime.date.fromisoformat(ev).strftime('%B %-d, %Y') if ev else str(a.get('date') or '')
+            except Exception: ed=str(a.get('date') or '')
+            if ed: p=D.d.add_paragraph();p.alignment=AL.CENTER;r=p.add_run('Effective date: '+ed);r.bold=True;r.font.size=Pt(11)
         for b in S['blocks']:
             t=b['t'];v=a.get(b.get('id'))
             if t in('part','section'): D.h(b['x']);continue

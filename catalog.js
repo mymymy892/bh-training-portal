@@ -10,7 +10,7 @@ window.CATALOG=[
   blurb:"One hour: what TST-FC is and why Benevolent House uses it (40 minutes, from the opening and Module 1), and the Service Packages and billing requirements (20 minutes), which is the billing portion of the T3C Policy and Procedure Training."},
 {code:"TST-Q", renew:3, cycle:"quarter", start:"2027-01-01", window:45, aud:"both", title:"TST-FC Ongoing Training (Quarterly Sessions)", hours:1, who:"All caregivers and staff", freq:"Four 1-hour sessions a year, one each quarter", status:"live", module:"tst-q", group:"T3C Credential", req:true,
   blurb:"Session 1, The Alarm System, is open now: what trauma is, the low road, fight, flight and freeze, and updating your child's Managing Emotions Guide. Sessions 2 to 4 open in their quarters."},
- {code:"CWB", renew:3, cycle:"quarter", window:45, aud:"caregiver", link:"https://form.jotform.com/252847200087052", linkNote:"Fill it out any time during the quarter, by the last day of March, June, September or December.", linkLabel:"Open the check-in", title:"Quarterly Caregiver Well-Being and Support Check-In", hours:0, who:"All caregivers", freq:"Once each quarter, same cycle for every family", status:"record", group:"T3C Credential", req:true,
+ {code:"CWB", renew:3, cycle:"quarter", window:45, aud:"caregiver", link:"https://form.jotform.com/252847200087052", linkNote:"Fill it out once each quarter, by the last day of January, April, July or October. Then come back here and click I sent my check-in.", selfDone:true, linkLabel:"Open the check-in", title:"Quarterly Caregiver Well-Being and Support Check-In", hours:0, who:"All caregivers", freq:"Once each quarter, same cycle for every family", status:"record", group:"T3C Credential", req:true,
   blurb:"A short check-in on how you and your household are doing, so Benevolent House can support you."},
  {code:"HT-BTO", renew:0, aud:"none", title:"Human Trafficking Training (Be The One, earlier course)", hours:2, who:"Earlier records only", freq:"Replaced by the DFPS Universal course in November 2026", status:"record", group:"Required Annual",
   blurb:"Kept on the training log for the record. The Universal Human Trafficking Prevention course replaces it."},
@@ -73,7 +73,9 @@ window.CATALOG=[
 /* When a training is due again: renew = months between completions (0 = once). */
 /* calendar month and year in Central time, so a check-in late on the last evening of a quarter counts for that quarter */
 window.BH_CT=function(d){try{const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"numeric"}).formatToParts(d);return{y:+p.find(x=>x.type==="year").value,m:+p.find(x=>x.type==="month").value-1}}catch(e){return{y:d.getFullYear(),m:d.getMonth()}}};
-window.BH_QEND=function(d){const t=window.BH_CT(d);return new Date(t.y,Math.floor(t.m/3)*3+3,0,12)};
+/* Dec 11, 2026 (Ms. Orr): BH's quarters end on the last day of January, April, July and October
+   (November to January, February to April, May to July, August to October), the same months as the quarterly visits */
+window.BH_QEND=function(d){const t=window.BH_CT(d);const k=(t.m+2)%12,em=Math.floor(k/3)*3,y=t.y+(t.m>=10?1:0);return new Date(y,em+1,0,12)};
 window.BH_DUE=function(c,iso,now){now=now||new Date();
  /* quarterly items keep every family on the same calendar quarter. Never done: due by the end of this quarter.
     Done: due by the end of the quarter after the one it was done in, so a missed quarter shows as past due. */
