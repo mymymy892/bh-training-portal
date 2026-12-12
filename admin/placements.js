@@ -272,7 +272,9 @@ function spSection(p){
    else if(dd<t)pill=`<span class="pill over">Past due ${Math.round((t-dd)/864e5)} days</span>`;
    else{const dl=Math.round((dd-t)/864e5);pill=dl<=14?`<span class="pill due">Due in ${dl} days</span>`:""}
    /* the invitation should go out at least 2 weeks before the meeting; flag it 3 weeks out so there is time */
-   if(!(mt&&mt.rec_date)&&!g("notice")&&!p.discharge_date&&Math.round((dd-t)/864e5)<=21)pill+=` <span class="pill due">Invitation not sent yet</span>`}
+   if(n>0&&!(mt&&mt.rec_date)&&!g("notice")&&!p.discharge_date&&Math.round((dd-t)/864e5)<=21)pill+=` <span class="pill due">Invitation not sent yet</span>`}
+  /* the initial meeting invitation goes out within 7 days of placement (Ms. Orr, Dec 11, 2026) */
+  if(n===0&&!g("notice")&&!(g("meeting")&&g("meeting").rec_date)&&!p.discharge_date&&p.placement_date){const d7=new Date(D(p.placement_date));d7.setDate(d7.getDate()+7);pill+=` <span class="pill ${d7<t?"over":"due"}">Invitation ${d7<t?"late, was due":"due by"} ${esc(dshort(d7.toISOString().slice(0,10)))}</span>`}
   const sig=g("sigs");if(sig&&/pending/i.test(sig.rec_text||""))pill+=` <span class="pill due">Signatures pending</span>`;
   const fu=g("fu");if(fu&&/yes/i.test(fu.rec_text||"")&&!g("fu_done"))pill+=` <span class="pill due">Follow-up open</span>`;
   const iv=IINV.find(x=>x.placement_id===p.id&&x.cycle===n);
