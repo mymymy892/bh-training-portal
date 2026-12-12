@@ -33,6 +33,8 @@ const std=n=>`<a href="${STD}#search=${encodeURIComponent(n.split("(")[0])}" tar
 const unread=w=>w.status==="submitted"&&!!w.doc&&!w.uploaded&&!w.confirmed_at;
 const DLAB={"Home to a parent":"Reunification with a parent","Relative or kinship caregiver":"Placed with a relative or kinship family","Another Benevolent House home":"In-agency transfer","Discharge notice we submitted":"Discharge notice submitted by Benevolent House","Another foster home or agency":"Moved to another agency or home"};
 const plOf=w=>PLS.find(p=>p.id===w.placement_id);
+/* Dec 11, 2026: sending a discharge summary is optional; only a box checked on the form adds the send step */
+const wantsSend=w=>((w.data||{}).send||[]).length>0;
 const subject=w=>w.placement_id?flip((plOf(w)||{}).child_name||"Child"):flip(w.home_label);
 const spanWords=(a,b)=>{if(!a||!b)return"";const x=D(a),y=D(b);let m=(y.getFullYear()-x.getFullYear())*12+y.getMonth()-x.getMonth();if(y.getDate()<x.getDate())m--;if(m<1){const d=days(a,b);return d+(d===1?" day":" days")}const Y=Math.floor(m/12);m%=12;return[Y?Y+(Y===1?" year":" years"):"",m?m+(m===1?" month":" months"):""].filter(Boolean).join(" and ")};
 const DONE=w=>["approved","on_file","cancelled"].includes(w.status);
@@ -45,7 +47,7 @@ function state(w){const t=ymd();const out=[];
  if(w.status==="writing"&&!w.flag_at)out.push({k:"write",t:"Being written",due:w.final_due});
  if(unread(w))out.push({k:"read",t:"Case manager reads and confirms",due:w.final_due});else if(w.status==="submitted")out.push({k:"review",t:"Waiting for approval",due:w.final_due});
  if(w.ccr_due&&!w.ccr_on&&w.status!=="cancelled")out.push({k:"ccr",t:"Update the home in the State's system",due:w.ccr_due});
- if((w.status==="approved"||w.status==="on_file")&&!w.provided_on&&(w.kind==="discharge"||w.kind==="transfer"))out.push({k:"give",t:w.kind==="discharge"?(RUN(w.data||{})?"Send to the caseworker":"Give to the receiving caregiver"):"Send to the receiving agency",due:w.final_due});
+ if((w.status==="approved"||w.status==="on_file")&&!w.provided_on&&(w.kind==="transfer"||(w.kind==="discharge"&&wantsSend(w))))out.push({k:"give",t:w.kind==="discharge"?"Send a copy to "+((w.data||{}).send_to||"the next caregiver"):"Send to the receiving agency",due:w.final_due});
  if((w.status==="approved"||w.status==="on_file")&&!w.provided_on&&w.kind==="admission")out.push({k:"give",t:"Give to the caregivers and providers",due:w.approved_at?addD(new Date(w.approved_at).toLocaleDateString("en-CA",{timeZone:"America/Chicago"}),5):w.final_due});
  if(w.kind==="plan72"&&!w.provided_on&&w.status!=="cancelled")out.push({k:"give",t:"Give the admission information to the caregivers",due:addD(w.event_date,1)});
  if(w.alert)out.push({k:"alert",t:w.alert,due:null,bad:true});
@@ -156,7 +158,9 @@ const DISCHARGE=w=>{const p=plOf(w)||{},n=first(p.child_name);return[
   {k:"pick",t:"sel",q:`Who took ${n} to the new placement`,o:["The caseworker","The foster parents","Benevolent House staff","The child's parent","The relative or new caregiver","Law enforcement","Someone else"],show:d=>MOVES(d),req:1},
   {k:"along",t:"yn",q:"Did a foster parent or our staff go too?",hint:"The standard asks for this unless a parent or law enforcement drives. 26 TAC 749.1251(c)(1).",why:"No",whyq:"Why not? One sentence is fine.",show:d=>MOVES(d)&&["The caseworker","The relative or new caregiver","Someone else"].includes(d.pick),req:1},
   {k:"to_name",t:"text",q:"That person's name and phone number",show:d=>MOVES(d)&&["The child's parent","The relative or new caregiver","Someone else"].includes(d.pick),req:1},
-  {k:"recv",t:"area",q:"Who gets this summary",hint:"The new caregiver or placement: name, and phone number or email. If you only have the caseworker, list the caseworker and ask who the new caregiver is.",show:d=>!RUN(d),req:1,min:8},
+  {k:"send",t:"checks",q:"Send a copy of this summary",o:["Yes, send a copy to the next caregiver or placement"],hint:"Optional. Leave it unchecked and the summary stays in the child's file until it is needed or requested. 26 TAC 749.1373"},
+  {k:"send_to",t:"text",q:"Who it goes to, and their relationship to the child",hint:"For example: Maria Lopez, maternal aunt. Or the caseworker, who passes it on.",show:d=>(d.send||[]).length>0,req:1},
+  {k:"send_email",t:"text",q:"Their email address",em:1,show:d=>(d.send||[]).length>0,req:1},
   {k:"team",t:"text",q:"Service planning team members who helped plan or were consulted",hint:"Names come from the service plan when it is in the file. Remove anyone who did not help. At least one person is needed, and it can be you.",req:1},
   {k:"time",t:"text",q:"Time of discharge",hint:"If you have it."}]],
  [`Telling ${n}`,[
@@ -262,6 +266,7 @@ function problems(w,d){const out={};for(const[,qs]of QS[w.kind](w))for(const f o
   if(f.t==="checks"){if(f.req&&!(v||[]).length)out[f.k]="Choose at least one.";continue}
   const s=String(v||"").trim();if(!s){if(f.req)out[f.k]="This is needed.";continue}
   if(f.t==="date"&&s>ymd())out[f.k]="This cannot be a future date.";
+  if(f.em&&!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(s))out[f.k]="Enter one email address, like name@example.com.";
   if(f.k==="told_on"&&s>w.event_date)out[f.k]="This cannot be after the move.";
   if(f.t==="area"&&(LAZY.test(s)||s.length<(f.min||1)))out[f.k]="Please say a little more, in full sentences."}
  if(w.kind==="addendum"&&d.ccr==="No"&&ALWAYS.includes(d.reason))out.ccr="This kind of change always affects the verification. Choose Yes.";
@@ -270,7 +275,7 @@ function problems(w,d){const out={};for(const[,qs]of QS[w.kind](w))for(const f o
   const hit=t=>names.find(n=>new RegExp("(^|[^\\p{L}])"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"($|[^\\p{L}])","iu").test(String(t||"")));
   for(const[,qs]of QS[w.kind](w))for(const f of qs){if(!shown(f,d)||f.t==="file")continue;const n=hit(f.t==="kids"?(d.kids||[]).map(k=>k.svc+" "+k.why).join(" "):f.t==="table"?JSON.stringify(d[f.k]||""):(d[f.k]||"")+" "+(d[f.k+"_x"]||""));if(n&&!out[f.k])out[f.k]=`This uses a child's name (${n}). This summary may go to another agency, so say "the child" instead.`}}
  return out}
-function field(f,d,w0){const id="q_"+f.k,v=d[f.k],h=f.hint?`<p class="hint" id="${id}_h">${esc(f.hint)}</p>`:"",ds=f.hint?`aria-describedby="${id}_h"`:"";const opt=f.req||f.t==="kids"?"":` <span class="small muted" style="font-weight:400">(optional)</span>`;let x="";
+function field(f,d,w0){const id="q_"+f.k,v=d[f.k],h=f.hint?`<p class="hint" id="${id}_h">${esc(f.hint).replace(/26 TAC (?:\u00a7)?(749\.\d+(?:\([a-z0-9]+\))*)\.?/g,(m,n)=>std(n)+(m.endsWith(".")?".":""))}</p>`:"",ds=f.hint?`aria-describedby="${id}_h"`:"";const opt=f.req||f.t==="kids"?"":` <span class="small muted" style="font-weight:400">(optional)</span>`;let x="";
  const lab=`<label for="${id}">${esc(f.q)}${opt}</label>${h}`,leg=`<div class="ql" id="${id}_l">${esc(f.q)}${opt}</div>${h}`;
  if(f.t==="text")x=lab+`<input type="text" id="${id}" data-k="${f.k}" maxlength="400" value="${esc(v||"")}" ${ds}>`;
  if(f.t==="date")x=lab+`<input type="date" id="${id}" data-k="${f.k}" max="${ymd()}" value="${esc(v||"")}" style="max-width:220px" ${ds}>`;
@@ -296,7 +301,7 @@ function steps(w){const a=[];
  if(w.ccr_due)a.push(w.ccr_on?`<li>Updated in the State's system on ${esc(fmt(w.ccr_on))}. <span class="small muted">Entered ${esc(stamp(w.ccr_entered_at))}</span> <button class="btn ghost sm" data-mark="ccr">Correct</button></li>`:`<li><b>Update the home in the State's system${w.kind==="addendum"?"":", with the reason it closed,"} by ${esc(fmt(w.ccr_due))}.</b> ${std(kinHome(w)?"749.4511(a)":"749.933(a)")} <button class="btn ghost sm" data-mark="ccr">Enter the date updated</button></li>`);
  if(w.provided_on)a.push(`<li>Given to ${esc(w.provided_to)} on ${esc(fmt(w.provided_on))}. <span class="small muted">Entered ${esc(stamp(w.provided_entered_at))}</span> <button class="btn ghost sm" data-mark="provided">Correct</button></li>`);
  else if(w.kind==="plan72"&&w.status!=="cancelled")a.push(`<li><b>Give what you know about the child to the caregivers within 24 hours of admission.</b> ${kinHome(w)?"Benevolent House deadline.":std("749.1203(b)")} <button class="btn ghost sm" data-mark="provided">Record the date given</button></li>`);
- else if(["approved","on_file"].includes(w.status)&&["discharge","transfer","admission"].includes(w.kind))a.push(`<li><b>${w.kind==="discharge"?(RUN(w.data||{})?"Send the summary to the caseworker.":"Give the summary to the receiving caregiver or placement."):w.kind==="transfer"?"Send the summary to the receiving agency right away.":"Give the assessment to the caregivers and the child's providers within 5 days."}</b> <button class="btn ghost sm" data-mark="provided">Record who received it</button></li>`);
+ else if(["approved","on_file"].includes(w.status)&&(["transfer","admission"].includes(w.kind)||(w.kind==="discharge"&&wantsSend(w))))a.push(`<li><b>${w.kind==="discharge"?"Send a copy to "+esc((w.data||{}).send_to||"the next caregiver")+(w.data&&w.data.send_email?" ("+esc(w.data.send_email)+")":"")+".":w.kind==="transfer"?"Send the summary to the receiving agency right away.":"Give the assessment to the caregivers and the child's providers within 5 days."}</b> <button class="btn ghost sm" data-mark="provided">Record who received it</button></li>`);
  return a.length?`<ul style="margin:10px 0 0;padding-left:20px">${a.join("")}</ul><div id="markBox"></div>`:""}
 function wireHead(w){$("#pwBack").onclick=()=>{if(dirty&&!confirm("Leave without saving your changes?"))return;dirty=false;renderPaperwork()};
  document.querySelectorAll("[data-mark]").forEach(b=>b.onclick=()=>{const k=b.dataset.mark;$("#markBox").innerHTML=`<div class="row2" style="margin-top:10px"><div><label for="mk_d">Date</label><input id="mk_d" type="date" max="${ymd()}" min="${w.event_date}" value="${ymd()}"></div>${k==="provided"?`<div><label for="mk_t">Who received it</label><input id="mk_t" type="text" maxlength="200"></div>`:""}</div><p><button class="btn sm" id="mk_s">Save</button></p>`;
