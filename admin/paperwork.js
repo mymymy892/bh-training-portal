@@ -35,6 +35,8 @@ const DLAB={"Home to a parent":"Reunification with a parent","Relative or kinshi
 const plOf=w=>PLS.find(p=>p.id===w.placement_id);
 /* Dec 11, 2026: sending a discharge summary is optional; only a box checked on the form adds the send step */
 const wantsSend=w=>((w.data||{}).send||[]).length>0;
+/* Dec 11, 2026: discharge answers need about one short sentence at most; a child with us under 30 days has little history, so any real answer is enough. "N/A"-type answers are still refused. */
+const minLen=(w,f)=>{if(w.kind!=="discharge")return f.min||1;const p=plOf(w)||{};if(p.placement_date&&w.event_date&&days(p.placement_date,w.event_date)<30)return 1;return Math.min(f.min||1,20)};
 const subject=w=>w.placement_id?flip((plOf(w)||{}).child_name||"Child"):flip(w.home_label);
 const spanWords=(a,b)=>{if(!a||!b)return"";const x=D(a),y=D(b);let m=(y.getFullYear()-x.getFullYear())*12+y.getMonth()-x.getMonth();if(y.getDate()<x.getDate())m--;if(m<1){const d=days(a,b);return d+(d===1?" day":" days")}const Y=Math.floor(m/12);m%=12;return[Y?Y+(Y===1?" year":" years"):"",m?m+(m===1?" month":" months"):""].filter(Boolean).join(" and ")};
 const DONE=w=>["approved","on_file","cancelled"].includes(w.status);
@@ -268,7 +270,7 @@ function problems(w,d){const out={};for(const[,qs]of QS[w.kind](w))for(const f o
   if(f.t==="date"&&s>ymd())out[f.k]="This cannot be a future date.";
   if(f.em&&!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(s))out[f.k]="Enter one email address, like name@example.com.";
   if(f.k==="told_on"&&s>w.event_date)out[f.k]="This cannot be after the move.";
-  if(f.t==="area"&&(LAZY.test(s)||s.length<(f.min||1)))out[f.k]="Please say a little more, in full sentences."}
+  if(f.t==="area"&&(LAZY.test(s)||s.length<minLen(w,f)))out[f.k]="Please say a little more, in full sentences."}
  if(w.kind==="addendum"&&d.ccr==="No"&&ALWAYS.includes(d.reason))out.ccr="This kind of change always affects the verification. Choose Yes.";
  if(d.future==="Not recommended"&&d.reopen==="Yes")out.reopen="This does not match your recommendation above.";
  if(w.kind==="closing"||w.kind==="transfer"){const grown=flip(w.home_label).toLowerCase().split(/\W+/);const names=[...new Set(PLS.filter(p=>p.home_label===w.home_label).map(p=>first(p.child_name)).filter(n=>n.length>2&&!["baby","boy","girl"].includes(n.toLowerCase())&&!grown.includes(n.toLowerCase())))];
