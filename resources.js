@@ -29,7 +29,7 @@ window.BH_RESOURCES=[
    {t:"Time Away and Respite Requests",n:"Trips, sleepovers, overnight care and respite. Send a request, then come back here to see when it is approved.",u:"/away/"},
    {t:"Respite Pre-Authorization Form (printable backup)",n:"Use only if you cannot use the portal. Give the completed form to your case manager.",u:"/files/BH-Respite-Pre-Authorization-Form.pdf"},
    {t:"Serious Incident Report (SIR) Form",n:"Tell Benevolent House about serious incidents right away. As a mandated reporter, you can also report directly to the Texas Abuse Hotline at 1-800-252-5400. In an emergency, call 911.",u:"https://form.jotform.com/261068560503049"},
-   {t:"Belongings Inventory",n:"Fill in and sign each child's inventory at admission, once each calendar quarter (foster homes) and at discharge.",u:"/inventory/"},
+   {t:"Belongings Inventory",n:"Fill in and sign each child's inventory at admission, once each quarter, by the last day of January, April, July and October (foster homes) and at discharge.",u:"/inventory/"},
    {t:"Belongings Inventory Form (printable backup)",n:"Use only if you cannot use the portal. Give the completed form to your case manager.",u:"/files/BH-Belongings-Inventory-Form.pdf"},
    {t:"Search Record (printable)",n:"Complete the same day for any search that takes an item or clothing from a child, and give it to your case manager.",u:"/files/BH-Search-Record.pdf"},
    {t:"Daily Medication Administration Log (fillable or print)",n:"One for each child who takes medication. Type in it in your browser or print it.",u:"/files/BH-Daily-Medication-Administration-Log.pdf"},
