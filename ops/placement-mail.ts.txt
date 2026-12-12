@@ -108,7 +108,10 @@ async function ispInvite(body: any, p: any, id: number, test: boolean, me: strin
   if (rec.length > 40) return json({ error: "That is more than 40 people. Please check the list." }, 400);
   const { data: u } = await asUser.auth.getUser(tok); const uid = u && u.user ? u.user.id : null;
   const { data: prof } = uid ? await sb.from("profiles").select("full_name").eq("id", uid).maybeSingle() : { data: null };
-  const sender = (prof && prof.full_name) || p.case_manager || "Benevolent House";
+  // Dec 11, 2026 (Ms. Orr): the invitation is always signed by the child's case manager (Haddie schedules and holds these
+  // meetings), whoever clicks Send; who clicked is still saved in isp_invites.sent_by_name
+  const clicker = (prof && prof.full_name) || "Benevolent House";
+  const sender = p.case_manager || "Haddie Mashburn";
   const sk = sender.toLowerCase();
   const what = n === 0 ? "initial service plan meeting" : "service plan review meeting";
   const when = whenText(at);
@@ -134,7 +137,7 @@ ${msg ? `<p style="white-space:pre-line">${esc(msg)}</p>` : ""}
   if (test) return r.ok ? json({ sent: true, to: toAddr, test: true }) : json({ error: ("Email " + r.status + ": " + (await r.text())).slice(0, 300) }, 502);
   await logMail(sb, "isp-invite", outMsg, r, { ref: "placement:" + id + ":isp" + n + ":invite" });
   if (!r.ok) return json({ error: ("Email " + r.status + ": " + (await r.text())).slice(0, 300) }, 502);
-  const { data: row } = await sb.from("isp_invites").insert({ placement_id: id, cycle: n, meeting_at: at.toISOString(), zoom: zoom || null, recipients: rec, subject, html, sent_from: FROM, sent_to: toAddr, sent_by: uid, sent_by_name: sender }).select("id").maybeSingle();
+  const { data: row } = await sb.from("isp_invites").insert({ placement_id: id, cycle: n, meeting_at: at.toISOString(), zoom: zoom || null, recipients: rec, subject, html, sent_from: FROM, sent_to: toAddr, sent_by: uid, sent_by_name: clicker }).select("id").maybeSingle();
   // fill in "Meeting notice sent" on the service plan row, with the history kept like any other change
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" }), key2 = "isp" + n + "_notice", txt = "Emailed to " + rec.length + (rec.length === 1 ? " person" : " people");
   const { data: old } = await sb.from("placement_records").select("rec_date,rec_text").eq("placement_id", id).eq("rec_key", key2).maybeSingle();
