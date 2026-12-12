@@ -270,7 +270,9 @@ function spSection(p){
   if(due&&due.rec_date){const dd=D(due.rec_date);
    if(mt&&mt.rec_date){const late=daysBetween(due.rec_date,mt.rec_date);pill=late>0?`<span class="pill over">Held ${late} days after the due date</span>`:`<span class="pill ok">On time</span>`}
    else if(dd<t)pill=`<span class="pill over">Past due ${Math.round((t-dd)/864e5)} days</span>`;
-   else{const dl=Math.round((dd-t)/864e5);pill=dl<=14?`<span class="pill due">Due in ${dl} days</span>`:""}}
+   else{const dl=Math.round((dd-t)/864e5);pill=dl<=14?`<span class="pill due">Due in ${dl} days</span>`:""}
+   /* the invitation should go out at least 2 weeks before the meeting; flag it 3 weeks out so there is time */
+   if(!(mt&&mt.rec_date)&&!g("notice")&&!p.discharge_date&&Math.round((dd-t)/864e5)<=21)pill+=` <span class="pill due">Invitation not sent yet</span>`}
   const sig=g("sigs");if(sig&&/pending/i.test(sig.rec_text||""))pill+=` <span class="pill due">Signatures pending</span>`;
   const fu=g("fu");if(fu&&/yes/i.test(fu.rec_text||"")&&!g("fu_done"))pill+=` <span class="pill due">Follow-up open</span>`;
   const iv=IINV.find(x=>x.placement_id===p.id&&x.cycle===n);
@@ -328,6 +330,7 @@ function ispInvForm(p,n){const box=$("#spForm");
   const rec=[...box.querySelectorAll("[data-ivr]")].filter(c=>c.checked).map(c=>({email:c.dataset.ivr,who:c.dataset.ivw}));
   for(const r of box.querySelectorAll(".ivrow")){const e=r.querySelector(".ive").value.trim();if(!e)continue;if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/.test(e)){toast("Check this email address: "+e);return}rec.push({email:e.toLowerCase(),who:r.querySelector(".ivw").value})}
   if(!rec.length){toast("Choose at least one person to invite.");return}
+  {const days=Math.round((new Date(d+"T12:00:00")-new Date())/864e5);if(days<14&&!confirm(`The meeting is ${days<1?"less than a day":days+(days===1?" day":" days")} away. Invitations should go out at least 2 weeks ahead. Send it anyway?`))return}
   if(!confirm(`Send the meeting invitation for ${ivWhenLocal(d,t)} to ${rec.length} ${rec.length===1?"person":"people"} as hidden copies?`))return;
   const b=$("#ivGo");b.disabled=true;$("#ivMsg").textContent="Sending…";
   try{const ses=await BHC.session();const r=await fetch(MAILFN,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({placement_id:p.id,kind:"isp_invite",cycle:n,meeting_at:d+"T"+t,zoom:z,location:l,message:$("#iv_m").value,recipients:rec})});
