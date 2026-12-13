@@ -38,9 +38,10 @@ function checks(){const H=homesList(),out=[];
  if(lost.length)out.push(`${lost.length===1?"1 child is":lost.length+" children are"} placed in a home that is not on the Homes list: ${[...new Set(lost.map(p=>p.home_label))].map(esc).join("; ")}.`);
  return out}
 
-/* why a home is inactive; one marked in the portal with no reason is called out until someone gives it */
+/* why a home is inactive. Since Dec 9, 2026 the database will not let anyone mark a home inactive without a reason,
+   so a home marked in the portal with no reason was marked before that rule. Those are not records to fix; a reason can still be added. */
 const whyOf=x=>(WHY||[]).find(r=>(r.emails||[]).some(e=>(x.emails||[]).includes(e)));
-const whyCell=x=>{const r=whyOf(x);return r&&r.reason?`${esc(r.reason)}${r.by_name?`<br><span class="small muted">${esc(r.by_name)}</span>`:""}`:r&&r.asked?`<a href="#" data-gwhy="${esc(x.home)}">Not given. Add it</a>`:`<span class="muted">Not recorded (before the portal)</span>`};
+const whyCell=x=>{const r=whyOf(x);return r&&r.reason?`${esc(r.reason)}${r.by_name?`<br><span class="small muted">${esc(r.by_name)}</span>`:""}`:r&&r.asked?`<span class="muted">Not recorded (marked before a reason was required)</span> <a href="#" class="small" data-gwhy="${esc(x.home)}">Add one</a>`:`<span class="muted">Not recorded (before the portal)</span>`};
 const noWhy=()=>homesList().filter(x=>homeKind(x)==="Inactive"&&(r=>r&&r.asked&&!r.reason)(whyOf(x)));
 function list(){const R=match();if(!R)return "";const homes=pick[0]==="home",edit=!homes&&can("manage_families");
  const why=homes&&["Inactive","NoWhy"].includes(pick[1])&&WHY;const kidsIn=h=>(KIDS||[]).filter(p=>p.home_label===h).length;
@@ -67,8 +68,7 @@ function draw(){const el=document.getElementById("glance");if(!el)return;const H
   if(mT&&!allMiss)W.push(btn("type",NONE,`${kc(mT)} missing placement type`));
   if(mS)W.push(btn("sscc",NONE,`${kc(mS)} missing SSCC`));
   if(mL)W.push(btn("level",NONE,`${kc(mL)} missing level of care`));}
- const NW=noWhy();if(NW.length)W.push(btn("home","NoWhy",`${plural(NW.length,"home","homes")} marked inactive with no reason given`));
- const C=KIDS?checks():[];
+  const C=KIDS?checks():[];
  if(W.length||C.length)h+=`<div class="warn"><b>Records to fix:</b><ul>${W.map(w=>`<li>${w}</li>`).join("")}</ul>${C.length?`<ul class="redlist" style="display:block;list-style:disc;padding-left:20px;width:100%;color:var(--red)">${C.map(c=>`<li>${c}</li>`).join("")}</ul>`:""}</div>`;
  if(KIDS&&KIDS.length){const rows=tally(KIDS,"sscc",SSCCS).filter(r=>r[1]),cols=tally(KIDS,"service_level",LEVELS).filter(r=>r[1]);
   const lab=l=>l===NONE?"level not set":l;
