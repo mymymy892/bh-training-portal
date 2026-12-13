@@ -5,7 +5,8 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.org", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
-const WRITTEN = ["plan72", "admission", "addendum"];
+// Dec 12, 2026: summaries are finalized by the writer too, so they wait in the write list after the case manager sends them
+const WRITTEN = ["plan72", "admission", "addendum", "closing", "transfer", "discharge"];
 const KIND: Record<string, string> = { closing: "Closing summary", transfer: "Transfer summary", discharge: "Discharge summary", plan72: "72-hour plan", admission: "Admission assessment", addendum: "Home study addendum" };
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const nkey = (n: any) => { const a = String(n || "").toLowerCase().replace(/,.*/, "").split(/\s+/).filter(Boolean); return a.length ? a[0] + " " + a[a.length - 1] : ""; };

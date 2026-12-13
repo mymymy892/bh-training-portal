@@ -2,8 +2,9 @@
 """Benevolent House document builder.
   build.py check  KIND answers.json [--kinship]           list what is missing or wrong
   build.py draft  KIND answers.json OUTDIR NAME [--kinship]   Word and PDF, no signatures (--kinship when child.kinship_home is true)
+  build.py check|draft  closing|transfer|discharge ITEM.json [OUTDIR NAME]   the finalized summary, no signatures: put the finalized answers in ITEM.json's item.doc first
   build.py final  KIND item.json    OUTDIR NAME          approved item (the 'get' reply): Word and PDF with the signatures and true dates
-KIND: plan72 admission addendum (answers keyed by id in KIND.json); closing transfer discharge are built from the approved portal form."""
+KIND: plan72 admission addendum (answers keyed by id in KIND.json); closing transfer discharge are built from the portal's own summary layout."""
 import sys,json,os,re,base64,io,subprocess,datetime,zoneinfo
 from docx import Document
 from docx.shared import Pt,Inches,RGBColor
@@ -171,10 +172,12 @@ if __name__=='__main__':
         if w['status']!='approved' or w['kind']!=k: raise SystemExit('not approved')
         a=w['doc'] if k in W3 else subprocess.run(['node',H+'/forms.mjs','html',f],check=True,capture_output=True,text=True).stdout
         if not a: raise SystemExit('no document content')
-    elif k not in W3: raise SystemExit('summaries are built only after approval')
+    elif k not in W3:
+        if m not in('draft','check') or J.get('item',{}).get('kind')!=k or not J['item'].get('doc'): raise SystemExit('a summary draft needs ITEM.json with the finalized answers in item.doc')
+        a=subprocess.run(['node',H+'/forms.mjs','html',f],check=True,capture_output=True,text=True).stdout;w=None
     else: a=J;w=None
     kin=bool((J.get('child') or {}).get('kinship_home') or (k=='addendum' and any(x.get('kinship_home') for x in J.get('placements_in_home') or []))) if m=='final' else KIN
-    bad=check(k,a,kin) if m!='final' else []
+    bad=check(k,a if k in W3 else J['item']['doc'],kin) if m!='final' else []
     if m=='check': print('\n'.join(bad) or 'OK');sys.exit(bool(bad))
     if bad: sys.exit('\n'.join(bad))
     save(make(k,a,sys.argv[5],w,J.get('signatures') if w else None,kin),sys.argv[4],sys.argv[5])
