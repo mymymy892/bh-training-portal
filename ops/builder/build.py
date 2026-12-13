@@ -37,6 +37,8 @@ def check(k,a,kin=False):
     if re.search('[–—]',s): bad.append('contains a long dash; use a comma, period or "to"')
     if re.search(r'\b\d{3}-\d{2}-\d{4}\b',s): bad.append('contains a Social Security number; remove it')
     if re.search(r'\b(TBD|TODO|lorem|AI|Claude|chatbot|language model)\b',s): bad.append('contains placeholder or tool wording')
+    # Ms. Orr, Dec 12, 2026: a finished document never names its sources or how it was prepared
+    if re.search(r'(?i)\b(according to (the|our|a) (record|file|home assessment|document|addend|quarterl|visit note|case note|portal)|per the (record|file|home assessment|addendum|portal|visit note|case note)|(records?|the file|the portal|documentation) (shows?|reflects?|indicates?|reviewed)|based on (a |the )?(review of )?(the )?(record|file|portal|documents?)|was (drafted|generated|prepared) (from|using|by))',s): bad.append('names a source or how it was prepared; state the fact plainly')
     return bad
 def shade(c,h):
     e=OxmlElement('w:shd');e.set(qn('w:val'),'clear');e.set(qn('w:fill'),h);c._tc.get_or_add_tcPr().append(e)
