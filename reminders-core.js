@@ -9,6 +9,9 @@
  function ymd(d){const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);const g=k=>p.find(x=>x.type===k).value;return g("year")+"-"+g("month")+"-"+g("day")}
  function dayNum(s){const[a,b,c]=s.split("-").map(Number);return Date.UTC(a,b-1,c)/864e5}
  function marksFor(c){const w=+(c.window)||60;return FAMILY_MARKS.filter(m=>m<=w)}
+ /* people held out of reminders until Ms. Orr finishes their records (email addresses, lowercase).
+    Ms. Harris: Ms. Orr is uploading her certificates first (Dec 13, 2026). Remove her line to start her reminders. */
+ const HOLD=new Set(["mrseducatedwoman09@gmail.com"]);
  const CATCH_UP=2; /* if a day was missed, the reminder still goes out up to 2 days late */
  /* people: approved_people rows; profiles; comps: completions; legacy: legacy_training rows */
  function plan(o){const CAT=o.catalog||W.CATALOG;const now=o.now||new Date();const today=ymd(now);const t0=dayNum(today);
@@ -19,7 +22,7 @@
   const out=[];
   /* a second email for the same caregiver (alias_of) follows that caregiver's home status */
   const mainOf={};(o.people||[]).forEach(a=>{if(!a.alias_of)mainOf[nm(a.email)]=a});const stOf=a=>{const m=a.alias_of&&mainOf[nm(a.alias_of)];return (m?m.standing:a.standing)||"Active"};
-  (o.people||[]).filter(a=>a.active&&a.email&&(stOf(a)==="Active"||stOf(a)==="Applicant")).forEach(a=>{const applicant=stOf(a)==="Applicant";const prof=profByEmail[nm(a.email)];const type=(prof&&prof.caregiver_type)||a.caregiver_type||(a.access==="caregiver"?"Foster Caregiver":"Staff");
+  (o.people||[]).filter(a=>a.active&&a.email&&!HOLD.has(nm(a.email))&&(stOf(a)==="Active"||stOf(a)==="Applicant")).forEach(a=>{const applicant=stOf(a)==="Applicant";const prof=profByEmail[nm(a.email)];const type=(prof&&prof.caregiver_type)||a.caregiver_type||(a.access==="caregiver"?"Foster Caregiver":"Staff");
    const name=(prof&&prof.full_name)||a.full_name||"";const latest={};
    const add=(code,iso)=>{if(!latest[code]||new Date(iso)>new Date(latest[code]))latest[code]=iso};
    if(prof)(compsBy[prof.id]||[]).forEach(r=>add(r.course_code,r.completed_at));
