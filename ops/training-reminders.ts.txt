@@ -80,7 +80,7 @@ window.CATALOG=[
   blurb:"A few months with Dana and Terrence Whitfield and baby Zuri. Set up a safe crib, get through the three a.m. feeding, say no kindly to well-meaning advice, and learn what changes when a baby starts to roll."},
  {code:"SIR", renew:0, aud:"both", title:"Serious Incident Reporting", hours:1.5, who:"All caregivers and staff", freq:"Once, within 14 days of verification or hire", status:"live", group:"Pre-Service", module:"sir",
   blurb:"One week with the Delgado family: what counts as a serious incident, who to call, how fast, and what to write down."},
- {code:"SCPC", renew:12, aud:"caregiver", title:"Supporting Children Through Purposeful Care", hours:2, who:"All caregivers", freq:"Annual", status:"live", group:"Required Annual", module:"scpc",
+ {code:"SCPC", renew:12, aud:"both", title:"Supporting Children Through Purposeful Care", hours:2, who:"All caregivers and staff", freq:"Annual", status:"live", group:"Required Annual", module:"scpc",
   blurb:"Six weeks with the Bennett family: supervision, discipline that teaches, and the rights of every child in care."},
  {code:"MC", renew:12, aud:"both", req:true, link:"https://www.dfps.texas.gov/training/medical_consent/default.asp", linkNote:"After the training, sign Form 2759. It is listed right below this training.", title:"DFPS Medical Consent Training", hours:2.5, who:"All caregivers and staff", freq:"Annual", status:"record", group:"DFPS Online (record)",
   blurb:"DFPS medical consent training. Record the completion date here."},
@@ -111,6 +111,8 @@ window.CATALOG=[
 /* When a training is due again: renew = months between completions (0 = once). */
 /* calendar month and year in Central time, so a check-in late on the last evening of a quarter counts for that quarter */
 window.BH_CT=function(d){try{const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"numeric"}).formatToParts(d);return{y:+p.find(x=>x.type==="year").value,m:+p.find(x=>x.type==="month").value-1}}catch(e){return{y:d.getFullYear(),m:d.getMonth()}}};
+/* Dec 11, 2026 (Ms. Orr): BH's quarters end on the last day of January, April, July and October
+   (November to January, February to April, May to July, August to October), the same months as the quarterly visits */
 window.BH_QEND=function(d){const t=window.BH_CT(d);const k=(t.m+2)%12,em=Math.floor(k/3)*3,y=t.y+(t.m>=10?1:0);return new Date(y,em+1,0,12)};
 window.BH_DUE=function(c,iso,now){now=now||new Date();
  /* quarterly items keep every family on the same calendar quarter. Never done: due by the end of this quarter.
@@ -128,7 +130,6 @@ window.BH_COVER=function(c){return "covers/"+String(c.code).toLowerCase()+".jpg"
 window.BH_GROUPS=[["Pre-Service","Complete before your first placement."],["T3C Credential","Required for Benevolent House's T3C credential."],["Required Annual","Completed every year to keep your home current."],["Every Two Years","Completed every two years."],["DFPS Online (record)","Taken on the DFPS or partner website. Record your completion here."],["Outside Certificates","Hands-on certifications from an outside provider."]];
 /* Days before the due date that a training shows as coming due (some DFPS trainings can only be taken in the last 30 days) */
 window.BH_WINDOW=function(c){return +(c&&c.window)||90};
-
 // ---- reminders-core.js ----
 /* Benevolent House training reminders: who is due for what, and which reminder goes out today.
    Shared by the admin page (to preview) and the daily reminder job in Supabase (to send).

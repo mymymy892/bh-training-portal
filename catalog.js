@@ -42,7 +42,7 @@ window.CATALOG=[
   blurb:"A few months with Dana and Terrence Whitfield and baby Zuri. Set up a safe crib, get through the three a.m. feeding, say no kindly to well-meaning advice, and learn what changes when a baby starts to roll."},
  {code:"SIR", renew:0, aud:"both", title:"Serious Incident Reporting", hours:1.5, who:"All caregivers and staff", freq:"Once, within 14 days of verification or hire", status:"live", group:"Pre-Service", module:"sir",
   blurb:"One week with the Delgado family: what counts as a serious incident, who to call, how fast, and what to write down."},
- {code:"SCPC", renew:12, aud:"caregiver", title:"Supporting Children Through Purposeful Care", hours:2, who:"All caregivers", freq:"Annual", status:"live", group:"Required Annual", module:"scpc",
+ {code:"SCPC", renew:12, aud:"both", title:"Supporting Children Through Purposeful Care", hours:2, who:"All caregivers and staff", freq:"Annual", status:"live", group:"Required Annual", module:"scpc",
   blurb:"Six weeks with the Bennett family: supervision, discipline that teaches, and the rights of every child in care."},
  {code:"MC", renew:12, aud:"both", req:true, link:"https://www.dfps.texas.gov/training/medical_consent/default.asp", linkNote:"After the training, sign Form 2759. It is listed right below this training.", title:"DFPS Medical Consent Training", hours:2.5, who:"All caregivers and staff", freq:"Annual", status:"record", group:"DFPS Online (record)",
   blurb:"DFPS medical consent training. Record the completion date here."},
