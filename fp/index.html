@@ -539,7 +539,7 @@ function renderHome(){
  else if(!window.__pv){h+=`<p class="small" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 4px"><span>Signed in as <b>${esc(S.user.name)}</b> · ${esc(S.user.email)}</span><button class="btn ghost sm" onclick="signOut()">Not you? Sign out</button></p>${S.user.access==="leadership"||(window.__bhPerms||[]).includes("view_training")?`<p><a class="btn" href="admin/" style="text-decoration:none">Staff Dashboard</a></p>`:""}`;}
  if(S.user&&S.user.cloud){const now=new Date();const items=[];LIST.forEach(c=>{const d=S.done[c.code];if(!d&&c.dueBy){let due=new Date(c.dueBy+"T23:59:00");const j=S.user.joined?new Date(S.user.joined):null;if(j&&!isNaN(j)){const j30=new Date(j.getTime()+30*864e5);j30.setHours(23,59,0,0);if(j30>due)due=j30}items.push({c,due,k:-1});return}if(c.status==="soon"&&c.cycle==="quarter")return;if(d||c.cycle==="quarter"){const due=nextDue(c,d);if(due&&due-now<BH_WINDOW(c)*864e5)items.push({c,due,k:due<now?0:1})}else if(c.req)items.push({c,due:null,k:2})});
   items.sort((a,b)=>a.k-b.k||(a.due&&b.due?a.due-b.due:0)||groups.indexOf(a.c.group)-groups.indexOf(b.c.group));
-  const row=({c,due,k},n)=>`<li class="${n>=3?"more":""}"><span><b>${esc(c.title)}</b> ${c.hours?`<span class="hrs">${c.hours} hr</span>`:""}<br><span class="why">${k===-1?`Pre-service: due by ${esc(fmtDate(due))}, before you are verified or begin working with children`:k===0?`Due since ${esc(fmtDate(due))}. Benevolent House will send you what you need.`:k===1?`Due by ${esc(fmtDate(due))}`:c.status==="soon"?"Coming soon. Ask your case manager how to complete it for now.":""}</span></span>${c.status==="live"?`<button class="btn sm" onclick="startModule('${c.module}')">Start</button>`:`<button class="btn ghost sm" onclick="recordLive('${c.code}')">Add my date</button>`}</li>`;
+  const row=({c,due,k},n)=>`<li class="${n>=3?"more":""}"><span><b>${esc(c.title)}</b> ${c.hours?`<span class="hrs">${c.hours} hr</span>`:""}<br><span class="why">${k===-1?`Pre-service: due by ${esc(fmtDate(due))}, before you are verified or begin working with children`:k===0?`Due since ${esc(fmtDate(due))}. Benevolent House will send you what you need.`:k===1?`Due by ${esc(fmtDate(due))}`:c.status==="soon"?"Coming soon. Ask your case manager how to complete it for now.":""}</span></span>${c.status==="live"?`<button class="btn sm" onclick="startModule('${c.module}')">Start</button>`:`<button class="btn ghost sm" onclick="recordLive('${c.code}')">${c.form?(c.code==="ITP"?"Sign my plan":"Sign the form"):"Add my date"}</button>`}</li>`;
   const dueI=items.filter(x=>x.k<2),reqI=items.filter(x=>x.k===2);let n=0;
   h+=homeTabs("t")+`<div class="next" id="nextBox"><h2>Your next steps</h2>${items.length?`${dueI.length?`<h3>Due now or soon</h3><ol>${dueI.map(x=>row(x,n++)).join("")}</ol>`:""}${reqI.length?`<h3>Required, not completed yet</h3><ol>${reqI.map(x=>row(x,n++)).join("")}</ol>`:""}${items.length>3?`<p style="margin:8px 0 0"><button class="btn ghost sm" id="moreBtn" onclick="const b=document.getElementById('nextBox');b.classList.toggle('open');this.textContent=b.classList.contains('open')?'Show fewer':'Show ${items.length-3} more'">Show ${items.length-3} more</button></p>`:""}`:`<p style="margin:0"><b>You are all caught up.</b> Nothing is coming due right now.</p>`}</div>`}
  const signedIn=!!(S.user&&S.user.cloud);
@@ -621,16 +621,16 @@ function sign2759View(){const iso=mcISO();const nm=(S.user&&S.user.name)||"";
    training plan based on the population of children the family serves. The plan is built from the caregiver's own
    training record and the children the family serves, then signed on screen and kept in the Benevolent House file. */
 const ITP_POP=[
- ["inf","Infants and toddlers (younger than 2)",["SIS","DFPS-SB"]],
+ ["inf","Infants and toddlers (younger than 2)",["SIS","DFPS-SB","DFPS-TS","DFPS-IC"]],
  ["young","Young children (2 to 5)",["DFPS-SB","DFPS-TS","DFPS-IC"]],
  ["school","School-age children (6 to 12)",["SCPC","EC"]],
  ["teen","Teens (13 and older)",["DFPS-RP","HT","CYB","ASK"]],
  ["mbh","Children with mental or behavioral health needs",["PAPH","DFPS-PM","SP","ASK"]],
- ["med","Children with medical needs or who take medication",["MC","DFPS-IC"]],
+ ["med","Children with medical needs or who take medication",["MC","DFPS-PM","DFPS-IC"]],
  ["cult","Children whose culture, race or first language differs from ours",["CC"]]];
 let ITP={pops:[],notes:"",barriers:""};
 function itpFmt(d){return d?String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getDate()).padStart(2,"0")+"/"+d.getFullYear():""}
-function itpRows(){const now=new Date(),yr=new Date(now.getFullYear()+1,now.getMonth(),now.getDate());const role=S.user&&S.user.cloud?S.user.role:"";
+function itpRows(){const now=new Date(),yr=new Date(now.getFullYear()+1,now.getMonth(),now.getDate()-1,23,59,59,999);const role=(S.user&&S.user.role)||"Foster Caregiver";
  const skip=c=>c.code==="ITP"||c.aud==="none"||c.form||c.selfDone||!(+c.hours>0);
  const status=c=>{const d=S.done[c.code];const due=nextDue(c,d);const dn=d?doneOn(d):null;
   if(c.cycle==="quarter")return{t:"Four 1-hour sessions, one each quarter"+(due?", next due by "+itpFmt(due):""),due,hours:c.hours*4};
@@ -638,16 +638,19 @@ function itpRows(){const now=new Date(),yr=new Date(now.getFullYear()+1,now.getM
   if(due&&due<now)return{t:"Past due since "+itpFmt(due),due,hours:+c.hours};
   if(due&&due<=yr)return{t:"Due by "+itpFmt(due),due,hours:+c.hours};
   return{t:due?"Current, renews "+itpFmt(due):"Completed"+(dn?" "+itpFmt(dn):""),due,hours:0}};
- const req=CATALOG.filter(c=>!skip(c)&&+c.renew>0&&window.BH_FOR(c,role)).map(c=>Object.assign({c},status(c)));
+ const req=CATALOG.filter(c=>!skip(c)&&+c.renew>0&&window.BH_FOR(c,role)).map(c=>Object.assign({c},status(c))).sort((a,b)=>(a.due?a.due.getTime():9e15)-(b.due?b.due.getTime():9e15));
+ /* M502.01: the plan follows pre-service training; show when it was finished */
+ const pre=CATALOG.filter(c=>(c.group==="Pre-Service"||c.code==="TST-8")&&c.code!=="SIS"&&window.BH_FOR(c,role));const pd=pre.map(c=>doneOn(S.done[c.code]));
+ const preDone=pd.length&&pd.every(Boolean)?new Date(Math.max(...pd.map(d=>d.getTime()))):null;
  const reqCodes=new Set(req.map(r=>r.c.code));const why={};
  ITP_POP.filter(p=>ITP.pops.includes(p[0])).forEach(p=>p[2].forEach(code=>{(why[code]=why[code]||[]).push(p[1])}));
  req.forEach(r=>{if(why[r.c.code])r.why=why[r.c.code]});
  const match=Object.keys(why).filter(code=>!reqCodes.has(code)).map(code=>CATALOG.find(c=>c.code===code)).filter(c=>c&&!skip(c)).map(c=>Object.assign({c,why:why[c.code]},status(c)));
  const hours=req.reduce((a,r)=>a+r.hours,0)+match.reduce((a,m)=>a+m.hours,0);
- return{now,yr,req,match,hours}}
-function itpTable(){const P=itpRows();const li=r=>`<tr><td style="padding:7px 8px;border-top:1px solid #EFE7DC;vertical-align:top"><b>${esc(r.c.title)}</b>${r.why?`<br><span class="small muted">For ${esc(r.why.join("; ").toLowerCase())}</span>`:""}</td><td style="padding:7px 8px;border-top:1px solid #EFE7DC;vertical-align:top;width:40%" class="small">${esc(r.t)}</td></tr>`;
- return `<h3 style="margin:16px 0 4px">Required every year</h3><table style="width:100%;border-collapse:collapse">${P.req.map(li).join("")}</table>
- <h3 style="margin:18px 0 4px">Matched to the children you serve</h3>${P.match.length?`<table style="width:100%;border-collapse:collapse">${P.match.map(li).join("")}</table>`:`<p class="small muted">${ITP.pops.length?"The trainings that fit the children you serve are already in your yearly list above, marked with who they are for.":"Check the children your home serves above, and the trainings that fit them are added or marked here."}</p>`}
+ return{now,yr,req,match,hours,preDone}}
+function itpTable(){const P=itpRows();const li=r=>`<tr><td style="padding:7px 8px;border-top:1px solid #EFE7DC;vertical-align:top"><b>${esc(r.c.title)}</b>${+r.c.renew===24?` <span class="small muted">(every two years)</span>`:""}${r.why?`<br><span class="small muted">For ${esc(r.why.join("; ").toLowerCase())}</span>`:""}</td><td style="padding:7px 8px;border-top:1px solid #EFE7DC;vertical-align:top;width:40%" class="small">${esc(r.t)}</td></tr>`;
+ return `${P.preDone?`<p class="small" style="margin:14px 0 0"><b>Pre-service training completed:</b> ${itpFmt(P.preDone)}</p>`:""}<h3 style="margin:12px 0 4px">Trainings to keep current</h3><table style="width:100%;border-collapse:collapse">${P.req.map(li).join("")}</table>
+ <h3 style="margin:18px 0 4px">Matched to the children your home serves</h3>${P.match.length?`<table style="width:100%;border-collapse:collapse">${P.match.map(li).join("")}</table>`:`<p class="small muted">${ITP.pops.length?"The trainings that fit the children your home serves are already in the list above, marked with who they are for.":"Check the children your home serves above, and the trainings that fit them are added or marked here."}</p>`}
  <p class="small" style="margin-top:10px"><b>Planned training hours for the next 12 months:</b> ${P.hours%1?P.hours.toFixed(1):P.hours}</p>`}
 function itpView(){const nm=(S.user&&S.user.name)||"";
  $("#view-start").innerHTML=`<h1>Individual Training Plan</h1><div class="card"><h3 style="margin-top:0">Your training plan for the next 12 months</h3>
@@ -670,23 +673,23 @@ async function buildItp(sigPng){if(!window.PDFLib){await new Promise((ok,no)=>{c
  const plain=v=>String(v==null?"":v).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,"-").replace(/[^\x20-\x7E\n]/g,"");
  let logo=null;try{logo=await doc.embedPng(await (await fetch((location.pathname.indexOf("/fp/")>=0?"../":"")+"bh-logo.png")).arrayBuffer())}catch(e){}
  const W=612,H=792,M=54,BR=rgb(0.48,0.29,0.16),INK=rgb(0.17,0.14,0.13),MU=rgb(0.42,0.37,0.35),LN=rgb(0.88,0.84,0.79);let pg,y;
- const wrap=(t,f,s,w)=>{const out=[];plain(t).split("\n").forEach(par=>{let line="";par.split(/\s+/).forEach(wd=>{const tr=line?line+" "+wd:wd;if(f.widthOfTextAtSize(tr,s)>w&&line){out.push(line);line=wd}else line=tr});out.push(line)});return out};
+ const wrap=(t,f,s,w)=>{const out=[];plain(t).split("\n").forEach(par=>{let line="";par.split(/\s+/).forEach(wd=>{while(f.widthOfTextAtSize(wd,s)>w&&wd.length>1){let k=wd.length;while(k>1&&f.widthOfTextAtSize(wd.slice(0,k),s)>w)k--;if(line){out.push(line);line=""}out.push(wd.slice(0,k));wd=wd.slice(k)}const tr=line?line+" "+wd:wd;if(f.widthOfTextAtSize(tr,s)>w&&line){out.push(line);line=wd}else line=tr});out.push(line)});return out};
  const page=()=>{pg=doc.addPage([W,H]);y=H-M;if(logo){const sc=36/logo.height;pg.drawImage(logo,{x:M,y:y-36,width:logo.width*sc,height:36})}
   pg.drawText("Benevolent House",{x:M+(logo?50:0),y:y-16,size:13,font:B,color:BR});pg.drawText("Individual Training Plan",{x:M+(logo?50:0),y:y-32,size:10,font:F,color:MU});y-=54;pg.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:1,color:LN});y-=18};
  const need=h=>{if(y-h<M+20)page()};
  const text=(t,o)=>{o=o||{};const f=o.bold?B:F,s=o.size||10,w=o.w||W-2*M,x=o.x||M;wrap(t,f,s,w).forEach(l=>{need(s+4);pg.drawText(l,{x,y:y-s,size:s,font:f,color:o.color||INK});y-=s+4});};
- const head=t=>{need(30);y-=6;text(t,{bold:true,size:12,color:BR});y-=2};
+ const head=t=>{need(60);y-=6;text(t,{bold:true,size:12,color:BR});y-=2};
  page();
  text("Individual Annual Foster Family Training Plan",{bold:true,size:15});y-=4;
  const P0=itpFmt(P.now),P1=itpFmt(P.yr);
- [["Caregiver",nm],["Home",home],["Plan year",P0+" to "+P1]].forEach(([k,v])=>{need(16);pg.drawText(k+":",{x:M,y:y-10,size:10,font:B,color:INK});wrap(v,F,10,W-2*M-90).forEach((l,i)=>{pg.drawText(l,{x:M+90,y:y-10-i*14,size:10,font:F,color:INK})});y-=16});
+ [["Caregiver",nm],["Home",home],["Plan year",P0+" to "+P1]].concat(P.preDone?[["Pre-service","Completed "+itpFmt(P.preDone)]]:[]).forEach(([k,v])=>{need(16);pg.drawText(k+":",{x:M,y:y-10,size:10,font:B,color:INK});wrap(v,F,10,W-2*M-90).forEach((l,i)=>{pg.drawText(l,{x:M+90,y:y-10-i*14,size:10,font:F,color:INK})});y-=16});
  head("The children our home serves");
  const pops=ITP_POP.filter(p=>ITP.pops.includes(p[0])).map(p=>p[1]);text(pops.length?pops.join("; "):"Not selected");
- const table=(rows)=>{rows.forEach(r=>{const a=wrap(r.c.title,B,10,300),b=wrap(r.t,F,9.5,W-2*M-318),c=r.why?wrap("For "+r.why.join("; ").toLowerCase(),F,8.5,300):[];
+ const table=(rows)=>{rows.forEach(r=>{const a=wrap(r.c.title+(+r.c.renew===24?" (every two years)":""),B,10,300),b=wrap(r.t,F,9.5,W-2*M-318),c=r.why?wrap("For "+r.why.join("; ").toLowerCase(),F,8.5,300):[];
   const h=Math.max(a.length*13+c.length*11,b.length*12)+8;need(h);pg.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:0.6,color:LN});let yy=y-12;a.forEach(l=>{pg.drawText(l,{x:M,y:yy,size:10,font:B,color:INK});yy-=13});c.forEach(l=>{pg.drawText(l,{x:M,y:yy,size:8.5,font:F,color:MU});yy-=11});
   b.forEach((l,i)=>{pg.drawText(l,{x:M+318,y:y-12-i*12,size:9.5,font:F,color:INK})});y-=h})};
- head("Required every year");table(P.req);
- head("Matched to the children we serve");if(P.match.length)table(P.match);else text(pops.length?"The trainings that fit the children we serve are in the yearly list above, marked with who they are for.":"Not selected.");
+ head("Trainings to keep current");table(P.req);
+ head("Matched to the children our home serves");if(P.match.length)table(P.match);else text(pops.length?"The trainings that fit the children our home serves are in the list above, marked with who they are for.":"Not selected.");
  y-=4;text("Planned training hours for the next 12 months: "+(P.hours%1?P.hours.toFixed(1):P.hours),{bold:true});
  if(ITP.notes){head("Topics I would like more training or support on");text(ITP.notes)}
  if(ITP.barriers){head("Anything that could keep me from finishing on time");text(ITP.barriers)}
