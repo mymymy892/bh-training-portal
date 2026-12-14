@@ -44,6 +44,8 @@ window.CATALOG=[
   blurb:"One week with the Delgado family: what counts as a serious incident, who to call, how fast, and what to write down."},
  {code:"SCPC", renew:12, aud:"both", title:"Supporting Children Through Purposeful Care", hours:2, who:"All caregivers and staff", freq:"Annual", status:"live", group:"Required Annual", module:"scpc",
   blurb:"Six weeks with the Bennett family: supervision, discipline that teaches, and the rights of every child in care."},
+ {code:"ITP", renew:12, aud:"caregiver", form:true, req:true, title:"Individual Training Plan", hours:0, who:"All caregivers", freq:"Every year, signed by each caregiver", status:"record", group:"Required Annual", linkNote:"Built for you from your training record and the children your home serves. Look it over and sign it right on the screen.",
+  blurb:"Your training plan for the next 12 months: the trainings due for you and the ones that fit the children your home serves."},
  {code:"MC", renew:12, aud:"both", req:true, link:"https://www.dfps.texas.gov/training/medical_consent/default.asp", linkNote:"After the training, sign Form 2759. It is listed right below this training.", title:"DFPS Medical Consent Training", hours:2.5, who:"All caregivers and staff", freq:"Annual", status:"record", group:"DFPS Online (record)",
   blurb:"DFPS medical consent training. Record the completion date here."},
  {code:"F2759", renew:12, aud:"both", form:true, req:true, linkNote:"Sign it right on the screen. Your name and your Medical Consent training date are filled in for you.", title:"Form 2759: Acknowledgement of Medical Consent Training", hours:0, who:"All caregivers and staff", freq:"Annual, signed the same day as the Medical Consent training", status:"record", group:"DFPS Online (record)",

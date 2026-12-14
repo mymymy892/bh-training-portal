@@ -558,7 +558,7 @@ function renderHome(){
    const status=`<div class="status s-${st.t}"><i aria-hidden="true"></i><b>${esc(st.l)}</b>${st.s?`<span>${esc(st.s)}</span>`:""}</div>`;
    /* one primary action, only when something is needed now; otherwise a quiet text link */
    const act=overdue||soon||(!d&&(c.cycle==="quarter"||c.status==="live"||(c.req&&c.status==="record")));
-   let btn=c.status==="live"?`<button class="btn sm${act?"":" link"}" onclick="startModule('${c.module}')" ${S.user?"":"disabled"}>${d?"Review again":"Start"}</button>`:`<button class="btn sm${act?"":" link"}" onclick="recordLive('${c.code}')" ${S.user?"":"disabled"}>${c.form?(d?"Sign again":"Sign the form"):"Add my date"}</button>`;
+   let btn=c.status==="live"?`<button class="btn sm${act?"":" link"}" onclick="startModule('${c.module}')" ${S.user?"":"disabled"}>${d?"Review again":"Start"}</button>`:`<button class="btn sm${act?"":" link"}" onclick="recordLive('${c.code}')" ${S.user?"":"disabled"}>${c.form?(c.code==="ITP"?(d?"Update my plan":"Sign my plan"):d?"Sign again":"Sign the form"):"Add my date"}</button>`;
    const doneTxt=d&&due?`<span class="done-on">Completed ${esc(dn?fmtShort(dn):d.date)}</span>`:"<span></span>";
    const eyebrow=c.req||c.hours?`<div class="eyebrow">${c.req?'<span class="req">Required</span>':""}${c.hours?`<span>${c.hours} training hour${c.hours==1?"":"s"}</span>`:""}</div>`:"";
    h+=`<div class="tcard t-${st.t}" data-code="${esc(c.code)}"><img class="cover" src="${esc(BH_COVER(c))}" alt="" loading="lazy" onerror="this.remove()"><div class="tbody">${status}${eyebrow}<h3>${esc(c.title)}</h3><div class="meta">${esc(c.who)}<br>${esc(c.freq)}</div><p class="small blurb">${esc(c.blurb)}</p>${c.link?`<p class="small lnk"><a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.linkLabel||"Go to the training")}</a>${c.linkNote?`<span class="lnote">${esc(c.linkNote)}</span>`:""}</p>`:""}${c.bhOffer?`<p class="small lnk">${esc(c.bhOffer)}</p>${S.user&&S.user.cloud&&!window.__pv?`<p class="lnk"><button class="btn sm link" onclick="askCpr(this)">Schedule with Benevolent House</button></p>`:""}`:""}<div class="foot">${doneTxt}${btn}</div></div></div>`});
@@ -594,6 +594,7 @@ function readTrainer(){const v=($("#rTrainerSel")||{}).value||"";if(v==="__other
  if(/ha[dt]+ie|mashb|ashb/i.test(t))return "Haddie Mashburn";if(/tanya/i.test(t))return "Tanya J. Orr";if(/christopher|chris\b|mr\.? orr/i.test(t))return "Christopher R. Orr";return t}return v}
 function recordLive(code){const c=CATALOG.find(x=>x.code===code);
  if(code==="F2759")return sign2759View();
+ if(code==="ITP")return itpView();
  $("#view-start").innerHTML=`<h1>Record a completion</h1><div class="card"><h3 style="margin-top:0">${esc(c.title)}</h3><p class="small">Use this when you completed the training with a Benevolent House trainer, on the DFPS site, or with an outside provider. Benevolent House checks the record against the sign-in sheet or certificate.</p>
  <div class="row"><div><label for="rDate">${c.form?"Date of your Medical Consent training":"Date completed"}</label><input type="date" id="rDate" max="2099-12-31" value="${c.code==="F2759"?mcISO():""}"></div><div><label>Hours credited</label><p style="margin:6px 0 0"><b>${esc(String(c.hours))}</b> <span class="small muted">set by Benevolent House</span></p></div></div>
  ${c.form?"":`<label for="rTrainerSel">Trainer or provider</label><select id="rTrainerSel" onchange="document.getElementById('rTrainerOther').style.display=this.value==='__other'?'':'none'">${trainerOptions(c)}</select>
@@ -616,6 +617,99 @@ function sign2759View(){const iso=mcISO();const nm=(S.user&&S.user.name)||"";
  <canvas id="sig2759" style="width:100%;max-width:520px;height:150px;border:2px dashed #b9ae95;border-radius:10px;background:#fff;touch-action:none;display:block"></canvas>
  <p><button class="btn ghost" type="button" onclick="sigClear()">Clear signature</button></p>
  <p><button class="btn" id="go2759" onclick="submit2759()">Sign and submit</button> <button class="btn ghost" onclick="renderHome()">Cancel</button></p></div>`;show("start");sigInit()}
+/* Individual Training Plan (Dec 13, 2026, Ms. Orr). YFT indicator M502.01: every foster family has an individual annual
+   training plan based on the population of children the family serves. The plan is built from the caregiver's own
+   training record and the children the family serves, then signed on screen and kept in the Benevolent House file. */
+const ITP_POP=[
+ ["inf","Infants and toddlers (younger than 2)",["SIS","DFPS-SB"]],
+ ["young","Young children (2 to 5)",["DFPS-SB","DFPS-TS","DFPS-IC"]],
+ ["school","School-age children (6 to 12)",["SCPC","EC"]],
+ ["teen","Teens (13 and older)",["DFPS-RP","HT","CYB","ASK"]],
+ ["mbh","Children with mental or behavioral health needs",["PAPH","DFPS-PM","SP","ASK"]],
+ ["med","Children with medical needs or who take medication",["MC","DFPS-IC"]],
+ ["cult","Children whose culture, race or first language differs from ours",["CC"]]];
+let ITP={pops:[],notes:"",barriers:""};
+function itpFmt(d){return d?String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getDate()).padStart(2,"0")+"/"+d.getFullYear():""}
+function itpRows(){const now=new Date(),yr=new Date(now.getFullYear()+1,now.getMonth(),now.getDate());const role=S.user&&S.user.cloud?S.user.role:"";
+ const skip=c=>c.code==="ITP"||c.aud==="none"||c.form||c.selfDone||!(+c.hours>0);
+ const status=c=>{const d=S.done[c.code];const due=nextDue(c,d);const dn=d?doneOn(d):null;
+  if(c.cycle==="quarter")return{t:"Four 1-hour sessions, one each quarter"+(due?", next due by "+itpFmt(due):""),due,hours:c.hours*4};
+  if(!d)return{t:c.renew?"Not recorded yet":"Take before caring for these children",due:null,hours:+c.hours};
+  if(due&&due<now)return{t:"Past due since "+itpFmt(due),due,hours:+c.hours};
+  if(due&&due<=yr)return{t:"Due by "+itpFmt(due),due,hours:+c.hours};
+  return{t:due?"Current, renews "+itpFmt(due):"Completed"+(dn?" "+itpFmt(dn):""),due,hours:0}};
+ const req=CATALOG.filter(c=>!skip(c)&&+c.renew>0&&window.BH_FOR(c,role)).map(c=>Object.assign({c},status(c)));
+ const reqCodes=new Set(req.map(r=>r.c.code));const why={};
+ ITP_POP.filter(p=>ITP.pops.includes(p[0])).forEach(p=>p[2].forEach(code=>{(why[code]=why[code]||[]).push(p[1])}));
+ req.forEach(r=>{if(why[r.c.code])r.why=why[r.c.code]});
+ const match=Object.keys(why).filter(code=>!reqCodes.has(code)).map(code=>CATALOG.find(c=>c.code===code)).filter(c=>c&&!skip(c)).map(c=>Object.assign({c,why:why[c.code]},status(c)));
+ const hours=req.reduce((a,r)=>a+r.hours,0)+match.reduce((a,m)=>a+m.hours,0);
+ return{now,yr,req,match,hours}}
+function itpTable(){const P=itpRows();const li=r=>`<tr><td style="padding:7px 8px;border-top:1px solid #EFE7DC;vertical-align:top"><b>${esc(r.c.title)}</b>${r.why?`<br><span class="small muted">For ${esc(r.why.join("; ").toLowerCase())}</span>`:""}</td><td style="padding:7px 8px;border-top:1px solid #EFE7DC;vertical-align:top;width:40%" class="small">${esc(r.t)}</td></tr>`;
+ return `<h3 style="margin:16px 0 4px">Required every year</h3><table style="width:100%;border-collapse:collapse">${P.req.map(li).join("")}</table>
+ <h3 style="margin:18px 0 4px">Matched to the children you serve</h3>${P.match.length?`<table style="width:100%;border-collapse:collapse">${P.match.map(li).join("")}</table>`:`<p class="small muted">${ITP.pops.length?"The trainings that fit the children you serve are already in your yearly list above, marked with who they are for.":"Check the children your home serves above, and the trainings that fit them are added or marked here."}</p>`}
+ <p class="small" style="margin-top:10px"><b>Planned training hours for the next 12 months:</b> ${P.hours%1?P.hours.toFixed(1):P.hours}</p>`}
+function itpView(){const nm=(S.user&&S.user.name)||"";
+ $("#view-start").innerHTML=`<h1>Individual Training Plan</h1><div class="card"><h3 style="margin-top:0">Your training plan for the next 12 months</h3>
+ <p class="small">Benevolent House builds this plan from your training record and the children your home serves. Look it over, add anything you would like support with, and sign at the bottom. It is kept in your Benevolent House file.</p>
+ <p style="margin:12px 0 4px"><b>The children our home serves</b> <span class="small muted">(check all that apply)</span></p>
+ <div id="itpPops">${ITP_POP.map(p=>`<label style="display:flex;gap:10px;align-items:flex-start;margin:6px 0"><input type="checkbox" value="${p[0]}" ${ITP.pops.includes(p[0])?"checked":""} style="width:auto;margin-top:4px"> <span>${esc(p[1])}</span></label>`).join("")}</div>
+ <div id="itpTable">${itpTable()}</div>
+ <label for="itpNotes" style="margin-top:14px">Topics I would like more training or support on (optional)</label><textarea id="itpNotes" rows="3" maxlength="1500">${esc(ITP.notes)}</textarea>
+ <label for="itpBar" style="margin-top:10px">Anything that could keep me from finishing my training on time (optional)</label><textarea id="itpBar" rows="2" maxlength="1500">${esc(ITP.barriers)}</textarea>
+ <label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px"><input type="checkbox" id="ackItp" style="width:auto;margin-top:4px"> <span>I reviewed my training plan for the next 12 months and will complete these trainings by their due dates.</span></label>
+ <label for="sig2759" style="margin-top:12px">Sign with your finger or mouse</label>
+ <canvas id="sig2759" style="width:100%;max-width:520px;height:150px;border:2px dashed #b9ae95;border-radius:10px;background:#fff;touch-action:none;display:block"></canvas>
+ <p><button class="btn ghost" type="button" onclick="sigClear()">Clear signature</button></p>
+ <p class="small muted">Signed as ${esc(nm)}. Each caregiver in your home signs their own plan.</p>
+ <p><button class="btn" id="goItp" onclick="submitItp()">Sign and submit</button> <button class="btn ghost" onclick="renderHome()">Cancel</button></p></div>`;show("start");sigInit();
+ $$("#itpPops input").forEach(i=>i.addEventListener("change",()=>{ITP.pops=$$("#itpPops input").filter(x=>x.checked).map(x=>x.value);$("#itpTable").innerHTML=itpTable()}))}
+async function buildItp(sigPng){if(!window.PDFLib){await new Promise((ok,no)=>{const s=document.createElement("script");s.src=(location.pathname.indexOf("/fp/")>=0?"../":"")+"pdf-lib.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+ const P=itpRows();const nm=(S.user&&S.user.name)||"",home=(S.user&&S.user.home)||"";const {PDFDocument,StandardFonts,rgb}=PDFLib;
+ const doc=await PDFDocument.create();const F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
+ const plain=v=>String(v==null?"":v).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,"-").replace(/[^\x20-\x7E\n]/g,"");
+ let logo=null;try{logo=await doc.embedPng(await (await fetch((location.pathname.indexOf("/fp/")>=0?"../":"")+"bh-logo.png")).arrayBuffer())}catch(e){}
+ const W=612,H=792,M=54,BR=rgb(0.48,0.29,0.16),INK=rgb(0.17,0.14,0.13),MU=rgb(0.42,0.37,0.35),LN=rgb(0.88,0.84,0.79);let pg,y;
+ const wrap=(t,f,s,w)=>{const out=[];plain(t).split("\n").forEach(par=>{let line="";par.split(/\s+/).forEach(wd=>{const tr=line?line+" "+wd:wd;if(f.widthOfTextAtSize(tr,s)>w&&line){out.push(line);line=wd}else line=tr});out.push(line)});return out};
+ const page=()=>{pg=doc.addPage([W,H]);y=H-M;if(logo){const sc=36/logo.height;pg.drawImage(logo,{x:M,y:y-36,width:logo.width*sc,height:36})}
+  pg.drawText("Benevolent House",{x:M+(logo?50:0),y:y-16,size:13,font:B,color:BR});pg.drawText("Individual Training Plan",{x:M+(logo?50:0),y:y-32,size:10,font:F,color:MU});y-=54;pg.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:1,color:LN});y-=18};
+ const need=h=>{if(y-h<M+20)page()};
+ const text=(t,o)=>{o=o||{};const f=o.bold?B:F,s=o.size||10,w=o.w||W-2*M,x=o.x||M;wrap(t,f,s,w).forEach(l=>{need(s+4);pg.drawText(l,{x,y:y-s,size:s,font:f,color:o.color||INK});y-=s+4});};
+ const head=t=>{need(30);y-=6;text(t,{bold:true,size:12,color:BR});y-=2};
+ page();
+ text("Individual Annual Foster Family Training Plan",{bold:true,size:15});y-=4;
+ const P0=itpFmt(P.now),P1=itpFmt(P.yr);
+ [["Caregiver",nm],["Home",home],["Plan year",P0+" to "+P1]].forEach(([k,v])=>{need(16);pg.drawText(k+":",{x:M,y:y-10,size:10,font:B,color:INK});wrap(v,F,10,W-2*M-90).forEach((l,i)=>{pg.drawText(l,{x:M+90,y:y-10-i*14,size:10,font:F,color:INK})});y-=16});
+ head("The children our home serves");
+ const pops=ITP_POP.filter(p=>ITP.pops.includes(p[0])).map(p=>p[1]);text(pops.length?pops.join("; "):"Not selected");
+ const table=(rows)=>{rows.forEach(r=>{const a=wrap(r.c.title,B,10,300),b=wrap(r.t,F,9.5,W-2*M-318),c=r.why?wrap("For "+r.why.join("; ").toLowerCase(),F,8.5,300):[];
+  const h=Math.max(a.length*13+c.length*11,b.length*12)+8;need(h);pg.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:0.6,color:LN});let yy=y-12;a.forEach(l=>{pg.drawText(l,{x:M,y:yy,size:10,font:B,color:INK});yy-=13});c.forEach(l=>{pg.drawText(l,{x:M,y:yy,size:8.5,font:F,color:MU});yy-=11});
+  b.forEach((l,i)=>{pg.drawText(l,{x:M+318,y:y-12-i*12,size:9.5,font:F,color:INK})});y-=h})};
+ head("Required every year");table(P.req);
+ head("Matched to the children we serve");if(P.match.length)table(P.match);else text(pops.length?"The trainings that fit the children we serve are in the yearly list above, marked with who they are for.":"Not selected.");
+ y-=4;text("Planned training hours for the next 12 months: "+(P.hours%1?P.hours.toFixed(1):P.hours),{bold:true});
+ if(ITP.notes){head("Topics I would like more training or support on");text(ITP.notes)}
+ if(ITP.barriers){head("Anything that could keep me from finishing on time");text(ITP.barriers)}
+ head("Acknowledgment");text("I reviewed my training plan for the next 12 months and will complete these trainings by their due dates.");
+ need(70);y-=8;const img=await doc.embedPng(sigPng);const sc=Math.min(220/img.width,40/img.height);pg.drawImage(img,{x:M,y:y-40,width:img.width*sc,height:img.height*sc});y-=44;
+ pg.drawLine({start:{x:M,y},end:{x:M+240,y},thickness:0.8,color:INK});pg.drawLine({start:{x:M+300,y},end:{x:M+420,y},thickness:0.8,color:INK});
+ pg.drawText(P0,{x:M+300,y:y+6,size:10,font:F,color:INK});y-=12;pg.drawText(plain(nm)+", Caregiver",{x:M,y,size:9,font:F,color:MU});pg.drawText("Date signed",{x:M+300,y,size:9,font:F,color:MU});
+ const n=doc.getPageCount();doc.getPages().forEach((p,i)=>p.drawText("Page "+(i+1)+" of "+n,{x:W-M-60,y:30,size:8,font:F,color:MU}));
+ doc.setTitle("Individual Training Plan "+plain(nm));doc.setAuthor("Benevolent House");doc.setCreator("Benevolent House");doc.setProducer("Benevolent House");doc.setSubject("Individual annual foster family training plan");
+ return await doc.save()}
+let sendingItp=false;
+async function submitItp(){if(sendingItp)return;ITP.pops=$$("#itpPops input").filter(x=>x.checked).map(x=>x.value);ITP.notes=$("#itpNotes").value.trim();ITP.barriers=$("#itpBar").value.trim();
+ if(!ITP.pops.length){toast("Please check the children your home serves.");return}if(!$("#ackItp").checked){toast("Please check the box to confirm your plan.");return}if(!SIG||SIG.ink<8){toast("Please sign in the box.");return}
+ const png=sigTrim();if(!png){toast("Please sign in the box.");return}const btn=$("#goItp");sendingItp=true;btn.disabled=true;btn.textContent="Submitting…";
+ try{const out=await buildItp(png);const nm=(S.user&&S.user.name)||"";const file=new File([out],"Individual Training Plan "+nm.replace(/[^A-Za-z0-9 ]/g,"")+".pdf",{type:"application/pdf"});
+  const c=CATALOG.find(x=>x.code==="ITP");const now=new Date();const at=now.toISOString();const us=itpFmt(now);
+  await logToForms({title:c.title,code:c.code,score:"",pass:"Pass",date:us,time:fmtTime(now),hours:"0",answers:"Signed on screen in the portal.",ack:"Yes",sig:nm,trainer:""});
+  let fp=null,upFail=!(S.user&&S.user.cloud);if(S.user&&S.user.cloud){try{fp=await BHC.uploadCert(file,c.code);if(!fp)upFail=true}catch(e){upFail=true}
+   try{if(!(await BHC.addCompletion({code:c.code,title:c.title,hours:"0",completed_at:at,answers:{signed_on_screen:at,population:ITP.pops,notes:ITP.notes,barriers:ITP.barriers},trainer:"",file_path:fp,source:"esign"})))upFail=true}catch(e){upFail=true}}
+  S.done[c.code]={date:us,hours:"0",trainer:"",iso:at};saveStore(S);
+  const url=URL.createObjectURL(file);$("#view-start").innerHTML=`<h1>Your training plan is signed</h1><div class="card"><p>Thank you. ${upFail?"Your plan is signed, but it did not reach Benevolent House. Please download it and email it to your case manager.":"Your signed plan is saved in your Benevolent House file."}</p><p><a class="btn ghost" href="${url}" download="${esc(file.name)}">Download my copy</a> <button class="btn" onclick="renderHome()">Back to my trainings</button></p></div>`;show("start")}
+ catch(e){toast("That did not go through. Please try again or call (214) 774-4871.");btn.disabled=false;btn.textContent="Sign and submit"}
+ sendingItp=false}
 const F2759_ISSUER="Haddie Mashburn";
 function f2759Preview(nm,us){const B=location.pathname.indexOf("/fp/")>=0?"../":"";const t=new Date(),td=String(t.getMonth()+1).padStart(2,"0")+"/"+String(t.getDate()).padStart(2,"0")+"/"+t.getFullYear();
  const at=(x0,y0,x1,y1,h,st)=>`style="position:absolute;left:${(x0/612*100).toFixed(2)}%;top:${(y0/792*100).toFixed(2)}%;width:${((x1-x0)/612*100).toFixed(2)}%;height:${((y1-y0)/792*100).toFixed(2)}%;${st||""}"`;
