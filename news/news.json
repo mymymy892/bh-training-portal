@@ -1,6 +1,48 @@
 {
- "updated": "2026-12-07",
+ "updated": "2026-12-14",
  "items": [
+  {
+   "id": "2026-12-sunset-dfps-decisions-dec15",
+   "date": "2026-12-09",
+   "category": "law",
+   "title": "Sunset Commission votes on DFPS recommendations Tuesday, December 15th",
+   "who": "Leadership; all staff for awareness",
+   "summary": "The Sunset Advisory Commission, the legislative panel reviewing DFPS before the 2027 session, meets Tuesday, December 15, 2026, at 9:00 AM in Austin to vote on its recommendations for DFPS, with December 16 held only for unfinished business. The staff report's first recommendation deals with the community-based care model, where SSCCs manage foster care by region. The meeting is open to the public and streamed live on the Texas Senate website. No public testimony is taken at this meeting.",
+   "means": "The Commission's votes become the starting point for the DFPS bill the Legislature takes up in 2027. Changes to community-based care could affect how BH works with TFCN in Dallas County and OCOK in the surrounding Region 3 counties.",
+   "action": "Leadership: watch the stream or read the Commission's decisions after the meeting and share any changes that affect our SSCC contracts at the next staff meeting.",
+   "action_by": "2026-12-18",
+   "source_label": "Sunset Advisory Commission",
+   "source_url": "https://www.sunset.texas.gov/sunset-commission-meetings",
+   "audience": "all"
+  },
+  {
+   "id": "2026-12-t3c-office-hours-dec18",
+   "date": "2026-12-01",
+   "category": "t3c",
+   "title": "T3C Office Hours for licensed providers, Friday, December 18th",
+   "who": "Leadership and T3C credentialing staff",
+   "summary": "DFPS holds T3C Office Hours on Friday, December 18, 2026, at 11:00 AM. These sessions are only for licensed providers and are a chance to ask DFPS staff questions about Service Package Credentials and the T3C System Blueprint. It is the last scheduled session of 2026.",
+   "means": "BH needs at least one Service Package Credential by September 1, 2027 to keep receiving new placements. Office Hours are a free way to get answers on our credentialing questions directly from DFPS.",
+   "action": "Leadership: bring open credentialing questions to the December 18th session.",
+   "action_by": "2026-12-18",
+   "source_label": "DFPS T3C What's New",
+   "source_url": "https://www.dfps.texas.gov/Texas_Child_Centered_Care/whats_new.asp",
+   "audience": "leadership"
+  },
+  {
+   "id": "2026-12-youth-driver-ed-fund",
+   "date": "2026-12-11",
+   "category": "local",
+   "title": "State driver education help for foster youth expected to reopen in January",
+   "who": "Case managers and anyone helping youth age 15 and older",
+   "summary": "The Texas Tribune reports that a Texas Workforce Commission program that pays for driver education for foster and homeless youth up to age 24 has used only a small part of its money. The application portal has been closed since October 16, and the agency says it expects to reopen it in January. Since March 2025, the program no longer pays for behind-the-wheel training for applicants over 18.",
+   "means": "A driver license helps older youth in our homes get to work, school and appointments. When the portal reopens, our case managers can help eligible youth apply.",
+   "action": "Case managers: make a list of youth in your caseload who want driver education and help them apply when the Texas Workforce Commission portal reopens in January.",
+   "action_by": "2027-01-31",
+   "source_label": "The Texas Tribune",
+   "source_url": "https://www.texastribune.org/2026/12/11/texas-foster-care-homeless-youth-driver-education/",
+   "audience": "all"
+  },
   {
    "id": "2026-11-acf-home-for-every-child-scorecard",
    "date": "2026-11-23",
