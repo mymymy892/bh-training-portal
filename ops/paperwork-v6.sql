@@ -49,6 +49,7 @@ drop policy if exists case_notes_lead on public.case_notes;
 create policy case_notes_lead on public.case_notes for select to authenticated using ((select public.bh_is_lead()));
 revoke all on public.case_notes from anon, authenticated;
 grant select on public.case_notes to authenticated;
+grant select, insert, update, delete on public.case_notes to service_role;
 drop trigger if exists zz_audit on public.case_notes;
 create trigger zz_audit after insert or update or delete on public.case_notes for each row execute function public.audit_row();
 
