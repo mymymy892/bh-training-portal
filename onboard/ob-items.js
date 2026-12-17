@@ -89,14 +89,18 @@ dd:h=>`<p>Direct deposit is the fastest and safest way to receive your pay and r
 w4:h=>`<p>The IRS Form W-4 tells Benevolent House how much federal income tax to withhold from your pay. Fill in Step 1 and Step 5. Complete Steps 2, 3 and 4 only if they apply to you. If you are not sure, the IRS Tax Withholding Estimator at irs.gov/W4App can help. Benevolent House cannot give you tax advice.</p>`,
 emerg:h=>`<p>If something happens to you at work or while on call, who should we contact?</p>`,
 affidavit:h=>`<p>Texas law (Human Resources Code §42.059) requires every applicant for a position at a child-placing agency to sign a <b>Licensing Affidavit for Applicants for Employment</b> in front of a notary. Benevolent House cannot hire you without it.</p>
-<ol><li>Fill in the box below and press <b>Make my affidavit</b>. The portal prepares the affidavit with your name filled in.</li>
-<li><b>Do not sign it yet.</b> Print it and sign it in front of a notary public. Many banks, shipping stores and libraries offer free or low-cost notary service. Texas also allows remote online notarization.</li>
-<li>Upload the signed, notarized affidavit here.</li></ol>`,
-driving:h=>`<p>Benevolent House requests a <b>3-year Texas driving record</b> for every employee, because staff drive to homes and may transport children.</p>
-<ol><li>Order your record online from the Texas Department of Public Safety (search "Texas driver record" and choose the official DPS or Texas.gov page). Choose the <b>Type 2A</b> record, the certified 3-year driving history. DPS charges a small fee.</li>
-<li>Save the PDF it gives you.</li>
-<li>Upload it here.</li></ol>
-<p>If you hold a license from another state, upload that state's driving record for the last three years.</p>`
+<ol><li>Fill in the box below and press <b>Make my affidavit</b>. The portal prepares the affidavit with your name filled in. Print it.</li>
+<li><b>Do not sign it yet.</b> Benevolent House has notaries on staff: bring the unsigned affidavit to <b>Ms. Orr or Ms. Mashburn</b> and sign it in front of her. You may also use any other notary public.</li>
+<li>Upload the signed, notarized affidavit here. If you signed it in front of Ms. Orr or Ms. Mashburn, Benevolent House can upload it for you.</li></ol>`,
+cpr:h=>`<p>Benevolent House staff keep a current CPR and First Aid certification. If you already have a current card, add your class date and upload a photo or PDF of your card. If you need a class, Benevolent House teaches CPR and First Aid in person; ask us to schedule you.</p>`,
+driving:h=>`<p>Benevolent House requests a <b>3-year Texas driving record</b> for every employee, because staff drive to homes and may transport children. It takes about 10 minutes online.</p>
+<p><b>Have these ready:</b> your Texas driver's license, your date of birth, the last 4 digits of your Social Security number, and a debit or credit card. You will also need the <b>audit number</b> printed on your license (on newer licenses it is a long number on the front; the DPS page shows where to find it).</p>
+<ol><li>Open the <a href="https://txapps.texas.gov/tolapp/txldrcdr/TXDPSLicenseeManager" target="_blank" rel="noopener">Texas DPS driver record order page</a> (the official Texas.gov site).</li>
+<li>Sign in with your license number, date of birth, the last 4 digits of your Social Security number and your audit number.</li>
+<li>Choose <b>Type 2A, Certified 3-year history</b>. DPS charges about $10.</li>
+<li>Pay with your card, then choose to save or print the record as a PDF.</li>
+<li>Upload that PDF below.</li></ol>
+<p class="small">More help: <a href="https://www.dps.texas.gov/section/driver-license/how-order-driver-record" target="_blank" rel="noopener">How to order a driver record</a> (Texas DPS). If you hold a license from another state, upload that state's driving record for the last three years.</p>`
 };
 
 const ITEMS=[
@@ -142,6 +146,7 @@ const ITEMS=[
   help:"Take a clear photo of the front and the back of your license, or upload one PDF with both sides."},
  {key:"driving",grp:"docs",title:"3-year driving record",short:"From the Texas DPS.",kind:"upload",doc:"driving",basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: a DPS driver's license check from the last 12 months for staff who transport children; Benevolent House asks for 3 years"},
  {key:"insurance",grp:"docs",title:"Proof of auto insurance",short:"Your current insurance card.",kind:"upload",basis:"bh"},
+ {key:"cpr",grp:"docs",title:"CPR and First Aid",short:"Add your current card, or ask us to schedule your class.",kind:"cpr",doc:"cpr",basis:"bh"},
  {key:"affidavit",grp:"docs",title:"Notarized licensing affidavit",short:"Signed in front of a notary.",kind:"affidavit",doc:"affidavit",basis:"rule",basisText:"Human Resources Code §42.059: notarized Licensing Affidavit for Applicants for Employment"},
  /* ---------- Leadership steps (the hire sees their status only) ---------- */
  {key:"lead_bgc",grp:"lead",title:"Background check requested and cleared",short:"Recorded by Benevolent House.",kind:"lead",basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: documentation that the background checks were requested",

@@ -54,7 +54,7 @@ alter table public.approved_people add constraint approved_people_access_check c
 -- The items a hire submits herself. Leadership steps (lead_*) are never accepted from a hire.
 create or replace function public.ob_hire_items() returns text[] language sql immutable as $$
   select array['esign','offer','jobdesc','report','pp','handbook','conf','harass','drug','noncomp','bgc','dd','w4','emerg',
-               'resume','education','license','driving','insurance','affidavit'] $$;
+               'resume','education','license','driving','insurance','cpr','affidavit'] $$;
 
 create or replace function public.ob_me() returns text language sql stable as $$ select lower(coalesce(auth.email(),'')) $$;
 
@@ -145,7 +145,8 @@ returns public.onboarding_items language plpgsql security definer set search_pat
 declare r public.onboarding_items; st text := case when p_done then 'approved' else 'submitted' end;
 begin
   if not public.bh_is_lead() then raise exception 'Only leadership can record this.'; end if;
-  if p_item !~ '^lead_[a-z0-9_]{2,34}$' then raise exception 'Unknown item'; end if;
+  -- leadership steps, or a hire's upload that leadership files for her (for example an affidavit notarized at the office)
+  if p_item !~ '^lead_[a-z0-9_]{2,34}$' and not (p_item = any(public.ob_hire_items())) then raise exception 'Unknown item'; end if;
   insert into public.onboarding_items(email, item, status, data, files, submitted_at, reviewed_at, reviewed_by, updated_at)
   values (lower(p_email), p_item, st, coalesce(p_data,'{}'::jsonb), coalesce(p_files,'{}'), now(), now(), auth.uid(), now())
   on conflict (email, item) do update set status = st, data = excluded.data, files = excluded.files,

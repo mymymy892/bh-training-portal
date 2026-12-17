@@ -97,7 +97,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const {ITEMS,GROUPS,DOCS,esc}=OB;
 const app=$("#app");
 let ME=null,H=null,ROWS={},CUR=null,SIG=null,FILES=[],BUSY=false;const AS=(new URLSearchParams(location.search).get("as")||"").toLowerCase();let PREVIEW=false;
-function leadNote(i,st){const d=i.grp==="lead"&&ROWS[i.key]&&ROWS[i.key].data;if(!d)return i.short;const done=d.date||d.cleared;if(st==="approved"&&done)return "Completed "+fmtD(done);if(d.auth)return "Concentra authorization sent "+fmtD(d.auth)+". Please go to Concentra to complete it.";if(d.requested)return "Requested "+fmtD(d.requested);return i.short}
+function leadNote(i,st){if(i.key==="cpr"&&ROWS.cpr&&ROWS.cpr.data&&ROWS.cpr.data.date)return "Class date "+fmtD(ROWS.cpr.data.date)+(ROWS.cpr.data.expires?", expires "+fmtD(ROWS.cpr.data.expires):"");const d=i.grp==="lead"&&ROWS[i.key]&&ROWS[i.key].data;if(!d)return i.short;const done=d.date||d.cleared;if(st==="approved"&&done)return "Completed "+fmtD(done);if(d.auth)return "Concentra authorization sent "+fmtD(d.auth)+". Please go to Concentra to complete it.";if(d.requested)return "Requested "+fmtD(d.requested);return i.short}
 const fmtD=s=>{if(!s)return "";const p=String(s).slice(0,10).split("-");return p.length===3?p[1]+"/"+p[2]+"/"+p[0]:s};
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3200)}
 function sb(){return BHC.client()}
@@ -156,7 +156,7 @@ function home(){
   h+=`</div>`});
  h+=`<h2>Also part of getting ready</h2><div class="later">
  <div class="card"><h3>Your staff trainings</h3><p class="small">Your required trainings, with links and due dates, are on your portal home page. Pre-service trainings are due within 90 days of your hire date, and many must be done before you work with children.</p><a class="btn sm" href="/">Go to my trainings</a></div>
- <div class="card"><h3>CPR and First Aid</h3><p class="small">Benevolent House teaches CPR and First Aid in person. Ask us to schedule your class.</p><button class="btn sm ghost" id="cpr" onclick="askCpr(this)">Schedule with Benevolent House</button></div></div>
+</div>
  <p class="fine" style="margin-top:22px">Questions? Call Benevolent House at ${OB.OFFICE}.</p>`;
  app.innerHTML=h;window.scrollTo(0,0)}
 
@@ -178,11 +178,12 @@ async function openItem(key){
  if(it.readDoc){const u=await readDocLink(it.readDoc);h+=u?`<p><a class="btn sm ghost" href="${esc(u)}" target="_blank" rel="noopener">Open the ${it.readDoc==="handbook"?"Employee Handbook":"Policies and Procedures Manual"} (PDF)</a></p>`:`<p class="note">Benevolent House will add the document here for you to read. Please check back soon.</p>`}
  if(r&&r.files&&r.files.length)h+=`<p class="small"><b>Your ${it.kind==="upload"||it.kind==="affidavit"?"files":"signed copy"}:</b> ${r.files.map((f,n)=>`<a href="#" class="ofile" data-p="${esc(f)}">${n?"file "+(n+1):"open"}</a>`).join(" · ")}</p>`;
  h+=`</div>`;
+ if(it.kind==="affidavit"&&(PREVIEW||!locked)&&H.status==="onboarding")h+=affFields();
  if(!locked){
+  if(it.kind==="cpr")h+=cprFields(r);
   if(it.kind==="form")h+=formFields(it,r);
   if(it.kind==="w4")h+=w4Fields(r);
-  if(it.kind==="affidavit")h+=affFields();
-  if(it.kind==="upload"||it.kind==="affidavit"||(it.kind==="form"&&it.fields.some(f=>f[2]==="file")))h+=it.kind==="form"?"":uploadBox(it);
+  if(it.kind==="upload"||it.kind==="affidavit"||it.kind==="cpr")h+=uploadBox(it);
   if(it.kind==="sign"||it.kind==="form"||it.kind==="w4")h+=signBlock(it);
   else h+=`<div class="err" id="er"></div><button class="btn" id="send" onclick="sendUpload()">Send to Benevolent House</button>`;
  }
@@ -206,6 +207,8 @@ function formFields(it,r){const d=(r&&r.data)||{};let h=`<div class="card">`;if(
  return h+`</div>`}
 function ddToggle(){if(!CUR||CUR.key!=="dd")return;const v=($$('input[name="f_choice"]').find(x=>x.checked)||{}).value||"";const on=/^Direct/.test(v);["bank","acct_type","routing","account"].forEach(k=>{const e=$("#f_"+k);if(e){e.closest("div").style.display="";e.disabled=!on;e.parentElement.style.opacity=on?1:.45}});$$(".drop").forEach(d=>d.style.opacity=on?1:.45)}
 
+function cprFields(r){const d=(r&&r.data)||{};return `<div class="card"><div class="row"><div><label for="c_date" class="req">Date of your CPR and First Aid class</label><input type="date" id="c_date" value="${esc(d.date||"")}"></div><div><label for="c_exp">Expiration date on the card</label><input type="date" id="c_exp" value="${esc(d.expires||"")}"></div></div>
+ <p class="small" style="margin-top:12px">Need a class instead? <button class="btn sm ghost" onclick="askCpr(this)">Schedule with Benevolent House</button></p></div>`}
 function uploadBox(it){return `<div class="drop" data-k="${esc(it.key)}" tabindex="0"><b>Choose a file</b> or drag it here<br><span class="small muted">PDF or photo (JPG, PNG), up to 15 MB${it.multi?". You can add more than one":""}</span><input type="file" accept="application/pdf,image/*" ${it.multi?"multiple":""} hidden></div><ul class="flist" id="fl_${esc(it.key)}"></ul>`}
 function wireDrop(d){const inp=d.querySelector("input");d.onclick=()=>inp.click();d.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")inp.click()};
  d.ondragover=e=>{e.preventDefault();d.classList.add("on")};d.ondragleave=()=>d.classList.remove("on");d.ondrop=e=>{e.preventDefault();d.classList.remove("on");addFiles(d.dataset.k,e.dataTransfer.files)};inp.onchange=()=>addFiles(d.dataset.k,inp.files)}
@@ -256,9 +259,11 @@ async function sendSigned(){if(BUSY)return;const it=CUR;const er=$("#er");er.tex
   if(error)throw new Error(error.message);ROWS[it.key]=data;toast("Signed and sent. Thank you!");location.hash=""}
  catch(x){er.textContent="That did not save: "+(x.message||x)+". Please try again.";b.disabled=false;b.textContent="Sign and send"}finally{BUSY=false}}
 
-async function sendUpload(){if(BUSY)return;const it=CUR;const er=$("#er");er.textContent="";if(!FILES.length){er.textContent="Please add your file.";return}
+async function sendUpload(){if(BUSY)return;const it=CUR;const er=$("#er");er.textContent="";let data={};
+ if(it.kind==="cpr"){data={date:$("#c_date").value,expires:$("#c_exp").value};if(!data.date){er.textContent="Please add the date of your class.";return}if(data.expires&&data.expires<new Date().toISOString().slice(0,10)){er.textContent="That card has expired. Please ask us to schedule a class.";return}}
+ if(!FILES.length){er.textContent=it.kind==="cpr"?"Please add a photo or PDF of your card.":"Please add your file.";return}
  BUSY=true;const b=$("#send");b.disabled=true;b.textContent="Uploading…";
- try{const paths=await uploadAll(it.key);const{data,error}=await sb().rpc("ob_submit",{p_item:it.key,p_data:{},p_files:paths,p_signed_name:null});if(error)throw new Error(error.message);ROWS[it.key]=data;toast("Uploaded. Thank you!");location.hash=""}
+ try{const paths=await uploadAll(it.key);const{data:row,error}=await sb().rpc("ob_submit",{p_item:it.key,p_data:data,p_files:paths,p_signed_name:null});const _r=row;if(error)throw new Error(error.message);ROWS[it.key]=_r;toast("Uploaded. Thank you!");location.hash=""}
  catch(x){er.textContent=(x.message||x)+". Please try again.";b.disabled=false;b.textContent="Send to Benevolent House"}finally{BUSY=false}}
 
 async function openFile(p){const{data,error}=await sb().storage.from("onboarding").createSignedUrl(p,600);if(error){toast("Could not open the file");return}window.open(data.signedUrl,"_blank","noopener")}
