@@ -193,6 +193,22 @@ Deno.serve(async (req) => {
       await sb.from("case_notes").update({ done_at: new Date().toISOString(), done_how: "Replaced by draft " + dr }).eq("visit_id", v).lt("draft", dr).is("done_at", null);
       return json({ posted: true });
     }
+    // Dec 17, 2026 (Ms. Orr): nightly copy of each home's document due dates from the Trackers for the family dashboard.
+    // The whole list is replaced each night, so an item updated or removed in the Trackers changes here too.
+    if (a === "docs_sync") {
+      const rows = Array.isArray(b.rows) ? b.rows : null; if (!rows || rows.length > 3000) return json({ error: "rows required" }, 400);
+      const clean = [];
+      for (const r of rows) { const due = String(r.due || ""), rec = r.received_on ? String(r.received_on).slice(0, 10) : null, url = String(r.upload_url || "");
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(due) || !/^[a-z]{2,40}$/.test(String(r.home_key || "")) || !url.startsWith("https://form.jotform.com/") || !r.rkey) return json({ error: "bad row " + String(r.rkey || "") }, 400);
+        clean.push({ rkey: String(r.rkey).slice(0, 300), home_key: String(r.home_key), home: String(r.home || "").slice(0, 80), item: String(r.item || "").slice(0, 200), due, received_on: rec && /^\d{4}-\d{2}-\d{2}$/.test(rec) ? rec : null, upload_url: url.slice(0, 1500), synced_at: new Date().toISOString() }); }
+      if (!clean.length) return json({ error: "no rows; nothing changed" }, 400);
+      const { error: e1 } = await sb.from("family_docs").upsert(clean, { onConflict: "rkey" }); if (e1) return json({ error: e1.message }, 500);
+      const keep = new Set(clean.map((r) => r.rkey)), { data: all } = await sb.from("family_docs").select("rkey");
+      const gone = (all || []).map((r: any) => r.rkey).filter((k: string) => !keep.has(k));
+      for (let i = 0; i < gone.length; i += 200) await sb.from("family_docs").delete().in("rkey", gone.slice(i, i + 200));
+      await sb.from("family_docs_sync").upsert({ id: 1, synced_at: new Date().toISOString(), rows: clean.length });
+      return json({ synced: clean.length, removed: gone.length });
+    }
     if (a === "cn_open") { const { data, error } = await sb.from("case_notes").select("visit_id,draft,child,home,visit_date,report,decision,change_kind,decision_note,decided_at,decided_name,posted_at").is("done_at", null).order("posted_at"); return error ? json({ error: error.message }, 500) : json({ open: data || [] }); }
     if (a === "cn_done") { if (!Number.isInteger(Number(b.draft)) || !b.visit_id) return json({ error: "visit_id and draft are required" }, 400);
       const { data, error } = await sb.from("case_notes").update({ done_at: new Date().toISOString(), done_how: String(b.how || "").slice(0, 200) }).eq("visit_id", String(b.visit_id)).lte("draft", Number(b.draft)).is("done_at", null).select("draft"); return error ? json({ error: error.message }, 500) : json({ saved: true, closed: (data || []).length }); }
