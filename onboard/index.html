@@ -96,12 +96,14 @@ input:focus,select:focus,textarea:focus{outline:3px solid #BFE0CB;border-color:v
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const {ITEMS,GROUPS,DOCS,esc}=OB;
 const app=$("#app");
-let ME=null,H=null,ROWS={},CUR=null,SIG=null,FILES=[],BUSY=false;
+let ME=null,H=null,ROWS={},CUR=null,SIG=null,FILES=[],BUSY=false;const AS=(new URLSearchParams(location.search).get("as")||"").toLowerCase();let PREVIEW=false;
+function leadNote(i,st){const d=i.grp==="lead"&&ROWS[i.key]&&ROWS[i.key].data;if(!d)return i.short;const done=d.date||d.cleared;if(st==="approved"&&done)return "Completed "+fmtD(done);if(d.auth)return "Concentra authorization sent "+fmtD(d.auth)+". Please go to Concentra to complete it.";if(d.requested)return "Requested "+fmtD(d.requested);return i.short}
+const fmtD=s=>{if(!s)return "";const p=String(s).slice(0,10).split("-");return p.length===3?p[1]+"/"+p[2]+"/"+p[0]:s};
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3200)}
 function sb(){return BHC.client()}
 const ST={approved:["ok","Approved"],submitted:["sub","Waiting for review"],returned:["ret","Needs a change"]};
 function stOf(k){const r=ROWS[k];return r?r.status:"todo"}
-function pillOf(k){const s=stOf(k);const p=ST[s]||["todo",k.startsWith("lead_")?"Not yet":"To do"];return `<span class="pill ${p[0]}">${p[1]}</span>`}
+function pillOf(k){const s=stOf(k);const p=(k.startsWith("lead_")&&s==="submitted")?["sub","In progress"]:ST[s]||["todo",k.startsWith("lead_")?"Not yet":"To do"];return `<span class="pill ${p[0]}">${p[1]}</span>`}
 
 /* ---------- sign in ---------- */
 async function boot(){
@@ -122,11 +124,13 @@ function codeView(e){app.innerHTML=`<div class="card" style="max-width:520px;mar
 
 /* ---------- load ---------- */
 async function load(){
- const[h,r]=await Promise.all([sb().from("onboarding_hires").select("*").eq("email",ME.email).maybeSingle(),sb().from("onboarding_items").select("*").eq("email",ME.email)]);
+ const who=AS||ME.email;PREVIEW=!!AS&&AS!==ME.email;const[h,r]=await Promise.all([sb().from("onboarding_hires").select("*").eq("email",who).maybeSingle(),sb().from("onboarding_items").select("*").eq("email",who)]);
+ if(PREVIEW&&(h.error||!h.data)){app.innerHTML=`<div class="card"><h1>Preview not available</h1><p>Only Benevolent House leadership can preview a new hire's onboarding, and this email has no onboarding record.</p></div>`;return}
  if(h.error||!h.data){app.innerHTML=`<div class="card"><h1>No onboarding is open for this account</h1><p>If you were recently hired by Benevolent House, please call ${OB.OFFICE} so we can check the email address we have for you.</p></div>`;return}
  H=h.data;ROWS={};(r.data||[]).forEach(x=>ROWS[x.item]=x);
  /* keep the portal profile in step, so the rest of the portal knows her as staff */
- try{const p=await BHC.profile(true);if(p&&(!p.full_name||!p.home_label))await BHC.saveProfile({name:H.full_name,home:"Benevolent House staff",role:"Staff"})}catch(e){}
+ if(PREVIEW){const b=document.createElement("div");b.style.cssText="background:#FFF4D6;border-bottom:1px solid #E9D28A;padding:10px 0;font-size:.95rem";b.innerHTML=`<div class="wrap"><b>Preview:</b> this is what ${esc(H.full_name)} sees. Nothing can be signed or changed here. <a href="/admin/">Back to the Staff Dashboard</a> · <a href="/?view=email:${encodeURIComponent(H.email)}">See her trainings page</a></div>`;document.querySelector("header").after(b)}
+ if(!PREVIEW)try{const p=await BHC.profile(true);if(p&&(!p.full_name||!p.home_label))await BHC.saveProfile({name:H.full_name,home:"Benevolent House staff",role:"Staff"})}catch(e){}
  const it=location.hash.slice(1);if(it&&ITEMS.find(i=>i.key===it&&i.grp!=="lead"))return openItem(it);
  home();
 }
@@ -147,8 +151,8 @@ function home(){
   const allOk=L.filter(i=>!i.optional).every(i=>stOf(i.key)==="approved");
   h+=`<div class="grp"><div class="gh"><div class="num ${allOk?"done":""}">${allOk?"&#10003;":gi+1}</div><div class="gt"><b>${esc(t)}</b><span>${esc(s)}</span></div></div>`;
   L.forEach(i=>{const st=stOf(i.key);const lead=i.grp==="lead";
-   const locked=!lead&&i.key!=="esign"&&!ROWS.esign;
-   h+=`<div class="item ${st}" ${lead||locked?"":`onclick="location.hash='${i.key}'"`} style="${lead||locked?"cursor:default;opacity:.55":""}" ${locked?'title="Agree to sign electronically first"':""}><div class="ic">${st==="approved"?"&#10003;":st==="returned"?"!":""}</div><div class="it"><b>${esc(i.title)}${i.optional?' ':""}</b><span>${esc(i.short)}</span></div>${pillOf(i.key)}</div>`});
+   const locked=!lead&&i.key!=="esign"&&!ROWS.esign&&!PREVIEW;
+   h+=`<div class="item ${st}" ${lead||locked?"":`onclick="location.hash='${i.key}'"`} style="${lead||locked?"cursor:default":""}${locked?";opacity:.55":""}" ${locked?'title="Agree to sign electronically first"':""}><div class="ic">${st==="approved"?"&#10003;":st==="returned"?"!":""}</div><div class="it"><b>${esc(i.title)}</b><span>${esc(leadNote(i,st))}</span></div>${pillOf(i.key)}</div>`});
   h+=`</div>`});
  h+=`<h2>Also part of getting ready</h2><div class="later">
  <div class="card"><h3>Your staff trainings</h3><p class="small">Your required trainings, with links and due dates, are on your portal home page. Pre-service trainings are due within 90 days of your hire date, and many must be done before you work with children.</p><a class="btn sm" href="/">Go to my trainings</a></div>
@@ -163,8 +167,8 @@ async function readDocLink(key){if(key==="pp_manual")return "/files/BH-Policies-
 
 async function openItem(key){
  const it=ITEMS.find(i=>i.key===key);if(!it||it.grp==="lead")return home();
- if(key!=="esign"&&!ROWS.esign){toast("Start with the consent to sign electronically.");location.hash="esign";return}CUR=it;FILES=[];SIG=null;
- const r=ROWS[key];const st=stOf(key);const locked=st==="approved"||H.status!=="onboarding";
+ if(key!=="esign"&&!ROWS.esign&&!PREVIEW){toast("Start with the consent to sign electronically.");location.hash="esign";return}CUR=it;FILES=[];SIG=null;
+ const r=ROWS[key];const st=stOf(key);const locked=st==="approved"||H.status!=="onboarding"||PREVIEW;
  let h=`<a href="#" class="back" onclick="location.hash='';return false">&larr; Back to my onboarding</a><h1>${esc(it.title)}</h1>
  <div class="basis">${esc(OB.basisLabel(it))}${it.basisText?": "+esc(it.basisText):""}</div>`;
  if(st==="returned")h+=`<div class="notice" style="border-color:var(--red);background:#FDF0F0"><b>Benevolent House asked for a change:</b> ${esc(r.review_note||"")}</div>`;

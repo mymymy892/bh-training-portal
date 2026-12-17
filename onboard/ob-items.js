@@ -147,9 +147,9 @@ const ITEMS=[
  {key:"lead_bgc",grp:"lead",title:"Background check requested and cleared",short:"Recorded by Benevolent House.",kind:"lead",basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: documentation that the background checks were requested",
   fields:[["requested","Date requested","date",1],["cleared","Date cleared (eligible)","date"],["proof","Proof the check was requested (CLASS screenshot or receipt)","file"]]},
  {key:"lead_drug",grp:"lead",title:"Pre-employment drug screen (Concentra)",short:"Ms. Orr sends your Concentra authorization. Go to Concentra to test.",kind:"lead",basis:"rule",basisText:"Human Resources Code §42.057 and the HHSC drug testing rules: before direct care or access to children",
-  fields:[["auth","Date Concentra authorization sent","date",1],["date","Date tested","date"],["result","Result","select",1,["Pending","Negative"]],["proof","Concentra result","file"]]},
+  fields:[["auth","Date Concentra authorization sent","date",1],["date","Date completed","date"],["result","Result","select",1,["Pending","Negative"]],["proof","Concentra result","file"]]},
  {key:"lead_tb",grp:"lead",title:"Tuberculosis (TB) test (Concentra)",short:"Done at Concentra with the same authorization.",kind:"lead",basis:"bh",
-  fields:[["auth","Date Concentra authorization sent","date",1],["date","Date tested or read","date"],["result","Result","select",1,["Pending","Negative"]],["proof","TB result","file"]]},
+  fields:[["auth","Date Concentra authorization sent","date",1],["date","Date completed","date"],["result","Result","select",1,["Pending","Negative"]],["proof","TB result","file"]]},
  {key:"lead_i9",grp:"lead",title:"Form I-9 completed in person",short:"Recorded by Benevolent House.",kind:"lead",basis:"law",basisText:"Immigration Reform and Control Act: Form I-9 Section 1 by the first day of work, Section 2 within 3 business days",
   fields:[["date","Date Section 2 was completed","date",1],["proof","Completed Form I-9","file"]]},
 ];
