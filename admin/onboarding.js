@@ -77,6 +77,9 @@ function drawHire(email){const h=HIRES.find(x=>x.email===email);if(!h){OPEN=null
  <p style="float:right"><button class="btn ghost sm" id="obEdit">Edit details</button></p><p class="lead">${esc(h.title)} · ${esc(h.email)}${h.pay_rate?` · ${OB.money(h.pay_rate)} ${h.pay_basis==="year"?"per year":"per hour"}`:""}${h.mileage?" · mileage":""}${h.phone_stipend?` · ${OB.money(h.phone_stipend)} phone`:""} · added ${esc(fmt(h.created_at))}</p>
  <p><b>${s.ok} of ${s.req}</b> required items approved.${h.status==="complete"?` Onboarding marked complete on ${esc(fmt(h.completed_at))}.`:""}</p>
  ${OB.GROUPS.map(([g,t])=>{const L=OB.ITEMS.filter(i=>i.grp===g&&(!["license","driving","insurance"].includes(i.key)||h.drives_children!==false));return `<h2>${esc(t)}</h2><div class="tscroll"><table class="hometable"><tbody>${L.map(row).join("")}</tbody></table></div>`}).join("")}
+ <h2>Personnel file</h2><div class="card"><p>Print everything in one PDF: a cover page with a table of contents, each signed form and uploaded document, a training record, and any training certificates she uploaded. Each document starts on the front of a new sheet when printed two-sided.</p>
+ <label style="display:block;margin:6px 0"><input type="checkbox" id="pfI9"> Include the Form I-9 (USCIS recommends keeping I-9s apart from personnel files)</label>
+ <p><button class="btn" id="pfAll">Print personnel file (one PDF)</button> <button class="btn ghost sm" id="pfCerts">Print her training certificates</button></p><p class="small muted" id="pfMsg"></p></div>
  <h2>Welcome email</h2><div class="card"><p class="small">Edit if needed, then copy it into a new email from your Benevolent House Outlook to ${esc(h.email)}. Subject: <b>Welcome to Benevolent House: your onboarding</b></p><textarea id="obMail" style="width:100%;min-height:300px;font:inherit">${esc(welcome(h))}</textarea><p><button class="btn ghost sm" id="obCopy">Copy the email</button>${h.welcome_sent_at?` <span class="small muted">Marked sent ${esc(fmt(h.welcome_sent_at))}</span>`:` <button class="btn ghost sm" id="obSent">I sent it</button>`}</p></div>
  <h2>Finish</h2><div class="card">${h.status==="onboarding"?`<p>${allOk?"Every required item is approved. Mark onboarding complete so she sees that she can start.":"Mark complete once every required item is approved."}</p><button class="btn" id="obDone" ${allOk?"":"disabled"}>Mark onboarding complete</button> <button class="btn ghost sm" id="obWd">Withdraw this hire</button>`:`<button class="btn ghost sm" id="obReopen">Reopen onboarding</button>`}</div>`;
  wireNav();$("#obBack").onclick=e=>{e.preventDefault();OPEN=null;drawList()};
@@ -87,6 +90,8 @@ function drawHire(email){const h=HIRES.find(x=>x.email===email);if(!h){OPEN=null
  $("#obCopy").onclick=async()=>{const t=$("#obMail").value;try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([welcomeHtml(t)],{type:"text/html"}),"text/plain":new Blob([t.replace("Open your onboarding page.","Open your onboarding page: "+OB_LINK)],{type:"text/plain"})})]);toast("Copied. Paste it into a new Outlook email; the link is on the words.")}catch(e){try{await navigator.clipboard.writeText(t);toast("Copied")}catch(_){$("#obMail").select();toast("Press Ctrl+C to copy")}}};
  $("#obSent")&&($("#obSent").onclick=async()=>{await c().from("onboarding_hires").update({welcome_sent_at:new Date().toISOString()}).eq("email",email);renderOnboarding()});
  $("#obEdit").onclick=()=>editHire(h);
+ $("#pfAll").onclick=()=>personnelPdf(h,$("#pfI9").checked);
+ $("#pfCerts").onclick=()=>{const p=(typeof PEOPLE!=="undefined"?PEOPLE:[]).find(x=>(x.email||"").toLowerCase()===h.email);if(!p){toast("She has no training records yet.");return}renderAllCerts(p.id)};
  $("#obDone")&&($("#obDone").onclick=async()=>{const{error}=await c().rpc("ob_complete",{p_email:email,p_done:true});if(error){toast(error.message);return}toast("Onboarding complete");renderOnboarding()});
  $("#obReopen")&&($("#obReopen").onclick=async()=>{const{error}=await c().rpc("ob_complete",{p_email:email,p_done:false});if(error){toast(error.message);return}renderOnboarding()});
  $("#obWd")&&($("#obWd").onclick=async()=>{const{error}=await c().from("onboarding_hires").update({status:"withdrawn"}).eq("email",email);if(error){toast(error.message);return}await c().from("approved_people").update({active:false}).eq("email",email);toast("Withdrawn, and portal sign-in turned off");renderOnboarding()})}
@@ -102,6 +107,52 @@ function editHire(h){const box=document.createElement("div");box.className="card
  <p class="small muted">If you change pay or position after she accepted her offer, return the offer item so she signs the updated terms.</p><p><button class="btn" id="e_save">Save</button> <button class="btn ghost" id="e_x">Cancel</button></p>`;
  const lead=document.querySelector("#view .lead");lead.after(box);box.querySelector("#e_x").onclick=()=>box.remove();
  box.querySelector("#e_save").onclick=async()=>{const{error}=await c().from("onboarding_hires").update({full_name:$("#e_n").value.trim(),title:$("#e_t").value.trim(),supervisor:$("#e_s").value.trim()||null,pay_rate:$("#e_p").value?Number($("#e_p").value):null,pay_basis:$("#e_pb").value,start_date:$("#e_d").value||null,phone_stipend:$("#e_ph").value?Number($("#e_ph").value):null,mileage:$("#e_m").checked,drives_children:$("#e_dr").checked,updated_at:new Date().toISOString()}).eq("email",h.email);if(error){toast(error.message);return}toast("Saved");renderOnboarding()}}
+async function pdfLib(){if(!window.PDFLib)await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="../pdf-lib.min.js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});return window.PDFLib}
+const cl=t=>String(t==null?"":t).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,", ").replace(/[^\x20-\x7E\xA0-\xFF]/g,"");
+async function personnelPdf(h,withI9){const msg=$("#pfMsg"),btn=$("#pfAll");btn.disabled=true;msg.textContent="Building the file…";const w=window.open("","_blank");
+ try{const{PDFDocument,StandardFonts,rgb}=await pdfLib();const out=await PDFDocument.create();out.setTitle(cl("Personnel File - "+h.full_name));out.setAuthor("Benevolent House");out.setCreator("Benevolent House");out.setProducer("Benevolent House");
+  const F=await out.embedFont(StandardFonts.Helvetica),B=await out.embedFont(StandardFonts.HelveticaBold);const brown=rgb(.48,.29,.16),muted=rgb(.42,.37,.35),ink=rgb(.17,.14,.13);
+  const rows=ITEMS_BY[h.email]||{};const toc=[];const skipped=[];
+  const pad=()=>{if(out.getPageCount()%2===1)out.addPage([612,792])};
+  /* cover placeholder (filled after page numbers are known) */
+  const cover=out.addPage([612,792]);pad();
+  async function addFile(path){const{data,error}=await c().storage.from("onboarding").createSignedUrl(path,300);if(error||!data)throw new Error("open");const buf=await (await fetch(data.signedUrl)).arrayBuffer();
+   const head=new Uint8Array(buf.slice(0,8));const isPdf=head[0]===0x25&&head[1]===0x50;
+   if(isPdf){const src=await PDFDocument.load(buf,{ignoreEncryption:true});const pages=await out.copyPages(src,src.getPageIndices());pages.forEach(p=>out.addPage(p));return}
+   const isPng=head[0]===0x89&&head[1]===0x50;let img;try{img=isPng?await out.embedPng(buf):await out.embedJpg(buf)}catch(e){throw new Error("type")}
+   const pg=out.addPage([612,792]);const sc=Math.min(540/img.width,720/img.height,1);pg.drawImage(img,{x:(612-img.width*sc)/2,y:(792-img.height*sc)/2,width:img.width*sc,height:img.height*sc})}
+  for(const[g,gt]of OB.GROUPS){for(const it of OB.ITEMS.filter(i=>i.grp===g)){const r=rows[it.key];if(!r)continue;if(it.key==="lead_i9"&&!withI9)continue;
+    const files=(r.files||[]);if(!files.length)continue;const start=out.getPageCount()+1;let ok=0;
+    for(const f of files){try{await addFile(f);ok++}catch(e){skipped.push(it.title+(e.message==="type"?" (file type cannot be combined; print it on its own)":""))}}
+    if(ok){toc.push([gt,it.pdfTitle||it.title,start,r.status]);pad()}}}
+  /* training record */
+  const p=(typeof PEOPLE!=="undefined"?PEOPLE:[]).find(x=>(x.email||"").toLowerCase()===h.email);
+  const comps=p&&typeof COMPS!=="undefined"?COMPS.filter(x=>x.user_id===p.id&&!x.voided).sort((a,b)=>new Date(a.completed_at)-new Date(b.completed_at)):[];
+  {const start=out.getPageCount()+1;let pg=out.addPage([612,792]),y=730;const head=()=>{pg.drawText("TRAINING RECORD",{x:60,y,size:15,font:B,color:brown});y-=18;pg.drawText(cl(h.full_name+"  |  "+h.title),{x:60,y,size:10,font:F,color:muted});y-=26;
+    [["Training",60],["Completed",340],["Hours",430],["How",480]].forEach(([t,x])=>pg.drawText(t,{x,y,size:9.5,font:B,color:muted}));y-=6;pg.drawRectangle({x:60,y,width:492,height:.8,color:brown});y-=14};head();
+   if(!comps.length){pg.drawText("No trainings recorded yet.",{x:60,y,size:10.5,font:F,color:ink})}
+   let total=0;for(const r of comps){if(y<70){pg=out.addPage([612,792]);y=730;head()}let t=cl(r.course_title||r.course_code);while(F.widthOfTextAtSize(t,10)>270)t=t.slice(0,-2);
+    pg.drawText(t,{x:60,y,size:10,font:F,color:ink});pg.drawText(new Date(r.completed_at).toLocaleDateString("en-US"),{x:340,y,size:10,font:F,color:ink});pg.drawText(String(r.hours||""),{x:430,y,size:10,font:F,color:ink});
+    pg.drawText(r.source==="portal"?"Portal course":r.source==="record"?"BH record":r.source==="upload"?"Certificate":"Recorded",{x:480,y,size:9,font:F,color:muted});total+=+r.hours||0;y-=16}
+   if(comps.length){y-=4;pg.drawText("Total hours: "+total,{x:60,y,size:10,font:B,color:ink})}
+   toc.push(["Training","Training record",start,""]);
+   for(const r of comps.filter(x=>x.file_path)){try{const{data}=await c().storage.from("certificates").createSignedUrl(r.file_path,300);const buf=await (await fetch(data.signedUrl)).arrayBuffer();const hd=new Uint8Array(buf.slice(0,4));pad();const st=out.getPageCount()+1;
+     if(hd[0]===0x25){const src=await PDFDocument.load(buf,{ignoreEncryption:true});(await out.copyPages(src,src.getPageIndices())).forEach(x=>out.addPage(x))}else{const img=hd[0]===0x89?await out.embedPng(buf):await out.embedJpg(buf);const q=out.addPage([612,792]);const sc=Math.min(540/img.width,720/img.height,1);q.drawImage(img,{x:(612-img.width*sc)/2,y:(792-img.height*sc)/2,width:img.width*sc,height:img.height*sc})}
+     toc.push(["Training","Certificate: "+(r.course_title||r.course_code),st,""])}catch(e){skipped.push("Certificate: "+(r.course_title||r.course_code))}}
+   pad()}
+  /* cover */
+  let y=720;cover.drawText("Benevolent House",{x:60,y,size:13,font:B,color:brown});y-=14;cover.drawText("PO Box 2518, Red Oak, TX 75154  |  (214) 774-4871",{x:60,y,size:8.5,font:F,color:muted});y-=40;
+  cover.drawText("PERSONNEL FILE",{x:60,y,size:20,font:B,color:brown});y-=26;cover.drawText(cl(h.full_name),{x:60,y,size:15,font:B,color:ink});y-=18;
+  cover.drawText(cl(h.title+(h.status==="complete"&&h.completed_at?"  |  Onboarding complete "+new Date(h.completed_at).toLocaleDateString("en-US"):"  |  Onboarding in progress")),{x:60,y,size:10.5,font:F,color:muted});y-=34;
+  cover.drawText("CONTENTS",{x:60,y,size:10,font:B,color:brown});y-=16;let lastG="";
+  for(const[g,t,pg0,st]of toc){if(y<60)break;if(g!==lastG){y-=4;cover.drawText(cl(g),{x:60,y,size:9.5,font:B,color:muted});y-=14;lastG=g}
+   let tt=cl(t)+(st&&st!=="approved"?" (not yet approved)":"");while(F.widthOfTextAtSize(tt,10)>400)tt=tt.slice(0,-2);cover.drawText(tt,{x:72,y,size:10,font:F,color:ink});const pn=String(pg0);cover.drawText(pn,{x:552-F.widthOfTextAtSize(pn,10),y,size:10,font:F,color:ink});y-=14}
+  if(!withI9&&rows.lead_i9){y-=8;cover.drawText("Form I-9 is kept separately.",{x:60,y,size:9,font:F,color:muted})}
+  cover.drawText("Confidential personnel record",{x:60,y:32,size:8,font:F,color:muted});
+  const n=out.getPageCount();out.getPages().forEach((pg,i)=>{if(i)pg.drawText(cl(h.full_name)+"  |  Page "+(i+1)+" of "+n,{x:36,y:12,size:7,font:F,color:muted})});
+  const bytes=await out.save();const u=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));if(w)w.location=u;else window.open(u,"_blank");
+  msg.textContent=skipped.length?"Left out (open and print on its own): "+skipped.join("; "):"Ready. It opened in a new tab.";BHC.log("print_personnel",h.email)}
+ catch(e){if(w)w.close();msg.textContent="Could not build the file: "+(e.message||e)}finally{btn.disabled=false}}
 function prompt0(item,email){const box=$("#lf_"+item);box.innerHTML=`<div style="margin-top:8px"><label class="small" for="rn_${item}"><b>What does she need to change?</b> She sees this note.</label><textarea id="rn_${item}" style="width:100%;min-height:70px"></textarea><button class="btn sm" id="rs_${item}">Send back</button></div>`;$("#rn_"+item).focus();
  $("#rs_"+item).onclick=()=>{const n=$("#rn_"+item).value.trim();if(!n){toast("Add a note");return}review(email,item,false,n)}}
 async function review(email,item,ok,note){const{error}=await c().rpc("ob_review",{p_email:email,p_item:item,p_ok:ok,p_note:note||null});if(error){toast(error.message);return}toast(ok?"Approved":"Sent back with your note");renderOnboarding()}
