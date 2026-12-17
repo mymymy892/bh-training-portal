@@ -52,7 +52,7 @@ pp:h=>`<p>The Benevolent House Policies and Procedures Manual explains how we wo
 <p>Your supervisor will walk you through these during orientation, and you can ask about any of them at any time.</p>`,
 report:h=>`<p>Every Benevolent House employee is a <b>mandated reporter</b>. Texas law (Family Code §261.101) requires you to report suspected abuse, neglect or exploitation of a child yourself.</p>
 <ul><li><b>Report immediately</b> to the Texas Abuse Hotline at <b>1-800-252-5400</b> (24 hours a day), or online at txabusehotline.org when it is not an emergency. If a child is in immediate danger, call 911 first.</li>
-<li><b>Then tell Benevolent House</b> right away: the Executive Director or her designee, and your supervisor.</li>
+<li><b>Then tell Benevolent House</b> right away: the Chief Executive Director or the Chief Operating Officer, and your supervisor.</li>
 <li><b>You cannot hand the report off.</b> Telling a coworker or supervisor does not take the place of your own report, and no one at Benevolent House may require you to get permission before you report.</li>
 <li>A report made in good faith is protected by law. Failing to report is a criminal offense.</li></ul>`,
 conf:h=>`<p>Everything we know about the children, families and staff of Benevolent House is confidential. Children in our care have been through enough; protecting their privacy is part of protecting them.</p>
@@ -60,12 +60,12 @@ conf:h=>`<p>Everything we know about the children, families and staff of Benevol
 <li><b>Never</b> name a child or share anything about a child or family on social media, in public, or with your own friends and family.</li>
 <li>A child may not take part in any media interview or public event where they are identified as a child in foster care without the managing conservator's written consent.</li>
 <li>Health information, including HIV status, mental health and substance use information, is protected by state and federal law. Keep it in restricted files and never disclose it without the required consent.</li>
-<li>Records are kept in the Benevolent House Google Drive and staff portal, which are password protected. Never download records to a personal device, print them where others can see, or leave a screen open and unattended. Report a lost device or a possible breach to Ms. Orr the same day.</li>
+<li>Records are kept in the Benevolent House Google Drive and staff portal, which are password protected. Never download records to a personal device, print them where others can see, or leave a screen open and unattended. Report a lost device or a possible breach to the Chief Executive Director or the Chief Operating Officer the same day.</li>
 <li>Your duty of confidentiality continues after you leave Benevolent House.</li></ul>`,
 harass:h=>`<p>Benevolent House is committed to a workplace where everyone is treated with dignity and respect. Sexual harassment is against the law (Title VII of the Civil Rights Act of 1964 and the Texas Labor Code) and against our policy.</p>
 <p><b>What it is:</b> unwelcome sexual advances, requests for sexual favors, and other verbal or physical conduct of a sexual nature when submitting to it is made a condition of employment, when it is used to make employment decisions, or when it creates an intimidating, hostile or offensive work environment.</p>
 <ul><li>This policy covers everyone who works with Benevolent House, including supervisors, coworkers, caregivers and visitors, at work, on the phone, online and at work events.</li>
-<li><b>Speak up.</b> Report harassment to Ms. Orr or Mr. Orr. If the concern involves one of them, report to the other. You may also contact the Texas Workforce Commission Civil Rights Division or the U.S. Equal Employment Opportunity Commission.</li>
+<li><b>Speak up.</b> Report harassment to your supervisor or to the Chief Executive Director or the Chief Operating Officer. If the concern involves one of them, report to the other. You may also contact the Texas Workforce Commission Civil Rights Division or the U.S. Equal Employment Opportunity Commission.</li>
 <li>Every report is looked into promptly and kept as confidential as possible. <b>Retaliation</b> against anyone who reports in good faith or helps with an investigation is strictly prohibited.</li>
 <li>Anyone who violates this policy faces discipline up to and including termination.</li></ul>`,
 drug:h=>`<p>Children in care deserve adults who are clear-headed and safe. Benevolent House follows the HHSC model drug testing policy for residential child-care operations (Human Resources Code §42.057).</p>
@@ -113,7 +113,7 @@ const ITEMS=[
   attest:"I have read and received my job description, and I can perform the essential duties of this position with or without reasonable accommodation."},
  /* ---------- Step 2: policies ---------- */
  {key:"report",grp:"policy",title:"Reporting abuse and neglect",short:"You are a mandated reporter.",kind:"sign",doc:"report",basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: signed statement on reporting abuse, neglect and exploitation",
-  attest:"I understand that I must immediately report any suspected abuse, neglect or exploitation of a child to the Texas Abuse Hotline myself, and also tell the Executive Director or her designee."},
+  attest:"I understand that I must immediately report any suspected abuse, neglect or exploitation of a child to the Texas Abuse Hotline myself, and also tell the Chief Executive Director or the Chief Operating Officer."},
  {key:"pp",grp:"policy",title:"Policies and Procedures Manual",short:"How Benevolent House works.",kind:"sign",doc:"pp",basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: signed statement that the employee read the agency's policies",readDoc:"pp_manual",
   attest:"I have received and read the Benevolent House Policies and Procedures Manual, and I am aware of the Texas Minimum Standards, our DFPS and SSCC contract requirements and the YFT monitoring indicators."},
  {key:"handbook",grp:"policy",title:"Employee Handbook",short:"Day-to-day expectations.",kind:"sign",doc:"handbook",basis:"bh",readDoc:"handbook",
