@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Your onboarding | Benevolent House</title>
+<style>
+:root{--brown:#7B4B2A;--brown-dk:#5E3920;--green:#2E7D4F;--green-dk:#226040;--cream:#FBF7F2;--sand:#F1E8DD;--ink:#2B2320;--muted:#6B5F58;--line:#E3D7C9;--red:#B23A3A;--gold:#C9A227;--amber:#9C5A00}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.55}
+a{color:var(--green)}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.wrap{max-width:900px;margin:0 auto;padding:0 18px}
+.top{display:flex;align-items:center;gap:12px;padding:10px 0}
+.top img{height:46px}
+.brand{font-weight:700;color:var(--brown);line-height:1.1}.brand small{display:block;color:var(--muted);font-weight:400;font-size:.8rem}
+.top .sp{flex:1}
+.who{font-size:.85rem;color:var(--muted);text-align:right}
+main{padding:22px 0 80px}
+h1{color:var(--brown);font-size:1.75rem;margin:.2rem 0 .4rem;line-height:1.2}
+h2{color:var(--brown);font-size:1.25rem;margin:1.6rem 0 .4rem}
+h3{margin:.2rem 0}
+h4{color:var(--brown-dk);margin:1.1rem 0 .3rem;font-size:1rem}
+.hero{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(120deg,rgba(43,35,32,.82),rgba(46,125,79,.55)),url("/covers/ori.jpg") center/cover;color:#fff;padding:30px 28px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.hero h1{color:#fff;margin:0 0 .3rem}.hero p{margin:.2rem 0;max-width:520px;opacity:.95}
+.ring{width:120px;height:120px;flex:none;margin-left:auto}
+.ring circle{fill:none;stroke-width:11}.ring .bg{stroke:rgba(255,255,255,.25)}.ring .fg{stroke:#fff;stroke-linecap:round;transition:stroke-dashoffset .6s}
+.ring text{fill:#fff;font-weight:700;font-size:26px}.ring .s{font-size:11px;font-weight:400}
+.notice{background:#FFF7E6;border-left:5px solid var(--gold);border-radius:10px;padding:12px 16px;margin:16px 0}
+.okbox{background:#E3F1E8;border-left:5px solid var(--green);border-radius:10px;padding:12px 16px;margin:16px 0}
+.grp{background:#fff;border:1px solid #EAE2D8;border-radius:16px;margin:16px 0;overflow:hidden}
+.grp>.gh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #F1EAE1}
+.grp .num{width:34px;height:34px;border-radius:50%;background:var(--sand);color:var(--brown);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.grp .num.done{background:var(--green);color:#fff}
+.grp .gt{flex:1}.grp .gt b{display:block}.grp .gt span{color:var(--muted);font-size:.9rem}
+.item{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid #F6F1EA;cursor:pointer}
+.item:first-of-type{border-top:0}
+.item:hover{background:#FCFAF6}
+.item .ic{width:26px;height:26px;border-radius:50%;border:2px solid #D8CFC4;flex:none;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700}
+.item.approved .ic{background:var(--green);border-color:var(--green);color:#fff}
+.item.submitted .ic{border-color:var(--gold);background:#FFF5D6}
+.item.returned .ic{border-color:var(--red);background:#FCEAEA;color:var(--red)}
+.item .it{flex:1}.item .it b{display:block;font-weight:600}.item .it span{color:var(--muted);font-size:.88rem}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.pill.todo{background:var(--sand);color:var(--brown)}.pill.sub{background:#FFF1C9;color:#6B4E00}.pill.ok{background:#DDEFE3;color:var(--green-dk)}.pill.ret{background:#FBE0E0;color:var(--red)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;border:0;border-radius:10px;padding:.8rem 1.3rem;font:inherit;font-weight:700;background:var(--green);color:#fff;min-height:48px;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--green-dk)}.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:#fff;color:var(--green);border:2px solid var(--green)}
+.btn.sm{min-height:38px;padding:.45rem .9rem;font-size:.92rem}
+.card{background:#fff;border:1px solid #EAE2D8;border-radius:16px;padding:22px 24px;margin:14px 0}
+.doc{font-size:1rem}.doc p{margin:.55rem 0}.doc ul,.doc ol{padding-left:1.25rem}.doc li{margin:.3rem 0}.doc .lede{font-size:1.05rem}
+.doc .note{color:var(--muted);font-style:italic}
+table.terms{width:100%;border-collapse:collapse;margin:10px 0}table.terms th{text-align:left;width:150px;color:var(--muted);font-weight:600;vertical-align:top;padding:8px 10px 8px 0;border-top:1px solid #F1EAE1}table.terms td{padding:8px 0;border-top:1px solid #F1EAE1}
+label{display:block;font-weight:600;margin:14px 0 4px}
+.req::after{content:" *";color:var(--red)}
+input[type=text],input[type=tel],input[type=date],input[type=email],select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid #c9c2b4;border-radius:9px;background:#fff}
+textarea{min-height:90px}
+input:focus,select:focus,textarea:focus{outline:3px solid #BFE0CB;border-color:var(--green)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}@media(max-width:640px){.row{grid-template-columns:1fr}.hero{padding:22px}.ring{margin:0}}
+.radio{display:flex;flex-direction:column;gap:8px;margin-top:4px}.radio label{display:flex;gap:10px;align-items:center;font-weight:400;margin:0;border:1px solid #E3D7C9;border-radius:10px;padding:10px 12px;cursor:pointer}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+.sigbox{border:2px dashed #C9BBA8;border-radius:12px;background:#FFFDF9;position:relative;height:150px;touch-action:none}
+.sigbox canvas{width:100%;height:100%;display:block;cursor:crosshair}
+.sigbox .hint{position:absolute;left:14px;bottom:10px;color:#B5A89A;font-size:.85rem;pointer-events:none}
+.sigline{border-top:1px solid #8D7F72;margin:0 14px;position:absolute;left:0;right:0;bottom:34px;pointer-events:none}
+.sign{background:var(--sand);border-radius:14px;padding:18px 20px;margin-top:18px}
+.sign h3{color:var(--brown)}
+.muted{color:var(--muted)}.small{font-size:.88rem}
+.err{color:var(--red);font-weight:600;min-height:1.2em;margin-top:8px}
+.back{display:inline-flex;gap:6px;align-items:center;margin:4px 0 6px;font-weight:600;text-decoration:none}
+.drop{border:2px dashed #C9BBA8;border-radius:12px;padding:20px;text-align:center;background:#FFFDF9;cursor:pointer}
+.drop.on{border-color:var(--green);background:#F1FAF4}
+.flist{list-style:none;padding:0;margin:10px 0}.flist li{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #F1EAE1}
+.priv{display:flex;gap:10px;align-items:flex-start;background:#EEF4FB;border-radius:10px;padding:10px 14px;font-size:.9rem;color:#2A3F5A;margin:12px 0}
+.basis{font-size:.82rem;color:var(--muted);margin-top:2px}
+.fine{font-size:.82rem;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;transition:transform .25s;z-index:20;max-width:90%}
+.toast{visibility:hidden}.toast.show{transform:translateX(-50%) translateY(0);visibility:visible}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+.steps span{background:rgba(255,255,255,.18);border-radius:999px;padding:3px 10px;font-size:.82rem}
+.later{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.later .card{margin:0}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><img src="/bh-logo.png" alt="Benevolent House"><div class="brand">Benevolent House<small>Staff onboarding</small></div><div class="sp"></div><div class="who" id="who"></div></div></header>
+<main class="wrap" id="app"><div class="card">Loading your onboarding…</div></main>
+<div class="toast" id="toast"></div>
+<script src="/vendor/supabase-2.117.3.js"></script>
+<script src="/bh-cloud.js"></script>
+<script src="/catalog.js"></script>
+<script src="ob-items.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const {ITEMS,GROUPS,DOCS,esc}=OB;
+const app=$("#app");
+let ME=null,H=null,ROWS={},CUR=null,SIG=null,FILES=[],BUSY=false;
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3200)}
+function sb(){return BHC.client()}
+const ST={approved:["ok","Approved"],submitted:["sub","Waiting for review"],returned:["ret","Needs a change"]};
+function stOf(k){const r=ROWS[k];return r?r.status:"todo"}
+function pillOf(k){const s=stOf(k);const p=ST[s]||["todo",k.startsWith("lead_")?"Not yet":"To do"];return `<span class="pill ${p[0]}">${p[1]}</span>`}
+
+/* ---------- sign in ---------- */
+async function boot(){
+ if(!window.BHC||!BHC.available()){app.innerHTML=`<div class="card">The portal could not load. Please refresh the page.</div>`;return}
+ const s=await BHC.session();
+ if(!s)return signInView();
+ ME={email:(s.user.email||"").toLowerCase(),id:s.user.id};
+ $("#who").innerHTML=`${esc(ME.email)}<br><a href="#" onclick="BHC.signOut().then(()=>location.reload());return false">Sign out</a>`;
+ await load();
+}
+function signInView(msg){app.innerHTML=`<div class="card" style="max-width:520px;margin:30px auto"><h1>Welcome to Benevolent House</h1><p>Sign in with the email address Ms. Orr has on file for you. We will email you a 6-digit code.</p>
+ <label for="em">Email</label><input type="email" id="em" autocomplete="email"><div class="err" id="er">${msg||""}</div><button class="btn" id="go">Email me a code</button></div>`;
+ $("#go").onclick=async()=>{const e=$("#em").value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){$("#er").textContent="Please enter your email address.";return}
+  $("#go").disabled=true;try{await BHC.sendCode(e,{});codeView(e)}catch(x){$("#go").disabled=false;$("#er").textContent="We could not send a code. Please check the address or call Benevolent House at "+OB.OFFICE+"."}}}
+function codeView(e){app.innerHTML=`<div class="card" style="max-width:520px;margin:30px auto"><h1>Check your email</h1><p>We sent a 6-digit code to <b>${esc(e)}</b>. It can take a minute to arrive; check your spam folder too.</p>
+ <label for="cd">Code</label><input type="text" id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="8"><div class="err" id="er"></div><button class="btn" id="go">Sign in</button></div>`;
+ $("#cd").focus();$("#go").onclick=async()=>{$("#go").disabled=true;try{await BHC.verify(e,$("#cd").value);location.reload()}catch(x){$("#go").disabled=false;$("#er").textContent="That code did not work. Please try again."}}}
+
+/* ---------- load ---------- */
+async function load(){
+ const[h,r]=await Promise.all([sb().from("onboarding_hires").select("*").eq("email",ME.email).maybeSingle(),sb().from("onboarding_items").select("*").eq("email",ME.email)]);
+ if(h.error||!h.data){app.innerHTML=`<div class="card"><h1>No onboarding is open for this account</h1><p>If you were recently hired by Benevolent House, please call ${OB.OFFICE} so we can check the email address we have for you.</p></div>`;return}
+ H=h.data;ROWS={};(r.data||[]).forEach(x=>ROWS[x.item]=x);
+ /* keep the portal profile in step, so the rest of the portal knows her as staff */
+ try{const p=await BHC.profile(true);if(p&&(!p.full_name||!p.home_label))await BHC.saveProfile({name:H.full_name,home:"Benevolent House staff",role:"Staff"})}catch(e){}
+ const it=location.hash.slice(1);if(it&&ITEMS.find(i=>i.key===it&&i.grp!=="lead"))return openItem(it);
+ home();
+}
+window.addEventListener("hashchange",()=>{if(!H)return;const it=location.hash.slice(1);if(it)openItem(it);else home()});
+
+function counts(){const req=OB.required(H);const done=req.filter(i=>stOf(i.key)==="approved").length;const sub=req.filter(i=>stOf(i.key)==="submitted").length;return {req:req.length,done,sub,mine:req.filter(i=>i.grp!=="lead"&&stOf(i.key)==="todo"||stOf(i.key)==="returned").length}}
+function ring(p){const C=2*Math.PI*50;return `<svg class="ring" viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}" transform="rotate(-90 60 60)"/><text x="60" y="64" text-anchor="middle">${Math.round(p*100)}%</text><text class="s" x="60" y="82" text-anchor="middle">complete</text></svg>`}
+
+function home(){
+ CUR=null;const c=counts();const first=(H.full_name||"").split(" ")[0];
+ const ret=ITEMS.filter(i=>stOf(i.key)==="returned");
+ let h=`<div class="hero"><div><h1>Welcome to the team, ${esc(first)}!</h1><p>We are happy you are joining Benevolent House as our ${esc(H.title)}. Everything you need to finish before your first day is here, and you can do it all on screen. Your progress saves as you go.</p>
+ <div class="steps"><span>${c.done} of ${c.req} approved</span>${c.sub?`<span>${c.sub} waiting for review</span>`:""}</div></div>${ring(c.req?c.done/c.req:0)}</div>`;
+ if(H.status==="complete")h+=`<div class="okbox"><b>Your onboarding is complete.</b> Ms. Orr will confirm your first day with you. Your staff trainings are on your <a href="/">portal home page</a>.</div>`;
+ else h+=`<div class="notice"><b>Before your first day:</b> every item below must be approved. You may not begin working with children or families until then.</div>`;
+ if(ret.length)h+=`<div class="notice" style="border-color:var(--red);background:#FDF0F0"><b>${ret.length===1?"One item needs":ret.length+" items need"} a change.</b> Open ${ret.length===1?"it":"each one"} to see the note from Benevolent House.</div>`;
+ GROUPS.forEach(([g,t,s],gi)=>{const L=ITEMS.filter(i=>i.grp===g&&(!["license","driving","insurance"].includes(i.key)||H.drives_children!==false));
+  const allOk=L.filter(i=>!i.optional).every(i=>stOf(i.key)==="approved");
+  h+=`<div class="grp"><div class="gh"><div class="num ${allOk?"done":""}">${allOk?"&#10003;":gi+1}</div><div class="gt"><b>${esc(t)}</b><span>${esc(s)}</span></div></div>`;
+  L.forEach(i=>{const st=stOf(i.key);const lead=i.grp==="lead";
+   h+=`<div class="item ${st}" ${lead?"":`onclick="location.hash='${i.key}'"`} style="${lead?"cursor:default":""}"><div class="ic">${st==="approved"?"&#10003;":st==="returned"?"!":""}</div><div class="it"><b>${esc(i.title)}${i.optional?' <span class="small muted">(if required)</span>':""}</b><span>${esc(i.short)}</span></div>${pillOf(i.key)}</div>`});
+  h+=`</div>`});
+ h+=`<h2>Also part of getting ready</h2><div class="later">
+ <div class="card"><h3>Your staff trainings</h3><p class="small">Your required trainings, with links and due dates, are on your portal home page. Pre-service trainings are due within 90 days of your hire date, and many must be done before you work with children.</p><a class="btn sm" href="/">Go to my trainings</a></div>
+ <div class="card"><h3>CPR and First Aid</h3><p class="small">Benevolent House teaches CPR and First Aid in person. Ask us to schedule your class.</p><button class="btn sm ghost" id="cpr" onclick="askCpr(this)">Schedule with Benevolent House</button></div></div>
+ <p class="fine" style="margin-top:22px">Questions? Call Benevolent House at ${OB.OFFICE}.</p>`;
+ app.innerHTML=h;window.scrollTo(0,0)}
+
+async function askCpr(b){b.disabled=true;b.textContent="Sending…";try{const s=await BHC.session();const r=await fetch("https://vlnkonohruekslfoazzx.supabase.co/functions/v1/training-reminders?mode=cpr_request",{method:"POST",headers:{"Content-Type":"application/json",apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk",Authorization:"Bearer "+(s&&s.access_token)},body:"{}"});if(!r.ok)throw 0;b.textContent="Request sent";toast("Benevolent House will contact you to schedule your class.")}catch(e){b.disabled=false;b.textContent="Schedule with Benevolent House";toast("We could not send that. Please call "+OB.OFFICE+".")}}
+
+/* ---------- one item ---------- */
+async function readDocLink(key){if(key==="pp_manual")return "/files/BH-Policies-and-Procedures-Manual.pdf";try{const{data}=await sb().storage.from("onboarding").list("_docs");const f=(data||[]).find(x=>x.name.toLowerCase().startsWith(key));if(!f)return "";const u=await sb().storage.from("onboarding").createSignedUrl("_docs/"+f.name,3600);return u.data?u.data.signedUrl:""}catch(e){return ""}}
+
+async function openItem(key){
+ const it=ITEMS.find(i=>i.key===key);if(!it)return home();CUR=it;FILES=[];SIG=null;
+ const r=ROWS[key];const st=stOf(key);const locked=st==="approved"||H.status!=="onboarding";
+ let h=`<a href="#" class="back" onclick="location.hash='';return false">&larr; Back to my onboarding</a><h1>${esc(it.title)}</h1>
+ <div class="basis">${esc(OB.basisLabel(it))}${it.basisText?": "+esc(it.basisText):""}</div>`;
+ if(st==="returned")h+=`<div class="notice" style="border-color:var(--red);background:#FDF0F0"><b>Benevolent House asked for a change:</b> ${esc(r.review_note||"")}</div>`;
+ if(st==="submitted")h+=`<div class="okbox">You sent this on ${esc(new Date(r.submitted_at).toLocaleString("en-US",{dateStyle:"long",timeStyle:"short"}))}. It is waiting for review. You may update it and send it again.</div>`;
+ if(st==="approved")h+=`<div class="okbox"><b>Approved.</b> Nothing more to do here.</div>`;
+ h+=`<div class="card doc">${it.doc?DOCS[it.doc](H):""}`;
+ if(it.readDoc){const u=await readDocLink(it.readDoc);h+=u?`<p><a class="btn sm ghost" href="${esc(u)}" target="_blank" rel="noopener">Open the ${it.readDoc==="handbook"?"Employee Handbook":"Policies and Procedures Manual"} (PDF)</a></p>`:`<p class="note">Benevolent House will add the document here for you to read. Please check back soon.</p>`}
+ if(r&&r.files&&r.files.length)h+=`<p class="small"><b>Your signed copy:</b> ${r.files.map((f,n)=>`<a href="#" onclick="openFile('${esc(f)}');return false">${n?"file "+(n+1):"open"}</a>`).join(" · ")}</p>`;
+ h+=`</div>`;
+ if(!locked){
+  if(it.kind==="form")h+=formFields(it,r);
+  if(it.kind==="w4")h+=w4Fields(r);
+  if(it.kind==="affidavit")h+=affFields();
+  if(it.kind==="upload"||it.kind==="affidavit"||(it.kind==="form"&&it.fields.some(f=>f[2]==="file")))h+=it.kind==="form"?"":uploadBox(it);
+  if(it.kind==="sign"||it.kind==="form"||it.kind==="w4")h+=signBlock(it);
+  else h+=`<div class="err" id="er"></div><button class="btn" id="send" onclick="sendUpload()">Send to Benevolent House</button>`;
+ }
+ app.innerHTML=h;window.scrollTo(0,0);
+ if($("#sigcv"))sigInit();
+ $$(".drop").forEach(wireDrop);
+ if(it.key==="dd")ddToggle();
+}
+
+function field(f,val){const[k,l,t,req,opts]=f;const v=val==null?"":val;const lab=`<label for="f_${k}" class="${req?"req":""}">${esc(l)}</label>`;
+ if(t==="select")return lab+`<select id="f_${k}"><option value="">Choose…</option>${opts.map(o=>`<option ${o===v?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
+ if(t==="radio")return `<label class="${req?"req":""}">${esc(l)}</label><div class="radio">${opts.map((o,n)=>`<label><input type="radio" name="f_${k}" value="${esc(o)}" ${o===v||(!v&&!n)?"checked":""} onchange="ddToggle()"> ${esc(o)}</label>`).join("")}</div>`;
+ if(t==="textarea")return lab+`<textarea id="f_${k}">${esc(v)}</textarea>`;
+ if(t==="file")return `<label>${esc(l)}</label>`+uploadBox({key:k,multi:true});
+ const ty=t==="date"?"date":t==="tel"?"tel":"text";const im=t==="ssn"||t==="digits"?'inputmode="numeric" autocomplete="off"':"";
+ return lab+`<input type="${ty}" id="f_${k}" value="${esc(v)}" ${im} ${t==="ssn"?'placeholder="XXX-XX-XXXX" maxlength="11"':""}>`}
+function formFields(it,r){const d=(r&&r.data)||{};let h=`<div class="card">`;if(it.private)h+=`<div class="priv">&#128274;<span>Private numbers you enter here (like your Social Security or bank account number) go only into your signed PDF, which only you and Benevolent House leadership can open. They are not stored anywhere else.</span></div>`;
+ const pre={legal_name:H.full_name};
+ const F=it.fields;for(let i=0;i<F.length;i++){const a=F[i],b=F[i+1];const short=x=>x&&["text","tel","date","select","digits","ssn"].includes(x[2])&&x[1].length<48;
+  if(short(a)&&short(b)){h+=`<div class="row"><div>${field(a,d[a[0]]??pre[a[0]])}</div><div>${field(b,d[b[0]]??pre[b[0]])}</div></div>`;i++}else h+=field(a,d[a[0]]??pre[a[0]])}
+ return h+`</div>`}
+function ddToggle(){if(!CUR||CUR.key!=="dd")return;const v=($$('input[name="f_choice"]').find(x=>x.checked)||{}).value||"";const on=/^Direct/.test(v);["bank","acct_type","routing","account"].forEach(k=>{const e=$("#f_"+k);if(e){e.closest("div").style.display="";e.disabled=!on;e.parentElement.style.opacity=on?1:.45}});$$(".drop").forEach(d=>d.style.opacity=on?1:.45)}
+
+function uploadBox(it){return `<div class="drop" data-k="${esc(it.key)}" tabindex="0"><b>Choose a file</b> or drag it here<br><span class="small muted">PDF or photo (JPG, PNG), up to 15 MB${it.multi?". You can add more than one":""}</span><input type="file" accept="application/pdf,image/*" ${it.multi?"multiple":""} hidden></div><ul class="flist" id="fl_${esc(it.key)}"></ul>`}
+function wireDrop(d){const inp=d.querySelector("input");d.onclick=()=>inp.click();d.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")inp.click()};
+ d.ondragover=e=>{e.preventDefault();d.classList.add("on")};d.ondragleave=()=>d.classList.remove("on");d.ondrop=e=>{e.preventDefault();d.classList.remove("on");addFiles(d.dataset.k,e.dataTransfer.files)};inp.onchange=()=>addFiles(d.dataset.k,inp.files)}
+function addFiles(k,list){[...list].forEach(f=>{if(f.size>15*1024*1024){toast(f.name+" is larger than 15 MB");return}if(!/^(application\/pdf|image\/)/.test(f.type)){toast(f.name+" is not a PDF or photo");return}FILES.push({k,f})});
+ $$(".flist").forEach(ul=>{const kk=ul.id.slice(3);ul.innerHTML=FILES.filter(x=>x.k===kk).map((x,n)=>`<li>&#128206; ${esc(x.f.name)} <span class="small muted">${(x.f.size/1024/1024).toFixed(1)} MB</span> <a href="#" onclick="FILES.splice(FILES.indexOf(FILES.filter(y=>y.k==='${kk}')[${n}]),1);addFiles('${kk}',[]);return false">remove</a></li>`).join("")})}
+
+function signBlock(it){return `<div class="sign"><h3>Sign</h3><p class="small">${esc(it.attest)}</p>
+ <label class="chk"><input type="checkbox" id="agree"> <span>I agree, and I intend my electronic signature below to be my legal signature.</span></label>
+ <label for="sname" class="req">Type your full legal name</label><input type="text" id="sname" value="${esc(H.full_name)}" autocomplete="name">
+ <label>Draw your signature</label><div class="sigbox"><canvas id="sigcv"></canvas><div class="sigline"></div><div class="hint">Sign with your finger, mouse or stylus</div></div>
+ <p class="small"><a href="#" onclick="sigClear();return false">Clear signature</a> · Signing as ${esc(ME.email)} on ${esc(new Date().toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}))}</p>
+ <div class="err" id="er"></div><button class="btn" id="send" onclick="sendSigned()">Sign and send</button></div>`}
+function sigInit(){const cv=$("#sigcv");const r=window.devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;const x=cv.getContext("2d");x.scale(r,r);x.lineWidth=2.6;x.lineCap="round";x.lineJoin="round";x.strokeStyle="#16244a";SIG={cv,x,ink:0,down:false,last:null};
+ const pt=e=>{const b=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;return[t.clientX-b.left,t.clientY-b.top]};
+ const st=e=>{e.preventDefault();SIG.down=true;SIG.last=pt(e)};const mv=e=>{if(!SIG.down)return;e.preventDefault();const p=pt(e);x.beginPath();x.moveTo(SIG.last[0],SIG.last[1]);x.lineTo(p[0],p[1]);x.stroke();SIG.last=p;SIG.ink++};const en=()=>{if(SIG)SIG.down=false};
+ cv.addEventListener("pointerdown",st);cv.addEventListener("pointermove",mv);window.addEventListener("pointerup",en)}
+function sigClear(){if(!SIG)return;SIG.x.clearRect(0,0,SIG.cv.width,SIG.cv.height);SIG.ink=0}
+function sigPng(){const cv=SIG.cv,x=cv.getContext("2d"),d=x.getImageData(0,0,cv.width,cv.height).data;let a=cv.width,b=cv.height,c=0,e=0;for(let y=0;y<cv.height;y+=2)for(let i=0;i<cv.width;i+=2){if(d[(y*cv.width+i)*4+3]>0){if(i<a)a=i;if(i>c)c=i;if(y<b)b=y;if(y>e)e=y}}
+ if(c<=a||e<=b)return null;const o=document.createElement("canvas");o.width=c-a+8;o.height=e-b+8;o.getContext("2d").drawImage(cv,a-4,b-4,o.width,o.height,0,0,o.width,o.height);return o.toDataURL("image/png")}
+
+/* ---------- read the answers ---------- */
+function readFields(it){const out={},missing=[];(it.fields||[]).forEach(([k,l,t,req])=>{if(t==="file")return;let v;if(t==="radio")v=($$(`input[name="f_${k}"]`).find(x=>x.checked)||{}).value||"";else{const e=$("#f_"+k);if(!e||e.disabled)return;v=e.value.trim()}out[k]=v;if(req&&!v)missing.push(l)});return{out,missing}}
+const PRIVATE_KEYS=["ssn","routing","account","dl_number"];
+const KEEP_IF_PRIVATE=["legal_name","choice"];
+function publicOnly(o,it){const p={};Object.keys(o).forEach(k=>{if(PRIVATE_KEYS.includes(k))return;if(it&&it.private&&!KEEP_IF_PRIVATE.includes(k))return;p[k]=o[k]});return p}
+function validate(it,o){if(it.key==="bgc"){const s=(o.ssn||"").replace(/\D/g,"");if(s.length!==9)return "Please enter your 9-digit Social Security number.";if(o.out_of_state==="Yes"&&!o.out_states)return "Please list the states you lived in."}
+ if(it.key==="dd"&&/^Direct/.test(o.choice||"")){if(!o.bank||!o.acct_type)return "Please enter your bank and account type.";if(!/^\d{9}$/.test((o.routing||"").replace(/\D/g,"")))return "A routing number has 9 digits.";if((o.account||"").replace(/\D/g,"").length<4)return "Please enter your account number.";if(!FILES.some(x=>x.k==="proof")&&!(ROWS.dd&&ROWS.dd.files.length>1))return "Please add a voided check or bank letter."}
+ if(it.key==="w4"){if(!o.first||!o.last||!o.address||!o.city)return "Please complete Step 1.";if((o.ssn||"").replace(/\D/g,"").length!==9)return "Please enter your 9-digit Social Security number.";if(!o.filing)return "Please choose your filing status in Step 1(c)."}
+ return ""}
+
+async function uploadAll(prefix){const out=[];for(const x of FILES){const ext=(x.f.name.split(".").pop()||"pdf").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"pdf";const path=`${ME.email}/${prefix}-${x.k}-${Date.now()}-${out.length+1}.${ext}`;
+ const{error}=await sb().storage.from("onboarding").upload(path,x.f,{contentType:x.f.type||"application/octet-stream",upsert:false});if(error)throw new Error("Upload failed: "+error.message);out.push(path)}return out}
+
+async function sendSigned(){if(BUSY)return;const it=CUR;const er=$("#er");er.textContent="";
+ let o={},miss=[];if(it.kind==="form"){const r=readFields(it);o=r.out;miss=r.missing}if(it.kind==="w4")o=w4Read();
+ if(miss.length){er.textContent="Please complete: "+miss.slice(0,3).join(", ")+(miss.length>3?" and more":"");return}
+ const v=validate(it,o);if(v){er.textContent=v;return}
+ if(!$("#agree").checked){er.textContent="Please check the box to agree.";return}
+ const nm=$("#sname").value.trim();if(nm.length<3){er.textContent="Please type your full legal name.";return}
+ if(!SIG||SIG.ink<6){er.textContent="Please draw your signature in the box.";return}
+ BUSY=true;const b=$("#send");b.disabled=true;b.textContent="Saving your signed copy…";
+ try{const png=sigPng();const at=new Date();
+  const pdf=it.kind==="w4"?await buildW4(o,png,at,nm):await buildDocPdf(it,o,png,at,nm);
+  const path=`${ME.email}/${it.key}-${at.getTime()}.pdf`;const up=await sb().storage.from("onboarding").upload(path,new Blob([pdf],{type:"application/pdf"}),{contentType:"application/pdf"});if(up.error)throw new Error(up.error.message);
+  const extra=await uploadAll(it.key);
+  const{data,error}=await sb().rpc("ob_submit",{p_item:it.key,p_data:Object.assign(publicOnly(o,it),{signed_ua:navigator.userAgent.slice(0,160)}),p_files:[path].concat(extra),p_signed_name:nm});
+  if(error)throw new Error(error.message);ROWS[it.key]=data;toast("Signed and sent. Thank you!");location.hash=""}
+ catch(x){er.textContent="That did not save: "+(x.message||x)+". Please try again.";b.disabled=false;b.textContent="Sign and send"}finally{BUSY=false}}
+
+async function sendUpload(){if(BUSY)return;const it=CUR;const er=$("#er");er.textContent="";if(!FILES.length){er.textContent="Please add your file.";return}
+ BUSY=true;const b=$("#send");b.disabled=true;b.textContent="Uploading…";
+ try{const paths=await uploadAll(it.key);const{data,error}=await sb().rpc("ob_submit",{p_item:it.key,p_data:{},p_files:paths,p_signed_name:null});if(error)throw new Error(error.message);ROWS[it.key]=data;toast("Uploaded. Thank you!");location.hash=""}
+ catch(x){er.textContent=(x.message||x)+". Please try again.";b.disabled=false;b.textContent="Send to Benevolent House"}finally{BUSY=false}}
+
+async function openFile(p){const{data,error}=await sb().storage.from("onboarding").createSignedUrl(p,600);if(error){toast("Could not open the file");return}window.open(data.signedUrl,"_blank","noopener")}
+
+/* ---------- PDF: one clean, branded document per signed item ---------- */
+async function pdfLib(){if(!window.PDFLib)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="/pdf-lib.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)});return window.PDFLib}
+function blocksOf(html){const d=document.createElement("div");d.innerHTML=html;const out=[];const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType!==1){const t=(c.textContent||"").trim();if(t)out.push({t:"p",x:t});return}const tg=c.tagName;
+ if(tg==="P")out.push({t:"p",x:c.textContent.trim()});else if(tg==="H4")out.push({t:"h",x:c.textContent.trim()});else if(tg==="UL"||tg==="OL")[...c.children].forEach((li,i)=>out.push({t:"li",x:li.textContent.trim(),n:tg==="OL"?i+1:0}));
+ else if(tg==="TABLE")c.querySelectorAll("tr").forEach(tr=>out.push({t:"kv",k:tr.children[0].textContent.trim(),x:tr.children[1].textContent.trim()}));else walk(c)})};walk(d);return out.filter(b=>b.x)}
+function clean(s){return String(s).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,", ").replace(/\u2026/g,"...").replace(/[^\x20-\x7E\xA0-\xFF]/g,"")}
+function mask(k,v){if(/^\d{4}-\d{2}-\d{2}$/.test(String(v))){const p=String(v).split("-");return p[1]+"/"+p[2]+"/"+p[0]}return v}
+async function buildDocPdf(it,o,png,at,nm){const{PDFDocument,StandardFonts,rgb}=await pdfLib();const doc=await PDFDocument.create();
+ doc.setTitle(clean((it.pdfTitle||it.title)+" - "+H.full_name));doc.setAuthor("Benevolent House");doc.setCreator("Benevolent House");doc.setProducer("Benevolent House");doc.setSubject(clean(it.title));
+ const F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold),I=await doc.embedFont(StandardFonts.HelveticaOblique);
+ const brown=rgb(.48,.29,.16),ink=rgb(.17,.14,.13),muted=rgb(.42,.37,.35),line=rgb(.89,.84,.79),green=rgb(.18,.49,.31);
+ let logo=null;try{logo=await doc.embedPng(await (await fetch("/bh-logo.png")).arrayBuffer())}catch(e){}
+ const W=612,Hh=792,M=60;let pg,y,pn=0;const pages=[];
+ const newPage=()=>{pg=doc.addPage([W,Hh]);pages.push(pg);pn++;y=Hh-M;
+  if(logo){const s=38/logo.height;pg.drawImage(logo,{x:M,y:y-38,width:logo.width*s,height:38})}
+  pg.drawText("Benevolent House",{x:M+(logo?logo.width*38/logo.height+10:0),y:y-16,size:13,font:B,color:brown});
+  pg.drawText("PO Box 2518, Red Oak, TX 75154  |  (214) 774-4871  |  benevolenthouse.org",{x:M+(logo?logo.width*38/logo.height+10:0),y:y-31,size:8.5,font:F,color:muted});
+  y-=52;pg.drawRectangle({x:M,y,width:W-2*M,height:1.2,color:brown});y-=24};
+ const wrap=(t,f,sz,w)=>{const words=clean(t).split(/\s+/);const L=[];let c="";words.forEach(wd=>{const n=c?c+" "+wd:wd;if(f.widthOfTextAtSize(n,sz)>w&&c){L.push(c);c=wd}else c=n});if(c)L.push(c);return L};
+ const need=h=>{if(y-h<M+40)newPage()};
+ const para=(t,o2={})=>{const sz=o2.size||10.5,f=o2.font||F,ind=o2.ind||0,w=W-2*M-ind;const L=wrap(t,f,sz,w);need(L.length*(sz+4));L.forEach(l=>{pg.drawText(l,{x:M+ind,y,size:sz,font:f,color:o2.color||ink});y-=sz+4});y-=o2.after==null?5:o2.after};
+ newPage();
+ pg.drawText(clean((it.pdfTitle||it.title).toUpperCase()),{x:M,y,size:15,font:B,color:brown});y-=20;
+ para(`${H.full_name}  |  ${H.title}`,{size:10,color:muted,after:12});
+ blocksOf(DOCS[it.doc](H)).forEach(b=>{if(b.t==="h"){y-=4;para(b.x,{font:B,size:11,color:brown,after:3})}else if(b.t==="li"){const L=wrap(b.x,F,10.5,W-2*M-18);need(L.length*14.5);pg.drawText(b.n?b.n+".":"\u2022",{x:M+4,y,size:10.5,font:B,color:brown});L.forEach(l=>{pg.drawText(l,{x:M+18,y,size:10.5,font:F,color:ink});y-=14.5});y-=2}
+  else if(b.t==="kv"){const L=wrap(b.x,F,10.5,W-2*M-130);need(L.length*14.5+6);pg.drawText(clean(b.k),{x:M,y,size:10,font:B,color:muted});L.forEach(l=>{pg.drawText(l,{x:M+130,y,size:10.5,font:F,color:ink});y-=14.5});pg.drawRectangle({x:M,y:y+9,width:W-2*M,height:.6,color:line});y-=4}else para(b.x)});
+ if(it.fields){const shown=it.fields.filter(f=>f[2]!=="file"&&o[f[0]]&&!PRIVATE_KEYS.includes(f[0]));if(shown.length){y-=6;need(30);pg.drawText("INFORMATION PROVIDED",{x:M,y,size:10,font:B,color:brown});y-=16;
+  shown.forEach(([k,l])=>{const v=mask(k,o[k]);const L=wrap(String(v),F,10.5,W-2*M-210);need(L.length*14.5+6);const LL=wrap(l,F,9,200);LL.forEach((x,i)=>pg.drawText(x,{x:M,y:y-i*11,size:9,font:F,color:muted}));L.forEach((x,i)=>pg.drawText(x,{x:M+210,y:y-i*14.5,size:10.5,font:B,color:ink}));y-=Math.max(L.length*14.5,LL.length*11)+4;pg.drawRectangle({x:M,y:y+8,width:W-2*M,height:.6,color:line})})}}
+ /* private numbers appear on a separate page only in the background check and direct deposit PDFs */
+ if(it.key==="bgc"||it.key==="dd"){y-=6;need(60);pg.drawText("CONFIDENTIAL",{x:M,y,size:10,font:B,color:rgb(.7,.23,.23)});y-=14;
+  const P=it.key==="bgc"?[["Social Security number",o.ssn],["Driver's license number",o.dl_number]]:/^Direct/.test(o.choice||"")?[["Routing number",o.routing],["Account number",o.account]]:[];
+  P.forEach(([l,v])=>{pg.drawText(l,{x:M,y,size:9.5,font:F,color:muted});pg.drawText(clean(v||""),{x:M+210,y,size:11,font:B,color:ink});y-=16})}
+ y-=10;need(150);pg.drawText("ACKNOWLEDGMENT AND SIGNATURE",{x:M,y,size:10,font:B,color:brown});y-=15;para(it.attest,{after:10});
+ if(png){const im=await doc.embedPng(png);const h=46,w=Math.min(220,im.width*h/im.height);pg.drawImage(im,{x:M,y:y-h,width:w,height:h})}
+ y-=50;pg.drawRectangle({x:M,y,width:240,height:.8,color:ink});pg.drawRectangle({x:M+300,y,width:150,height:.8,color:ink});
+ const when=at.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
+ pg.drawText(clean(when),{x:M+300,y:y+6,size:10.5,font:F,color:ink});y-=12;pg.drawText(clean(nm),{x:M,y,size:9.5,font:F,color:muted});pg.drawText("Date",{x:M+300,y,size:9.5,font:F,color:muted});y-=26;
+ const stamp=`Signed electronically by ${nm} (${ME.email}) through the Benevolent House staff portal on ${at.toLocaleString("en-US",{timeZone:"America/Chicago",dateStyle:"long",timeStyle:"short"})} Central Time.`;
+ para(stamp,{font:I,size:8.5,color:muted,after:2});
+ pages.forEach((p,i)=>{p.drawText(`${clean(it.title)}  |  Page ${i+1} of ${pages.length}`,{x:M,y:32,size:8,font:F,color:muted});p.drawText("Confidential personnel record",{x:W-M-F.widthOfTextAtSize("Confidential personnel record",8),y:32,size:8,font:F,color:muted})});
+ return await doc.save()}
+
+/* ---------- IRS Form W-4: the official 2026 form, filled in ---------- */
+function w4Fields(r){const d=(r&&r.data)||{};const parts=(H.full_name||"").trim().split(/\s+/);const v=(k,def)=>esc(d[k]!=null?d[k]:(def||""));
+ return `<div class="card"><div class="priv">&#128274;<span>Your Social Security number goes only into your signed W-4, which only you and Benevolent House leadership can open.</span></div>
+ <h3>Step 1: Personal information</h3>
+ <div class="row"><div><label class="req" for="w_first">First name and middle initial</label><input type="text" id="w_first" value="${v("first",parts.slice(0,-1).join(" "))}"></div><div><label class="req" for="w_last">Last name</label><input type="text" id="w_last" value="${v("last",parts.slice(-1)[0])}"></div></div>
+ <div class="row"><div><label class="req" for="w_ssn">Social Security number</label><input type="text" id="w_ssn" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="XXX-XX-XXXX"></div><div></div></div>
+ <label class="req" for="w_address">Address</label><input type="text" id="w_address" value="${v("address")}">
+ <label class="req" for="w_city">City or town, state and ZIP code</label><input type="text" id="w_city" value="${v("city")}">
+ <label class="req">Filing status</label><div class="radio">${["Single or Married filing separately","Married filing jointly or Qualifying surviving spouse","Head of household"].map((o,i)=>`<label><input type="radio" name="w_filing" value="${i}" ${String(d.filing)===String(i)?"checked":""}> ${o}</label>`).join("")}</div>
+ <h3 style="margin-top:22px">Steps 2 to 4 (only if they apply to you)</h3>
+ <label class="chk"><input type="checkbox" id="w_2c" ${d.two_jobs?"checked":""}> <span>Step 2(c): there are only two jobs in total (you and your spouse, or you hold two jobs) and you are checking this box on both W-4s</span></label>
+ <div class="row"><div><label for="w_3a">Step 3(a): qualifying children under 17 &times; $2,200</label><input type="text" id="w_3a" inputmode="numeric" value="${v("s3a")}"></div><div><label for="w_3b">Step 3(b): other dependents &times; $500</label><input type="text" id="w_3b" inputmode="numeric" value="${v("s3b")}"></div></div>
+ <div class="row"><div><label for="w_3o">Other credits (added to Step 3)</label><input type="text" id="w_3o" inputmode="numeric" value="${v("s3o")}"></div><div><label for="w_4a">Step 4(a): other income</label><input type="text" id="w_4a" inputmode="numeric" value="${v("s4a")}"></div></div>
+ <div class="row"><div><label for="w_4b">Step 4(b): deductions</label><input type="text" id="w_4b" inputmode="numeric" value="${v("s4b")}"></div><div><label for="w_4c">Step 4(c): extra withholding each pay period</label><input type="text" id="w_4c" inputmode="numeric" value="${v("s4c")}"></div></div>
+ <label class="chk" style="margin-top:14px"><input type="checkbox" id="w_ex" ${d.exempt?"checked":""}> <span>I claim exemption from withholding for 2026 (see page 2 of the form for who qualifies)</span></label>
+ <p class="small"><a href="forms/fw4-2026.pdf" target="_blank" rel="noopener">Read the full IRS form and instructions (PDF)</a></p></div>`}
+function num(s){const n=String(s||"").replace(/[^0-9.]/g,"");return n?Number(n):0}
+function w4Read(){const g=k=>($("#w_"+k)||{}).value||"";return{first:g("first").trim(),last:g("last").trim(),ssn:g("ssn").trim(),address:g("address").trim(),city:g("city").trim(),filing:($$('input[name="w_filing"]').find(x=>x.checked)||{}).value||"",two_jobs:$("#w_2c").checked,s3a:g("3a"),s3b:g("3b"),s3o:g("3o"),s4a:g("4a"),s4b:g("4b"),s4c:g("4c"),exempt:$("#w_ex").checked}}
+async function buildW4(o,png,at,nm){const{PDFDocument}=await pdfLib();const bytes=await (await fetch("forms/fw4-2026.pdf")).arrayBuffer();const doc=await PDFDocument.load(bytes,{ignoreEncryption:true});const f=doc.getForm();
+ const P="topmostSubform[0].Page1[0].";const set=(n,v)=>{try{f.getTextField(n).setText(clean(String(v||"")))}catch(e){}};const chk=(n,on)=>{try{if(on)f.getCheckBox(n).check()}catch(e){}};
+ set(P+"Step1a[0].f1_01[0]",o.first);set(P+"Step1a[0].f1_02[0]",o.last);set(P+"Step1a[0].f1_03[0]",o.address);set(P+"Step1a[0].f1_04[0]",o.city);
+ const s=o.ssn.replace(/\D/g,"");set(P+"f1_05[0]",s.slice(0,3)+"-"+s.slice(3,5)+"-"+s.slice(5));
+ chk(P+"c1_1["+(+o.filing)+"]",true);chk(P+"c1_2[0]",o.two_jobs);
+ const a=num(o.s3a),b=num(o.s3b),c=num(o.s3o);if(a)set(P+"Step3_ReadOrder[0].f1_06[0]",a.toLocaleString());if(b)set(P+"Step3_ReadOrder[0].f1_07[0]",b.toLocaleString());if(a+b+c)set(P+"f1_08[0]",(a+b+c).toLocaleString());
+ if(num(o.s4a))set(P+"f1_09[0]",num(o.s4a).toLocaleString());if(num(o.s4b))set(P+"f1_10[0]",num(o.s4b).toLocaleString());if(num(o.s4c))set(P+"f1_11[0]",num(o.s4c).toLocaleString());chk(P+"c1_3[0]",o.exempt);
+ set(P+"f1_12[0]","Benevolent House, PO Box 2518, Red Oak, TX 75154");if(H.start_date){const p=H.start_date.split("-");set(P+"f1_13[0]",p[1]+"/"+p[2]+"/"+p[0])}
+ const pg=doc.getPages()[0];if(png){const im=await doc.embedPng(png);const h=24,w=Math.min(200,im.width*h/im.height);pg.drawImage(im,{x:175,y:92,width:w,height:h})}
+ const hv=await doc.embedFont("Helvetica");pg.drawText((at.getMonth()+1+"").padStart(2,"0")+"/"+(at.getDate()+"").padStart(2,"0")+"/"+at.getFullYear(),{x:492,y:93,size:10,font:hv});
+ pg.drawText(clean(`Signed electronically by ${nm} through the Benevolent House staff portal, ${at.toLocaleString("en-US",{timeZone:"America/Chicago"})} CT`),{x:36,y:16,size:6.5,font:hv});
+ f.flatten();doc.setAuthor("Benevolent House");doc.setCreator("Benevolent House");doc.setProducer("Benevolent House");return await doc.save()}
+
+/* ---------- Licensing affidavit: prepared on screen, signed in front of a notary ---------- */
+function affFields(){return `<div class="card"><h3>Prepare your affidavit</h3><div class="row"><div><label for="a_county" class="req">County where you will sign</label><input type="text" id="a_county" placeholder="For example, Ellis"></div><div><label for="a_except">Exceptions (write NONE if none)</label><input type="text" id="a_except" value="NONE"></div></div>
+ <p><button class="btn sm ghost" onclick="makeAffidavit()">Make my affidavit (PDF)</button></p><p class="small">Then print it, sign it in front of a notary, and upload the notarized copy below.</p></div>`}
+async function makeAffidavit(){const county=$("#a_county").value.trim();if(!county){toast("Please enter the county.");return}const ex=$("#a_except").value.trim()||"NONE";
+ const{PDFDocument,StandardFonts,rgb}=await pdfLib();const doc=await PDFDocument.create();doc.setTitle("Licensing Affidavit for Applicants for Employment - "+H.full_name);doc.setAuthor("Benevolent House");doc.setCreator("Benevolent House");doc.setProducer("Benevolent House");
+ const F=await doc.embedFont(StandardFonts.TimesRoman),B=await doc.embedFont(StandardFonts.TimesRomanBold);const pg=doc.addPage([612,792]);let y=740;const M=64,W=612-2*M;
+ const wrap=(t,f,s)=>{const w=t.split(/\s+/);const L=[];let c="";w.forEach(x=>{const n=c?c+" "+x:x;if(f.widthOfTextAtSize(n,s)>W&&c){L.push(c);c=x}else c=n});if(c)L.push(c);return L};
+ const P=(t,o={})=>{const s=o.s||10.5,f=o.f||F;wrap(clean(t),f,s).forEach(l=>{pg.drawText(l,{x:M+(o.i||0),y,size:s,font:f});y-=s+3});y-=o.a==null?4:o.a};
+ const T=(t)=>{const w=B.widthOfTextAtSize(t,13);pg.drawText(t,{x:(612-w)/2,y,size:13,font:B});y-=20};
+ T("LICENSING AFFIDAVIT FOR APPLICANTS FOR EMPLOYMENT");P("Texas Human Resources Code, Section 42.059",{s:9.5,a:10});
+ P("STATE OF TEXAS",{f:B,a:2});P("COUNTY OF "+county.toUpperCase(),{f:B,a:8});
+ P(`I, ${H.full_name}, an applicant for employment with Benevolent House, swear or affirm under penalty of perjury that I do not now and I have not at any time, either as an adult or as a juvenile:`,{a:4});
+ ["Been convicted of;","Pleaded guilty to (whether or not resulting in a conviction);","Pleaded nolo contendere or no contest to;","Admitted;","Had any judgment or order rendered against me (whether by default or otherwise);","Entered into any settlement of an action or claim of;","Had any license, certification, employment, or volunteer position suspended, revoked, terminated, or adversely affected because of;","Resigned under threat of termination of employment or volunteerism for;","Had a report of child abuse or neglect made and substantiated against me for; or","Have any pending criminal charges against me in this or any other jurisdiction for;"].forEach((t,i)=>P((i+1)+". "+t,{i:14,s:10,a:1}));
+ y-=3;P("any conduct, matter, or thing (irrespective of formal name thereof) constituting or involving (whether under criminal or civil law of any jurisdiction):",{a:3});
+ ["Any felony;","Rape or other sexual assault;","Physical, sexual, emotional abuse and/or neglect of a minor;","Incest;","Exploitation, including sexual, of a minor;","Sexual misconduct with a minor;","Molestation of a child;","Lewdness or indecent exposure;","Lewd and lascivious behavior;","Obscene or pornographic literature, photographs, or videos;","Assault, battery, or any violent offense involving a minor;","Endangerment of a child;","Any misdemeanor or other offense classification involving a minor or to which a minor was a witness;","Unfitness as a parent or custodian;","Removing children from a state or concealing children in violation of a court order;","Restrictions or limitations on contact or visitation with children or minors resulting from a court order protecting a child or minor from abuse, neglect, or exploitation; or","Any type of child abduction."].forEach((t,i)=>P((i+1)+". "+t,{i:14,s:10,a:0}));
+ y-=6;P("Except the following (list all incidents, locations, descriptions and dates; if none, write NONE): "+ex,{a:6});
+ P("I understand that my failure or refusal to sign or provide this affidavit is good cause for Benevolent House to refuse to hire me.",{a:20});
+ pg.drawLine({start:{x:M,y},end:{x:M+260,y},thickness:.8});pg.drawLine({start:{x:M+320,y},end:{x:M+470,y},thickness:.8});y-=12;pg.drawText("Signature of applicant (sign in front of the notary)",{x:M,y,size:8.5,font:F});pg.drawText("Date",{x:M+320,y,size:8.5,font:F});y-=14;pg.drawText(clean(H.full_name),{x:M,y,size:10,font:B});y-=28;
+ P("Subscribed and sworn to (or affirmed) before me this ______ day of ____________________, 20____.",{a:22});
+ pg.drawLine({start:{x:M,y},end:{x:M+260,y},thickness:.8});y-=12;pg.drawText("Signature of notary public",{x:M,y,size:8.5,font:F});pg.drawText("(Seal)",{x:M+360,y:y+30,size:9,font:F});y-=22;P("My commission expires: ____________________",{a:0});
+ const bytes=await doc.save();const u=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));const a=document.createElement("a");a.href=u;a.download="Licensing Affidavit - "+H.full_name.replace(/[^A-Za-z0-9 ]/g,"")+".pdf";document.body.appendChild(a);a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("Your affidavit is ready. Print it and sign it in front of a notary.")}
+
+boot();
+</script>
+</body>
+</html>
