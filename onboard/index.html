@@ -130,9 +130,9 @@ async function load(){
  const it=location.hash.slice(1);if(it&&ITEMS.find(i=>i.key===it&&i.grp!=="lead"))return openItem(it);
  home();
 }
-window.addEventListener("hashchange",()=>{if(!H)return;const it=location.hash.slice(1);if(it)openItem(it);else home()});
+window.addEventListener("hashchange",()=>{if(!H)return;const it=location.hash.slice(1);if(it&&ITEMS.find(i=>i.key===it&&i.grp!=="lead"))openItem(it);else home()});
 
-function counts(){const req=OB.required(H);const done=req.filter(i=>stOf(i.key)==="approved").length;const sub=req.filter(i=>stOf(i.key)==="submitted").length;return {req:req.length,done,sub,mine:req.filter(i=>i.grp!=="lead"&&stOf(i.key)==="todo"||stOf(i.key)==="returned").length}}
+function counts(){const req=OB.required(H);const done=req.filter(i=>stOf(i.key)==="approved").length;const sub=req.filter(i=>stOf(i.key)==="submitted").length;return {req:req.length,done,sub}}
 function ring(p){const C=2*Math.PI*50;return `<svg class="ring" viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}" transform="rotate(-90 60 60)"/><text x="60" y="64" text-anchor="middle">${Math.round(p*100)}%</text><text class="s" x="60" y="82" text-anchor="middle">complete</text></svg>`}
 
 function home(){
@@ -147,7 +147,8 @@ function home(){
   const allOk=L.filter(i=>!i.optional).every(i=>stOf(i.key)==="approved");
   h+=`<div class="grp"><div class="gh"><div class="num ${allOk?"done":""}">${allOk?"&#10003;":gi+1}</div><div class="gt"><b>${esc(t)}</b><span>${esc(s)}</span></div></div>`;
   L.forEach(i=>{const st=stOf(i.key);const lead=i.grp==="lead";
-   h+=`<div class="item ${st}" ${lead?"":`onclick="location.hash='${i.key}'"`} style="${lead?"cursor:default":""}"><div class="ic">${st==="approved"?"&#10003;":st==="returned"?"!":""}</div><div class="it"><b>${esc(i.title)}${i.optional?' <span class="small muted">(if required)</span>':""}</b><span>${esc(i.short)}</span></div>${pillOf(i.key)}</div>`});
+   const locked=!lead&&i.key!=="esign"&&!ROWS.esign;
+   h+=`<div class="item ${st}" ${lead||locked?"":`onclick="location.hash='${i.key}'"`} style="${lead||locked?"cursor:default;opacity:.55":""}" ${locked?'title="Agree to sign electronically first"':""}><div class="ic">${st==="approved"?"&#10003;":st==="returned"?"!":""}</div><div class="it"><b>${esc(i.title)}${i.optional?' ':""}</b><span>${esc(i.short)}</span></div>${pillOf(i.key)}</div>`});
   h+=`</div>`});
  h+=`<h2>Also part of getting ready</h2><div class="later">
  <div class="card"><h3>Your staff trainings</h3><p class="small">Your required trainings, with links and due dates, are on your portal home page. Pre-service trainings are due within 90 days of your hire date, and many must be done before you work with children.</p><a class="btn sm" href="/">Go to my trainings</a></div>
@@ -161,7 +162,8 @@ async function askCpr(b){b.disabled=true;b.textContent="Sending…";try{const s=
 async function readDocLink(key){if(key==="pp_manual")return "/files/BH-Policies-and-Procedures-Manual.pdf";try{const{data}=await sb().storage.from("onboarding").list("_docs");const f=(data||[]).find(x=>x.name.toLowerCase().startsWith(key));if(!f)return "";const u=await sb().storage.from("onboarding").createSignedUrl("_docs/"+f.name,3600);return u.data?u.data.signedUrl:""}catch(e){return ""}}
 
 async function openItem(key){
- const it=ITEMS.find(i=>i.key===key);if(!it)return home();CUR=it;FILES=[];SIG=null;
+ const it=ITEMS.find(i=>i.key===key);if(!it||it.grp==="lead")return home();
+ if(key!=="esign"&&!ROWS.esign){toast("Start with the consent to sign electronically.");location.hash="esign";return}CUR=it;FILES=[];SIG=null;
  const r=ROWS[key];const st=stOf(key);const locked=st==="approved"||H.status!=="onboarding";
  let h=`<a href="#" class="back" onclick="location.hash='';return false">&larr; Back to my onboarding</a><h1>${esc(it.title)}</h1>
  <div class="basis">${esc(OB.basisLabel(it))}${it.basisText?": "+esc(it.basisText):""}</div>`;
@@ -170,7 +172,7 @@ async function openItem(key){
  if(st==="approved")h+=`<div class="okbox"><b>Approved.</b> Nothing more to do here.</div>`;
  h+=`<div class="card doc">${it.doc?DOCS[it.doc](H):""}`;
  if(it.readDoc){const u=await readDocLink(it.readDoc);h+=u?`<p><a class="btn sm ghost" href="${esc(u)}" target="_blank" rel="noopener">Open the ${it.readDoc==="handbook"?"Employee Handbook":"Policies and Procedures Manual"} (PDF)</a></p>`:`<p class="note">Benevolent House will add the document here for you to read. Please check back soon.</p>`}
- if(r&&r.files&&r.files.length)h+=`<p class="small"><b>Your signed copy:</b> ${r.files.map((f,n)=>`<a href="#" onclick="openFile('${esc(f)}');return false">${n?"file "+(n+1):"open"}</a>`).join(" · ")}</p>`;
+ if(r&&r.files&&r.files.length)h+=`<p class="small"><b>Your ${it.kind==="upload"||it.kind==="affidavit"?"files":"signed copy"}:</b> ${r.files.map((f,n)=>`<a href="#" class="ofile" data-p="${esc(f)}">${n?"file "+(n+1):"open"}</a>`).join(" · ")}</p>`;
  h+=`</div>`;
  if(!locked){
   if(it.kind==="form")h+=formFields(it,r);
@@ -182,7 +184,7 @@ async function openItem(key){
  }
  app.innerHTML=h;window.scrollTo(0,0);
  if($("#sigcv"))sigInit();
- $$(".drop").forEach(wireDrop);
+ $$(".drop").forEach(wireDrop);$$(".ofile").forEach(a=>a.onclick=e=>{e.preventDefault();openFile(a.dataset.p)});
  if(it.key==="dd")ddToggle();
 }
 
@@ -222,8 +224,8 @@ function sigPng(){const cv=SIG.cv,x=cv.getContext("2d"),d=x.getImageData(0,0,cv.
 
 /* ---------- read the answers ---------- */
 function readFields(it){const out={},missing=[];(it.fields||[]).forEach(([k,l,t,req])=>{if(t==="file")return;let v;if(t==="radio")v=($$(`input[name="f_${k}"]`).find(x=>x.checked)||{}).value||"";else{const e=$("#f_"+k);if(!e||e.disabled)return;v=e.value.trim()}out[k]=v;if(req&&!v)missing.push(l)});return{out,missing}}
-const PRIVATE_KEYS=["ssn","routing","account","dl_number"];
-const KEEP_IF_PRIVATE=["legal_name","choice"];
+const PRIVATE_KEYS=["ssn","routing","account","dl_number","health"];
+const KEEP_IF_PRIVATE=["legal_name","choice","c1_name","c1_rel","c1_phone","c2_name","c2_rel","c2_phone"];
 function publicOnly(o,it){const p={};Object.keys(o).forEach(k=>{if(PRIVATE_KEYS.includes(k))return;if(it&&it.private&&!KEEP_IF_PRIVATE.includes(k))return;p[k]=o[k]});return p}
 function validate(it,o){if(it.key==="bgc"){const s=(o.ssn||"").replace(/\D/g,"");if(s.length!==9)return "Please enter your 9-digit Social Security number.";if(o.out_of_state==="Yes"&&!o.out_states)return "Please list the states you lived in."}
  if(it.key==="dd"&&/^Direct/.test(o.choice||"")){if(!o.bank||!o.acct_type)return "Please enter your bank and account type.";if(!/^\d{9}$/.test((o.routing||"").replace(/\D/g,"")))return "A routing number has 9 digits.";if((o.account||"").replace(/\D/g,"").length<4)return "Please enter your account number.";if(!FILES.some(x=>x.k==="proof")&&!(ROWS.dd&&ROWS.dd.files.length>1))return "Please add a voided check or bank letter."}
@@ -244,7 +246,8 @@ async function sendSigned(){if(BUSY)return;const it=CUR;const er=$("#er");er.tex
  try{const png=sigPng();const at=new Date();
   const pdf=it.kind==="w4"?await buildW4(o,png,at,nm):await buildDocPdf(it,o,png,at,nm);
   const path=`${ME.email}/${it.key}-${at.getTime()}.pdf`;const up=await sb().storage.from("onboarding").upload(path,new Blob([pdf],{type:"application/pdf"}),{contentType:"application/pdf"});if(up.error)throw new Error(up.error.message);
-  const extra=await uploadAll(it.key);
+  let extra=await uploadAll(it.key);
+  if(it.key==="dd"&&!FILES.some(x=>x.k==="proof")&&ROWS.dd&&ROWS.dd.files.length>1&&/^Direct/.test(o.choice||""))extra=ROWS.dd.files.slice(1);
   const{data,error}=await sb().rpc("ob_submit",{p_item:it.key,p_data:Object.assign(publicOnly(o,it),{signed_ua:navigator.userAgent.slice(0,160)}),p_files:[path].concat(extra),p_signed_name:nm});
   if(error)throw new Error(error.message);ROWS[it.key]=data;toast("Signed and sent. Thank you!");location.hash=""}
  catch(x){er.textContent="That did not save: "+(x.message||x)+". Please try again.";b.disabled=false;b.textContent="Sign and send"}finally{BUSY=false}}
@@ -285,9 +288,9 @@ async function buildDocPdf(it,o,png,at,nm){const{PDFDocument,StandardFonts,rgb}=
  if(it.fields){const shown=it.fields.filter(f=>f[2]!=="file"&&o[f[0]]&&!PRIVATE_KEYS.includes(f[0]));if(shown.length){y-=6;need(30);pg.drawText("INFORMATION PROVIDED",{x:M,y,size:10,font:B,color:brown});y-=16;
   shown.forEach(([k,l])=>{const v=mask(k,o[k]);const L=wrap(String(v),F,10.5,W-2*M-210);need(L.length*14.5+6);const LL=wrap(l,F,9,200);LL.forEach((x,i)=>pg.drawText(x,{x:M,y:y-i*11,size:9,font:F,color:muted}));L.forEach((x,i)=>pg.drawText(x,{x:M+210,y:y-i*14.5,size:10.5,font:B,color:ink}));y-=Math.max(L.length*14.5,LL.length*11)+4;pg.drawRectangle({x:M,y:y+8,width:W-2*M,height:.6,color:line})})}}
  /* private numbers appear on a separate page only in the background check and direct deposit PDFs */
- if(it.key==="bgc"||it.key==="dd"){y-=6;need(60);pg.drawText("CONFIDENTIAL",{x:M,y,size:10,font:B,color:rgb(.7,.23,.23)});y-=14;
-  const P=it.key==="bgc"?[["Social Security number",o.ssn],["Driver's license number",o.dl_number]]:/^Direct/.test(o.choice||"")?[["Routing number",o.routing],["Account number",o.account]]:[];
-  P.forEach(([l,v])=>{pg.drawText(l,{x:M,y,size:9.5,font:F,color:muted});pg.drawText(clean(v||""),{x:M+210,y,size:11,font:B,color:ink});y-=16})}
+ const P=(it.fields||[]).filter(f=>PRIVATE_KEYS.includes(f[0])&&o[f[0]]).map(f=>[f[1],o[f[0]]]);
+ if(P.length){y-=6;need(30+P.length*16);pg.drawText("CONFIDENTIAL",{x:M,y,size:10,font:B,color:rgb(.7,.23,.23)});y-=14;
+  P.forEach(([l,v])=>{const L=wrap(String(v),B,10.5,W-2*M-210);need(L.length*14+4);pg.drawText(clean(l).slice(0,40),{x:M,y,size:9.5,font:F,color:muted});L.forEach((x,i)=>pg.drawText(x,{x:M+210,y:y-i*14,size:10.5,font:B,color:ink}));y-=L.length*14+4})}
  y-=10;need(150);pg.drawText("ACKNOWLEDGMENT AND SIGNATURE",{x:M,y,size:10,font:B,color:brown});y-=15;para(it.attest,{after:10});
  if(png){const im=await doc.embedPng(png);const h=46,w=Math.min(220,im.width*h/im.height);pg.drawImage(im,{x:M,y:y-h,width:w,height:h})}
  y-=50;pg.drawRectangle({x:M,y,width:240,height:.8,color:ink});pg.drawRectangle({x:M+300,y,width:150,height:.8,color:ink});
@@ -309,7 +312,8 @@ function w4Fields(r){const d=(r&&r.data)||{};const parts=(H.full_name||"").trim(
  <label class="req">Filing status</label><div class="radio">${["Single or Married filing separately","Married filing jointly or Qualifying surviving spouse","Head of household"].map((o,i)=>`<label><input type="radio" name="w_filing" value="${i}" ${String(d.filing)===String(i)?"checked":""}> ${o}</label>`).join("")}</div>
  <h3 style="margin-top:22px">Steps 2 to 4 (only if they apply to you)</h3>
  <label class="chk"><input type="checkbox" id="w_2c" ${d.two_jobs?"checked":""}> <span>Step 2(c): there are only two jobs in total (you and your spouse, or you hold two jobs) and you are checking this box on both W-4s</span></label>
- <div class="row"><div><label for="w_3a">Step 3(a): qualifying children under 17 &times; $2,200</label><input type="text" id="w_3a" inputmode="numeric" value="${v("s3a")}"></div><div><label for="w_3b">Step 3(b): other dependents &times; $500</label><input type="text" id="w_3b" inputmode="numeric" value="${v("s3b")}"></div></div>
+ <p class="small">Step 3 applies if your total income will be $200,000 or less ($400,000 or less if married filing jointly). Enter how many; the form multiplies for you.</p>
+ <div class="row"><div><label for="w_3a">Step 3(a): how many qualifying children under 17</label><input type="text" id="w_3a" inputmode="numeric" value="${v("s3a")}"></div><div><label for="w_3b">Step 3(b): how many other dependents</label><input type="text" id="w_3b" inputmode="numeric" value="${v("s3b")}"></div></div>
  <div class="row"><div><label for="w_3o">Other credits (added to Step 3)</label><input type="text" id="w_3o" inputmode="numeric" value="${v("s3o")}"></div><div><label for="w_4a">Step 4(a): other income</label><input type="text" id="w_4a" inputmode="numeric" value="${v("s4a")}"></div></div>
  <div class="row"><div><label for="w_4b">Step 4(b): deductions</label><input type="text" id="w_4b" inputmode="numeric" value="${v("s4b")}"></div><div><label for="w_4c">Step 4(c): extra withholding each pay period</label><input type="text" id="w_4c" inputmode="numeric" value="${v("s4c")}"></div></div>
  <label class="chk" style="margin-top:14px"><input type="checkbox" id="w_ex" ${d.exempt?"checked":""}> <span>I claim exemption from withholding for 2026 (see page 2 of the form for who qualifies)</span></label>
@@ -317,13 +321,13 @@ function w4Fields(r){const d=(r&&r.data)||{};const parts=(H.full_name||"").trim(
 function num(s){const n=String(s||"").replace(/[^0-9.]/g,"");return n?Number(n):0}
 function w4Read(){const g=k=>($("#w_"+k)||{}).value||"";return{first:g("first").trim(),last:g("last").trim(),ssn:g("ssn").trim(),address:g("address").trim(),city:g("city").trim(),filing:($$('input[name="w_filing"]').find(x=>x.checked)||{}).value||"",two_jobs:$("#w_2c").checked,s3a:g("3a"),s3b:g("3b"),s3o:g("3o"),s4a:g("4a"),s4b:g("4b"),s4c:g("4c"),exempt:$("#w_ex").checked}}
 async function buildW4(o,png,at,nm){const{PDFDocument}=await pdfLib();const bytes=await (await fetch("forms/fw4-2026.pdf")).arrayBuffer();const doc=await PDFDocument.load(bytes,{ignoreEncryption:true});const f=doc.getForm();
- const P="topmostSubform[0].Page1[0].";const set=(n,v)=>{try{f.getTextField(n).setText(clean(String(v||"")))}catch(e){}};const chk=(n,on)=>{try{if(on)f.getCheckBox(n).check()}catch(e){}};
+ const P="topmostSubform[0].Page1[0].";const set=(n,v)=>{f.getTextField(n).setText(clean(String(v||"")))};const chk=(n,on)=>{const c=f.getCheckBox(n);if(on)c.check()};
  set(P+"Step1a[0].f1_01[0]",o.first);set(P+"Step1a[0].f1_02[0]",o.last);set(P+"Step1a[0].f1_03[0]",o.address);set(P+"Step1a[0].f1_04[0]",o.city);
  const s=o.ssn.replace(/\D/g,"");set(P+"f1_05[0]",s.slice(0,3)+"-"+s.slice(3,5)+"-"+s.slice(5));
  chk(P+"c1_1["+(+o.filing)+"]",true);chk(P+"c1_2[0]",o.two_jobs);
- const a=num(o.s3a),b=num(o.s3b),c=num(o.s3o);if(a)set(P+"Step3_ReadOrder[0].f1_06[0]",a.toLocaleString());if(b)set(P+"Step3_ReadOrder[0].f1_07[0]",b.toLocaleString());if(a+b+c)set(P+"f1_08[0]",(a+b+c).toLocaleString());
+ const a=Math.round(num(o.s3a))*2200,b=Math.round(num(o.s3b))*500,c=num(o.s3o);if(a)set(P+"Step3_ReadOrder[0].f1_06[0]",a.toLocaleString());if(b)set(P+"Step3_ReadOrder[0].f1_07[0]",b.toLocaleString());if(a+b+c)set(P+"f1_08[0]",(a+b+c).toLocaleString());
  if(num(o.s4a))set(P+"f1_09[0]",num(o.s4a).toLocaleString());if(num(o.s4b))set(P+"f1_10[0]",num(o.s4b).toLocaleString());if(num(o.s4c))set(P+"f1_11[0]",num(o.s4c).toLocaleString());chk(P+"c1_3[0]",o.exempt);
- set(P+"f1_12[0]","Benevolent House, PO Box 2518, Red Oak, TX 75154");if(H.start_date){const p=H.start_date.split("-");set(P+"f1_13[0]",p[1]+"/"+p[2]+"/"+p[0])}
+ set(P+"f1_12[0]","Benevolent House, PO Box 2518, Red Oak, TX 75154");if(OB.EMPLOYER_EIN)set(P+"f1_14[0]",OB.EMPLOYER_EIN);if(H.start_date){const p=H.start_date.split("-");set(P+"f1_13[0]",p[1]+"/"+p[2]+"/"+p[0])}
  const pg=doc.getPages()[0];if(png){const im=await doc.embedPng(png);const h=24,w=Math.min(200,im.width*h/im.height);pg.drawImage(im,{x:175,y:92,width:w,height:h})}
  const hv=await doc.embedFont("Helvetica");pg.drawText((at.getMonth()+1+"").padStart(2,"0")+"/"+(at.getDate()+"").padStart(2,"0")+"/"+at.getFullYear(),{x:492,y:93,size:10,font:hv});
  pg.drawText(clean(`Signed electronically by ${nm} through the Benevolent House staff portal, ${at.toLocaleString("en-US",{timeZone:"America/Chicago"})} CT`),{x:36,y:16,size:6.5,font:hv});

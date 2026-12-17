@@ -46,6 +46,16 @@ create table if not exists public.onboarding_items (
 alter table public.onboarding_hires enable row level security;
 alter table public.onboarding_items enable row level security;
 
+-- New hires sign in with access 'onboarding' until leadership marks onboarding complete, so they cannot see staff-only
+-- information (sent emails, family files) before their background check clears and they sign the confidentiality policy.
+alter table public.approved_people drop constraint if exists approved_people_access_check;
+alter table public.approved_people add constraint approved_people_access_check check (access in ('caregiver','staff','leadership','onboarding'));
+
+-- The items a hire submits herself. Leadership steps (lead_*) are never accepted from a hire.
+create or replace function public.ob_hire_items() returns text[] language sql immutable as $$
+  select array['esign','offer','jobdesc','report','pp','handbook','conf','harass','drug','noncomp','bgc','dd','w4','emerg',
+               'resume','education','license','driving','insurance','affidavit'] $$;
+
 create or replace function public.ob_me() returns text language sql stable as $$ select lower(coalesce(auth.email(),'')) $$;
 
 -- Hires: leadership sees and manages everyone; a hire sees only her own row.
@@ -70,10 +80,13 @@ begin
   select * into h from public.onboarding_hires where email = me;
   if h.email is null then raise exception 'No onboarding is open for this account.'; end if;
   if h.status <> 'onboarding' then raise exception 'Onboarding is already finished.'; end if;
-  if p_item !~ '^[a-z0-9_]{2,40}$' then raise exception 'Unknown item'; end if;
-  if p_data ?| array['ssn','account','routing','dl_number','bank_account','routing_number'] then raise exception 'Private numbers are kept only in the signed PDF.'; end if;
+  if not (p_item = any(public.ob_hire_items())) then raise exception 'Unknown item'; end if;
+  if p_item <> 'esign' and not exists (select 1 from public.onboarding_items where email = me and item = 'esign') then
+    raise exception 'Please agree to sign electronically first.'; end if;
+  if p_data ?| array['ssn','account','routing','dl_number','bank_account','routing_number','dob','race','sex','hispanic','health'] then
+    raise exception 'Private information is kept only in the signed PDF.'; end if;
   foreach f in array coalesce(p_files,'{}') loop
-    if f !~ ('^' || replace(me,'.','\.') || '/') or not exists (select 1 from storage.objects where bucket_id = 'onboarding' and name = f) then
+    if left(f, length(me) + 1) <> me || '/' or not exists (select 1 from storage.objects where bucket_id = 'onboarding' and name = f) then
       raise exception 'Upload the file first.'; end if;
   end loop;
   select * into r from public.onboarding_items where email = me and item = p_item;
@@ -123,9 +136,9 @@ create policy ob_files_lead_add on storage.objects for insert to authenticated
 drop policy if exists ob_files_read on storage.objects;
 create policy ob_files_read on storage.objects for select to authenticated
   using (bucket_id = 'onboarding' and ((storage.foldername(name))[1] = (select public.ob_me()) or (select public.bh_is_lead())
-         or ((storage.foldername(name))[1] = '_docs' and exists (select 1 from public.onboarding_hires h where h.email = (select public.ob_me())))));
+         or ((storage.foldername(name))[1] = '_docs' and exists (select 1 from public.onboarding_hires h where h.email = (select public.ob_me()) and h.status <> 'withdrawn'))));
 
--- Leadership records its own steps for a hire (background check requested, drug screen, TB screening when required, I-9 Section 2).
+-- Leadership records its own steps for a hire (background check, Concentra drug screen and TB test, I-9 Section 2).
 -- p_done false keeps the step open (for example, background check requested but not yet cleared).
 create or replace function public.ob_lead_record(p_email text, p_item text, p_data jsonb, p_files text[], p_done boolean default true)
 returns public.onboarding_items language plpgsql security definer set search_path = public as $$
@@ -143,15 +156,26 @@ end $$;
 revoke execute on function public.ob_lead_record(text,text,jsonb,text[],boolean) from public, anon;
 grant execute on function public.ob_lead_record(text,text,jsonb,text[],boolean) to authenticated;
 
--- Leadership marks onboarding complete only when every required item is approved (the page checks the list; this records it).
+-- Leadership marks onboarding complete only when every required item is approved, and her portal access becomes staff.
 create or replace function public.ob_complete(p_email text, p_done boolean)
 returns public.onboarding_hires language plpgsql security definer set search_path = public as $$
-declare h public.onboarding_hires;
+declare h public.onboarding_hires; missing text;
 begin
   if not public.bh_is_lead() then raise exception 'Only leadership can finish onboarding.'; end if;
+  select * into h from public.onboarding_hires where email = lower(p_email);
+  if h.email is null then raise exception 'New hire not found.'; end if;
+  if p_done then
+    select string_agg(k, ', ') into missing
+      from unnest(public.ob_hire_items() || array['lead_bgc','lead_drug','lead_tb','lead_i9']) k
+     where not (h.drives_children = false and k in ('license','driving','insurance'))
+       and not exists (select 1 from public.onboarding_items i where i.email = h.email and i.item = k and i.status = 'approved');
+    if missing is not null then raise exception 'Not approved yet: %', missing; end if;
+  end if;
   update public.onboarding_hires set status = case when p_done then 'complete' else 'onboarding' end,
     completed_at = case when p_done then now() end, completed_by = case when p_done then auth.uid() end, updated_at = now()
-   where email = lower(p_email) returning * into h;
+   where email = h.email returning * into h;
+  if p_done then update public.approved_people set access = 'staff' where email = h.email and access = 'onboarding';
+  else update public.approved_people set access = 'onboarding' where email = h.email and access = 'staff' and coalesce(array_length(permissions,1),0) = 0; end if;
   return h;
 end $$;
 revoke execute on function public.ob_complete(text,boolean) from public, anon;

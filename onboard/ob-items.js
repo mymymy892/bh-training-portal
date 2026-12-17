@@ -4,6 +4,8 @@
    "law" = federal or state employment law, "bh" = a Benevolent House requirement. */
 (function(){
 const OFFICE="(214) 774-4871";
+/* Benevolent House EIN for the employer box on Form W-4. Leave empty until Ms. Orr provides it. */
+const EMPLOYER_EIN="81-3814784";
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=v=>v==null||v===""?"":"$"+Number(v).toFixed(2);
 const longDate=iso=>{if(!iso)return "";const d=new Date(iso+"T12:00:00");return d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"})};
@@ -66,7 +68,7 @@ harass:h=>`<p>Benevolent House is committed to a workplace where everyone is tre
 <li><b>Speak up.</b> Report harassment to Ms. Orr or Mr. Orr. If the concern involves one of them, report to the other. You may also contact the Texas Workforce Commission Civil Rights Division or the U.S. Equal Employment Opportunity Commission.</li>
 <li>Every report is looked into promptly and kept as confidential as possible. <b>Retaliation</b> against anyone who reports in good faith or helps with an investigation is strictly prohibited.</li>
 <li>Anyone who violates this policy faces discipline up to and including termination.</li></ul>`,
-drug:h=>`<p>Children in care deserve adults who are clear-headed and safe. Benevolent House follows the HHSC model drug testing policy for residential child-care operations (26 TAC §745.4151, Human Resources Code §42.057) and the Drug-Free Workplace Act.</p>
+drug:h=>`<p>Children in care deserve adults who are clear-headed and safe. Benevolent House follows the HHSC model drug testing policy for residential child-care operations (Human Resources Code §42.057).</p>
 <ul><li><b>Pre-employment test.</b> You must pass a drug screen before you provide care to or have access to any child in care. Benevolent House pays for required tests.</li>
 <li><b>Random testing.</b> Every employee is subject to random, unannounced testing while employed.</li>
 <li><b>Reasonable suspicion.</b> You may be tested within 24 hours if there is good cause to believe you may be under the influence, including when DFPS asks during an investigation, and after an accident during work.</li>
@@ -75,9 +77,10 @@ drug:h=>`<p>Children in care deserve adults who are clear-headed and safe. Benev
 <li>Tell Benevolent House in writing within five days of any drug-related arrest, charge or conviction.</li>
 <li>Refusing a test, or a positive result, may lead to not being hired or to discipline up to and including termination. You may explain a positive result, ask for an independent retest of the sample at your own expense, or ask for a medical review.</li></ul>`,
 noncomp:h=>`<p>Benevolent House invests in its staff, and our families trust us. This agreement protects those relationships.</p>
-<ul><li>While you work for Benevolent House, and for <b>six (6) months</b> after you leave, you agree not to own, start or help start an organization within <b>sixty (60) miles</b> of Benevolent House that provides the same or similar services.</li>
-<li>For <b>twelve (12) months</b> after you leave, you agree not to recruit Benevolent House foster or adoptive families to join another child-placing agency.</li>
-<li>You agree that these terms are reasonable and part of the consideration for your employment, and that Benevolent House may ask a court to enforce them.</li></ul>`,
+<ul><li><b>What Benevolent House provides.</b> Benevolent House will give you confidential information you would not otherwise have, including information about our foster and adoptive families, our recruitment and referral sources, our policies and forms, and our training, and specialized training in our treatment model. You agree to keep it confidential during and after your employment.</li>
+<li><b>Not starting a competing agency.</b> Because you receive that information, while you work for Benevolent House and for <b>six (6) months</b> after you leave, you agree not to own, start or help start a licensed child-placing agency within <b>sixty (60) miles</b> of the Benevolent House office in Red Oak, Texas. Working for another agency as an employee is not restricted by this agreement.</li>
+<li><b>Not recruiting our families.</b> For <b>twelve (12) months</b> after you leave, you agree not to ask or encourage any foster or adoptive family verified by Benevolent House while you worked here to transfer to another child-placing agency.</li>
+<li><b>Fair limits.</b> If a court finds any part of this agreement broader than Texas law allows, the court may narrow it to what is reasonable, and the rest of the agreement stays in effect.</li></ul>`,
 handbook:h=>`<p>The Benevolent House Employee Handbook covers work hours, time off, pay and timekeeping, conduct, safety, technology use and the other day-to-day expectations of working here. Please read it in full before you sign.</p>`,
 bgc:h=>`<p>Benevolent House must complete criminal history and central registry background checks before you may work with children (Texas Human Resources Code Chapter 42 and 26 TAC Chapter 745). This includes a fingerprint-based check. The information below is used only for those checks.</p>
 <p>By signing, you give Benevolent House permission to obtain your criminal history record and abuse and neglect history now and during your employment. You understand that this information will be used, in part, to decide whether you are eligible to work with children; that you will have the chance to review any record and ask for a correction if you believe it is wrong; and that this authorization covers this check and any later checks required while you work for Benevolent House.</p>`,
@@ -90,7 +93,7 @@ affidavit:h=>`<p>Texas law (Human Resources Code §42.059) requires every applic
 <li><b>Do not sign it yet.</b> Print it and sign it in front of a notary public. Many banks, shipping stores and libraries offer free or low-cost notary service. Texas also allows remote online notarization.</li>
 <li>Upload the signed, notarized affidavit here.</li></ol>`,
 driving:h=>`<p>Benevolent House requests a <b>3-year Texas driving record</b> for every employee, because staff drive to homes and may transport children.</p>
-<ol><li>Order your record online from the Texas Department of Public Safety at texas.gov (search "Driver Records"). Choose the <b>Type 3A certified record</b> (record of all crashes and violations), which costs about $10.</li>
+<ol><li>Order your record online from the Texas Department of Public Safety (search "Texas driver record" and choose the official DPS or Texas.gov page). Choose the <b>Type 2A</b> record, the certified 3-year driving history. DPS charges a small fee.</li>
 <li>Save the PDF it gives you.</li>
 <li>Upload it here.</li></ol>
 <p>If you hold a license from another state, upload that state's driving record for the last three years.</p>`
@@ -102,20 +105,20 @@ const ITEMS=[
   attest:"I agree to use electronic records and electronic signatures for my Benevolent House employment documents."},
  {key:"offer",grp:"start",title:"Accept your offer",pdfTitle:"Offer of Employment",short:"Your position, pay and start date.",kind:"sign",doc:"offer",basis:"bh",
   attest:"I accept this offer of employment and its terms."},
- {key:"jobdesc",grp:"start",title:"Your job description",pdfTitle:"Job Description Acknowledgment",short:"What the role involves.",kind:"sign",doc:"jobdesc",basis:"rule",basisText:"26 TAC §749.553(3): a current job description",
+ {key:"jobdesc",grp:"start",title:"Your job description",pdfTitle:"Job Description Acknowledgment",short:"What the role involves.",kind:"sign",doc:"jobdesc",basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: a current job description",
   attest:"I have read and received my job description, and I can perform the essential duties of this position with or without reasonable accommodation."},
  /* ---------- Step 2: policies ---------- */
- {key:"report",grp:"policy",title:"Reporting abuse and neglect",short:"You are a mandated reporter.",kind:"sign",doc:"report",basis:"rule",basisText:"26 TAC §749.553(8): signed statement on reporting abuse, neglect and exploitation",
+ {key:"report",grp:"policy",title:"Reporting abuse and neglect",short:"You are a mandated reporter.",kind:"sign",doc:"report",basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: signed statement on reporting abuse, neglect and exploitation",
   attest:"I understand that I must immediately report any suspected abuse, neglect or exploitation of a child to the Texas Abuse Hotline myself, and also tell the Executive Director or her designee."},
- {key:"pp",grp:"policy",title:"Policies and Procedures Manual",short:"How Benevolent House works.",kind:"sign",doc:"pp",basis:"rule",basisText:"26 TAC §749.553(7): signed statement that the employee read the agency's policies",readDoc:"pp_manual",
+ {key:"pp",grp:"policy",title:"Policies and Procedures Manual",short:"How Benevolent House works.",kind:"sign",doc:"pp",basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: signed statement that the employee read the agency's policies",readDoc:"pp_manual",
   attest:"I have received and read the Benevolent House Policies and Procedures Manual, and I am aware of the Texas Minimum Standards, our DFPS and SSCC contract requirements and the YFT monitoring indicators."},
  {key:"handbook",grp:"policy",title:"Employee Handbook",short:"Day-to-day expectations.",kind:"sign",doc:"handbook",basis:"bh",readDoc:"handbook",
   attest:"I have received and read the Benevolent House Employee Handbook and agree to follow it."},
- {key:"conf",grp:"policy",title:"Confidentiality",short:"Protecting children's and families' privacy.",kind:"sign",doc:"conf",basis:"bh",basisText:"Agency confidentiality policy (26 TAC §749.105)",
+ {key:"conf",grp:"policy",title:"Confidentiality",short:"Protecting children's and families' privacy.",kind:"sign",doc:"conf",basis:"bh",basisText:"Texas Minimum Standards (26 TAC Chapter 749) confidentiality requirements",
   attest:"I understand and will follow the Benevolent House confidentiality policy, during and after my employment."},
  {key:"harass",grp:"policy",title:"Harassment-free workplace",short:"Respect, reporting and no retaliation.",kind:"sign",doc:"harass",basis:"bh",
   attest:"I have read and received the Benevolent House sexual harassment policy and understand my responsibilities under it."},
- {key:"drug",grp:"policy",title:"Drug and alcohol testing",short:"Pre-employment and random testing.",kind:"sign",doc:"drug",basis:"rule",basisText:"26 TAC §745.4151: each applicant must receive the drug testing policy and sign consent",
+ {key:"drug",grp:"policy",title:"Drug and alcohol testing",short:"Pre-employment and random testing.",kind:"sign",doc:"drug",basis:"rule",basisText:"Human Resources Code §42.057 and the HHSC drug testing rules: each applicant receives the policy and signs consent",
   attest:"I have read and received the Benevolent House drug and alcohol testing policy. I consent to pre-employment, random and reasonable-suspicion testing, and I allow Benevolent House leadership and the testing facility to share my test procedures and results with each other."},
  {key:"noncomp",grp:"policy",title:"Non-competition agreement",short:"Protecting our families and our work.",kind:"sign",doc:"noncomp",basis:"bh",
   attest:"I agree to the Benevolent House non-competition terms above."},
@@ -128,31 +131,31 @@ const ITEMS=[
   attest:"I authorize Benevolent House to make deposits, and corrections of deposits made in error, as described above."},
  {key:"w4",grp:"forms",title:"Federal tax withholding (IRS Form W-4)",short:"The official 2026 IRS form.",kind:"w4",doc:"w4",basis:"law",basisText:"Internal Revenue Code: Form W-4 for federal income tax withholding",private:true,
   attest:"Under penalties of perjury, I declare that this certificate, to the best of my knowledge and belief, is true, correct, and complete."},
- {key:"emerg",grp:"forms",title:"Emergency contacts",short:"Who we call if you need help.",kind:"form",doc:"emerg",basis:"bh",
+ {key:"emerg",grp:"forms",title:"Emergency contacts",short:"Who we call if you need help.",kind:"form",doc:"emerg",basis:"bh",private:true,
   fields:[["c1_name","Contact 1: name","text",1],["c1_rel","Relationship","text",1],["c1_phone","Phone","tel",1],["c2_name","Contact 2: name","text"],["c2_rel","Relationship","text"],["c2_phone","Phone","tel"],["health","Anything we should know to help you in an emergency (optional)","textarea"]],
   attest:"Benevolent House may contact these people if I have an emergency at work."},
  /* ---------- Step 4: documents ---------- */
- {key:"resume",grp:"docs",title:"Resume",short:"Your work history.",kind:"upload",basis:"rule",basisText:"26 TAC §749.553(2): how the employee meets the qualifications for the position"},
- {key:"education",grp:"docs",title:"Diploma or college transcript",short:"Proof of your degree.",kind:"upload",basis:"rule",basisText:"26 TAC §749.553(2): proof of the education the position requires",
+ {key:"resume",grp:"docs",title:"Resume",short:"Your work history.",kind:"upload",basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: how the employee meets the qualifications for the position"},
+ {key:"education",grp:"docs",title:"Diploma or college transcript",short:"Proof of your degree.",kind:"upload",basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: proof of the education the position requires",
   help:"Upload your diploma or an official or unofficial transcript showing your degree and the date it was awarded."},
- {key:"license",grp:"docs",title:"Driver's license",short:"Front and back.",kind:"upload",multi:true,basis:"rule",basisText:"26 TAC §749.553(10): for staff who transport children",private:true,
+ {key:"license",grp:"docs",title:"Driver's license",short:"Front and back.",kind:"upload",multi:true,basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: for staff who transport children",private:true,
   help:"Take a clear photo of the front and the back of your license, or upload one PDF with both sides."},
- {key:"driving",grp:"docs",title:"3-year driving record",short:"From the Texas DPS.",kind:"upload",doc:"driving",basis:"rule",basisText:"26 TAC §749.553(10): a DPS driver's license check from the last 12 months for staff who transport children; Benevolent House asks for 3 years"},
+ {key:"driving",grp:"docs",title:"3-year driving record",short:"From the Texas DPS.",kind:"upload",doc:"driving",basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: a DPS driver's license check from the last 12 months for staff who transport children; Benevolent House asks for 3 years"},
  {key:"insurance",grp:"docs",title:"Proof of auto insurance",short:"Your current insurance card.",kind:"upload",basis:"bh"},
- {key:"affidavit",grp:"docs",title:"Notarized licensing affidavit",short:"Signed in front of a notary.",kind:"affidavit",doc:"affidavit",basis:"rule",basisText:"26 TAC §749.553(6) and Human Resources Code §42.059: notarized Licensing Affidavit for Applicants for Employment"},
+ {key:"affidavit",grp:"docs",title:"Notarized licensing affidavit",short:"Signed in front of a notary.",kind:"affidavit",doc:"affidavit",basis:"rule",basisText:"Human Resources Code §42.059: notarized Licensing Affidavit for Applicants for Employment"},
  /* ---------- Leadership steps (the hire sees their status only) ---------- */
- {key:"lead_bgc",grp:"lead",title:"Background check requested and cleared",short:"Recorded by Benevolent House.",kind:"lead",basis:"rule",basisText:"26 TAC §749.553(9): documentation that the background checks were requested",
+ {key:"lead_bgc",grp:"lead",title:"Background check requested and cleared",short:"Recorded by Benevolent House.",kind:"lead",basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: documentation that the background checks were requested",
   fields:[["requested","Date requested","date",1],["cleared","Date cleared (eligible)","date"],["proof","Proof the check was requested (CLASS screenshot or receipt)","file"]]},
- {key:"lead_drug",grp:"lead",title:"Pre-employment drug screen",short:"Recorded by Benevolent House.",kind:"lead",basis:"rule",basisText:"26 TAC §745.4151: results available before direct care or access to children",
-  fields:[["date","Date of test","date",1],["result","Result","select",1,["Negative","Pending"]],["proof","Lab result","file"]]},
+ {key:"lead_drug",grp:"lead",title:"Pre-employment drug screen (Concentra)",short:"Ms. Orr sends your Concentra authorization. Go to Concentra to test.",kind:"lead",basis:"rule",basisText:"Human Resources Code §42.057 and the HHSC drug testing rules: before direct care or access to children",
+  fields:[["auth","Date Concentra authorization sent","date",1],["date","Date tested","date"],["result","Result","select",1,["Pending","Negative"]],["proof","Concentra result","file"]]},
+ {key:"lead_tb",grp:"lead",title:"Tuberculosis (TB) test (Concentra)",short:"Done at Concentra with the same authorization.",kind:"lead",basis:"bh",
+  fields:[["auth","Date Concentra authorization sent","date",1],["date","Date tested or read","date"],["result","Result","select",1,["Pending","Negative"]],["proof","TB result","file"]]},
  {key:"lead_i9",grp:"lead",title:"Form I-9 completed in person",short:"Recorded by Benevolent House.",kind:"lead",basis:"law",basisText:"Immigration Reform and Control Act: Form I-9 Section 1 by the first day of work, Section 2 within 3 business days",
   fields:[["date","Date Section 2 was completed","date",1],["proof","Completed Form I-9","file"]]},
- {key:"lead_tb",grp:"lead",title:"Tuberculosis screening",short:"Recorded by Benevolent House.",kind:"lead",optional:true,basis:"rule",basisText:"26 TAC §749.553(5): TB screening when required by the local health authority",
-  fields:[["date","Date","date",1],["proof","Result","file"]]}
 ];
 const GROUPS=[["start","Welcome","Accept your offer and review your role."],["policy","Policies you sign","Read each policy and sign that you received it."],["forms","Employment forms","Background check, pay and tax forms."],["docs","Documents to upload","Copies Benevolent House keeps in your personnel record."],["lead","Steps Benevolent House completes","You will see each one checked off here."]];
 
-window.OB={ITEMS,GROUPS,DOCS,JOBS,OFFICE,esc,money,longDate,
+window.OB={ITEMS,GROUPS,DOCS,JOBS,OFFICE,EMPLOYER_EIN,esc,money,longDate,
  required:h=>ITEMS.filter(i=>!i.optional&&!(h&&h.drives_children===false&&["license","driving","insurance"].includes(i.key))),
  hireItems:()=>ITEMS.filter(i=>i.grp!=="lead"),
  basisLabel:i=>i.basis==="rule"?"Required by Texas rule":i.basis==="law"?"Required by law":"Benevolent House requirement"};
