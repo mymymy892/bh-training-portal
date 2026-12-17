@@ -6,7 +6,7 @@ const RESENDFN="https://vlnkonohruekslfoazzx.supabase.co/functions/v1/mail-resen
 const PUB="sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk";
 const PAGE=100;
 const COLS="id,created_at,source,ref,subject,to_addr,cc_addr,status,error,last_event,attachments,att_names,resent_of,resent_by,no_resend";
-let ROWS=[],FIXED={},Q="",STAT="",more=false,reqN=0,loadErr=false,timer=null;
+let ROWS=[],FIXED={},Q="",STAT="",more=false,reqN=0,loadErr=false,timer=null,VIEW="all",RH=null,RHOME="";
 const SRC={"placement-welcome":"New placement: family welcome","placement-records":"New placement: records request","time-away":"Time Away signing request","paper-copy":"Paper copy of a training","training-reminders":"Training reminder or staff notice"};
 const srcName=s=>SRC[s]||(s?String(s).replace(/[-_]+/g," ").replace(/^./,c=>c.toUpperCase()):"Automated email");
 const when=s=>{const d=new Date(s);return d.toLocaleDateString("en-US",{month:"numeric",day:"numeric",year:"numeric"})+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
@@ -49,12 +49,56 @@ window.renderMail=async function(){
  .mlrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 10px}.mlrow input{flex:1;min-width:220px}</style>
  <h1>Sent Emails</h1><p class="lead">Every email the portal sends automatically, newest first. Select a line to read the email exactly as it went out. If someone says they did not get it, you can send it again, and you can fix or add an address first.</p>
  <div class="mlrow"><input id="mlQ" type="search" placeholder="Search by email address or subject" value="${esc(Q)}" aria-label="Search sent emails">
- <select id="mlS" aria-label="Show"><option value="">All emails</option><option value="failed"${STAT==="failed"?" selected":""}>Did not send or bounced</option><option value="resent"${STAT==="resent"?" selected":""}>Sent again</option></select></div>
+ <select id="mlS" aria-label="Show"><option value="">All emails</option><option value="byhome"${VIEW==="byhome"?" selected":""}>Reminders by home</option><option value="failed"${STAT==="failed"?" selected":""}>Did not send or bounced</option><option value="resent"${STAT==="resent"?" selected":""}>Sent again</option></select></div>
  <div id="mlList"><div class="card">Loading…</div></div>`;
  wireNav();
  const qi=$("#mlQ");qi.oninput=()=>{Q=qi.value;clearTimeout(timer);timer=setTimeout(async()=>{if(await load(true))drawList()},350)};
- $("#mlS").onchange=async e=>{STAT=e.target.value;$("#mlList").innerHTML=`<div class="card">Loading…</div>`;if(await load(true))drawList()};
+ $("#mlS").onchange=async e=>{const v=e.target.value;$("#mlList").innerHTML=`<div class="card">Loading…</div>`;if(v==="byhome"){VIEW="byhome";qi.style.display="none";drawHomes();return}
+  VIEW="all";qi.style.display="";STAT=v;if(await load(true))drawList()};
+ if(VIEW==="byhome"){qi.style.display="none";drawHomes();return}
  if(await load(true))drawList()};
+
+/* ---------- Reminders by home (Dec 17, 2026, Ms. Orr): pick a home and see every item the weekly reminder emails
+   have named, each date it went out, and when the next reminder is due if the item is still open. Built only from the
+   reminder emails themselves, so it always matches what the family actually received. Schedule (reminders.py):
+   60 days before (driver's license and pet vaccination only), 30 days, 7 days, then weekly once past due; emails go on Tuesdays. */
+const RD=s=>{const m=/(\d{2})\/(\d{2})\/(\d{4})/.exec(s||"");return m?new Date(+m[3],+m[1]-1,+m[2]):null};
+const fmtD=d=>d?d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"}):"";
+const day0=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
+const tueOnOrAfter=d=>{const x=day0(d);x.setDate(x.getDate()+((2-x.getDay()+7)%7));return x};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const LONGRE=/\b(dl|driver'?s? licen[cs]e|vaccination)\b/i;
+function homeOf(r){const m=/,\s*(.+?)\s+Home\s*$/i.exec(r.subject||"");if(m)return m[1];
+ const g=/Good (?:morning|afternoon|evening),\s*([^,<]+),/i.exec(r.html||"");return "Staff: "+(g?g[1].trim():(r.to_addr||[""])[0])}
+function nextReminder(it,today){
+ const due=it.due,thr=LONGRE.test(it.name)?[60,30,7]:[30,7],last=it.sends[it.sends.length-1].date;
+ if(today>due){let n=tueOnOrAfter(addD(last,6));if(n<today)n=tueOnOrAfter(today);return{when:n,why:"weekly while past due"}}
+ for(const t of thr){const start=addD(due,-t);if(it.sends.some(x=>(due-x.date)/864e5<=t))continue;
+  const n=tueOnOrAfter(start<today?today:start);if(n<=due)return{when:n,why:t+" days before"}}
+ return{when:tueOnOrAfter(addD(due,1)),why:"past due"}}
+async function drawHomes(){
+ const box=$("#mlList");if(!box)return;
+ if(!RH){let all=[],from=0;for(;;){const{data,error}=await BHC.client().from("mail_log").select("id,created_at,subject,to_addr,status,last_event,html").eq("source","family-reminders").order("created_at",{ascending:true}).range(from,from+499);
+   if(error){box.innerHTML=`<div class="card">The reminder emails did not load. Please refresh the page.</div>`;return}
+   all=all.concat(data||[]);if(!data||data.length<500)break;from+=500}
+  RH={};all.forEach(r=>{if(!/^Reminder:/i.test(r.subject||""))return;const h=homeOf(r),doc=new DOMParser().parseFromString(r.html||"","text/html");
+   const H=RH[h]=RH[h]||{emails:[],items:{}};H.emails.push(r);
+   doc.querySelectorAll("li").forEach(li=>{const b=li.querySelector("b");if(!b)return;const name=b.textContent.trim(),txt=li.textContent.replace(name,""),due=RD(txt);if(!due)return;
+    const k=name.toLowerCase()+"|"+due.toISOString().slice(0,10);const it=H.items[k]=H.items[k]||{name,due,sends:[]};
+    it.sends.push({date:day0(r.created_at),id:r.id,label:/past due/i.test(txt)?"past due":/now open/i.test(txt)?"now open":"coming due",bad:r.status==="failed"||r.last_event==="bounced"})})})}
+ const homes=Object.keys(RH).sort((a,b)=>{const sa=a.startsWith("Staff: "),sb=b.startsWith("Staff: ");return sa!==sb?(sa?1:-1):a.localeCompare(b)});
+ if(!homes.length){box.innerHTML=`<div class="card">No reminder emails have been logged yet.</div>`;return}
+ if(!RHOME||!RH[RHOME])RHOME=homes[0];
+ const H=RH[RHOME],today=day0(new Date()),items=Object.values(H.items).sort((a,b)=>a.due-b.due||a.name.localeCompare(b.name));
+ box.innerHTML=`<div class="card"><div class="mlrow"><label for="mlH2"><b>Home</b></label><select id="mlH2">${homes.map(h=>`<option${h===RHOME?" selected":""}>${esc(h)}</option>`).join("")}</select></div>
+  <p class="mls">Every item named in this home's reminder emails, the dates each one went out, and the next reminder if it is still open. Reminders go out on Tuesdays: 60 days before (driver's licenses and pet vaccinations only), 30 days before, 7 days before, then every week once past due. An item that is turned in or updated in the Trackers stops, so a "next reminder" date here only happens if it is still open. Select a date to read that email.</p></div>
+  <div class="card" style="padding:0;overflow:auto"><table class="ml"><thead><tr><th>Item</th><th>Due</th><th>Reminders sent</th><th>Next reminder if still open</th></tr></thead><tbody>
+  ${items.map(it=>{const nx=nextReminder(it,today);return`<tr><td>${esc(it.name)}</td><td style="white-space:nowrap">${esc(fmtD(it.due))}${today>it.due?`<div class="mls" style="color:#9A2F1F">past due</div>`:""}</td>
+   <td>${it.sends.map(x=>`<a href="#" data-mid="${x.id}" style="white-space:nowrap">${esc(fmtD(x.date))}</a>${x.bad?` <span class="pill over">did not reach them</span>`:""}`).join("<br>")}</td>
+   <td style="white-space:nowrap">${esc(fmtD(nx.when))}<div class="mls">${esc(nx.why)}</div></td></tr>`}).join("")}
+  </tbody></table></div>`;
+ $("#mlH2").onchange=e=>{RHOME=e.target.value;drawHomes()};
+ box.querySelectorAll("[data-mid]").forEach(a=>a.onclick=e=>{e.preventDefault();openMail(+a.dataset.mid,a)})}
 
 function drawList(){
  const box=$("#mlList");if(!box)return;
