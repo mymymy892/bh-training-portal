@@ -179,6 +179,23 @@ Deno.serve(async (req) => {
       const { data: P } = await all(() => sb.from("placements").select("id,child_name").order("id")); const s = (w: any) => ({ id: w.id, kind: w.kind, rev: w.rev, subject: w.placement_id ? (P || []).find((p: any) => p.id === w.placement_id)?.child_name : w.home_label, home: w.home_label, event_date: w.event_date, info_due: w.info_due, final_due: w.final_due, review_note: w.review_note });
       return json({ today: ymd(), draft: (data || []).filter((w: any) => w.kind !== "admission" && w.status === "needs_info" && !w.saved_at && !w.drafted_at).map(s), write: (data || []).filter((w: any) => w.status === "writing" && !w.file_path && WRITTEN.includes(w.kind)).map(s), file: (data || []).filter((w: any) => ["approved", "on_file"].includes(w.status) && !w.filed_at && (!["discharge", "transfer"].includes(w.kind) || w.provided_on || Date.now() - new Date(w.approved_at || 0).getTime() > 2 * 864e5)).map(s) });
     }
+    // Dec 16, 2026 (Ms. Orr): case notes waiting for approval are listed in the portal. The case note system posts each draft here,
+    // reads decisions made in the portal, and marks a note done once it has acted on it (from the portal or the email).
+    if (a === "cn_post") {
+      const v = String(b.visit_id || ""), dr = Number(b.draft || 1), pdf = un64(String(b.pdf || ""));
+      if (!/^V-\d{8}-[A-Z0-9-]+-[A-Za-z]{2,8}$/.test(v) || !(dr >= 1 && dr < 100) || String.fromCharCode(...pdf.subarray(0, 5)) !== "%PDF-") return json({ error: "bad note" }, 400);
+      const vd = String(b.visit_date || ""); if (!Number.isInteger(dr) || !/^\d{4}-\d{2}-\d{2}$/.test(vd)) return json({ error: "draft must be a whole number and visit_date YYYY-MM-DD" }, 400);
+      const { data: was } = await sb.from("case_notes").select("visit_id").eq("visit_id", v).eq("draft", dr).maybeSingle(); if (was) return json({ skipped: true });
+      const path = `${v}-D${dr}-${Date.now()}.pdf`; const { error: uE } = await sb.storage.from("casenotes").upload(path, pdf, { contentType: "application/pdf" }); if (uE) return json({ error: uE.message }, 500);
+      const { error } = await sb.from("case_notes").insert({ visit_id: v, draft: dr, child: String(b.child || "").slice(0, 60), home: String(b.home || "").slice(0, 80), visit_date: vd, report: b.report === "seven" ? "seven" : "monthly", look_at: String(b.look_at || "").slice(0, 6000), no_change: String(b.no_change || "").slice(0, 1000), pdf_path: path });
+      if (error) { await sb.storage.from("casenotes").remove([path]); return json({ error: error.message }, 409); }
+      // an older draft is replaced by this one
+      await sb.from("case_notes").update({ done_at: new Date().toISOString(), done_how: "Replaced by draft " + dr }).eq("visit_id", v).lt("draft", dr).is("done_at", null);
+      return json({ posted: true });
+    }
+    if (a === "cn_open") { const { data, error } = await sb.from("case_notes").select("visit_id,draft,child,home,visit_date,report,decision,change_kind,decision_note,decided_at,decided_name,posted_at").is("done_at", null).order("posted_at"); return error ? json({ error: error.message }, 500) : json({ open: data || [] }); }
+    if (a === "cn_done") { if (!Number.isInteger(Number(b.draft)) || !b.visit_id) return json({ error: "visit_id and draft are required" }, 400);
+      const { data, error } = await sb.from("case_notes").update({ done_at: new Date().toISOString(), done_how: String(b.how || "").slice(0, 200) }).eq("visit_id", String(b.visit_id)).lte("draft", Number(b.draft)).is("done_at", null).select("draft"); return error ? json({ error: error.message }, 500) : json({ saved: true, closed: (data || []).length }); }
     const id = Number(b.id), { data: w } = await sb.from("paperwork").select("*").eq("id", id || 0).maybeSingle();
     const open = w && !w.flag_at && ((w.status === "needs_info" && !w.saved_at) || (w.status === "writing" && !w.file_path) || (["approved", "on_file"].includes(w.status) && !w.filed_at));
     if (!open) return json({ error: "That document is not waiting for the writer." }, 404);

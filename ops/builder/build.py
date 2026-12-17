@@ -106,7 +106,7 @@ class Doc:
         s.gap()
     def sign(s,w,sig):
         s.flush();s.d.add_heading('Signatures',1);t=s.d.add_table(rows=0,cols=3);s.pale(t)
-        for l,n,at in(('Prepared by',w.get('confirmed_name') if w.get('doc') else w['submitted_name'],w.get('confirmed_at') if w.get('doc') else w['submitted_at']),('Approved by',w['approved_name'],w['approved_at'])):
+        for l,n,at in(('Case manager',w.get('confirmed_name') if w.get('doc') else w['submitted_name'],w.get('confirmed_at') if w.get('doc') else w['submitted_at']),('Approved by',w['approved_name'],w['approved_at'])):
             z=re.sub(',.*','',str(n or '').lower()).split();k=ROLE.get(z[0]+' '+z[-1]) if z else None
             if not n or not at: raise SystemExit(f'{l}: name or date missing')
             k=k or (n,'Benevolent House',None)
