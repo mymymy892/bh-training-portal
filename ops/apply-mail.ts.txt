@@ -344,7 +344,7 @@ Deno.serve(async (req) => {
     const body = v.status === "confirmed" ? `Your ${what} with Benevolent House is scheduled for <b>${esc(when(v.confirmed_at))}</b>.${v.note ? " " + esc(v.note) : ""}` :
       `Benevolent House offered these times for your ${what}:<ul>${(v.options || []).map((o: string) => `<li>${esc(when(o))}</li>`).join("")}</ul>${v.note ? esc(v.note) + "<br><br>" : ""}Please open your application to pick one, or to offer other times.`;
     const html = frame("Your walk-through", P(esc(familyHello(a))) + P(body) + btn(LINK + "#visit_" + kind, v.status === "confirmed" ? "See my application" : "Pick a time") + P("If you have any questions, call us at (214) 774-4871.") + sign);
-    const res = await sendMail(sb, key, { from: FROM, to: [a.email, a.email2].filter(Boolean), cc: [COO], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: "\u{1F3E1} " + v.status === "confirmed" ? `Your ${what} is scheduled` : `Pick a time for your ${what}`, html, text: body.replace(/<[^>]+>/g, " ") + "\n\n" + LINK + "\n\nThank you,\nBenevolent House" }, "visit-family", "applicant:" + a.id);
+    const res = await sendMail(sb, key, { from: FROM, to: [a.email, a.email2].filter(Boolean), cc: [COO], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: "\u{1F3E1} " + (v.status === "confirmed" ? `Your ${what} is scheduled` : `Pick a time for your ${what}`), html, text: body.replace(/<[^>]+>/g, " ") + "\n\n" + LINK + "\n\nThank you,\nBenevolent House" }, "visit-family", "applicant:" + a.id);
     return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
   }
 
