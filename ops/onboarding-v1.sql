@@ -54,7 +54,7 @@ alter table public.approved_people add constraint approved_people_access_check c
 -- The items a hire submits herself. Leadership steps (lead_*) are never accepted from a hire.
 create or replace function public.ob_hire_items() returns text[] language sql immutable as $$
   select array['esign','offer','jobdesc','report','pp','handbook','conf','harass','drug','noncomp','bgc','dd','w4','emerg',
-               'resume','education','license','driving','insurance','cpr','affidavit'] $$;
+               'resume','education','license','sscard','driving','insurance','cpr','affidavit'] $$;
 
 create or replace function public.ob_me() returns text language sql stable as $$ select lower(coalesce(auth.email(),'')) $$;
 

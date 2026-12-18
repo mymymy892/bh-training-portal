@@ -144,6 +144,8 @@ const ITEMS=[
   help:"Upload your diploma or an official or unofficial transcript showing your degree and the date it was awarded."},
  {key:"license",grp:"docs",title:"Driver's license",short:"Front and back.",kind:"upload",multi:true,basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: for staff who transport children",private:true,
   help:"Take a clear photo of the front and the back of your license, or upload one PDF with both sides."},
+ {key:"sscard",grp:"docs",title:"Social Security card",short:"A photo of your card.",kind:"upload",private:true,basis:"bh",
+  help:"Take a clear photo of your Social Security card, or upload a PDF. Only you and Benevolent House leadership can open it."},
  {key:"driving",grp:"docs",title:"3-year driving record",short:"From the Texas DPS.",kind:"upload",doc:"driving",basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: a DPS driver's license check from the last 12 months for staff who transport children; Benevolent House asks for 3 years"},
  {key:"insurance",grp:"docs",title:"Proof of auto insurance",short:"Your current insurance card.",kind:"upload",basis:"bh"},
  {key:"cpr",grp:"docs",title:"CPR and First Aid",short:"Add your current card, or ask us to schedule your class.",kind:"cpr",doc:"cpr",basis:"bh"},
