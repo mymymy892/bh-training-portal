@@ -2,7 +2,7 @@
    Works signed in, or from a reference or questionnaire link (the link's token identifies who is asking). */
 (function(){
 if(window.__bhHelp)return;window.__bhHelp=1;
-const css=`.bhh-btn{position:fixed;right:16px;bottom:16px;z-index:60;background:#2E7D4F;color:#fff;border:2px solid #1F5C39;border-radius:999px;padding:10px 16px;font:700 15px Arial,Helvetica,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+const css=`@media print{.bhh-btn,.bhh-back{display:none!important}}.bhh-btn{position:fixed;right:16px;bottom:16px;z-index:60;background:#2E7D4F;color:#fff;border:2px solid #1F5C39;border-radius:999px;padding:10px 16px;font:700 15px Arial,Helvetica,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 @media(max-width:760px){.bhh-btn{bottom:78px;right:12px;padding:9px 14px}}
 .bhh-back{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:70;display:flex;align-items:flex-end;justify-content:flex-end;padding:16px}
 .bhh-box{background:#fff;border-radius:16px;max-width:420px;width:100%;padding:18px 20px;font:16px/1.5 Arial,Helvetica,sans-serif;color:#2B2320;box-shadow:0 10px 30px rgba(0,0,0,.25)}
