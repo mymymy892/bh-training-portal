@@ -39,11 +39,11 @@ offer:h=>`<p>We are happy to offer you the position of <b>${esc(h.title)}</b> wi
 <table class="terms">
 <tr><th>Position</th><td>${esc(h.title)}${h.supervisor?`, reporting to the ${esc(h.supervisor)}`:""}</td></tr>
 <tr><th>Pay</th><td>${h.pay_rate?(h.pay_basis==="year"?money(h.pay_rate)+" per year":money(h.pay_rate)+" per hour"):"As discussed with Ms. Orr"}</td></tr>
-<tr><th>Paydays</th><td>Benevolent House pays twice a month, on the 15th and on the last day of the month. Hours you work from the 1st through the 15th are paid on the last day of that month. Hours you work from the 16th through the end of the month are paid on the 15th of the next month.</td></tr>
-${h.mileage?`<tr><th>Mileage</th><td>${money(MILEAGE_RATE)} per mile for business miles driven in your own vehicle. Turn in your mileage log by the last day of each month, and it is paid on the 15th of the following month.</td></tr>`:""}
+<tr><th>Paydays</th><td>Benevolent House pays twice a month, on the 15th and on the last day of the month. Pay for work from the 1st through the 15th is paid on the last day of that month. Pay for work from the 16th through the end of the month is paid on the 15th of the next month.</td></tr>
+${h.mileage?`<tr><th>Mileage</th><td>${money(MILEAGE_RATE)} per mile for business miles driven in your own vehicle, not including your regular commute. Turn in your mileage log by the last day of each month, and it is paid on the 15th of the following month.</td></tr>`:""}
 ${h.phone_stipend?`<tr><th>Cell phone</th><td>${money(h.phone_stipend)} each month toward your cell phone, which you use for work calls, texts and on-call coverage</td></tr>`:""}
 <tr><th>Start date</th><td>${h.start_date?longDate(h.start_date)+", once":"Once"} every required onboarding item is complete and approved. You may not begin working with children or families before then.</td></tr>
-<tr><th>Employment</th><td>Employment with Benevolent House is at will. Either you or Benevolent House may end it at any time, with or without cause or notice.</td></tr></table>
+<tr><th>Employment</th><td>Employment with Benevolent House is at will. Either you or Benevolent House may end it at any time, with or without cause or notice. Pay schedules, reimbursement rates and policies may change with notice.</td></tr></table>
 <p>This offer depends on a satisfactory background check, a negative pre-employment drug screen, a notarized licensing affidavit, proof that you meet the qualifications for the position, and completion of the onboarding steps in this portal.</p>`,
 jobdesc:h=>{const j=JOBS[h.title];if(!j)return `<p class="note">Benevolent House will add the job description for this position. Please check back.</p>`;
  return `<p class="lede">${esc(j.summary)}</p><p><b>Reports to:</b> ${esc(j.reports)}</p>`+j.sections.map(([t,l])=>`<h4>${esc(t)}</h4><ul>${l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`).join("")},
@@ -148,7 +148,7 @@ const ITEMS=[
  {key:"license",grp:"docs",title:"Driver's license",short:"Front and back.",kind:"upload",multi:true,basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: for staff who transport children",private:true,
   help:"Take a clear photo of the front and the back of your license, or upload one PDF with both sides."},
  {key:"sscard",grp:"docs",title:"Social Security card",short:"A photo of your card.",kind:"upload",private:true,basis:"bh",
-  help:"Take a clear photo of your Social Security card, or upload a PDF. Only you and Benevolent House leadership can open it."},
+  help:"Take a clear photo of your Social Security card, or upload a PDF. Only you and the Benevolent House staff who handle onboarding can open it."},
  {key:"driving",grp:"docs",title:"3-year driving record",short:"From the Texas DPS.",kind:"upload",doc:"driving",basis:"rule",basisText:"Texas Minimum Standards (26 TAC Chapter 749) personnel records: a DPS driver's license check from the last 12 months for staff who transport children; Benevolent House asks for 3 years"},
  {key:"insurance",grp:"docs",title:"Proof of auto insurance",short:"Your current insurance card.",kind:"upload",basis:"bh"},
  {key:"cpr",grp:"docs",title:"CPR and First Aid",short:"Add your current card, or ask us to schedule your class.",kind:"cpr",doc:"cpr",basis:"bh"},
