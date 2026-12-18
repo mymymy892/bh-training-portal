@@ -72,3 +72,7 @@ drop policy if exists ob_settings_lead on public.ob_settings;
 create policy ob_settings_lead on public.ob_settings for all to authenticated
   using ((select public.bh_is_lead())) with check ((select public.bh_is_lead()));
 -- The value itself is entered in the dashboard SQL editor, not in this file.
+
+-- Allow the new permission name on approved_people.
+alter table public.approved_people drop constraint if exists approved_permissions_known;
+alter table public.approved_people add constraint approved_permissions_known check (permissions <@ array['view_training','record_trainings','manage_families','print_records','licensing','case_records','reports','billing','discrepancies','onboarding']::text[]);
