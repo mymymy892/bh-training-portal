@@ -3,6 +3,7 @@
 //   Goes to the applicant's email(s); Mr. Orr is copied; replies go to Ms. Orr and Ms. Mashburn. Logged in Sent Emails.
 // mode "invite": a family (or staff) sends a reference request, household member questionnaire or adult child questionnaire by private link.
 // mode "cosign": tells the other caregiver that a form is waiting for their signature.
+// mode "childcare": tells Ms. Mashburn and Ms. Orr about a family's child care (CCMS) request. mode "childcare_update": tells the family about a status change.
 // mode "stalled": run daily by the scheduler (it sends the x-cron-token header from public.ap_cron). Tells Ms. Orr (only her) about applications with no progress in 14 days,
 //   once per stall; any new activity resets it. The same run sends one reminder for any link that has waited 5 days.
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -44,6 +45,36 @@ function frame(kicker: string, inner: string) {
 }
 const btn = (href: string, label: string) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 22px 0"><tr><td style="background:#2E7D4F;border:2px solid #1F5C39;border-radius:8px"><a href="${href}" style="display:inline-block;padding:13px 26px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#FFFFFF;text-decoration:none;background:#2E7D4F;border-radius:6px">${esc(label)}</a></td></tr></table>`;
 
+function addDays(d: string, n: number) { const x = new Date(String(d).slice(0, 10) + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+function longDate(d: string) { return new Date(String(d).slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }); }
+function todayChicago() { return new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" }); }
+function closeDate(a: any) { return a.timeline_extended_to || addDays(a.timeline_start, 180); }
+function familyHello(a: any) { return hello(a.greeting || [a.name1, a.name2].filter(Boolean).join(" and ")); }
+function timelineMail(a: any, kind: string) {
+  const P = (t: string, s = "margin:0 0 16px 0") => `<p style="${s}">${t}</p>`;
+  const cd = longDate(closeDate(a));
+  let subject = "", lines: string[] = [];
+  if (kind === "checkin") {
+    subject = "Checking in on your Benevolent House application";
+    lines = ["It has been about 3 months since you started your application with Benevolent House, and we wanted to check in. Your checklist shows exactly what is left, and the button at the top of your page shows your next step.",
+      `To keep your trainings, CPR, TB tests and other documents current, we ask every family to finish as soon as they can. Applications that are not finished by ${esc(cd)} are closed.`,
+      "If something has come up, or you have questions about any step, please call us at (214) 774-4871. We are happy to help."];
+  } else if (kind === "warn") {
+    subject = `Your Benevolent House application closes on ${cd}`;
+    lines = [`This is a friendly reminder that your application with Benevolent House closes on <b>${esc(cd)}</b> if it is not finished by then. Your checklist shows exactly what is left.`,
+      "If you need a little more time because of something like a move, a new baby or an illness, please call us at (214) 774-4871 before that date so we can talk about it.",
+      "If you have decided not to continue, that is okay too. You are always welcome to apply again when the time is right."];
+  } else {
+    subject = "Your Benevolent House application has been closed";
+    lines = ["Your application with Benevolent House reached the 6-month mark without being finished, so it has now been closed.",
+      "We know life gets busy, and the door is always open. When the time is right, call us at (214) 774-4871 and we will help you apply again.",
+      "Thank you for your interest in caring for children in our community."];
+  }
+  const html = frame("Your application", P(esc(familyHello(a))) + lines.map((l) => P(l)).join("") + (kind === "closed" ? "" : btn(LINK, "Open my application")) +
+    P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
+  const text = `${familyHello(a)}\n\n${lines.map((l) => l.replace(/<[^>]+>/g, "")).join("\n\n")}\n\n${kind === "closed" ? "" : LINK + "\n\n"}Thank you,\nBenevolent House`;
+  return { subject, html, text, to: [a.email, a.email2].filter(Boolean) };
+}
 function chicagoHour() { return Number(new Date().toLocaleString("en-US", { timeZone: "America/Chicago", hour: "numeric", hour12: false })); }
 
 function welcome(a: any, greeting: string) {
@@ -61,6 +92,7 @@ function welcome(a: any, greeting: string) {
     P("3. Start with the consent to sign electronically, then follow your checklist. The next step button always shows you what comes next.", S) +
     btn(LINK, "Open my application") +
     P("Your checklist follows the path every Benevolent House family takes: your application and documents, a walk-through of your home, your trainings, your home study, and a final walk-through before verification. A member of our team will reach out to schedule your first walk-through.") +
+    P(`<b>How long it takes.</b> Most families finish in about 3 months, and we ask every family to finish within 3 months, by ${esc(longDate(addDays(a.timeline_start, 90)))}. Trainings, CPR, TB tests, insurance and pet vaccinations all have expiration dates, so a shorter application keeps everything current and gets you ready for a child sooner. We will check in with you at 3 months. Applications that are not finished within 6 months are closed, and you are always welcome to apply again.`) +
     P("If you have any questions, call us at (214) 774-4871. The line is answered 24 hours a day, and we are happy to help with any step.") +
     P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
   const text = `${hi}
@@ -69,6 +101,8 @@ Thank you for your interest in opening your home to children with Benevolent Hou
 
 Your application is ready in our family portal: ${LINK}
 Sign in with ${emails.join(" or ")}. We will email you a 6-digit code. Start with the consent to sign electronically, then follow your checklist.
+
+How long it takes: most families finish in about 3 months, and we ask every family to finish within 3 months, by ${longDate(addDays(a.timeline_start, 90))}. Applications that are not finished within 6 months are closed, and you are always welcome to apply again.
 
 If you have any questions, call us at (214) 774-4871. The line is answered 24 hours a day.
 
@@ -141,7 +175,7 @@ Deno.serve(async (req) => {
     const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
     await logMail(sb, msg, res, "applicant-welcome", "applicant:" + a.id, false);
     if (!res.ok) { const t = await res.text(); return json({ error: "The email could not be sent: " + t.slice(0, 200) }, 502); }
-    await sb.from("applicants").update({ welcome_sent_at: new Date().toISOString() }).eq("id", a.id);
+    await sb.from("applicants").update({ welcome_sent_at: new Date().toISOString(), greeting }).eq("id", a.id);
     return json({ sent: true });
   }
 
@@ -184,6 +218,45 @@ Deno.serve(async (req) => {
     return json({ sent: true });
   }
 
+  if (mode === "childcare" || mode === "childcare_update") {
+    const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
+    const { data: u } = await me.auth.getUser(tok);
+    const caller = String(u?.user?.email || "").toLowerCase();
+    if (!caller) return json({ error: "Please sign in again." }, 401);
+    const { data: r } = await sb.from("childcare_requests").select("*").eq("id", Number(b.id || 0)).maybeSingle();
+    if (!r) return json({ error: "Request not found." }, 404);
+    const kids = (r.children || []).map((k: any) => k.name).filter(Boolean).join(", ");
+    const P = (t: string, s = "margin:0 0 16px 0") => `<p style="${s}">${t}</p>`;
+    if (mode === "childcare") {
+      const { data: ap } = await sb.from("approved_people").select("home_label").eq("email", caller).eq("active", true).maybeSingle();
+      if (!ap || ap.home_label !== r.home_label) return json({ error: "Not allowed." }, 403);
+      const what = r.kind === "new" ? "a new child care request" : "a child care change";
+      const html = frame("Child care", P("Good " + (chicagoHour() < 12 ? "morning" : "afternoon") + ",") +
+        P(`<b>${esc(r.home_label)}</b> sent ${what} for ${esc(kids)}${r.sscc ? " (" + esc(r.sscc) + ")" : ""}, with ${(r.files || []).length} ${(r.files || []).length === 1 ? "document" : "documents"}.`) +
+        P("Please review the documents and submit the CCMS request, then update its status on the Staff Dashboard so the family can see it.") + btn("https://portal.benevolenthouse.org/admin/?childcare=1", "Open Child Care requests"));
+      const msg: any = { from: FROM, to: [CMS, CEO], subject: `Child care request: ${r.home_label}`, html, text: `${r.home_label} sent ${what} for ${kids}. https://portal.benevolenthouse.org/admin/?childcare=1` };
+      const res = await sendMail(sb, key, msg, "childcare-request", "childcare:" + r.id);
+      return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
+    }
+    const { data: isStaff } = await me.rpc("ap_staff");
+    if (isStaff !== true) return json({ error: "Not allowed." }, 403);
+    const { data: fam } = await sb.from("approved_people").select("email").eq("home_label", r.home_label).eq("active", true).eq("access", "caregiver");
+    const to = (fam || []).map((x: any) => x.email).filter(Boolean);
+    if (!to.length) return json({ error: "No caregiver email on file for this home." }, 400);
+    const L: Record<string, [string, string]> = {
+      needs_info: ["We need a little more for your child care request", `Before we can submit the child care request for ${esc(kids)}, we need the following: <b>${esc(r.staff_note || "")}</b> Please open your request in the portal, add what is needed and send it again.`],
+      sent: ["Your child care request was submitted", `We submitted the child care request for ${esc(kids)}. Child Care Management Services (CCMS) will contact you with the start date. Please do not start care before then: care before approval is not paid back.`],
+      approved: ["Your child care request was approved", `The child care request for ${esc(kids)} was approved.${r.staff_note ? " " + esc(r.staff_note) : ""} CCMS will contact you to confirm the start date if they have not already.`],
+      denied: ["About your child care request", `The child care request for ${esc(kids)} was not approved. ${esc(r.staff_note || "")} Please call us at (214) 774-4871 with any questions.`] };
+    const m = L[r.status]; if (!m) return json({ error: "Nothing to send for this status." }, 400);
+    const html = frame("Child care", P("Good " + (chicagoHour() < 12 ? "morning" : "afternoon") + ",") + P(m[1]) + btn("https://portal.benevolenthouse.org/childcare/", "Open my child care requests") +
+      P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
+    const msg: any = { from: FROM, to, cc: [COO, CEO], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: m[0], html, text: m[1].replace(/<[^>]+>/g, "") + "\n\nhttps://portal.benevolenthouse.org/childcare/\n\nThank you,\nBenevolent House" };
+    const res = await sendMail(sb, key, msg, "childcare-update", "childcare:" + r.id);
+    return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
+  }
+
   if (mode === "stalled" || mode === "stalled_count") {
     // only the scheduler holds this token
     const { data: tk } = await sb.from("ap_cron").select("token").eq("id", 1).maybeSingle();
@@ -201,20 +274,38 @@ Deno.serve(async (req) => {
         if (res.ok) { reminded++; await sb.from("applicant_invites").update({ reminded_at: new Date().toISOString() }).eq("id", v.id); }
       }
     }
+    const tl: string[] = [];
+    if (mode === "stalled") {
+      const today = todayChicago();
+      const { data: open } = await sb.from("applicants").select("*").in("stage", Object.keys(STAGE));
+      for (const a of open || []) {
+        const cd = closeDate(a); let kind = "";
+        if (today >= cd) kind = "closed";
+        else if (addDays(today, 30) >= cd && a.timeline_warned_for !== cd) kind = "warn";
+        else if (today >= addDays(a.timeline_start, 90) && !a.timeline_checkin_at) kind = "checkin";
+        if (!kind) continue;
+        if (kind === "closed") { const { data: ok } = await sb.rpc("ap_timeline_close", { p_id: a.id }); if (ok !== true) continue; }
+        const m = timelineMail(a, kind);
+        const res = await sendMail(sb, key, { from: FROM, to: m.to, cc: [COO], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: m.subject, html: m.html, text: m.text }, "applicant-timeline", "applicant:" + a.id);
+        if (kind === "checkin") await sb.from("applicants").update({ timeline_checkin_at: new Date().toISOString() }).eq("id", a.id);
+        if (kind === "warn") await sb.from("applicants").update({ timeline_warned_for: cd }).eq("id", a.id);
+        tl.push(`<li style="margin:0 0 8px 0"><b>${esc(a.home_label)}</b>: ${kind === "checkin" ? "3-month check-in sent" : kind === "warn" ? "reminder sent that the application closes " + esc(longDate(cd)) : "closed at 6 months; the family was told they can apply again"}${res.ok ? "" : " (the email did not send)"}</li>`);
+      }
+    }
     const cut = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString();
     const { data: rows } = await sb.from("applicants").select("id,home_label,stage,last_activity,stalled_alerted_at")
       .in("stage", Object.keys(STAGE)).lt("last_activity", cut).is("stalled_alerted_at", null).order("last_activity");
     const list = rows || [];
-    if (mode === "stalled_count" || !list.length) return json({ stalled: list.length, reminded });
+    if (mode === "stalled_count" || (!list.length && !tl.length)) return json({ stalled: list.length, reminded, timeline: tl.length });
     const days = (t: string) => Math.floor((Date.now() - new Date(t).getTime()) / 86400000);
     const items = list.map((r: any) => `<li style="margin:0 0 8px 0"><b>${esc(r.home_label)}</b>: ${esc(STAGE[r.stage])}, no progress in ${days(r.last_activity)} days</li>`).join("");
-    const html = frame("Applicants", `<p style="margin:0 0 16px 0">Good morning, Ms. Orr,</p><p style="margin:0 0 12px 0">${list.length === 1 ? "One application has" : list.length + " applications have"} had no progress in 14 days or more:</p><ul style="margin:0 0 16px 0;padding-left:20px">${items}</ul>${btn(BOARD, "Open Applicants")}<p style="margin:0">You will hear about each family once per stall. Any new activity resets it.</p>`);
-    const msg: any = { from: FROM, to: [CEO], subject: `${list.length} stalled ${list.length === 1 ? "application" : "applications"}`, html, text: list.map((r: any) => `${r.home_label}: ${STAGE[r.stage]}, ${days(r.last_activity)} days`).join("\n") + "\n\n" + BOARD };
+    const html = frame("Applicants", `<p style="margin:0 0 16px 0">Good morning, Ms. Orr,</p>${list.length ? `<p style="margin:0 0 12px 0">${list.length === 1 ? "One application has" : list.length + " applications have"} had no progress in 14 days or more:</p><ul style="margin:0 0 16px 0;padding-left:20px">${items}</ul>` : ""}${tl.length ? `<p style="margin:0 0 12px 0">Timeline updates today:</p><ul style="margin:0 0 16px 0;padding-left:20px">${tl.join("")}</ul>` : ""}${btn(BOARD, "Open Applicants")}<p style="margin:0">You hear about each stalled family once per stall. Any new activity resets it.</p>`);
+    const msg: any = { from: FROM, to: [CEO], subject: list.length ? `${list.length} stalled ${list.length === 1 ? "application" : "applications"}${tl.length ? " and timeline updates" : ""}` : "Applicant timeline updates", html, text: list.map((r: any) => `${r.home_label}: ${STAGE[r.stage]}, ${days(r.last_activity)} days`).join("\n") + "\n\n" + BOARD };
     const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
     await logMail(sb, msg, res, "applicant-stalled", "stalled", false);
     if (!res.ok) return json({ error: "send failed" }, 502);
-    await sb.from("applicants").update({ stalled_alerted_at: new Date().toISOString() }).in("id", list.map((r: any) => r.id));
-    return json({ stalled: list.length, reminded, sent: true });
+    if (list.length) await sb.from("applicants").update({ stalled_alerted_at: new Date().toISOString() }).in("id", list.map((r: any) => r.id));
+    return json({ stalled: list.length, reminded, timeline: tl.length, sent: true });
   }
   return json({ error: "unknown mode" }, 400);
 });
