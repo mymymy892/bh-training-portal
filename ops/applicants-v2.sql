@@ -142,3 +142,9 @@ insert into public.ap_cron(id, token) values (1, encode(gen_random_bytes(24), 'h
 grant select on public.ap_cron to service_role;
 
 select 'applicants-v2 ok' as result;
+
+-- Table privileges (row-level security still decides which rows each person sees).
+grant select, insert, update, delete on public.applicants to authenticated;
+grant select, insert, update, delete on public.applicant_items to authenticated;
+grant select on public.applicant_stage_log to authenticated;
+revoke all on public.ap_cron from anon, authenticated;
