@@ -50,6 +50,7 @@ const btn = (href: string, label: string) => `<table role="presentation" cellpad
 function addDays(d: string, n: number) { const x = new Date(String(d).slice(0, 10) + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
 function longDate(d: string) { return new Date(String(d).slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }); }
 function todayChicago() { return new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" }); }
+function targetDate(a: any) { const t = addDays(a.timeline_start, 90); return t < todayChicago() ? closeDate(a) : t; }
 function closeDate(a: any) { return a.timeline_extended_to || addDays(a.timeline_start, 180); }
 function familyHello(a: any) { return hello(a.greeting || [a.name1, a.name2].filter(Boolean).join(" and ")); }
 function timelineMail(a: any, kind: string) {
@@ -94,7 +95,7 @@ function welcome(a: any, greeting: string) {
     P("3. Start with the consent to sign electronically, then follow your checklist. The next step button always shows you what comes next.", S) +
     btn(LINK, "Open my application") +
     P("Your checklist follows the path every Benevolent House family takes: your application and documents, a walk-through of your home, your trainings, your home study, and a final walk-through before verification. A member of our team will reach out to schedule your first walk-through.") +
-    P(`<b>How long it takes.</b> Most families finish in about 3 months, and we ask every family to finish within 3 months, by ${esc(longDate(addDays(a.timeline_start, 90)))}. Trainings, CPR, TB tests, insurance and pet vaccinations all have expiration dates, so a shorter application keeps everything current and gets you ready for a child sooner. We will check in with you at 3 months. Applications that are not finished within 6 months are closed, and you are always welcome to apply again.`) +
+    P(`<b>How long it takes.</b> Most families finish in about 3 months, and we ask every family to finish within 3 months, by ${esc(longDate(targetDate(a)))}. Trainings, CPR, TB tests, insurance and pet vaccinations all have expiration dates, so a shorter application keeps everything current and gets you ready for a child sooner. ${targetDate(a) === closeDate(a) ? "Applications that are not finished by then are closed, and you are always welcome to apply again." : "We will check in with you at 3 months. Applications that are not finished within 6 months are closed, and you are always welcome to apply again."}`) +
     P("If you have any questions, call us at (214) 774-4871. The line is answered 24 hours a day, and we are happy to help with any step.") +
     P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
   const text = `${hi}
@@ -104,7 +105,7 @@ Thank you for your interest in opening your home to children with Benevolent Hou
 Your application is ready in our family portal: ${LINK}
 Sign in with ${emails.join(" or ")}. We will email you a 6-digit code. Start with the consent to sign electronically, then follow your checklist.
 
-How long it takes: most families finish in about 3 months, and we ask every family to finish within 3 months, by ${longDate(addDays(a.timeline_start, 90))}. Applications that are not finished within 6 months are closed, and you are always welcome to apply again.
+How long it takes: most families finish in about 3 months, and we ask every family to finish within 3 months, by ${longDate(targetDate(a))}. Applications that are not finished within 6 months are closed, and you are always welcome to apply again.
 
 If you have any questions, call us at (214) 774-4871. The line is answered 24 hours a day.
 

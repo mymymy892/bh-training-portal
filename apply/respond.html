@@ -144,7 +144,7 @@ async function boot(){
   <div class="fld"><label for="sg_nm" class="req">Type your full name</label><input type="text" id="sg_nm" autocomplete="name" value="${esc(INV.name)}"></div>
   ${QD.sign?`<div class="fld"><div class="lab">Draw your signature</div><div class="sigbox"><canvas aria-label="Signature pad"></canvas><div class="sigline"></div><div class="hint">Sign with your finger, mouse or stylus</div></div><p class="small"><a href="#" id="sgc">Clear</a> · ${esc(new Date().toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}))}</p></div>`:""}</div>
   <div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">${QD.sign?"Sign and send":"Send to Benevolent House"}</button></div></div>
-  <p class="fine" style="margin-top:20px">Questions? Call Benevolent House at <a href="tel:+12147744871">(214) 774-4871</a>.</p>`;
+  <p class="fine" style="margin-top:20px">Questions? Call Benevolent House at <a href="tel:+12147744871">(214) 774-4871</a>. <a href="/privacy.html" target="_blank" rel="noopener">Privacy Notice</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms of Use</a></p>`;
  app.innerHTML=h;applyShow();
  app.querySelectorAll("input,select,textarea").forEach(e=>{e.addEventListener("input",edit);e.addEventListener("change",edit)});
  const cv=$(".sigbox canvas");if(cv)sigInit(cv);if($("#sgc"))$("#sgc").onclick=e=>{e.preventDefault();if(SIG){SIG.x.clearRect(0,0,SIG.cv.width,SIG.cv.height);SIG.ink=0}};

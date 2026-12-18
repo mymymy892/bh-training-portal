@@ -299,7 +299,7 @@ const ITEMS=[
    ["eh11","Working smoke detectors; carbon monoxide detector where needed; fire extinguisher","select",1,["Yes","No","Corrected"]],
    ["notes","Items the family needs to correct, and other notes","textarea",0],["proof","Signed checklist or photos (optional)","file",0]]},
  /* ---------------- Training ---------------- */
- {key:"up_cpr",stage:"training",title:"CPR and First Aid",short:"A current card for each caregiver.",kind:"upload",multi:true,exp:{per:"Whose card",date:"Card expires on",label:"CPR and First Aid",ppl:"cg"},basis:"rule",basisText:"26 TAC Chapter 749: caregivers certified in first aid and infant, child and adult CPR",help:"Upload each caregiver's current CPR and First Aid card covering infants, children and adults. Benevolent House teaches CPR and First Aid; call us to join a class."},
+ {key:"up_cpr",stage:"training",title:"CPR and First Aid",short:"A current card for each caregiver.",kind:"upload",multi:true,exp:{per:"Whose card",date:"Card expires on",label:"CPR and First Aid",ppl:"cg"},basis:"rule",basisText:"26 TAC Chapter 749: caregivers certified in first aid and infant, child and adult CPR",help:"Upload each caregiver's current CPR and First Aid card covering infants, children and adults. Benevolent House teaches CPR and First Aid for $40 per person, paid directly to the Benevolent House trainer; call us at (214) 774-4871 to join a class."},
  {key:"lead_training",stage:"training",title:"Pre-service training complete",short:"Confirmed by Benevolent House.",kind:"lead",basis:"rule",basisText:"26 TAC §749.803 and §749.805: pre-service training before verification",
   fields:[["date","Date confirmed","date",1],["notes","Notes","textarea",0]]},
  /* ---------------- Home study ---------------- */
