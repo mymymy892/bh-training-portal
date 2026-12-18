@@ -194,20 +194,20 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   // one-time upload ticket for a family's complete Binti file (tickets are made by Benevolent House staff in the database)
   const qs = new URL(req.url).searchParams;
-  if (req.method === "PUT" && qs.get("mode") === "binti_upload") {
+  if ((req.method === "PUT" || req.method === "POST") && qs.get("mode") === "binti_upload") {
     let adm = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
     if (!adm) { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); adm = k.default || Object.values(k)[0] as string || ""; } catch (_) { /* none */ } }
     const sbu = createClient(Deno.env.get("SUPABASE_URL")!, adm, { auth: { persistSession: false } });
     const tk = String(qs.get("ticket") || "");
-    if (tk.length < 30) return new Response(JSON.stringify({ error: "no ticket" }), { status: 403 });
+    if (tk.length < 30) return new Response(JSON.stringify({ error: "no ticket" }), { status: 403, headers: CORS });
     const { data: t } = await sbu.from("binti_upload_tickets").select("*").eq("token", tk).is("used_at", null).gt("expires_at", new Date().toISOString()).maybeSingle();
-    if (!t || !/^staff\/[0-9a-f-]{36}\/binti\/[a-z0-9-]+\.pdf$/.test(t.path)) return new Response(JSON.stringify({ error: "ticket not valid" }), { status: 403 });
+    if (!t || !/^staff\/[0-9a-f-]{36}\/binti\/[a-z0-9-]+\.pdf$/.test(t.path)) return new Response(JSON.stringify({ error: "ticket not valid" }), { status: 403, headers: CORS });
     const body = new Uint8Array(await req.arrayBuffer());
-    if (body.length < 1000 || body.length > 15000000 || String.fromCharCode(...body.slice(0, 5)) !== "%PDF-") return new Response(JSON.stringify({ error: "not a PDF or too large" }), { status: 400 });
+    if (body.length < 1000 || body.length > 15000000 || String.fromCharCode(...Array.from(body.slice(0, 5))) !== "%PDF-") return new Response(JSON.stringify({ error: "not a PDF or too large" }), { status: 400, headers: CORS });
     await sbu.from("binti_upload_tickets").update({ used_at: new Date().toISOString() }).eq("token", tk);
     const { error } = await sbu.storage.from("applicants").upload(t.path, body, { contentType: "application/pdf", upsert: true });
-    if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 });
-    return new Response(JSON.stringify({ ok: true, path: t.path, bytes: body.length }), { headers: { "Content-Type": "application/json" } });
+    if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: CORS });
+    return new Response(JSON.stringify({ ok: true, path: t.path, bytes: body.length }), { headers: { ...CORS, "Content-Type": "application/json" } });
   }
   let b: any = {};
   if (req.method === "POST") { try { b = await req.json(); } catch (_) { b = {}; } }
