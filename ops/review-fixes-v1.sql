@@ -37,7 +37,7 @@ create or replace function public.cert_mine() returns jsonb language sql stable 
   from (select 1) x left join lateral (
     select h.* from public.home_certificates h
      where h.status = 'current'
-       and (h.home_label = public.my_home()
+       and ((h.home_label = public.my_home() and exists (select 1 from public.approved_people p where lower(p.email) = lower(coalesce(auth.email(),'')) and p.active and coalesce(p.standing,'Active') not in ('Applicant','Withdrawn')))
             or (h.applicant_id = public.ap_my_id() and exists (select 1 from public.applicants v where v.id = h.applicant_id and v.stage = 'verified')))
      order by h.id desc limit 1) c on true $$;
 revoke execute on function public.cert_mine() from public, anon;
