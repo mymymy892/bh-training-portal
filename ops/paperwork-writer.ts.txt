@@ -174,10 +174,11 @@ Deno.serve(async (req) => {
     }
     const { data: good } = await sb.rpc("pw_key_ok", { p_key: req.headers.get("x-pw-key") || "" });
     if (good !== true) return json({ error: "not allowed" }, 403);
+    // Dec 17, 2026 (Ms. Orr): forms a case manager already started are drafted too; her answers are kept and the blanks filled (paperwork-v7.sql)
     if (a === "queue") {
       const { data } = await all(() => sb.from("paperwork").select("id,kind,home_label,placement_id,event_date,info_due,final_due,status,rev,saved_at,drafted_at,file_path,filed_at,review_note,flag_at,provided_on,approved_at").is("flag_at", null).neq("status", "cancelled").order("final_due").order("id"));
       const { data: P } = await all(() => sb.from("placements").select("id,child_name").order("id")); const s = (w: any) => ({ id: w.id, kind: w.kind, rev: w.rev, subject: w.placement_id ? (P || []).find((p: any) => p.id === w.placement_id)?.child_name : w.home_label, home: w.home_label, event_date: w.event_date, info_due: w.info_due, final_due: w.final_due, review_note: w.review_note });
-      return json({ today: ymd(), draft: (data || []).filter((w: any) => w.kind !== "admission" && w.status === "needs_info" && !w.saved_at && !w.drafted_at).map(s), write: (data || []).filter((w: any) => w.status === "writing" && !w.file_path && WRITTEN.includes(w.kind)).map(s), file: (data || []).filter((w: any) => ["approved", "on_file"].includes(w.status) && !w.filed_at && (!["discharge", "transfer"].includes(w.kind) || w.provided_on || Date.now() - new Date(w.approved_at || 0).getTime() > 2 * 864e5)).map(s) });
+      return json({ today: ymd(), draft: (data || []).filter((w: any) => w.kind !== "admission" && w.status === "needs_info" && !w.drafted_at).map(s), write: (data || []).filter((w: any) => w.status === "writing" && !w.file_path && WRITTEN.includes(w.kind)).map(s), file: (data || []).filter((w: any) => ["approved", "on_file"].includes(w.status) && !w.filed_at && (!["discharge", "transfer"].includes(w.kind) || w.provided_on || Date.now() - new Date(w.approved_at || 0).getTime() > 2 * 864e5)).map(s) });
     }
     // Dec 16, 2026 (Ms. Orr): case notes waiting for approval are listed in the portal. The case note system posts each draft here,
     // reads decisions made in the portal, and marks a note done once it has acted on it (from the portal or the email).
@@ -213,7 +214,7 @@ Deno.serve(async (req) => {
     if (a === "cn_done") { if (!Number.isInteger(Number(b.draft)) || !b.visit_id) return json({ error: "visit_id and draft are required" }, 400);
       const { data, error } = await sb.from("case_notes").update({ done_at: new Date().toISOString(), done_how: String(b.how || "").slice(0, 200) }).eq("visit_id", String(b.visit_id)).lte("draft", Number(b.draft)).is("done_at", null).select("draft"); return error ? json({ error: error.message }, 500) : json({ saved: true, closed: (data || []).length }); }
     const id = Number(b.id), { data: w } = await sb.from("paperwork").select("*").eq("id", id || 0).maybeSingle();
-    const open = w && !w.flag_at && ((w.status === "needs_info" && !w.saved_at) || (w.status === "writing" && !w.file_path) || (["approved", "on_file"].includes(w.status) && !w.filed_at));
+    const open = w && !w.flag_at && (w.status === "needs_info" || (w.status === "writing" && !w.file_path) || (["approved", "on_file"].includes(w.status) && !w.filed_at));
     if (!open) return json({ error: "That document is not waiting for the writer." }, 404);
     // this document's files, plus those of the same placement's other documents
     const { data: kin } = w.placement_id ? await sb.from("paperwork").select("id,kind,status,data").eq("placement_id", w.placement_id) : { data: [{ id }] }, ids = (kin || []).map((x: any) => x.id);
