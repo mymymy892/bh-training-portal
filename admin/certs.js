@@ -726,25 +726,15 @@ window.CERT_INFO={
 ]
 },
 "DFPS-TS": {
-"head": "Transportation Safety Training",
-"sub": "Transporting Children Safely",
-"kind": "online training in",
-"by": "Provided by Texas A&M AgriLife Extension",
+"head": "Transportation Safety",
+"sub": "Every Ride, Every Time",
+"kind": "pre-service training in",
 "cols": [
-[
-"Topics covered",
-[
-"Choosing the right child safety seat",
-"Correct use and installation of safety seats"
-]
+["The right seat", ["Safe and reliable transportation (26 TAC 749.1017)", "Texas car seat and seat belt law", "Rear-facing, harness, booster and seat belt stages"]],
+["Installed and buckled", ["Installation, inch test and top tether", "Harness fit, pinch test and growing children", "Used, expired, recalled and crashed seats"]],
+["Every ride", ["Never alone in a vehicle; heat and weather", "Distraction, smoking, vaping and firearms (749.1013, 749.1037)", "Calm rides, other drivers, staff transports and crashes"]]
 ],
-[
-"",
-[
-"Protecting children in and around vehicles"
-]
-]
-]
+"kc": true
 },
 "DFPS-IC": {
 "head": "Infection Control and Communicable Disease",
@@ -758,27 +748,15 @@ window.CERT_INFO={
 "kc": true
 },
 "DFPS-SB": {
-"head": "Shaken Baby and Sudden Infant Death Training",
-"sub": "Brain Development, SIDS and Abusive Head Trauma",
-"kind": "online training in",
-"by": "Provided by Texas A&M AgriLife Extension",
+"head": "Shaken Baby, SIDS and Early Brain Development",
+"sub": "Gentle Hands, Growing Brains",
+"kind": "pre-service training in",
 "cols": [
-[
-"Topics covered",
-[
-"Infant brain development",
-"Sudden Infant Death Syndrome (SIDS)",
-"Abusive head trauma (shaken baby syndrome)"
-]
+["Brain development", ["How a baby's brain grows; serve and return", "Stress, trauma and a caring adult", "Milestones and Early Childhood Intervention"]],
+["Never shake", ["Why babies cry and the normal crying curve", "Abusive head trauma and how to prevent it (749.1303)", "Soothing, self-care and a crying plan"]],
+["Safe sleep and safety", ["Reducing the risk of SIDS (749.1403, 749.1405)", "Head injury warning signs", "Reporting suspected abuse"]]
 ],
-[
-"",
-[
-"Optimizing infant development",
-"Minimizing risk to infants and toddlers"
-]
-]
-]
+"kc": true
 },
 "CPR": {
 "head": "CPR and First Aid",
