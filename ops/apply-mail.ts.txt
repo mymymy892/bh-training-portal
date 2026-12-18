@@ -78,6 +78,44 @@ function timelineMail(a: any, kind: string) {
   const text = `${familyHello(a)}\n\n${lines.map((l) => l.replace(/<[^>]+>/g, "")).join("\n\n")}\n\n${kind === "closed" ? "" : LINK + "\n\n"}Thank you,\nBenevolent House`;
   return { subject, html, text, to: [a.email, a.email2].filter(Boolean) };
 }
+/* Dec 18, 2026: emails that keep families moving. Every one offers the same choices: keep going, pause up to 30 days,
+   tell us something changed, or withdraw. Each choice opens the portal to confirm, so nothing happens from a forwarded email. */
+const NEXT: Record<string, [string, string]> = {
+  inquiry: ["Finish your application", "finishing your application forms and uploading your documents"],
+  application: ["Finish your application", "finishing your application forms and uploading your documents"],
+  walkthrough: ["Schedule your walk-through", "picking a time for your walk-through, right in the portal"],
+  training: ["Finish your trainings", "completing your pre-service trainings on your trainings page"],
+  homestudy: ["Finish your last items", "finishing the last items for your home study"],
+  final: ["Schedule your final walk-through", "picking a time for your final walk-through, right in the portal"] };
+const STEPNOTE: Record<string, [string, string]> = {
+  walkthrough: ["You are on to your walk-through!", "Your application and documents are in. Next is your walk-through, a visit to your home with a member of our team. Pick a time that works for you right in the portal."],
+  training: ["You are on to your trainings!", "Your walk-through is done. Next are your pre-service trainings. They are online, so each caregiver can complete them on their own schedule."],
+  homestudy: ["You are on to your home study!", "Your trainings are done. Next is your home study, where we get to know your family. Your checklist shows anything still needed for it."],
+  final: ["You are almost there!", "Your home study is underway. The last step is your final walk-through. Pick a time right in the portal."],
+  verified: ["Your home is verified!", "Congratulations, and welcome to the Benevolent House family! Your verification certificate and a short welcome video are waiting for you in the portal."] };
+function momentumMail(a: any, kind: string) {
+  const P = (t: string, st = "margin:0 0 16px 0") => `<p style="${st}">${t}</p>`;
+  const L = (h: string, t: string) => `<a href="${h}" style="color:#226040;font-weight:bold">${t}</a>`;
+  let subject = "", body: string[] = [], cta = "Continue my application", link = LINK;
+  const nx = NEXT[a.stage] || NEXT.application;
+  if (kind === "nudge") {
+    subject = `Your next step: ${nx[0].toLowerCase()}`;
+    body = [`We have not seen you in the portal for a little while, so here is a quick reminder of where things stand. Your next step is <b>${esc(nx[1])}</b>.`,
+      `Your target is to finish by <b>${esc(longDate(targetDate(a)))}</b>. Your checklist shows exactly what is left, and your progress is saved.`];
+  } else if (kind === "back") {
+    subject = "Welcome back to your application";
+    body = ["Your pause is over, and your application is open again right where you left off. We added the days you were paused to your timeline.",
+      `Your next step is <b>${esc(nx[1])}</b>. Your target is to finish by <b>${esc(longDate(targetDate(a)))}</b>.`];
+  } else {
+    const t = STEPNOTE[a.stage] || STEPNOTE.training; subject = t[0]; body = [t[1]];
+    if (a.stage === "verified") { cta = "See my certificate"; link = "https://portal.benevolenthouse.org/apply/"; }
+  }
+  const choices = a.stage === "verified" ? "" : P(`<span style="font-size:14px;color:#6B5F58">Need something else? ${L(LINK + "#plans", "Take a pause (up to 30 days)")} &middot; ${L(LINK + "#plans", "Tell us something changed")} &middot; ${L(LINK + "#plans", "We have decided not to continue")}</span>`);
+  const html = frame("Your application", P(esc(familyHello(a))) + body.map((x) => P(x)).join("") + btn(link, cta) + choices +
+    P("Questions? Call us at (214) 774-4871, any time.") + P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
+  const text = `${familyHello(a)}\n\n${body.map((x) => x.replace(/<[^>]+>/g, "")).join("\n\n")}\n\n${link}\n\nTo pause, tell us something changed, or withdraw: ${LINK}#plans\n\nThank you,\nBenevolent House`;
+  return { subject, html, text };
+}
 function chicagoHour() { return Number(new Date().toLocaleString("en-US", { timeZone: "America/Chicago", hour: "numeric", hour12: false })); }
 
 function binti(a: any) { return /^binti$/i.test(String(a.source || "").trim()); }
@@ -176,7 +214,7 @@ Deno.serve(async (req) => {
     if (!a) return json({ error: "Applicant not found." }, 404);
     if (!greeting) return json({ error: "Say how to address the family." }, 400);
     const w = welcome(a, greeting);
-    const msg: any = { from: FROM, to: w.to, cc: [COO], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: w.subject, html: w.html, text: w.text };
+    const msg: any = { from: FROM, to: w.to, cc: [COO], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: "\u{1F3E1} " + w.subject, html: w.html, text: w.text };
     const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
     await logMail(sb, msg, res, "applicant-welcome", "applicant:" + a.id, false);
     if (!res.ok) { const t = await res.text(); return json({ error: "The email could not be sent: " + t.slice(0, 200) }, 502); }
@@ -202,7 +240,7 @@ Deno.serve(async (req) => {
       const html = frame("Your signature", P(esc(hello(otherName))) + P(`${esc(signer)} signed <b>${esc(title)}</b> in your Benevolent House application. It is waiting for your signature.`) +
         P(`Sign in to <a href="${LINK}" style="color:#2E7D4F;font-weight:bold">your application</a> with ${esc(other)}, review the form, and sign it. It goes to Benevolent House once you have both signed.`) + btn(LINK + "#" + item, "Review and sign") +
         P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
-      const msg: any = { from: FROM, to: [other], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: `Your signature is needed: ${title}`, html, text: `${hello(otherName)}\n\n${signer} signed ${title}. It is waiting for your signature: ${LINK}\n\nThank you,\nBenevolent House` };
+      const msg: any = { from: FROM, to: [other], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: "\u{1F3E1} " + `Your signature is needed: ${title}`, html, text: `${hello(otherName)}\n\n${signer} signed ${title}. It is waiting for your signature: ${LINK}\n\nThank you,\nBenevolent House` };
       const res = await sendMail(sb, key, msg, "applicant-cosign", "applicant:" + a.id);
       return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
     }
@@ -257,7 +295,7 @@ Deno.serve(async (req) => {
     const m = L[r.status]; if (!m) return json({ error: "Nothing to send for this status." }, 400);
     const html = frame("Child care", P("Good " + (chicagoHour() < 12 ? "morning" : "afternoon") + ",") + P(m[1]) + btn("https://portal.benevolenthouse.org/childcare/", "Open my child care requests") +
       P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
-    const msg: any = { from: FROM, to, cc: [COO, CEO], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: m[0], html, text: m[1].replace(/<[^>]+>/g, "") + "\n\nhttps://portal.benevolenthouse.org/childcare/\n\nThank you,\nBenevolent House" };
+    const msg: any = { from: FROM, to, cc: [COO, CEO], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: "\u{1F3E1} " + m[0], html, text: m[1].replace(/<[^>]+>/g, "") + "\n\nhttps://portal.benevolenthouse.org/childcare/\n\nThank you,\nBenevolent House" };
     const res = await sendMail(sb, key, msg, "childcare-update", "childcare:" + r.id);
     return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
   }
@@ -280,7 +318,7 @@ Deno.serve(async (req) => {
       const html = frame("Your question", P(esc(hello(h.name || "there"))) + P("Thank you for reaching out. Here is our answer to your question:") +
         `<blockquote style="margin:0 0 16px 0;padding:10px 14px;border-left:4px solid #C9A227;background:#FBF7F2;white-space:pre-wrap">${esc(answer)}</blockquote>` +
         `<p style="margin:0 0 16px 0;color:#8A817A;font-size:14px">You asked: ${esc(String(h.message).slice(0, 400))}</p>` + P("If you have any other questions, reply to this email or call us at (214) 774-4871.") + sign);
-      const msg: any = { from: FROM, to: [h.email], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: "Re: your question for Benevolent House", html, text: `${hello(h.name || "there")}\n\n${answer}\n\nYou asked: ${h.message}\n\nThank you,\nBenevolent House` };
+      const msg: any = { from: FROM, to: [h.email], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: "\u{1F3E1} " + "Re: your question for Benevolent House", html, text: `${hello(h.name || "there")}\n\n${answer}\n\nYou asked: ${h.message}\n\nThank you,\nBenevolent House` };
       const res = await sendMail(sb, key, msg, "help-reply", "help:" + h.id);
       if (!res.ok) return json({ error: "The email could not be sent." }, 502);
       await sb.from("help_requests").update({ status: "answered", answer, answered_at: new Date().toISOString(), answered_by: caller }).eq("id", h.id);
@@ -306,7 +344,7 @@ Deno.serve(async (req) => {
     const body = v.status === "confirmed" ? `Your ${what} with Benevolent House is scheduled for <b>${esc(when(v.confirmed_at))}</b>.${v.note ? " " + esc(v.note) : ""}` :
       `Benevolent House offered these times for your ${what}:<ul>${(v.options || []).map((o: string) => `<li>${esc(when(o))}</li>`).join("")}</ul>${v.note ? esc(v.note) + "<br><br>" : ""}Please open your application to pick one, or to offer other times.`;
     const html = frame("Your walk-through", P(esc(familyHello(a))) + P(body) + btn(LINK + "#visit_" + kind, v.status === "confirmed" ? "See my application" : "Pick a time") + P("If you have any questions, call us at (214) 774-4871.") + sign);
-    const res = await sendMail(sb, key, { from: FROM, to: [a.email, a.email2].filter(Boolean), cc: [COO], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: v.status === "confirmed" ? `Your ${what} is scheduled` : `Pick a time for your ${what}`, html, text: body.replace(/<[^>]+>/g, " ") + "\n\n" + LINK + "\n\nThank you,\nBenevolent House" }, "visit-family", "applicant:" + a.id);
+    const res = await sendMail(sb, key, { from: FROM, to: [a.email, a.email2].filter(Boolean), cc: [COO], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: "\u{1F3E1} " + v.status === "confirmed" ? `Your ${what} is scheduled` : `Pick a time for your ${what}`, html, text: body.replace(/<[^>]+>/g, " ") + "\n\n" + LINK + "\n\nThank you,\nBenevolent House" }, "visit-family", "applicant:" + a.id);
     return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
   }
 
@@ -333,16 +371,46 @@ Deno.serve(async (req) => {
       const { data: open } = await sb.from("applicants").select("*").in("stage", Object.keys(STAGE));
       for (const a of open || []) {
         const cd = closeDate(a); let kind = "";
+        if (a.paused_until && a.paused_until > today) continue;
         if (today >= cd) kind = "closed";
         else if (addDays(today, 30) >= cd && a.timeline_warned_for !== cd) kind = "warn";
         else if (today >= addDays(a.timeline_start, 90) && !a.timeline_checkin_at) kind = "checkin";
         if (!kind) continue;
         if (kind === "closed") { const { data: ok } = await sb.rpc("ap_timeline_close", { p_id: a.id }); if (ok !== true) continue; }
         const m = timelineMail(a, kind);
-        const res = await sendMail(sb, key, { from: FROM, to: m.to, cc: [COO], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: m.subject, html: m.html, text: m.text }, "applicant-timeline", "applicant:" + a.id);
+        const res = await sendMail(sb, key, { from: FROM, to: m.to, cc: [COO], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: "\u{1F3E1} " + m.subject, html: m.html, text: m.text }, "applicant-timeline", "applicant:" + a.id);
         if (kind === "checkin") await sb.from("applicants").update({ timeline_checkin_at: new Date().toISOString() }).eq("id", a.id);
         if (kind === "warn") await sb.from("applicants").update({ timeline_warned_for: cd }).eq("id", a.id);
         tl.push(`<li style="margin:0 0 8px 0"><b>${esc(a.home_label)}</b>: ${kind === "checkin" ? "3-month check-in sent" : kind === "warn" ? "reminder sent that the application closes " + esc(longDate(cd)) : "closed at 6 months; the family was told they can apply again"}${res.ok ? "" : " (the email did not send)"}</li>`);
+      }
+    }
+    if (mode === "stalled") {
+      const today = todayChicago();
+      const send1 = async (a: any, m: any, src: string) => sendMail(sb, key, { from: FROM, to: [a.email, a.email2].filter(Boolean), cc: [COO], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: "\u{1F3E1} " + m.subject, html: m.html, text: m.text }, src, "applicant:" + a.id);
+      // a pause that has ended: welcome them back
+      const { data: back } = await sb.from("applicants").select("*").in("stage", Object.keys(STAGE)).not("paused_until", "is", null).lte("paused_until", today);
+      for (const a of back || []) {
+        await sb.from("applicants").update({ paused_until: null, finish_choice: null, last_activity: new Date().toISOString(), nudge_count: 0, nudged_at: null }).eq("id", a.id);
+        const r = await send1(a, momentumMail(a, "back"), "applicant-momentum");
+        tl.push(`<li style="margin:0 0 8px 0"><b>${esc(a.home_label)}</b>: pause ended; welcome-back email sent${r.ok ? "" : " (the email did not send)"}</li>`);
+      }
+      // a new step reached
+      const { data: moved } = await sb.from("applicants").select("*").in("stage", ["walkthrough", "training", "homestudy", "final", "verified"]);
+      for (const a of moved || []) {
+        if (a.stage_notified === a.stage) continue;
+        await sb.from("applicants").update({ stage_notified: a.stage }).eq("id", a.id);
+        await send1(a, momentumMail(a, "stage"), "applicant-momentum");
+      }
+      // a family that has gone quiet: a friendly nudge after 10 days, then every 14 days, 4 at most per quiet spell
+      const ten = Date.now() - 10 * 86400000, fourteen = Date.now() - 14 * 86400000;
+      const { data: quiet } = await sb.from("applicants").select("*").in("stage", Object.keys(STAGE)).is("finished_at", null).lt("last_activity", new Date(ten).toISOString());
+      for (const a of quiet || []) {
+        if (a.paused_until && a.paused_until > today) continue;
+        const since = a.nudged_at && new Date(a.nudged_at) > new Date(a.last_activity);
+        const n = since ? (a.nudge_count || 0) : 0;
+        if (n >= 4 || (since && new Date(a.nudged_at).getTime() > fourteen)) continue;
+        const r = await send1(a, momentumMail(a, "nudge"), "applicant-momentum");
+        if (r.ok) await sb.from("applicants").update({ nudge_count: n + 1, nudged_at: new Date().toISOString() }).eq("id", a.id);
       }
     }
     const extra: string[] = [];
@@ -383,7 +451,7 @@ Deno.serve(async (req) => {
         if (!to.length) continue;
         const li = byFam[k].map((e: any) => `<li>${esc(e.label)}: ${e.expires_on < todayChicago() ? "expired" : "expires"} ${esc(longDate(e.expires_on))}</li>`).join("");
         const html = frame("Renewal reminder", `<p style="margin:0 0 16px 0">${esc(hello(hiName))}</p><p style="margin:0 0 12px 0">This is a friendly reminder that the following ${byFam[k].length === 1 ? "is" : "are"} coming up for renewal:</p><ul style="margin:0 0 16px 0;padding-left:20px">${li}</ul><p style="margin:0 0 16px 0">Please renew before the date and upload the new copy in the portal, so your home stays current.</p>${btn(link, "Upload my renewal")}<p style="margin:0 0 4px 0">Thank you,</p><p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
-        const res = await sendMail(sb, key, { from: FROM, to, cc: [COO], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: "Renewal reminder from Benevolent House", html, text: byFam[k].map((e: any) => `${e.label}: ${e.expires_on}`).join("\n") + "\n" + link }, "renewal-reminder", k);
+        const res = await sendMail(sb, key, { from: FROM, to, cc: [COO], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: "\u{1F3E1} " + "Renewal reminder from Benevolent House", html, text: byFam[k].map((e: any) => `${e.label}: ${e.expires_on}`).join("\n") + "\n" + link }, "renewal-reminder", k);
         if (res.ok) await sb.from("home_expirations").update({ reminded_at: new Date().toISOString() }).in("id", byFam[k].map((e: any) => e.id));
       }
     }

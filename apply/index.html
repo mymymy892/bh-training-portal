@@ -204,7 +204,7 @@ function codeView(e){app.innerHTML=`<div class="card" style="max-width:520px;mar
 
 async function load(){
  let rec=null,error=null;
- if(AS){const r=await sb().from("applicants").select("id,email,email2,name1,name2,home_label,phone,county,stage,stage_since,timeline_start,timeline_extended_to,finished_at,finish_choice,finish_date,paused_until,homestudy_status,homestudy_at").eq("id",AS).maybeSingle();rec=r.data;error=r.error}
+ if(AS){const r=await sb().from("applicants").select("id,email,email2,name1,name2,home_label,phone,county,stage,stage_since,timeline_start,timeline_extended_to,finished_at,finish_choice,finish_date,paused_until,paused_count,homestudy_status,homestudy_at").eq("id",AS).maybeSingle();rec=r.data;error=r.error}
  else{const r=await sb().rpc("ap_me");error=r.error;rec=(r.data||[])[0]||null}
  if(error||!rec){app.innerHTML=`<div class="card"><h1>${AS?"Preview not available":"We could not find your application"}</h1><p>${AS?"Only Benevolent House staff can preview a family's application.":"If you have started an application with Benevolent House, please call "+OFFICE+" so we can check the email address we have for you."}</p><p><a class="btn ghost" href="/">Go to my trainings</a></p></div>`;return}
  if(rec&&!rec.close_date&&rec.timeline_start){const d=new Date(rec.timeline_start+"T12:00:00");d.setDate(d.getDate()+180);rec.close_date=rec.timeline_extended_to||d.toISOString().slice(0,10)}
@@ -218,7 +218,7 @@ async function loadVis(){try{const r=PREVIEW?await sb().from("applicant_visits")
  try{const r=await sb().from("home_expirations").select("*").eq("applicant_id",REC.id).is("home_label",null);EXPS=r.data||[]}catch(e){EXPS=[]}}
 async function loadInv(){try{const r=PREVIEW?await sb().from("applicant_invites").select("id,kind,name,email,phone,relation,years,related,mode,status,created_at,sent_at,opened_at,completed_at,send_count").eq("applicant_id",REC.id).neq("status","cancelled").order("created_at"):await sb().rpc("ap_my_invites");INV=r.data||[]}catch(e){INV=[]}}
 window.addEventListener("hashchange",()=>{if(REC)route()});
-function route(){if(CUR&&DIRTY&&CUR.kind==="form"&&!PREVIEW)saveDraft(false);clearTimeout(SAVET);const k=location.hash.slice(1);if(k==="resources"){CUR=null;return resourcesView(0)}if(k==="checklist"){CUR=null;home();const c=$("#checklist");if(c)c.scrollIntoView();return}const it=famItems().find(i=>i.key===k);if(it&&!locked(it))openItem(it);else home()}
+function route(){if(CUR&&DIRTY&&CUR.kind==="form"&&!PREVIEW)saveDraft(false);clearTimeout(SAVET);const k=location.hash.slice(1);if(k==="resources"){CUR=null;return resourcesView(0)}if(k==="plans"){CUR=null;return plansView()}if(k==="checklist"){CUR=null;home();const c=$("#checklist");if(c)c.scrollIntoView();return}const it=famItems().find(i=>i.key===k);if(it&&!locked(it))openItem(it);else home()}
 
 /* ---------- home: journey tracker and checklist ---------- */
 const ICON={doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',cap:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',pen:'<path d="M4 20h4L20 8l-4-4L4 16z"/>'};
@@ -248,6 +248,7 @@ function home(){CUR=null;$$('.tnav a').forEach(a=>a.classList.toggle('on',a.id==
   L.forEach(i=>{const s0=locked(i)?"":stOf(i.key);const s=s0==="waiting"||s0==="signing"?"submitted":s0==="visit_reply"?"returned":s0;h+=`<a class="item ${s}" ${locked(i)?'aria-disabled="true" style="cursor:default;opacity:.6"':`href="#${i.key}"`}><div class="ck">${s==="approved"?"&#10003;":s==="returned"?"!":""}</div><div class="it"><b>${esc(i.title)}</b><span>${esc(i.short)}</span></div>${pill(i)}</a>`});
   h+=`</div>`});
  if(REC.stage!=="verified"&&!closed){const leads=AP.ITEMS.filter(i=>i.kind==="lead");h+=`<div class="grp"><div class="gh"><div class="num">${svg("home")}</div><div class="gt"><b>Steps Benevolent House completes</b><span>You will see each one checked off here.</span></div></div>${leads.map(i=>{const s=stOf(i.key);return `<div class="item ${s==="approved"?"approved":""}"><div class="ck">${s==="approved"?"&#10003;":""}</div><div class="it"><b>${esc(i.title)}</b></div><span class="pill ${s==="approved"?"ok":"todo"}">${s==="approved"?"Done":"Not yet"}</span></div>`}).join("")}</div>`}
+ if(!["verified","withdrawn","denied"].includes(REC.stage))h+=`<p class="small" style="margin-top:22px">Need a pause, or did something change? <a href="#plans">Update our plans</a></p>`;
  h+=`<p class="fine" style="margin-top:22px">Your information is private. Only your household and Benevolent House staff can see it.</p>`;
  app.innerHTML=h;wireFinish();window.scrollTo(0,0)}
 
@@ -259,7 +260,7 @@ function finishLine(fam,closed){if(closed)return "";
  if(REC.stage==="verified")return `<section class="card fin vrf"><div class="fin-l"><h2>Welcome to the Benevolent House family!</h2><p>Your home is verified. Thank you for every form, every training and every walk-through. Children in our community will be safer and more loved because you said yes.</p>
   <div class="actions"><a class="btn" href="/certificate/">View and print my certificate</a><a class="btn ghost" href="/">Go to my trainings</a></div></div>
   <div class="fin-v"><video src="/files/welcome-family.mp4" poster="/files/welcome-family.jpg" controls playsinline preload="none"></video></div></section>`;
- if(REC.paused_until)return `<section class="card fin"><h2>Your application is paused</h2><p>You asked to pause until <b>${esc(LD(REC.paused_until))}</b>. Your 6-month clock is paused too, and when you start again you have 90 days to finish. Nothing you have done is lost.</p>
+ if(REC.paused_until)return `<section class="card fin"><h2>Your application is paused</h2><p>You asked to pause until <b>${esc(LD(REC.paused_until))}</b>. We added those days to your timeline, and nothing you have done is lost. We will email you when your pause ends.</p>
   <div class="actions"><button class="btn" id="resume" ${PREVIEW?"disabled":""}>We are ready to start again</button></div></section>`;
  if(REC.finished_at)return hsTracker();
  const ok=["approved","submitted","waiting"];const left=fam.filter(i=>!ok.includes(stOf(i.key)));
@@ -269,13 +270,29 @@ function finishLine(fam,closed){if(closed)return "";
   <div class="opts fopts">
    <label><input type="radio" name="fc" value="ready"> Nothing has changed. We are ready.</label>
    <label><input type="radio" name="fc" value="change"> Something changed in our family, such as a move, a new person in the home, a new job, a health change or a new pet.</label>
-   <label><input type="radio" name="fc" value="pause"> Something came up. We need to pause for now.</label>
+   ${REC.paused_count?"":`<label><input type="radio" name="fc" value="pause"> Something came up. We need to pause for up to 30 days.</label>`}
    <label><input type="radio" name="fc" value="not_until"> We are done, but we are not ready for a child until a certain date.</label>
   </div>
   <div class="fld" id="fcNoteW" hidden><label for="fcNote" id="fcNoteL">Tell us what changed</label><textarea id="fcNote" maxlength="2000"></textarea></div>
   <div class="fld" id="fcDateW" hidden><label for="fcDate" id="fcDateL">Date</label><input type="date" id="fcDate" style="max-width:240px"></div>
   <div class="err" id="fcErr"></div>
   <div class="actions"><button class="btn" id="fcGo" ${PREVIEW?"disabled":""}>We are complete!</button></div></section>`}
+const dPlus=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString("en-CA")};
+/* "My plans": pause (up to 30 days, once), tell us something changed, or withdraw. The emails link here. */
+function plansView(){const closed=["verified","withdrawn","denied"].includes(REC.stage);
+ let h=`<a class="back" href="#">&larr; Back to my application</a><h1>Something changed in our plans</h1><p class="muted" style="margin-top:0">Life happens, and we understand. Choose what fits, and Benevolent House will see it right away.</p>`;
+ if(closed){h+=`<div class="card">Your application is closed. Please call us at ${OFFICE} any time.</div>`;app.innerHTML=h;window.scrollTo(0,0);return}
+ h+=`<section class="card"><h2 style="margin-top:0">Take a pause</h2>${REC.paused_until?`<p>Your application is paused until <b>${esc(LD(REC.paused_until))}</b>.</p><div class="actions"><button class="btn" id="resume" ${PREVIEW?"disabled":""}>We are ready to start again</button></div>`:REC.paused_count?`<p>Your application has already been paused once. If you need more time now, you can withdraw below and apply again when the time is right. Or call us at ${OFFICE} to talk it through.</p>`:`<p>You can pause one time, for up to 30 days. We add those days to your timeline and send you a reminder when your pause ends. If you need longer than 30 days, it is best to withdraw and apply again when the time is right.</p>
+  <div class="fld"><label for="pzD">Start again on</label><input type="date" id="pzD" min="${dPlus(1)}" max="${dPlus(30)}" style="max-width:240px"></div><div class="fld"><label for="pzN">Anything you want us to know (optional)</label><textarea id="pzN" maxlength="2000"></textarea></div><div class="err" id="pzE"></div><div class="actions"><button class="btn" id="pzGo" ${PREVIEW?"disabled":""}>Pause my application</button></div>`}</section>
+ <section class="card"><h2 style="margin-top:0">Something changed in our family</h2><p>A move, a new person in the home, a new job, a health change or a new pet can change a form or two. Tell us, and your case manager will help you update what is needed.</p>
+  <div class="fld"><label for="chN">What changed?</label><textarea id="chN" maxlength="2000"></textarea></div><div class="err" id="chE"></div><div class="actions"><button class="btn" id="chGo" ${PREVIEW?"disabled":""}>Send this to Benevolent House</button></div></section>
+ <section class="card"><h2 style="margin-top:0">We have decided not to continue</h2><p>That is okay. Thank you for considering this. Your application will be closed, and you are always welcome to apply again when the time is right.</p>
+  <div class="fld"><label for="wdN">Would you share why? (optional)</label><textarea id="wdN" maxlength="1000"></textarea></div><label class="chk" style="margin-top:10px"><input type="checkbox" id="wdOk"> Yes, please close our application.</label><div class="err" id="wdE"></div><div class="actions"><button class="btn ghost" id="wdGo" ${PREVIEW?"disabled":""}>Withdraw our application</button></div></section>`;
+ app.innerHTML=h;window.scrollTo(0,0);wireFinish();
+ const pz=$("#pzGo");if(pz)pz.onclick=async()=>{const d=$("#pzD").value,e=$("#pzE");e.textContent="";if(!d||d<dPlus(1)||d>dPlus(30))return e.textContent="Pick a date within the next 30 days.";pz.disabled=true;const{error}=await sb().rpc("ap_finish",{p_choice:"pause",p_note:$("#pzN").value.trim()||null,p_date:d});if(error){pz.disabled=false;e.textContent=error.message;return}toast("Your application is paused.");await load();location.hash=""};
+ $("#chGo").onclick=async()=>{const n=$("#chN").value.trim(),e=$("#chE");e.textContent="";if(n.length<5)return e.textContent="Please tell us what changed.";$("#chGo").disabled=true;const{error}=await sb().rpc("ap_finish",{p_choice:"change",p_note:n,p_date:null});if(error){$("#chGo").disabled=false;e.textContent=error.message;return}toast("Thank you. Your case manager will reach out.");$("#chN").value="";$("#chGo").disabled=false};
+ $("#wdGo").onclick=async()=>{const e=$("#wdE");e.textContent="";if(!$("#wdOk").checked)return e.textContent="Please check the box to confirm.";$("#wdGo").disabled=true;const{error}=await sb().rpc("ap_withdraw",{p_reason:$("#wdN").value.trim()||null});if(error){$("#wdGo").disabled=false;e.textContent=error.message;return}await load();location.hash=""}}
+
 function hsTracker(){const steps=[["done","Checklist complete",REC.finished_at],["writing","Your home study is being written"],["review","Final review"],["approved","Your home study is approved"],["verified","Verified"]];
  const at=REC.stage==="verified"?4:{writing:1,review:2,approved:3}[REC.homestudy_status]||1;
  return `<section class="card fin"><h2>Your home study</h2><p class="muted" style="margin-top:0">You told us you are complete on ${esc(LD(REC.finished_at))}${REC.finish_choice==="not_until"&&REC.finish_date?`, and that you are ready for a child starting ${esc(LD(REC.finish_date))}`:""}. Here is where things stand.${VIS.final&&VIS.final.status==="confirmed"&&VIS.final.confirmed_at?" Your final walk-through is "+esc(whenLong(VIS.final.confirmed_at))+".":""}</p>
@@ -284,7 +301,7 @@ function hsTracker(){const steps=[["done","Checklist complete",REC.finished_at],
 function wireFinish(){const r=$("#resume");if(r)r.onclick=async()=>{r.disabled=true;const{error}=await sb().rpc("ap_resume");if(error){toast(error.message);r.disabled=false;return}await load()};
  const go=$("#fcGo");if(!go)return;const pick=()=>(document.querySelector('input[name=fc]:checked')||{}).value;
  $$('input[name=fc]').forEach(x=>x.onchange=()=>{const v=pick();$("#fcNoteW").hidden=!["change","not_until","pause"].includes(v);$("#fcDateW").hidden=!["pause","not_until"].includes(v);
-  $("#fcNoteL").textContent=v==="change"?"Tell us what changed":"Anything you want us to know (optional)";$("#fcDateL").textContent=v==="pause"?"When do you think you can start again?":"When will you be ready for a child?";
+  $("#fcNoteL").textContent=v==="change"?"Tell us what changed":"Anything you want us to know (optional)";$("#fcDateL").textContent=v==="pause"?"When will you start again? (up to 30 days from today)":"When will you be ready for a child?";if(v==="pause"){const d=$("#fcDate");d.min=dPlus(1);d.max=dPlus(30)}else{$("#fcDate").removeAttribute("max")}
   go.textContent=v==="change"?"Send this to Benevolent House":v==="pause"?"Pause my application":"We are complete!"});
  go.onclick=async()=>{const v=pick(),e=$("#fcErr");e.textContent="";if(!v)return e.textContent="Please choose one answer.";const note=$("#fcNote").value.trim(),d=$("#fcDate").value;
   if(v==="change"&&note.length<5)return e.textContent="Please tell us what changed.";if(["pause","not_until"].includes(v)&&!d)return e.textContent="Please pick a date.";
@@ -299,7 +316,10 @@ function celebrate(){const who=ctx().names.map(first).join(" and ");const o=docu
 let SIM=0;/* staff preview only: pretend this many days have passed */
 const NOW=()=>new Date(Date.now()+SIM*864e5);
 function simBar(){if(!PREVIEW||!REC.timeline_start)return "";const o=[[0,"Today"],[100,"At 3 months"],[160,"At 5 months"],[181,"After 6 months"]].map(([d,l])=>{const st=new Date(REC.timeline_start+"T12:00:00");const target=Math.max(0,Math.round((st.getTime()+d*864e5-Date.now())/864e5));return `<button class="btn sm ${SIM===(d?target:0)?"":"ghost"}" onclick="SIM=${d?target:0};home()">${l}</button>`}).join(" ");
- return `<div class="card" style="background:#FFF4D6;border-color:#E9D28A"><b>Staff preview: see the timeline as the family will</b><div class="actions" style="margin-top:8px">${o}</div></div>`}
+ const pv=[["","As they are now"],["done","Finished checklist"],["hs","Home study in review"],["ver","Verified, with the welcome video"]].map(([k,l])=>`<button class="btn sm ${PVS===k?"":"ghost"}" onclick="pvState('${k}')">${l}</button>`).join(" ");
+ return `<div class="card" style="background:#FFF4D6;border-color:#E9D28A"><b>Staff preview: see the timeline as the family will</b><div class="actions" style="margin-top:8px">${o}</div><b style="display:block;margin-top:12px">See later steps</b><div class="actions" style="margin-top:8px">${pv}</div></div>`}
+let PVS="",PV0=null;function pvState(k){if(!PV0)PV0=Object.assign({},REC);PVS=k;Object.assign(REC,PV0);
+ if(k==="done"||k==="hs"){REC.finished_at=REC.finished_at||new Date().toISOString();REC.homestudy_status=k==="hs"?"review":"writing"}if(k==="ver")REC.stage="verified";home()}
 function timelineNote(){if(!REC.timeline_start)return "";const add=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x};const L=x=>x.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
  let target=add(REC.timeline_start,90);const close=new Date((REC.close_date||"")+"T12:00:00"),now=NOW();if(REC.close_date&&REC.close_date!==add(REC.timeline_start,180).toISOString().slice(0,10)&&target<now)target=close;const left=Math.ceil((target-now)/864e5);
  const late=now>target;return `<div class="${late?"notice":"tline"}" style="margin:14px 0 0;${late?"":"background:#F7F3EC;border-radius:12px;padding:12px 16px"}"><b>${late?"Your 3-month target date has passed.":"Your target: finish by "+esc(L(target))+"."}</b> ${late?`Applications that are not finished by <b>${esc(L(close))}</b> are closed. If you need help or a little more time, call us at ${OFFICE}.`:`That is ${left} days away. Most families finish in about 3 months, which keeps your trainings and documents from expiring before you are verified.`}</div>`}
