@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Your application | Benevolent House</title>
+<style>
+:root{--brown:#7B4B2A;--brown-dk:#5E3920;--green:#2E7D4F;--green-dk:#226040;--green-bg:#E3F3E9;--cream:#FBF7F2;--sand:#F1E8DD;--ink:#2B2320;--muted:#6B5F58;--line:#E3D7C9;--red:#B23A3A;--gold:#C9A227}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.55}
+a{color:var(--green-dk)}
+.skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px 12px;z-index:50}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.wrap{max-width:1060px;margin:0 auto;padding:0 18px}
+.top{display:flex;align-items:center;gap:12px;padding:10px 0}
+.top img{height:44px}
+.brand{font-weight:700;color:var(--brown-dk);line-height:1.1}.brand small{display:block;color:var(--muted);font-weight:400;font-size:.8rem}
+.top .sp{flex:1}
+.tnav{display:flex;gap:4px}.tnav a{padding:9px 14px;border-radius:999px;color:var(--muted);font-weight:700;text-decoration:none;font-size:.95rem}.tnav a.on{background:var(--sand);color:var(--brown-dk)}
+.av{width:38px;height:38px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.9rem;border:0;cursor:pointer}
+.menu{position:absolute;right:18px;top:60px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:8px;min-width:220px;display:none}
+.menu.open{display:block}.menu a,.menu span{display:block;padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--ink)}.menu span{color:var(--muted);font-size:.85rem}.menu a:hover{background:var(--sand)}
+main{padding:22px 0 110px}
+h1{color:var(--brown-dk);font-size:1.7rem;margin:.2rem 0 .4rem;line-height:1.2}
+h2{color:var(--brown-dk);font-size:1.25rem;margin:1.6rem 0 .5rem}
+h3{margin:.2rem 0;color:var(--brown-dk)}
+h4{color:var(--brown-dk);margin:1.1rem 0 .3rem;font-size:1.02rem}
+.hero{position:relative;border-radius:20px;overflow:hidden;min-height:250px;display:flex;align-items:flex-end;color:#fff;background:#3a2a20 center/cover}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(40,22,10,.85) 0%,rgba(40,22,10,.55) 48%,rgba(0,0,0,0) 80%)}
+.hero .in{position:relative;z-index:1;padding:28px 30px;max-width:580px}.hero h1{color:#fff;margin:0 0 6px;font-size:2rem}.hero p{margin:0 0 14px;font-size:1.05rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--green);color:#fff;border:2px solid var(--green);border-radius:10px;padding:11px 18px;font:inherit;font-weight:700;font-size:1rem;text-decoration:none;cursor:pointer;min-height:46px}
+.btn:hover{background:var(--green-dk);border-color:var(--green-dk)}.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:#fff;color:var(--green-dk)}.btn.sm{min-height:38px;padding:6px 14px;font-size:.92rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin:16px 0}
+.journey h2{margin:0 0 4px}.journey .sub{color:var(--muted);margin:0 0 16px}
+.steps{display:flex;align-items:flex-start}.st{flex:1;text-align:center;position:relative;font-size:.82rem;color:var(--muted);font-weight:700}
+.st::before{content:"";position:absolute;top:17px;left:-50%;width:100%;height:4px;background:var(--line);z-index:0}.st:first-child::before{display:none}
+.st.done::before,.st.now::before{background:var(--green)}
+.st i{position:relative;z-index:1;display:grid;place-items:center;width:38px;height:38px;margin:0 auto 6px;border-radius:50%;background:#fff;border:3px solid var(--line);font-style:normal;color:var(--muted)}
+.st.done i{background:var(--green);border-color:var(--green);color:#fff}.st.now i{border-color:var(--green);color:var(--green-dk);box-shadow:0 0 0 6px var(--green-bg)}.st.now{color:var(--green-dk)}
+.next{display:flex;gap:14px;align-items:center;background:var(--green-bg);border-radius:14px;padding:14px 16px;margin-top:18px;flex-wrap:wrap}.next>div:nth-child(2){flex:1;min-width:200px}.next b{display:block}
+.ic{width:46px;height:46px;border-radius:14px;background:var(--sand);display:grid;place-items:center;flex:0 0 46px}
+.ic svg,.isv{width:24px;height:24px;fill:none;stroke:var(--brown-dk);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.tile .ph{height:120px;background:center/cover}.tile .bd{padding:16px 18px;flex:1;display:flex;flex-direction:column;gap:6px}
+.tile h3{margin:0;font-size:1.1rem}.tile p{margin:0;color:var(--muted);font-size:.95rem}.tile .go{margin-top:auto;padding-top:8px;color:var(--green-dk);font-weight:700;text-decoration:none}
+.bar{height:8px;background:var(--sand);border-radius:99px;overflow:hidden;margin:6px 0 2px}.bar span{display:block;height:100%;background:var(--green)}
+.grp{background:#fff;border:1px solid var(--line);border-radius:18px;margin:16px 0;overflow:hidden}
+.grp>.gh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #F1EAE1}
+.grp .num{width:34px;height:34px;border-radius:50%;background:var(--sand);color:var(--brown);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.grp .num.done{background:var(--green);color:#fff}
+.grp .gt{flex:1}.grp .gt b{display:block}.grp .gt span{color:var(--muted);font-size:.9rem}
+.item{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid #F6F1EA;text-decoration:none;color:inherit}
+.item:first-of-type{border-top:0}a.item:hover{background:#FCFAF6}
+.item .ck{width:26px;height:26px;border-radius:50%;border:2px solid #D8CFC4;flex:none;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700}
+.item.approved .ck{background:var(--green);border-color:var(--green);color:#fff}.item.submitted .ck{border-color:var(--gold);background:#FFF5D6}.item.draft .ck{border-color:#9DB7A6;border-style:dashed}
+.item.returned .ck{border-color:var(--red);background:#FCEAEA;color:var(--red)}
+.item .it{flex:1}.item .it b{display:block;font-weight:600}.item .it span{color:var(--muted);font-size:.88rem}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.pill.todo{background:var(--sand);color:var(--brown)}.pill.sub{background:#FFF1C9;color:#6B4E00}.pill.ok{background:#DDEFE3;color:var(--green-dk)}.pill.ret{background:#FBE0E0;color:var(--red)}.pill.dr{background:#EEF4F0;color:#3F6B52}.pill.lock{background:#EFEDEA;color:#6B6460}
+.notice{background:#FFF7E6;border-left:5px solid var(--gold);border-radius:10px;padding:12px 16px;margin:16px 0}
+.okbox{background:var(--green-bg);border-left:5px solid var(--green);border-radius:10px;padding:12px 16px;margin:16px 0}
+.retbox{background:#FDF0F0;border-left:5px solid var(--red);border-radius:10px;padding:12px 16px;margin:16px 0}
+.doc p{margin:.55rem 0}.doc ul,.doc ol{padding-left:1.25rem}.doc li{margin:.3rem 0}.doc .lede{font-size:1.05rem}.doc .note{color:var(--muted);font-style:italic}
+.back{display:inline-flex;gap:6px;align-items:center;margin:4px 0 6px;font-weight:700;text-decoration:none}
+.sec{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 22px;margin:16px 0}
+.sec>h2{margin:0 0 4px;font-size:1.15rem}.sec .who{display:inline-block;background:var(--sand);color:var(--brown-dk);border-radius:999px;padding:2px 12px;font-size:.82rem;font-weight:700;margin-bottom:6px}
+.sec .intro{color:var(--muted);margin:2px 0 6px}
+.fld{margin:14px 0 0}.fld>label,.fld>.lab{display:block;font-weight:700;margin:0 0 5px}.fld .help{color:var(--muted);font-size:.88rem;margin:-2px 0 6px}
+.req::after{content:" *";color:var(--red)}
+input[type=text],input[type=tel],input[type=date],input[type=email],input[type=number],select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid #c9c2b4;border-radius:9px;background:#fff}
+textarea{min-height:96px;resize:vertical}
+input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outline:3px solid #BFE0CB;border-color:var(--green)}
+.miss input,.miss select,.miss textarea,.miss .opts{border-color:var(--red)!important;background:#FFF8F8}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;border-radius:10px}.opts label{display:flex;gap:9px;align-items:center;font-weight:400;border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;background:#fff;min-height:44px}
+.opts input{width:20px;height:20px;margin:0}.opts label:has(input:checked){border-color:var(--green);background:#F3FAF5}
+.money{position:relative}.money::before{content:"$";position:absolute;left:12px;top:11px;color:var(--muted)}.money input{padding-left:26px}
+.lst{border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:#FFFDF9}
+.lrow{display:grid;gap:8px;padding:10px 0;border-top:1px dashed #E7DED2;position:relative}.lrow:first-child{border-top:0}
+.lrow .cl{font-size:.78rem;color:var(--muted);font-weight:700;margin-bottom:2px;display:block}
+.lrow .rm{position:absolute;right:0;top:6px;background:none;border:0;color:var(--red);font:inherit;font-size:.85rem;cursor:pointer;text-decoration:underline}
+.addrow{margin:8px 0 4px}
+.total{display:flex;justify-content:space-between;background:var(--sand);border-radius:10px;padding:10px 14px;margin-top:12px;font-weight:700}
+.agree{border:1px solid var(--line);border-radius:14px;margin:14px 0;overflow:hidden;background:#fff}.agree>h3{background:var(--sand);padding:12px 18px;margin:0;font-size:1.05rem}
+.agree .doc{padding:6px 18px 4px}.agree .ok{display:flex;gap:10px;align-items:flex-start;padding:12px 18px;border-top:1px solid #F1EAE1;background:#FCFAF6;font-weight:700}.agree .ok input{width:22px;height:22px;flex:none}
+.sign{background:var(--sand);border-radius:18px;padding:18px 22px;margin-top:18px}
+.sigp{background:#fff;border-radius:14px;padding:14px 16px;margin:12px 0}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+.sigbox{border:2px dashed #C9BBA8;border-radius:12px;background:#FFFDF9;position:relative;height:140px;touch-action:none}
+.sigbox canvas{width:100%;height:100%;display:block;cursor:crosshair}
+.sigbox .hint{position:absolute;left:14px;bottom:8px;color:#B5A89A;font-size:.85rem;pointer-events:none}
+.sigline{border-top:1px solid #8D7F72;margin:0 14px;position:absolute;left:0;right:0;bottom:32px;pointer-events:none}
+.drop{border:2px dashed #C9BBA8;border-radius:14px;padding:22px;text-align:center;background:#FFFDF9;cursor:pointer}.drop.on{border-color:var(--green);background:#F1FAF4}
+.flist{list-style:none;padding:0;margin:10px 0}.flist li{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #F1EAE1}
+.priv{display:flex;gap:10px;align-items:flex-start;background:#EEF4FB;border-radius:10px;padding:10px 14px;font-size:.92rem;color:#2A3F5A;margin:12px 0}
+.err{color:var(--red);font-weight:700;min-height:1.2em;margin-top:8px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.muted{color:var(--muted)}.small{font-size:.88rem}.fine{font-size:.82rem;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(160px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;transition:transform .25s;z-index:40;max-width:90%;visibility:hidden}.toast.show{transform:translateX(-50%);visibility:visible}
+.bbar{display:none}
+.preview{background:#FFF4D6;border-bottom:1px solid #E9D28A;padding:10px 0;font-size:.95rem}
+@media(max-width:760px){.tnav,.brand small{display:none}.grid,.row{grid-template-columns:1fr}.hero{min-height:290px}.hero h1{font-size:1.5rem}.hero .in{padding:20px}
+ .hero::after{background:linear-gradient(0deg,rgba(40,22,10,.88) 0%,rgba(40,22,10,.45) 60%,rgba(0,0,0,0) 90%)}
+ .steps .st span{display:none}.st i{width:30px;height:30px;font-size:.8rem}.st::before{top:13px}.next .btn{width:100%}
+ .bbar{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:6px 2px calc(8px + env(safe-area-inset-bottom,0px));z-index:30}
+ .bbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.74rem;font-weight:700;color:var(--muted);text-decoration:none;min-height:48px}.bbar a.on{color:var(--brown-dk)}
+ .bbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}}
+@media print{header,.bbar,.actions,.sign{display:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<header><div class="wrap top"><img src="/bh-logo.png" alt="Benevolent House"><div class="brand">Benevolent House<small>Family Portal</small></div><div class="sp"></div>
+<nav class="tnav" aria-label="Family portal"><a href="#" class="on" id="tnHome">My application</a><a href="/">Trainings</a><a href="/#resources" id="tnRes">Family resources</a></nav>
+<button class="av" id="av" aria-haspopup="true" aria-expanded="false" aria-label="Account menu">BH</button><div class="menu" id="menu"><span id="who"></span><a href="/">My trainings</a><a href="#" id="out">Sign out</a></div></div></header>
+<div id="pv"></div>
+<main class="wrap" id="app" tabindex="-1"><div class="card">Loading your application…</div></main>
+<nav class="bbar" aria-label="Quick menu"><a href="#" class="on"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Application</a><a href="/"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z"/><path d="M7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9"/></svg>Trainings</a><a href="/#resources"><svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 5l3.5-1 3 15.5-3.5 1z"/></svg>Resources</a><a href="tel:+12147744871"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Call us</a></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/vendor/supabase-2.117.3.js"></script>
+<script src="/bh-cloud.js"></script>
+<script src="ap-items.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const {ITEMS,STAGES,DOCS,AGREEMENTS,esc,OFFICE}=AP;
+const app=$("#app");
+const AS=(new URLSearchParams(location.search).get("as")||"").trim();let PREVIEW=false;
+let ME=null,REC=null,ROWS={},CUR=null,SIGS={},FILES=[],BUSY=false,DIRTY=false,SAVET=null;
+const sb=()=>BHC.client();
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),3400)}
+const fmtD=s=>{if(!s)return "";const p=String(s).slice(0,10).split("-");return p.length===3?p[1]+"/"+p[2]+"/"+p[0]:s};
+const longD=iso=>new Date(iso).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
+const greet=()=>new Date().getHours()<12?"Good morning":new Date().getHours()<17?"Good afternoon":"Good evening";
+
+/* ---------- the family's answers, merged across every form ---------- */
+function merged(){const m={};ITEMS.forEach(i=>{const r=ROWS[i.key];if(r&&r.data)Object.assign(m,r.data)});return m}
+function ageOn(dob){if(!dob)return null;const d=new Date(dob+"T12:00:00"),n=new Date();let a=n.getFullYear()-d.getFullYear();if(n<new Date(n.getFullYear(),d.getMonth(),d.getDate()))a--;return a}
+function ctx(){const M=merged();const v=k=>M[k];
+ const second=M.hhSecond?M.hhSecond==="Yes":!!REC.name2;
+ const names=[M.cg1Name||REC.name1,second?(M.cg2Name||REC.name2||"Second caregiver"):null].filter(Boolean);
+ const hm=(Array.isArray(M.hhMembers)&&M.hhOthersGate==="Yes"?M.hhMembers:[]).filter(r=>r&&r.name&&(ageOn(r.dob)==null||ageOn(r.dob)>=14)).map(r=>({name:r.name,dob:r.dob,minor:ageOn(r.dob)!=null&&ageOn(r.dob)<18}));
+ return {rec:REC,M,v,second,names,hm}}
+const first=n=>String(n||"").trim().split(/\s+/)[0]||"";
+function famItems(){const A=ctx();return AP.familyItems(A)}
+function stOf(k){const r=ROWS[k];return r?r.status:"todo"}
+function locked(it){if(PREVIEW)return false;return it.stage==="final"&&AP.stageIndex(REC.stage)<AP.stageIndex("final")}
+function pill(it){if(locked(it))return `<span class="pill lock">Opens at your final walk-through</span>`;const s=stOf(it.key);
+ const m={approved:["ok","Approved"],submitted:["sub","Sent, being reviewed"],returned:["ret","Needs a change"],draft:["dr","Started"]}[s]||["todo",it.kind==="upload"?"To upload":"To do"];
+ if(s==="submitted"&&ROWS[it.key].data&&ROWS[it.key].data.not_applicable)m[1]="Marked does not apply";return `<span class="pill ${m[0]}">${m[1]}</span>`}
+
+/* ---------- sign in ---------- */
+async function boot(){
+ if(!window.BHC||!BHC.available()){app.innerHTML=`<div class="card">The portal could not load. Please refresh the page.</div>`;return}
+ const s=await BHC.session();if(!s)return signInView();
+ ME={email:(s.user.email||"").toLowerCase(),id:s.user.id};$("#who").textContent=ME.email;$("#av").textContent=(ME.email[0]||"B").toUpperCase();
+ $("#av").onclick=()=>{const m=$("#menu");m.classList.toggle("open");$("#av").setAttribute("aria-expanded",m.classList.contains("open"))};
+ $("#out").onclick=e=>{e.preventDefault();BHC.signOut().then(()=>location.href="/apply/")};
+ await load()}
+function signInView(msg){app.innerHTML=`<div class="card" style="max-width:520px;margin:30px auto"><h1>Welcome to Benevolent House</h1><p>Sign in with the email address you gave us. We will email you a 6-digit code, so there is no password to remember.</p>
+ <label class="lab" for="em" style="font-weight:700">Email</label><input type="email" id="em" autocomplete="email"><div class="err" id="er">${msg||""}</div><button class="btn" id="go">Email me a code</button></div>`;
+ $("#go").onclick=async()=>{const e=$("#em").value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){$("#er").textContent="Please enter your email address.";return}
+  $("#go").disabled=true;try{await BHC.sendCode(e,{});codeView(e)}catch(x){$("#go").disabled=false;$("#er").textContent="We could not send a code. Please check the address or call Benevolent House at "+OFFICE+"."}}}
+function codeView(e){app.innerHTML=`<div class="card" style="max-width:520px;margin:30px auto"><h1>Check your email</h1><p>We sent a 6-digit code to <b>${esc(e)}</b>. It can take a minute to arrive; check your spam folder too.</p>
+ <label for="cd" style="font-weight:700">Code</label><input type="text" id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="8"><div class="err" id="er"></div><button class="btn" id="go">Sign in</button></div>`;
+ $("#cd").focus();$("#go").onclick=async()=>{$("#go").disabled=true;try{await BHC.verify(e,$("#cd").value);location.reload()}catch(x){$("#go").disabled=false;$("#er").textContent="That code did not work. Please try again."}}}
+
+async function load(){
+ let q=sb().from("applicants").select("*");q=AS?q.eq("id",AS):q.or(`email.eq.${ME.email},email2.eq.${ME.email}`);
+ const{data:rec,error}=await q.maybeSingle();
+ if(error||!rec){app.innerHTML=`<div class="card"><h1>${AS?"Preview not available":"We could not find your application"}</h1><p>${AS?"Only Benevolent House staff can preview a family's application.":"If you have started an application with Benevolent House, please call "+OFFICE+" so we can check the email address we have for you."}</p><p><a class="btn ghost" href="/">Go to my trainings</a></p></div>`;return}
+ REC=rec;PREVIEW=!!AS&&rec.email!==ME.email&&rec.email2!==ME.email;
+ const{data:rows}=await sb().from("applicant_items").select("*").eq("applicant_id",REC.id);ROWS={};(rows||[]).forEach(r=>ROWS[r.item]=r);
+ if(PREVIEW)$("#pv").innerHTML=`<div class="preview"><div class="wrap"><b>Preview:</b> this is what ${esc(REC.home_label)} sees. Nothing can be signed or sent from here.</div></div>`;
+ route()}
+window.addEventListener("hashchange",()=>{if(REC)route()});
+function route(){const k=location.hash.slice(1);const it=famItems().find(i=>i.key===k);if(it&&!locked(it))openItem(it);else home()}
+
+/* ---------- home: journey tracker and checklist ---------- */
+const ICON={doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',cap:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',pen:'<path d="M4 20h4L20 8l-4-4L4 16z"/>'};
+const svg=k=>`<svg class="isv" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+function home(){CUR=null;const A=ctx();const fam=famItems();const si=Math.max(1,AP.stageIndex(REC.stage));
+ const done=fam.filter(i=>["approved","submitted"].includes(stOf(i.key))).length;
+ const ret=fam.filter(i=>stOf(i.key)==="returned"&&ROWS[i.key].review_note);
+ const nextIt=fam.find(i=>!locked(i)&&["todo","draft","returned"].includes(stOf(i.key)));
+ const who=A.names.map(first).join(" and ");
+ const closed=["withdrawn","denied"].includes(REC.stage);
+ let h=`<section class="hero" style="background-image:url(/covers/${REC.stage==="verified"?"tst-8":"ori"}.jpg)"><div class="in"><h1>${greet()}, ${esc(who)}</h1>
+  <p>${REC.stage==="verified"?"Your home is verified. Welcome to the Benevolent House family!":closed?"Your application is closed. Please call us any time at "+OFFICE+".":"You are on your way to becoming a Benevolent House family. Here is where things stand."}</p>
+  ${nextIt&&!closed&&REC.stage!=="verified"?`<a class="btn" href="#${nextIt.key}">${stOf(nextIt.key)==="draft"?"Continue":"Start"}: ${esc(nextIt.title)} &rarr;</a>`:""}</div></section>`;
+ if(!closed){h+=`<section class="card journey"><h2>Your journey to verification</h2><p class="sub">Step ${Math.min(si+1,7)} of 7: ${esc(AP.stageName(REC.stage==="inquiry"?"application":REC.stage))}</p><div class="steps">${STAGES.map((s,i)=>`<div class="st ${i<si||REC.stage==="verified"?"done":i===si?"now":""}"><i>${i<si||REC.stage==="verified"?"&#10003;":i+1}</i><span>${esc(s[1])}</span></div>`).join("")}</div>
+  ${REC.stage==="verified"?"":`<div class="next"><div class="ic" style="background:#fff">${svg("cap")}</div><div><b>${esc(AP.stageName(REC.stage==="inquiry"?"application":REC.stage))}</b><span class="muted">${esc((STAGES.find(s=>s[0]===(REC.stage==="inquiry"?"application":REC.stage))||[])[2]||"")}</span></div><span class="muted small">${done} of ${fam.length} items sent</span></div>`}</section>`}
+ if(ret.length)h+=`<div class="retbox"><b>${ret.length===1?"One item needs":ret.length+" items need"} a change.</b> ${ret.map(i=>`<a href="#${i.key}">${esc(i.title)}</a>`).join(", ")}.</div>`;
+ h+=`<div class="grid">
+ <div class="tile"><div class="ph" style="background-image:url(/covers/tst-8.jpg)"></div><div class="bd"><h3>My trainings</h3><p>Your pre-service trainings are on your trainings page. Each caregiver completes their own.</p><a class="go" href="/">Go to my trainings &rarr;</a></div></div>
+ <div class="tile"><div class="ph" style="background-image:url(/apply/forms/paperwork.jpg)"></div><div class="bd"><h3>Forms and documents</h3><div class="bar"><span style="width:${fam.length?Math.round(done/fam.length*100):0}%"></span></div><p>${done} of ${fam.length} sent to Benevolent House</p><a class="go" href="#checklist">See my checklist &rarr;</a></div></div>
+ <div class="tile"><div class="bd"><div class="ic">${svg("phone")}</div><h3>Questions?</h3><p>Call Benevolent House at <a href="tel:+12147744871"><b>${OFFICE}</b></a>. The line is answered 24 hours a day, and we are happy to help with any step.</p></div></div></div>
+ <h2 id="checklist">My checklist</h2><p class="muted" style="margin-top:0">Work through the items in any order. Your answers save as you go, and you can stop and finish later on any phone or computer.</p>`;
+ STAGES.slice(1,6).forEach(([sk,st,sd],gi)=>{const L=fam.filter(i=>i.stage===sk);if(!L.length&&sk!=="training")return;
+  const allOk=L.length&&L.every(i=>["approved"].includes(stOf(i.key)));
+  h+=`<div class="grp"><div class="gh"><div class="num ${allOk?"done":""}">${allOk?"&#10003;":gi+1}</div><div class="gt"><b>${esc(st)}</b><span>${esc(sd)}</span></div></div>`;
+  if(sk==="training")h+=`<a class="item" href="/"><div class="ck"></div><div class="it"><b>Pre-service trainings</b><span>Open your trainings page to see each training and complete it online.</span></div><span class="pill todo">Trainings page</span></a>`;
+  L.forEach(i=>{const s=locked(i)?"":stOf(i.key);h+=`<a class="item ${s}" ${locked(i)?'aria-disabled="true" style="cursor:default;opacity:.6"':`href="#${i.key}"`}><div class="ck">${s==="approved"?"&#10003;":s==="returned"?"!":""}</div><div class="it"><b>${esc(i.title)}</b><span>${esc(i.short)}</span></div>${pill(i)}</a>`});
+  h+=`</div>`});
+ if(REC.stage!=="verified"&&!closed){const leads=AP.ITEMS.filter(i=>i.kind==="lead");h+=`<div class="grp"><div class="gh"><div class="num">${svg("home")}</div><div class="gt"><b>Steps Benevolent House completes</b><span>You will see each one checked off here.</span></div></div>${leads.map(i=>{const s=stOf(i.key);return `<div class="item ${s==="approved"?"approved":""}"><div class="ck">${s==="approved"?"&#10003;":""}</div><div class="it"><b>${esc(i.title)}</b></div><span class="pill ${s==="approved"?"ok":"todo"}">${s==="approved"?"Done":"Not yet"}</span></div>`}).join("")}</div>`}
+ h+=`<p class="fine" style="margin-top:22px">Your information is private. Only your household and Benevolent House staff can see it.</p>`;
+ app.innerHTML=h;window.scrollTo(0,0)}
+
+/* ---------- one item ---------- */
+function prefixKey(sec,P,k){return (sec.who==="hh"||/^hh|^ag|^ep|^ex/.test(k))&&sec.who==="hh"?k:P+k}
+function openItem(it){const A=ctx();CUR=it;FILES=[];SIGS={};DIRTY=false;
+ const r=ROWS[it.key];const st=stOf(it.key);const ro=PREVIEW||st==="approved"||st==="submitted"&&false||["verified","withdrawn","denied"].includes(REC.stage)&&st!=="returned";
+ const D=Object.assign({},A.M,(r&&r.data)||{});
+ let h=`<a href="#" class="back" onclick="leaveItem();return false">&larr; Back to my application</a><h1>${esc(it.title)}</h1>`;
+ if(st==="returned"&&r.review_note)h+=`<div class="retbox"><b>Benevolent House asked for a change:</b> ${esc(r.review_note)}</div>`;
+ if(st==="submitted")h+=`<div class="okbox">${r.data&&r.data.not_applicable?"You told us this does not apply to your home.":"You sent this on "+esc(longD(r.submitted_at))+"."} Benevolent House is reviewing it. If something changes, you can update it and send it again.</div>`;
+ if(st==="approved")h+=`<div class="okbox"><b>Approved.</b> Nothing more to do here.</div>`;
+ if(st==="draft")h+=`<div class="notice">You started this on ${esc(longD(r.updated_at))}. Pick up where you left off.</div>`;
+ if(r&&r.files&&r.files.length)h+=`<p class="small"><b>${it.kind==="upload"?"Your files":"Your signed copy"}:</b> ${r.files.map((f,n)=>`<a href="#" class="ofile" data-p="${esc(f)}">${it.kind==="upload"?"file "+(n+1):n?"attachment "+n:"open the signed PDF"}</a>`).join(" · ")}</p>`;
+ if(it.doc)h+=`<div class="card doc">${DOCS[it.doc](A)}</div>`;
+ if(it.kind==="upload"){h+=`<div class="card doc"><p>${it.help||""}</p>${ro?"":uploadBox(it.key,true)}</div>`;
+  if(!ro)h+=`<div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Send to Benevolent House</button>${["up_pets","up_fire"].includes(it.key)?`<button class="btn ghost" id="na">${it.key==="up_pets"?"This does not apply to us":"Our city does not do these inspections"}</button>`:""}</div>`}
+ if(it.kind==="form"||it.kind==="sign"){
+  if(it.private&&!ro)h+=`<div class="priv">&#128274;<span>Private numbers you enter here go only into your signed PDF, which only your household and Benevolent House can open.</span></div>`;
+  (it.sections||[]).forEach((sec,si)=>{h+=renderSection(it,sec,si,A,D,ro)});
+  if(it.agree)h+=AGREEMENTS.map(a=>`<div class="agree"><h3>${esc(a.t)}</h3><div class="doc">${a.html(A)}</div><label class="ok"><input type="checkbox" id="ag_${a.k}" ${D[a.k]?"checked":""} ${ro?"disabled":""}> I have read this section and I agree.</label></div>`).join("");
+  if(it.key==="finance")h+=`<div class="total"><span>Monthly income</span><span id="tIn">$0</span></div><div class="total"><span>Monthly expenses</span><span id="tEx">$0</span></div><div class="total" id="tNetRow"><span>Left each month</span><span id="tNet">$0</span></div>`;
+  if(!ro)h+=signArea(it,A)}
+ app.innerHTML=h;window.scrollTo(0,0);
+ $$(".ofile").forEach(a=>a.onclick=e=>{e.preventDefault();openFile(a.dataset.p)});
+ $$(".drop").forEach(wireDrop);$$(".sigbox canvas").forEach(sigInit);
+ app.querySelectorAll("input,select,textarea").forEach(e=>{e.addEventListener("input",onEdit);e.addEventListener("change",onEdit)});
+ applyShow();totals();
+ if($("#send"))$("#send").onclick=()=>it.kind==="upload"?sendUpload():sendSigned(true);
+ if($("#draft"))$("#draft").onclick=()=>saveDraft(true);
+ if($("#na"))$("#na").onclick=notApplicable}
+function leaveItem(){if(DIRTY&&CUR&&CUR.kind==="form"&&!PREVIEW)saveDraft(false);location.hash=""}
+window.addEventListener("beforeunload",e=>{if(DIRTY&&CUR&&CUR.kind==="form"&&!PREVIEW){saveDraft(false)}});
+function onEdit(){DIRTY=true;applyShow();totals();if(CUR&&CUR.kind==="form"&&!PREVIEW){clearTimeout(SAVET);SAVET=setTimeout(()=>saveDraft(false),5000)}}
+
+function people(sec,A){if(sec.who==="cg"){const nm=CUR&&CUR.key==="application"&&A.names.length<2?A.names.concat([REC.name2||"Second caregiver"]):A.names;return nm.map((n,i)=>({P:"cg"+(i+1),title:n,i}))}if(sec.who==="hm")return A.hm.map((m,i)=>({P:"hm"+(i+1),title:m.name,i,m}));return [{P:"",title:"",i:0}]}
+function renderSection(it,sec,si,A,D,ro){let h="";people(sec,A).forEach(pp=>{
+  h+=`<section class="sec" ${pp.P==="cg2"?'data-p="cg2"':""}>${sec.t?`<h2>${esc(sec.t)}</h2>`:""}${pp.title&&sec.who!=="hh"?`<span class="who">${sec.who==="hm"?"":"For "}${esc(pp.title)}</span>`:""}${sec.intro?`<p class="intro">${esc(sec.intro)}</p>`:""}`;
+  let buf=[];const flush=()=>{if(!buf.length)return;for(let i=0;i<buf.length;i++){const a=buf[i],b=buf[i+1];if(isShort(a[0])&&b&&isShort(b[0])){h+=`<div class="row"><div>${b?fieldHtml(a[0],a[1],a[2],ro):""}</div><div>${fieldHtml(b[0],b[1],b[2],ro)}</div></div>`;i++}else h+=fieldHtml(a[0],a[1],a[2],ro)}buf=[]};
+  sec.f.forEach(f=>{const k=sec.who==="hh"?f[0]:pp.P+f[0];let v=D[k];
+   if(v==null&&sec.who==="hm"){if(f[0]==="Name")v=pp.m.name;if(f[0]==="DOB")v=pp.m.dob}
+   if(v==null&&sec.who==="cg"&&f[0]==="Name")v=A.names[pp.i];
+   if(v==null&&it.key==="agreements"){if(f[0]==="agEmail")v=REC.email;if(f[0]==="agText")v=A.M.cg1Cell||REC.phone}
+   if(v==null&&f[0]==="hhCounty")v=REC.county;
+   const show=f[5]&&f[5].show?(sec.who==="hh"||/^hh/.test(f[5].show)?f[5].show:pp.P+f[5].show):"";buf.push([f,k,{v,show,P:pp.P}])});
+  flush();h+=`</section>`});return h}
+const isShort=f=>["text","tel","email","date","number","money","select","ssn","digits"].includes(f[2])&&f[1].length<52&&!(f[5]&&(f[5].help||f[5].show));
+function fieldHtml(f,k,o,ro){const[,l,t,req,opts,x]=f;const X=x||{};const v=o.v;const id="f_"+k;const dis=ro?"disabled":"";
+ const lab=`<label for="${id}" class="${req?"req":""}">${esc(l)}</label>`;const help=X.help?`<div class="help">${X.help}</div>`:"";
+ let inner="";
+ if(t==="select")inner=lab+help+`<select id="${id}" ${dis}><option value="">Choose…</option>${opts.map(op=>`<option ${op===v?"selected":""}>${esc(op)}</option>`).join("")}</select>`;
+ else if(t==="radio")inner=`<div class="lab ${req?"req":""}" id="${id}_l">${esc(l)}</div>${help}<div class="opts" role="radiogroup" aria-labelledby="${id}_l">${opts.map(op=>`<label><input type="radio" name="${id}" value="${esc(op)}" ${op===v?"checked":""} ${dis}> ${esc(op)}</label>`).join("")}</div>`;
+ else if(t==="checks"){const arr=Array.isArray(v)?v:[];inner=`<div class="lab ${req?"req":""}" id="${id}_l">${esc(l)}</div>${help}<div class="opts" role="group" aria-labelledby="${id}_l">${opts.map(op=>`<label><input type="checkbox" name="${id}" value="${esc(op)}" ${arr.includes(op)?"checked":""} ${dis}> ${esc(op)}</label>`).join("")}</div>`}
+ else if(t==="textarea")inner=lab+help+`<textarea id="${id}" ${dis}>${esc(v||"")}</textarea>`;
+ else if(t==="list")inner=`<div class="lab ${req?"req":""}">${esc(l)}</div>${help}<div class="lst" id="${id}" data-k="${k}" data-min="${X.min||1}">${(Array.isArray(v)&&v.length?v:[{}]).map(rw=>listRow(X.cols,rw,ro)).join("")}</div>${ro?"":`<button type="button" class="btn sm ghost addrow" onclick="addRow('${k}')">+ Add another</button>`}`;
+ else if(t==="money")inner=lab+help+`<div class="money"><input type="text" inputmode="decimal" id="${id}" value="${esc(v==null?"":v)}" ${dis} data-money="1"></div>`;
+ else if(t==="file")inner=`<div class="lab ${req?"req":""}">${esc(l)}</div>`+(ro?"":uploadBox(k,true));
+ else{const ty={tel:"tel",email:"email",date:"date",number:"number"}[t]||"text";const im=t==="ssn"||t==="digits"?'inputmode="numeric" autocomplete="off"':"";
+  inner=lab+help+`<input type="${ty}" id="${id}" value="${t==="ssn"||t==="digits"?"":esc(v==null?"":v)}" ${im} ${t==="ssn"?'placeholder="XXX-XX-XXXX" maxlength="11"':""} ${dis}>`}
+ return `<div class="fld" data-k="${k}" data-t="${t}" data-req="${req?1:0}" data-label="${esc(l)}" ${o.show?`data-show="${esc(o.show)}"`:""}>${inner}</div>`}
+function listRow(cols,rw,ro){const dis=ro?"disabled":"";const n=cols.length;
+ return `<div class="lrow" style="grid-template-columns:repeat(auto-fit,minmax(${n>4?150:180}px,1fr))">${cols.map(([ck,cl,ct,co])=>`<div><span class="cl">${esc(cl)}</span>${ct==="select"?`<select data-c="${ck}" aria-label="${esc(cl)}" ${dis}><option value="">Choose…</option>${co.map(op=>`<option ${op===rw[ck]?"selected":""}>${esc(op)}</option>`).join("")}</select>`:`<input type="${ct==="date"?"date":ct==="tel"?"tel":ct==="email"?"email":"text"}" ${ct==="money"?'inputmode="decimal" data-money="1"':""} data-c="${ck}" aria-label="${esc(cl)}" value="${esc(rw[ck]||"")}" ${dis}>`}</div>`).join("")}${ro?"":`<button type="button" class="rm" onclick="rmRow(this)">Remove</button>`}</div>`}
+function colsOf(k){const it=CUR;for(const s of it.sections||[])for(const f of s.f){if(f[2]==="list"&&(k===f[0]||k.endsWith(f[0])))return f[5].cols}return []}
+function addRow(k){const box=document.getElementById("f_"+k);box.insertAdjacentHTML("beforeend",listRow(colsOf(k),{},false));box.lastElementChild.querySelectorAll("input,select").forEach(e=>{e.addEventListener("input",onEdit);e.addEventListener("change",onEdit)});box.lastElementChild.querySelector("input,select").focus();onEdit()}
+function rmRow(b){const box=b.closest(".lst");if(box.children.length<=1){b.closest(".lrow").querySelectorAll("input,select").forEach(e=>e.value="")}else b.closest(".lrow").remove();onEdit()}
+
+function valOf(fl){const k=fl.dataset.k,t=fl.dataset.t;
+ if(t==="radio"){const e=fl.querySelector("input:checked");return e?e.value:""}
+ if(t==="checks")return [...fl.querySelectorAll("input:checked")].map(e=>e.value);
+ if(t==="list")return [...fl.querySelectorAll(".lrow")].map(r=>{const o={};r.querySelectorAll("[data-c]").forEach(e=>o[e.dataset.c]=e.value.trim());return o}).filter(o=>Object.values(o).some(x=>x));
+ if(t==="file")return null;
+ const e=document.getElementById("f_"+k);return e?e.value.trim():""}
+function readAll(){const out={};$$(".fld").forEach(fl=>{if(gone(fl))return;const v=valOf(fl);if(v!=null)out[fl.dataset.k]=v});AGREEMENTS.forEach(a=>{const e=$("#ag_"+a.k);if(e)out[a.k]=e.checked});return out}
+function cond(expr,vals){if(!expr)return true;const m=expr.match(/^([A-Za-z0-9_]+)([=~])(.*)$/);if(!m)return true;const want=m[3].split("|");const cur=vals[m[1]]!==undefined?vals[m[1]]:ctx().M[m[1]];
+ if(m[2]==="=")return want.includes(cur);const arr=Array.isArray(cur)?cur:[];return arr.some(x=>want.includes(x))}
+function applyShow(){const vals={};$$(".fld").forEach(fl=>{vals[fl.dataset.k]=valOf(fl)});$$(".fld[data-show]").forEach(fl=>{fl.hidden=!cond(fl.dataset.show,vals)});const sec=vals.hhSecond!==undefined?vals.hhSecond:ctx().M.hhSecond;const two=sec?sec==="Yes":!!REC.name2;$$('[data-p="cg2"]').forEach(e=>e.hidden=!two)}
+const gone=e=>!!e.closest("[hidden]");
+const num=s=>{const n=String(s||"").replace(/[^0-9.]/g,"");return n?Number(n):0};
+const money=n=>"$"+n.toLocaleString("en-US",{maximumFractionDigits:0});
+function totals(){if(!CUR||CUR.key!=="finance"||!$("#tIn"))return;const o=readAll();const inc=(o.hhIncome||[]).reduce((s,r)=>s+num(r.amount),0);const ex=Object.keys(o).filter(k=>/^ex/.test(k)).reduce((s,k)=>s+num(o[k]),0);
+ $("#tIn").textContent=money(inc);$("#tEx").textContent=money(ex);$("#tNet").textContent=money(inc-ex);$("#tNetRow").style.background=inc-ex<0?"#FBE0E0":"var(--green-bg)"}
+
+/* ---------- validation ---------- */
+function validate(it,o){$$(".miss").forEach(e=>e.classList.remove("miss"));const miss=[];
+ $$(".fld").forEach(fl=>{if(gone(fl)||fl.dataset.req!=="1")return;const t=fl.dataset.t,v=valOf(fl);let bad=false;
+  if(t==="list"){const min=+(fl.querySelector(".lst").dataset.min||1);const rows=v||[];bad=rows.length<min||rows.some(r=>Object.entries(r).some(([c,x])=>!x&&c!=="email"))}
+  else if(t==="checks")bad=!v.length;else if(t==="file")bad=!FILES.some(f=>f.k===fl.dataset.k)&&!(ROWS[it.key]&&ROWS[it.key].files.length>1);else bad=!v;
+  if(t==="ssn"&&v&&v.replace(/\D/g,"").length!==9){bad=true}
+  if(fl.dataset.k.endsWith("routing")&&v&&!/^\d{9}$/.test(v.replace(/\D/g,"")))bad=true;
+  if(bad){fl.classList.add("miss");miss.push(fl)}});
+ if(it.agree)AGREEMENTS.forEach(a=>{if(!o[a.k]){const e=$("#ag_"+a.k).closest(".ok");e.classList.add("miss");miss.push(e)}});
+ if(it.key==="references"){const R=o.hhReferences||[];if(!R.some(r=>r.related==="Related")||R.filter(r=>r.related==="Not related").length<2)return {msg:"Please list at least one relative and at least two people who are not related to you.",el:$('.fld[data-k="hhReferences"]')}}
+ if(miss.length)return {msg:`Please complete the ${miss.length===1?"highlighted question":miss.length+" highlighted questions"}.`,el:miss[0]};return null}
+
+/* ---------- drafts ---------- */
+function publicOnly(o){const p={};Object.keys(o).forEach(k=>{if(!AP.PRIVATE_FIELD(k))p[k]=o[k]});return p}
+async function saveDraft(say){if(!CUR||CUR.kind!=="form"||PREVIEW||BUSY)return;clearTimeout(SAVET);const st=stOf(CUR.key);if(st==="approved")return;
+ if(st==="submitted"){if(say)toast("This was already sent. To change it, update your answers and press Sign and send again.");return}
+ const o=publicOnly(readAll());try{const{data,error}=await sb().rpc("ap_submit",{p_item:CUR.key,p_data:o,p_files:[],p_signers:[],p_final:false});if(error)throw error;ROWS[CUR.key]=data;DIRTY=false;if(say){toast("Saved. You can finish later.");location.hash=""}}catch(x){if(say)toast("That did not save: "+(x.message||x))}}
+
+/* ---------- signatures ---------- */
+function signers(it,A){if(it.sign==="cg"){const nm=it.key==="application"&&A.names.length<2?A.names.concat([REC.name2||"Second caregiver"]):A.names;return nm.map((n,i)=>({id:"s"+i,name:n,role:i?"Caregiver 2":"Caregiver 1"}))}if(it.sign==="cg1")return [{id:"s0",name:A.names[0],role:"Caregiver 1"}];
+ if(it.sign==="hm")return A.hm.map((m,i)=>({id:"s"+i,name:m.name,role:m.minor?"Parent signing for "+m.name:"Household member",minor:m.minor}));return []}
+function signArea(it,A){const S=signers(it,A);const today=new Date().toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
+ if(!S.length)return `<div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Send to Benevolent House</button>${it.kind==="form"?`<button class="btn ghost" id="draft">Save and finish later</button>`:""}</div>`;
+ return `<div class="sign"><h2 style="margin-top:0">Sign</h2><p>${esc(it.attest)}</p>${S.map(s=>`<div class="sigp" ${s.id==="s1"&&it.sign==="cg"?'data-p="cg2"':""}><h3>${esc(s.minor?"Parent or guardian signing for "+s.name:s.name)}</h3>
+  <label class="chk"><input type="checkbox" id="${s.id}_ok"> <span>I agree, and I intend my electronic signature below to be my legal signature.</span></label>
+  <div class="fld"><label for="${s.id}_nm" class="req">Type your full legal name</label><input type="text" id="${s.id}_nm" value="${s.minor?"":esc(s.name)}" autocomplete="name"></div>
+  <div class="fld"><div class="lab">Draw your signature</div><div class="sigbox"><canvas data-s="${s.id}" aria-label="Signature pad for ${esc(s.name)}"></canvas><div class="sigline"></div><div class="hint">Sign with your finger, mouse or stylus</div></div>
+  <p class="small"><a href="#" onclick="sigClear('${s.id}');return false">Clear</a> · ${esc(today)}</p></div></div>`).join("")}
+  <div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Sign and send</button>${it.kind==="form"?`<button class="btn ghost" id="draft">Save and finish later</button>`:""}</div></div>`}
+function sigInit(cv){const r=window.devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;const x=cv.getContext("2d");x.scale(r,r);x.lineWidth=2.6;x.lineCap="round";x.lineJoin="round";x.strokeStyle="#16244a";
+ const S={cv,x,ink:0,down:false,last:null};SIGS[cv.dataset.s]=S;const pt=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+ cv.addEventListener("pointerdown",e=>{e.preventDefault();S.down=true;S.last=pt(e);cv.setPointerCapture(e.pointerId)});
+ cv.addEventListener("pointermove",e=>{if(!S.down)return;e.preventDefault();const p=pt(e);x.beginPath();x.moveTo(S.last[0],S.last[1]);x.lineTo(p[0],p[1]);x.stroke();S.last=p;S.ink++});
+ cv.addEventListener("pointerup",()=>S.down=false);cv.addEventListener("pointercancel",()=>S.down=false)}
+function sigClear(id){const S=SIGS[id];if(!S)return;S.x.clearRect(0,0,S.cv.width,S.cv.height);S.ink=0}
+function sigPng(S){const cv=S.cv,d=cv.getContext("2d").getImageData(0,0,cv.width,cv.height).data;let a=cv.width,b=cv.height,c=0,e=0;
+ for(let y=0;y<cv.height;y+=2)for(let i=0;i<cv.width;i+=2){if(d[(y*cv.width+i)*4+3]>0){if(i<a)a=i;if(i>c)c=i;if(y<b)b=y;if(y>e)e=y}}
+ if(c<=a||e<=b)return null;const o=document.createElement("canvas");o.width=c-a+8;o.height=e-b+8;o.getContext("2d").drawImage(cv,a-4,b-4,o.width,o.height,0,0,o.width,o.height);return o.toDataURL("image/png")}
+
+async function sendSigned(){if(BUSY||PREVIEW)return;const it=CUR,A=ctx(),er=$("#er");er.textContent="";
+ const o=readAll();const bad=validate(it,o);if(bad){er.textContent=bad.msg;bad.el&&bad.el.scrollIntoView({behavior:"smooth",block:"center"});return}
+ const S=signers(it,A).filter(s=>!gone($("#"+s.id+"_ok")));const signed=[];
+ for(const s of S){if(!$("#"+s.id+"_ok").checked){er.textContent=`Please check the box to agree${S.length>1?" for "+(s.minor?"the parent of "+s.name:s.name):""}.`;return}
+  const nm=$("#"+s.id+"_nm").value.trim();if(nm.length<3){er.textContent="Please type the full legal name of each person signing.";$("#"+s.id+"_nm").focus();return}
+  const Sg=SIGS[s.id];if(!Sg||Sg.ink<6){er.textContent=`Please draw ${S.length>1?(s.minor?"the parent's":first(s.name)+"'s"):"your"} signature in the box.`;return}
+  signed.push({name:nm,role:s.role,for:s.minor?s.name:null,png:sigPng(Sg)})}
+ BUSY=true;const b=$("#send");b.disabled=true;b.textContent="Saving your signed copy…";
+ try{const at=new Date();const pdf=await buildPdf(it,o,signed,at,A);
+  const path=`${REC.id}/${it.key}-${at.getTime()}.pdf`;const up=await sb().storage.from("applicants").upload(path,new Blob([pdf],{type:"application/pdf"}),{contentType:"application/pdf"});if(up.error)throw new Error(up.error.message);
+  const extra=await uploadAll(it.key);
+  const sg=signed.map(s=>({name:s.name,role:s.role,for:s.for,at:at.toISOString()}));
+  const{data,error}=await sb().rpc("ap_submit",{p_item:it.key,p_data:Object.assign(publicOnly(o),{signed_ua:navigator.userAgent.slice(0,160)}),p_files:[path].concat(extra),p_signers:sg,p_final:true});
+  if(error)throw new Error(error.message);ROWS[it.key]=data;DIRTY=false;if(REC.stage==="inquiry")REC.stage="application";toast(S.length?"Signed and sent. Thank you!":"Sent. Thank you!");location.hash=""}
+ catch(x){er.textContent="That did not save: "+(x.message||x)+". Please try again.";b.disabled=false;b.textContent=S.length?"Sign and send":"Send to Benevolent House"}finally{BUSY=false}}
+
+/* ---------- uploads ---------- */
+function uploadBox(k,multi){return `<div class="drop" data-k="${esc(k)}" tabindex="0" role="button" aria-label="Choose a file to upload"><b>Choose a file</b> or drag it here<br><span class="small muted">PDF or photo (JPG, PNG), up to 15 MB. You can add more than one.</span><input type="file" accept="application/pdf,image/jpeg,image/png" ${multi?"multiple":""} hidden></div><ul class="flist" id="fl_${esc(k)}"></ul>`}
+function wireDrop(d){const inp=d.querySelector("input");d.onclick=()=>inp.click();d.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();inp.click()}};
+ d.ondragover=e=>{e.preventDefault();d.classList.add("on")};d.ondragleave=()=>d.classList.remove("on");d.ondrop=e=>{e.preventDefault();d.classList.remove("on");addFiles(d.dataset.k,e.dataTransfer.files)};inp.onchange=()=>addFiles(d.dataset.k,inp.files)}
+function addFiles(k,list){[...list].forEach(f=>{if(f.size>15*1024*1024){toast(f.name+" is larger than 15 MB");return}if(!/^(application\/pdf|image\/jpeg|image\/png)$/.test(f.type)){toast(f.name+" must be a PDF, JPG or PNG. On an iPhone, take a screenshot of the photo and upload that.");return}FILES.push({k,f})});drawFiles();DIRTY=true}
+function drawFiles(){$$(".flist").forEach(ul=>{const k=ul.id.slice(3);ul.innerHTML=FILES.filter(x=>x.k===k).map(x=>`<li>&#128206; ${esc(x.f.name)} <span class="small muted">${(x.f.size/1024/1024).toFixed(1)} MB</span> <a href="#" data-rm="${FILES.indexOf(x)}">Remove</a></li>`).join("")});
+ $$("[data-rm]").forEach(a=>a.onclick=e=>{e.preventDefault();FILES.splice(+a.dataset.rm,1);drawFiles()})}
+async function uploadAll(prefix){const out=[];for(const x of FILES){const ext=(x.f.name.split(".").pop()||"pdf").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"pdf";const path=`${REC.id}/${prefix}-${x.k}-${Date.now()}-${out.length+1}.${ext}`;
+ const{error}=await sb().storage.from("applicants").upload(path,x.f,{contentType:x.f.type||"application/octet-stream",upsert:false});if(error)throw new Error("Upload failed: "+error.message);out.push(path)}return out}
+async function sendUpload(){if(BUSY||PREVIEW)return;const it=CUR,er=$("#er");er.textContent="";if(!FILES.length){er.textContent="Please choose a file first.";return}
+ BUSY=true;const b=$("#send");b.disabled=true;b.textContent="Uploading…";
+ try{const ok=await ensureEsign();if(!ok)throw new Error("Please start with the consent to sign electronically");const paths=await uploadAll(it.key);const{data,error}=await sb().rpc("ap_submit",{p_item:it.key,p_data:{},p_files:paths,p_signers:[],p_final:true});if(error)throw new Error(error.message);ROWS[it.key]=data;toast("Uploaded. Thank you!");location.hash=""}
+ catch(x){er.textContent=(x.message||x)+".";b.disabled=false;b.textContent="Send to Benevolent House"}finally{BUSY=false}}
+async function ensureEsign(){return !!(ROWS.esign&&ROWS.esign.status!=="returned")||(toast("First, agree to sign electronically."),location.hash="esign",false)}
+async function notApplicable(){if(BUSY||PREVIEW)return;const it=CUR;const note=it.key==="up_pets"?"No pets":"City does not inspect homes";
+ if(!(ROWS.esign&&ROWS.esign.status!=="returned")){toast("First, agree to sign electronically.");location.hash="esign";return}
+ const{data,error}=await sb().rpc("ap_not_applicable",{p_item:it.key,p_note:note});if(error){$("#er").textContent=error.message;return}ROWS[it.key]=data;toast("Thank you. We will confirm it.");location.hash=""}
+async function openFile(p){const{data,error}=await sb().storage.from("applicants").createSignedUrl(p,600);if(error){toast("Could not open the file");return}window.open(data.signedUrl,"_blank","noopener")}
+
+/* ---------- PDF: one clean, branded record per signed item ---------- */
+async function pdfLib(){if(!window.PDFLib)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="/pdf-lib.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)});return window.PDFLib}
+function blocksOf(html){const d=document.createElement("div");d.innerHTML=html;const out=[];const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType!==1){const t=(c.textContent||"").trim();if(t)out.push({t:"p",x:t});return}const tg=c.tagName;
+ if(tg==="P")out.push({t:"p",x:c.textContent.trim()});else if(tg==="H4"||tg==="H3")out.push({t:"h",x:c.textContent.trim()});else if(tg==="UL"||tg==="OL")[...c.children].forEach((li,i)=>out.push({t:"li",x:li.textContent.trim(),n:tg==="OL"?i+1:0}));else walk(c)})};walk(d);return out.filter(b=>b.x)}
+function clean(s){return String(s).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,", ").replace(/\u2026/g,"...").replace(/[^\x20-\x7E\xA0-\xFF]/g,"")}
+function showVal(f,v){const t=f[2];if(v==null||v===""||(Array.isArray(v)&&!v.length))return null;if(t==="date")return fmtD(v);if(t==="money")return "$"+v;if(t==="checks")return v.join(", ");
+ if(t==="list")return v.map(r=>f[5].cols.map(([ck,cl,ct])=>r[ck]?(cl+": "+(ct==="date"?fmtD(r[ck]):r[ck])):"").filter(Boolean).join("; ")).join("\n");return String(v)}
+async function buildPdf(it,o,signed,at,A){const{PDFDocument,StandardFonts,rgb}=await pdfLib();const doc=await PDFDocument.create();
+ const title=it.pdfTitle||it.title;doc.setTitle(clean(title+" - "+REC.home_label));doc.setAuthor("Benevolent House");doc.setCreator("Benevolent House");doc.setProducer("Benevolent House");doc.setSubject(clean(title));
+ const F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold),I=await doc.embedFont(StandardFonts.HelveticaOblique);
+ const brown=rgb(.48,.29,.16),ink=rgb(.17,.14,.13),muted=rgb(.42,.37,.35),line=rgb(.89,.84,.79);
+ let logo=null;try{logo=await doc.embedPng(await (await fetch("/bh-logo.png")).arrayBuffer())}catch(e){}
+ const W=612,H=792,M=56;let pg,y;const pages=[];
+ const newPage=()=>{pg=doc.addPage([W,H]);pages.push(pg);y=H-M;const lw=logo?logo.width*36/logo.height:0;if(logo)pg.drawImage(logo,{x:M,y:y-36,width:lw,height:36});
+  pg.drawText("Benevolent House",{x:M+lw+10,y:y-15,size:13,font:B,color:brown});pg.drawText("PO Box 2518, Red Oak, TX 75154  |  (214) 774-4871  |  benevolenthouse.org",{x:M+lw+10,y:y-29,size:8.5,font:F,color:muted});
+  y-=48;pg.drawRectangle({x:M,y,width:W-2*M,height:1.2,color:brown});y-=22};
+ const wrap=(t,f,sz,w)=>{const out=[];clean(t).split("\n").forEach(par=>{const words=par.split(/\s+/);let c="";words.forEach(wd=>{const n=c?c+" "+wd:wd;if(f.widthOfTextAtSize(n,sz)>w&&c){out.push(c);c=wd}else c=n});out.push(c)});return out};
+ const need=h=>{if(y-h<M+30)newPage()};
+ const para=(t,o2={})=>{const sz=o2.size||10.2,f=o2.font||F,ind=o2.ind||0;const L=wrap(t,f,sz,W-2*M-ind);L.forEach(l=>{need(sz+4);pg.drawText(l,{x:M+ind,y,size:sz,font:f,color:o2.color||ink});y-=sz+3.6});y-=o2.after==null?4:o2.after};
+ const blocks=html=>blocksOf(html).forEach(b=>{if(b.t==="h"){y-=3;para(b.x,{font:B,size:10.8,color:brown,after:2})}else if(b.t==="li"){const L=wrap(b.x,F,10.2,W-2*M-18);need(14);pg.drawText(b.n?b.n+".":"-",{x:M+4,y,size:10.2,font:B,color:brown});L.forEach(l=>{need(14);pg.drawText(l,{x:M+18,y,size:10.2,font:F,color:ink});y-=13.8});y-=2}else para(b.x)});
+ const head=t=>{y-=6;need(26);pg.drawText(clean(t.toUpperCase()),{x:M,y,size:10,font:B,color:brown});y-=4;pg.drawRectangle({x:M,y,width:W-2*M,height:.6,color:line});y-=13};
+ const kv=(l,v)=>{const L=wrap(String(v),B,10,W-2*M-215);const LL=wrap(l,F,8.8,205);const h=Math.max(L.length*13.4,LL.length*11)+5;need(h);LL.forEach((x,i)=>pg.drawText(x,{x:M,y:y-i*11,size:8.8,font:F,color:muted}));L.forEach((x,i)=>pg.drawText(x,{x:M+215,y:y-i*13.4,size:10,font:B,color:ink}));y-=h};
+ newPage();wrap(title.toUpperCase(),B,14.5,W-2*M).forEach(l=>{pg.drawText(l,{x:M,y,size:14.5,font:B,color:brown});y-=18});y-=1;para(`${REC.home_label}  |  Applicant record`,{size:9.5,color:muted,after:10});
+ if(it.doc)blocks(DOCS[it.doc](A));
+ const priv=[];
+ (it.sections||[]).forEach(sec=>{people(sec,A).forEach(pp=>{const rows=[];sec.f.forEach(f=>{if(f[2]==="file")return;const k=sec.who==="hh"?f[0]:pp.P+f[0];const v=o[k];if(AP.PRIVATE_FIELD(k)){if(v)priv.push([(pp.title?first(pp.title)+": ":"")+f[1],v]);return}const s=showVal(f,v);if(s!=null)rows.push([f[1],s])});
+  if(rows.length){head((sec.t||"Information provided")+(pp.title&&sec.who!=="hh"?": "+pp.title:""));rows.forEach(([l,v])=>kv(l,v))}})});
+ if(it.agree)AGREEMENTS.forEach(a=>{head(a.t);blocks(a.html(A));para(o[a.k]?"Read and agreed by each caregiver signing below.":"Not agreed.",{font:I,size:9,color:muted,after:6})});
+ if(it.key==="finance"){const inc=(o.hhIncome||[]).reduce((s,r)=>s+num(r.amount),0),ex=Object.keys(o).filter(k=>/^ex/.test(k)).reduce((s,k)=>s+num(o[k]),0);head("Monthly totals");kv("Income",money(inc));kv("Expenses",money(ex));kv("Left each month",money(inc-ex))}
+ if(priv.length){head("Confidential");priv.forEach(([l,v])=>kv(l,v))}
+ if(signed.length){y-=6;need(60);head("Acknowledgment and signature");para(it.attest,{after:8});
+  for(const s of signed){need(92);if(s.png){const im=await doc.embedPng(s.png);const h=42,w=Math.min(210,im.width*h/im.height);pg.drawImage(im,{x:M,y:y-h,width:w,height:h})}
+   y-=46;pg.drawRectangle({x:M,y,width:240,height:.8,color:ink});pg.drawRectangle({x:M+300,y,width:150,height:.8,color:ink});pg.drawText(clean(at.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})),{x:M+300,y:y+5,size:10,font:F,color:ink});
+   y-=11;pg.drawText(clean(s.name+(s.for?", parent or guardian of "+s.for:"")),{x:M,y,size:9,font:F,color:muted});pg.drawText("Date",{x:M+300,y,size:9,font:F,color:muted});y-=22}
+  para(`Signed electronically through the Benevolent House family portal by ${signed.map(s=>s.name).join(" and ")} (account ${ME.email}) on ${at.toLocaleString("en-US",{timeZone:"America/Chicago",dateStyle:"long",timeStyle:"short"})} Central Time.`,{font:I,size:8.2,color:muted,after:2})}
+ else para(`Sent through the Benevolent House family portal (account ${ME.email}) on ${at.toLocaleString("en-US",{timeZone:"America/Chicago",dateStyle:"long",timeStyle:"short"})} Central Time.`,{font:I,size:8.2,color:muted});
+ pages.forEach((p,i)=>{p.drawText(clean(`${it.title}  |  ${REC.home_label}  |  Page ${i+1} of ${pages.length}`),{x:M,y:28,size:7.8,font:F,color:muted});p.drawText("Confidential applicant record",{x:W-M-F.widthOfTextAtSize("Confidential applicant record",7.8),y:28,size:7.8,font:F,color:muted})});
+ return await doc.save()}
+
+boot();
+</script>
+</body>
+</html>
