@@ -55,3 +55,11 @@ update public.onboarding_items set data = data || jsonb_build_object('authdoc','
 
 select (select count(*) from storage.objects where bucket_id='onboarding' and name ilike '%offer%' and split_part(name,'/',2) not like 'offer-%') odd_offer_files,
        (select count(*) from public.onboarding_items where email='naysa.kathryn@gmail.com' and data ? 'authdoc') authdoc_rows;
+
+-- Table access for signed-in users (approved by Ms. Orr Dec 17, 2026). Row-level security decides whose rows;
+-- items and settings are read-only here because every change goes through the protected functions.
+grant select, insert, update on public.onboarding_hires to authenticated;
+grant select on public.onboarding_items to authenticated;
+grant select on public.ob_settings to authenticated;
+revoke truncate, references, trigger on public.onboarding_hires, public.onboarding_items, public.ob_settings from authenticated;
+revoke all on public.onboarding_hires, public.onboarding_items, public.ob_settings from anon;
