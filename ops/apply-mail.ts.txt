@@ -218,7 +218,18 @@ Deno.serve(async (req) => {
     const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
     await logMail(sb, msg, res, "applicant-welcome", "applicant:" + a.id, false);
     if (!res.ok) { const t = await res.text(); return json({ error: "The email could not be sent: " + t.slice(0, 200) }, 502); }
-    await sb.from("applicants").update({ welcome_sent_at: new Date().toISOString(), greeting }).eq("id", a.id);
+    const upd: any = { welcome_sent_at: new Date().toISOString(), greeting };
+    if (!a.welcome_sent_at && a.created_at) {
+      // the invitation was held: start the family's clock on the day they are actually invited
+      const added = String(a.created_at).slice(0, 10), today = todayChicago();
+      const held = Math.round((new Date(today + "T12:00:00").getTime() - new Date(added + "T12:00:00").getTime()) / 86400000);
+      if (held > 0) {
+        if (a.timeline_extended_to) upd.timeline_extended_to = addDays(a.timeline_extended_to, held);
+        else if (String(a.timeline_start || "") >= added) upd.timeline_start = today;
+        upd.last_activity = new Date().toISOString();
+      }
+    }
+    await sb.from("applicants").update(upd).eq("id", a.id);
     return json({ sent: true });
   }
 
@@ -404,6 +415,8 @@ Deno.serve(async (req) => {
       const { data: open } = await sb.from("applicants").select("*").in("stage", Object.keys(STAGE));
       for (const a of open || []) {
         const cd = closeDate(a); let kind = "";
+        if (!a.welcome_sent_at) continue;   // invitation on hold: no automatic emails until it is sent
+
         if (a.paused_until && a.paused_until > today) continue;
         if (a.finished_at) continue;   // they finished their part; the work is with Benevolent House
         if (today >= cd) kind = "closed";
@@ -424,6 +437,8 @@ Deno.serve(async (req) => {
       // a pause that has ended: welcome them back
       const { data: back } = await sb.from("applicants").select("*").in("stage", Object.keys(STAGE)).not("paused_until", "is", null).lte("paused_until", today);
       for (const a of back || []) {
+        if (!a.welcome_sent_at) continue;   // invitation on hold: no automatic emails until it is sent
+
         await sb.from("applicants").update({ paused_until: null, finish_choice: null, last_activity: new Date().toISOString(), nudge_count: 0, nudged_at: null }).eq("id", a.id);
         const r = await send1(a, momentumMail(a, "back"), "applicant-momentum");
         tl.push(`<li style="margin:0 0 8px 0"><b>${esc(a.home_label)}</b>: pause ended; welcome-back email sent${r.ok ? "" : " (the email did not send)"}</li>`);
@@ -431,6 +446,8 @@ Deno.serve(async (req) => {
       // a new step reached
       const { data: moved } = await sb.from("applicants").select("*").in("stage", ["walkthrough", "training", "homestudy", "final", "verified"]);
       for (const a of moved || []) {
+        if (!a.welcome_sent_at) continue;   // invitation on hold: no automatic emails until it is sent
+
         if (a.stage_notified === a.stage) continue;
         await sb.from("applicants").update({ stage_notified: a.stage }).eq("id", a.id);
         await send1(a, momentumMail(a, "stage"), "applicant-momentum");
@@ -439,6 +456,8 @@ Deno.serve(async (req) => {
       const ten = Date.now() - 10 * 86400000, fourteen = Date.now() - 14 * 86400000;
       const { data: quiet } = await sb.from("applicants").select("*").in("stage", Object.keys(STAGE)).is("finished_at", null).lt("last_activity", new Date(ten).toISOString());
       for (const a of quiet || []) {
+        if (!a.welcome_sent_at) continue;   // invitation on hold: no automatic emails until it is sent
+
         if (a.paused_until && a.paused_until > today) continue;
         const since = a.nudged_at && new Date(a.nudged_at) > new Date(a.last_activity);
         const n = since ? (a.nudge_count || 0) : 0;
@@ -452,6 +471,8 @@ Deno.serve(async (req) => {
       const today = todayChicago(), horizon = addDays(today, 45);
       const { data: fams } = await sb.from("applicants").select("*").not("stage", "in", "(withdrawn,denied)");
       for (const a of fams || []) {
+        if (!a.welcome_sent_at) continue;   // invitation on hold: no automatic emails until it is sent
+
         const { data: its } = await sb.from("applicant_items").select("item,status,data").eq("applicant_id", a.id).in("item", ["application", "household_today", "hmbgc"]);
         const M: any = {}; for (const r of its || []) if (r.item !== "hmbgc") Object.assign(M, r.data || {});
         const ppl = (M.hhOthersGate === "Yes" && Array.isArray(M.hhMembers) ? M.hhMembers : []).concat(M.hhVisitorsGate === "Yes" && Array.isArray(M.hhVisitors) ? M.hhVisitors : []).filter((r: any) => r && r.name && r.dob && r.relation !== "Foster child");
