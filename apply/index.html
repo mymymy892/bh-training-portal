@@ -560,7 +560,7 @@ function resourcesView(ti){const R=[AP_RES,AP_FAQ].concat((window.BH_RESOURCES||
  const link=i=>`<li><a href="${esc(i.u)}" target="_blank" rel="noopener">${esc(i.t)}<span class="sr-only"> (${kind(i.u)}, opens in a new tab)</span></a><span class="tag" aria-hidden="true">${kind(i.u)}</span>${i.n?`<span class="n">${esc(i.n)}</span>`:""}</li>`;
  let h=`<a href="#" class="back" onclick="location.hash='';return false">&larr; Back to my application</a><h1>Resources</h1><p class="muted" style="margin-top:0">Policies, forms, rules and help, all in one place.</p>
  <div class="rtabs" role="tablist">${R.map((x,i)=>`<button role="tab" aria-selected="${i===ti}" onclick="resourcesView(${i})">${esc(x.tab)}</button>`).join("")}</div>${T.intro?`<p>${esc(T.intro)}</p>`:""}`+
- T.sections.map(sec=>`<div class="rsec${sec.feature?" feature":""}"><h3>${esc(sec.h)}</h3>${sec.body?`<p style="margin:0 0 6px">${sec.body}</p>`:""}${sec.steps?`<p style="margin-bottom:0"><b>${esc(sec.stepsTitle||"")}</b></p><ol>${sec.steps.map(x=>`<li>${x}</li>`).join("")}</ol>`:""}${sec.items&&sec.items.length?`<ul class="rlinks">${sec.items.map(link).join("")}</ul>`:""}</div>`).join("");
+ T.sections.map(sec=>`<div class="rsec${sec.feature?" feature":""}"><h3>${esc(sec.h)}</h3>${sec.body?`<p style="margin:0 0 6px">${sec.body}</p>`:""}${sec.steps?`<p style="margin-bottom:0"><b>${esc(sec.stepsTitle||"")}</b></p><ol>${sec.steps.map(x=>`<li>${x}</li>`).join("")}</ol>`:""}${sec.after?`<p style="margin:6px 0 0">${sec.after}</p>`:""}${sec.items&&sec.items.length?`<ul class="rlinks">${sec.items.map(link).join("")}</ul>`:""}</div>`).join("");
  app.innerHTML=h;$$(".tnav a").forEach(a=>a.classList.toggle("on",a.id==="tnRes"));window.scrollTo(0,0)}
 
 boot();
