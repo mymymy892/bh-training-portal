@@ -3,15 +3,19 @@
    review what they sent, record Benevolent House's own steps, and move them to the next stage.
    Private numbers never come into this page: they live only inside the signed PDFs in the private bucket. */
 (function(){
-let LIST=[],ITEMS={},LOGS=[],OPEN=null,ADD=false,Q="",SHOWCLOSED=false;
+let LIST=[],ITEMS={},INVS={},LOGS=[],OPEN=null,ADD=false,Q="",SHOWCLOSED=false;
 const c=()=>BHC.client();
 const fmt=t=>t?new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"";
 const days=t=>Math.floor((Date.now()-new Date(t).getTime())/86400000);
 const STALL=14;
 const OPENST=AP.OPEN_STAGES;
 const stalled=a=>OPENST.includes(a.stage)&&days(a.last_activity)>=STALL;
+function invSt(a,it,A){const V=(INVS[a.id]||[]).filter(v=>v.kind===it.sub&&v.status!=="cancelled");
+ if(it.sub==="reference"){const c=x=>V.filter(v=>v.related===x&&v.status==="completed").length;return c("family")>=1&&c("community")>=2?"approved":V.length?"waiting":"todo"}
+ const P=it.sub==="household"?AP.hhPeople(A):AP.adultKids(A);const has=p=>V.find(v=>v.name.toLowerCase()===p.name.toLowerCase());
+ return P.length&&P.every(p=>has(p)&&has(p).status==="completed")?"approved":P.some(has)?"waiting":"todo"}
 function stats(a){const rows=ITEMS[a.id]||{};const A=ctxOf(a);const fam=AP.familyItems(A);
- const sent=fam.filter(i=>rows[i.key]&&["submitted","approved"].includes(rows[i.key].status)).length;
+ const sent=fam.filter(i=>i.kind==="invites"?invSt(a,i,A)!=="todo":rows[i.key]&&["submitted","approved","signing"].includes(rows[i.key].status)).length;
  const rev=Object.values(rows).filter(r=>r.status==="submitted"&&!r.item.startsWith("lead_")).length;return{sent,total:fam.length,rev}}
 function merged(a){const m={};const rows=ITEMS[a.id]||{};AP.ITEMS.forEach(i=>{if(rows[i.key]&&rows[i.key].data)Object.assign(m,rows[i.key].data)});return m}
 function ageOn(dob){if(!dob)return null;const d=new Date(dob+"T12:00:00"),n=new Date();let y=n.getFullYear()-d.getFullYear();if(n<new Date(n.getFullYear(),d.getMonth(),d.getDate()))y--;return y}
@@ -19,7 +23,8 @@ function ctxOf(a){const M=merged(a);const second=M.hhSecond?M.hhSecond==="Yes":!
  const hm=(Array.isArray(M.hhMembers)&&M.hhOthersGate==="Yes"?M.hhMembers:[]).concat(Array.isArray(M.hhVisitors)&&M.hhVisitorsGate==="Yes"?M.hhVisitors:[]).filter(r=>r&&r.name&&(ageOn(r.dob)==null||ageOn(r.dob)>=14)).map(r=>({name:r.name,dob:r.dob,minor:ageOn(r.dob)!=null&&ageOn(r.dob)<18}));
  return{rec:a,M,v:k=>M[k],second,names,hm}}
 
-async function load(){const[a,i,l]=await Promise.all([c().from("applicants").select("*").order("created_at",{ascending:false}),c().from("applicant_items").select("applicant_id,item,status,data,files,signers,submitted_at,updated_at,reviewed_at,review_note"),c().from("applicant_stage_log").select("*").order("at",{ascending:false}).limit(2000)]);
+async function load(){const[a,i,l,v]=await Promise.all([c().from("applicants").select("*").order("created_at",{ascending:false}),c().from("applicant_items").select("applicant_id,item,status,data,files,signers,submitted_at,updated_at,reviewed_at,review_note"),c().from("applicant_stage_log").select("*").order("at",{ascending:false}).limit(2000),c().from("applicant_invites").select("id,applicant_id,kind,name,email,phone,relation,years,related,mode,status,created_at,sent_at,opened_at,completed_at,reminded_at,send_count,data").neq("status","cancelled").order("created_at")]);
+ INVS={};(v.data||[]).forEach(r=>(INVS[r.applicant_id]=INVS[r.applicant_id]||[]).push(r));
  if(a.error)throw a.error;if(i.error)throw i.error;LIST=a.data||[];ITEMS={};(i.data||[]).forEach(r=>{(ITEMS[r.applicant_id]=ITEMS[r.applicant_id]||{})[r.item]=r});LOGS=l.data||[];count()}
 function count(){window.AP_COUNT=LIST.filter(x=>OPENST.includes(x.stage)).reduce((n,x)=>n+stats(x).rev+(stalled(x)?1:0),0)}
 window.loadApCount=async function(){try{await load()}catch(e){}};
@@ -97,10 +102,12 @@ function preSvc(a){const emails=[a.email,a.email2].filter(Boolean);const ppl=(ty
  const pre=(window.CATALOG||[]).filter(cc=>cc.aud!=="staff"&&cc.aud!=="billing"&&/pre-service|before the home is verified|before verification|before caring for a child/i.test(cc.freq||""));
  return {ppl,pre,done:(p,code)=>(typeof COMPS!=="undefined"?COMPS:[]).find(x=>x.user_id===p.id&&x.course_code===code)}}
 function drawOne(id){OPEN=id;const a=LIST.find(x=>x.id===id);if(!a){drawBoard();return}const A=ctxOf(a);const rows=ITEMS[id]||{};const fam=AP.familyItems(A);const s=stats(a);
- const pill=st=>({approved:'<span class="pill ok">Approved</span>',submitted:'<span class="pill" style="background:#FFF1C9;color:#6B4E00">Waiting for review</span>',returned:'<span class="pill" style="background:#FBE0E0;color:var(--red)">Returned</span>',draft:'<span class="pill" style="background:#EEF4F0;color:#3F6B52">Started</span>'}[st]||'<span class="pill" style="background:#F1E8DD;color:var(--brown)">Not yet</span>');
+ const pill=st=>({approved:'<span class="pill ok">Approved</span>',submitted:'<span class="pill" style="background:#FFF1C9;color:#6B4E00">Waiting for review</span>',returned:'<span class="pill" style="background:#FBE0E0;color:var(--red)">Returned</span>',draft:'<span class="pill" style="background:#EEF4F0;color:#3F6B52">Started</span>',signing:'<span class="pill" style="background:#EEF4F0;color:#3F6B52">Waiting for the second signature</span>',waiting:'<span class="pill" style="background:#FFF1C9;color:#6B4E00">Sent, waiting on replies</span>'}[st]||'<span class="pill" style="background:#F1E8DD;color:var(--brown)">Not yet</span>');
  const si=OPENST.indexOf(a.stage);const nextS=si>=0&&si<OPENST.length-1?OPENST[si+1]:(a.stage==="final"?"verified":null);
  const log=LOGS.filter(l=>l.applicant_id===id);const T=preSvc(a);
- const itemRow=it=>{const r=rows[it.key];const st=r?r.status:"todo";const na=r&&r.data&&r.data.not_applicable;
+ const invRow=it=>{const st=invSt(a,it,A);const V=(INVS[id]||[]).filter(v=>v.kind===it.sub);const done=V.filter(v=>v.status==="completed").length;
+  return `<tr><td><b>${esc(it.title)}</b><div class="small muted">${esc(AP.basisLabel(it))}${it.basisText?": "+esc(it.basisText):""}</div></td><td>${pill(st)}<div class="small muted">${done} of ${V.length} completed</div></td><td>${V.length?`<a href="#" data-inv="${it.key}">See each one</a>`:""}</td><td></td></tr>`};
+ const itemRow=it=>{if(it.kind==="invites")return invRow(it);const r=rows[it.key];const st=r?r.status:"todo";const na=r&&r.data&&r.data.not_applicable;
   return `<tr><td><b>${esc(it.title)}</b><div class="small muted">${esc(AP.basisLabel(it))}${it.basisText?": "+esc(it.basisText):""}</div>${r&&r.review_note&&st==="returned"?`<div class="small" style="color:var(--red)">You asked: ${esc(r.review_note)}</div>`:""}</td>
   <td>${pill(st)}${na?'<div class="small">Family says this does not apply</div>':""}${r&&r.submitted_at&&st!=="draft"?`<div class="small muted">${fmt(r.submitted_at)}</div>`:""}${r&&r.signers&&r.signers.length?`<div class="small muted">Signed by ${esc(r.signers.map(x=>x.name).join(", "))}</div>`:""}</td>
   <td>${(r&&r.files||[]).map((f,n)=>`<a href="#" data-apf="${esc(f)}">${it.kind==="upload"?"File "+(n+1):n?"Attachment "+n:"Signed PDF"}</a>`).join("<br>")}${r&&it.kind==="form"&&Object.keys(r.data||{}).length?`<br><a href="#" data-apv="${it.key}">Read answers</a>`:""}</td>
@@ -128,6 +135,7 @@ function drawOne(id){OPEN=id;const a=LIST.find(x=>x.id===id);if(!a){drawBoard();
  document.querySelectorAll("[data-apf]").forEach(x=>x.onclick=async e=>{e.preventDefault();const{data,error}=await c().storage.from("applicants").createSignedUrl(x.dataset.apf,600);if(error){toast("Could not open the file");return}BHC.log("applicant_file",a.home_label);window.open(data.signedUrl,"_blank","noopener")});
  document.querySelectorAll("[data-ok]").forEach(x=>x.onclick=async()=>{const{error}=await c().rpc("ap_review",{p_id:id,p_item:x.dataset.ok,p_ok:true,p_note:null});if(error){toast(error.message);return}toast("Approved");await window.renderApplicants(id)});
  document.querySelectorAll("[data-ret]").forEach(x=>x.onclick=async()=>{const n=prompt("What does the family need to change? They will see this note.");if(n===null)return;if(n.trim().length<4){toast("Say what needs to change.");return}const{error}=await c().rpc("ap_review",{p_id:id,p_item:x.dataset.ret,p_ok:false,p_note:n.trim()});if(error){toast(error.message);return}toast("Returned to the family");await window.renderApplicants(id)});
+ document.querySelectorAll("[data-inv]").forEach(x=>x.onclick=e=>{e.preventDefault();showInvites(a,x.dataset.inv)});
  document.querySelectorAll("[data-apv]").forEach(x=>x.onclick=e=>{e.preventDefault();showAnswers(a,A,x.dataset.apv)});
  document.querySelectorAll("[data-lead]").forEach(x=>x.onclick=()=>leadForm(a,x.dataset.lead));
  const setStage=async(to)=>{let note=null;if(["withdrawn","denied"].includes(to)){note=prompt("Reason (kept in the family's history):");if(note===null)return;if(note.trim().length<4){toast("Give the reason.");return}}
@@ -147,6 +155,28 @@ function showAnswers(a,A,key){const it=AP.ITEMS.find(i=>i.key===key);const r=(IT
  (it.sections||[]).forEach(sec=>ppl(sec).forEach(pp=>{const rows=sec.f.filter(f=>f[2]!=="file").map(f=>{const k=sec.who==="hh"?f[0]:pp.P+f[0];if(AP.PRIVATE_FIELD(k))return null;const v=val(f,o[k]);return v?`<tr><th style="width:38%;text-align:left;vertical-align:top;font-weight:600;color:var(--muted)">${esc(f[1])}</th><td>${v}</td></tr>`:null}).filter(Boolean);
   if(rows.length)h+=`<h3>${esc(sec.t||"")}${pp.t&&sec.who!=="hh"?": "+esc(pp.t):""}</h3><table class="hometable">${rows.join("")}</table>`}));
  $("#apPanel").innerHTML=h+`</div>`;$("#apAns").scrollIntoView({behavior:"smooth"});BHC.log("applicant_answers",a.home_label+": "+key)}
+
+/* references and questionnaires sent by link: status and confidential answers (staff only) */
+function qDef(kind){return window.APQ&&APQ[kind]}
+function answersHtml(v){const Q=qDef(v.kind);const o=v.data||{};if(!Q)return "";const secs=Q.sections({});
+ const val=(f,x)=>{if(x==null||x===""||(Array.isArray(x)&&!x.length))return null;if(f[2]==="date")return esc(fmt(x+"T12:00:00"));return esc(Array.isArray(x)?x.join(", "):String(x)).replace(/\n/g,"<br>")};
+ let h="";secs.forEach(sec=>{const rows=sec.f.map(f=>{const x=val(f,o[f[0]]);return x?`<tr><th style="width:40%;text-align:left;vertical-align:top;font-weight:600;color:#6B5F58;padding:6px 8px">${esc(f[1])}</th><td style="padding:6px 8px">${x}</td></tr>`:null}).filter(Boolean);
+  if(rows.length)h+=`<h3 style="color:#5E3920;margin:16px 0 4px">${esc(sec.t)}</h3><table style="width:100%;border-collapse:collapse">${rows.join("")}</table>`});
+ h+=`<p style="margin-top:14px"><b>${v.mode==="together"?"Filled out by":"Signed by"}:</b> ${esc(o.signed_name||"")}${o.signed_at?" on "+esc(new Date(o.signed_at).toLocaleString("en-US",{timeZone:"America/Chicago",dateStyle:"long",timeStyle:"short"}))+" Central Time":""}</p>${o.signature&&/^data:image\/png;base64,/.test(o.signature)?`<img src="${o.signature}" alt="Signature" style="max-height:60px">`:""}`;return h}
+function printInvite(a,v){const Q=qDef(v.kind);const w=window.open("","_blank");if(!w){toast("Allow pop-ups to print");return}
+ w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(Q.title+" - "+v.name+" - "+a.home_label)}</title><meta name="author" content="Benevolent House"><style>body{font-family:Arial,Helvetica,sans-serif;color:#2B2320;max-width:760px;margin:30px auto;padding:0 20px;font-size:14px}th,td{border-bottom:1px solid #EEE6DA}@media print{button{display:none}}</style></head><body>
+ <div style="display:flex;gap:12px;align-items:center;border-bottom:3px solid #C9A227;padding-bottom:10px"><img src="${location.origin}/bh-logo.png" style="height:48px"><div><b style="font-size:20px;color:#7A4A28">Benevolent House</b><div style="font-size:12px;color:#6B5F58">PO Box 2518, Red Oak, TX 75154 | (214) 774-4871</div></div></div>
+ <h1 style="color:#5E3920;font-size:20px">${esc(Q.title)}: ${esc(v.name)}</h1><p style="color:#6B5F58">For ${esc(a.home_label)} | ${esc([v.relation,v.related?(v.related==="family"?"Family reference":"Community reference"):"",v.email].filter(Boolean).join(" | "))}</p>${answersHtml(v)}
+ <p style="font-size:12px;color:#6B5F58;margin-top:24px">Confidential. Completed through the Benevolent House family portal${v.completed_at?" on "+esc(fmt(v.completed_at)):""}.</p><button onclick="print()">Print or save as PDF</button></body></html>`);w.document.close()}
+function showInvites(a,key){const it=AP.ITEMS.find(i=>i.key===key);const V=(INVS[a.id]||[]).filter(v=>v.kind===it.sub);
+ const st=v=>v.status==="completed"?`Completed ${fmt(v.completed_at)}${v.mode==="together"?" (filled out with the family)":""}`:v.status==="opened"?`Opened ${fmt(v.opened_at)}, not finished`:v.status==="sent"?`Sent ${fmt(v.sent_at)}${v.send_count>1?" ("+v.send_count+" times)":""}${v.reminded_at?", reminder "+fmt(v.reminded_at):""}`:"Not sent";
+ let h=`<div class="card" id="apInv"><h2 style="margin-top:0">${esc(it.title)}</h2><p class="small muted">Confidential: the family sees only who was asked and whether they finished, never the answers.</p>`;
+ V.forEach(v=>{h+=`<div style="border-top:1px solid #EEE6DA;padding:10px 0"><b>${esc(v.name)}</b> <span class="small muted">${esc([v.related?(v.related==="family"?"Family":"Community"):"",v.relation,v.years?"known "+v.years:"",v.email,v.phone].filter(Boolean).join(" · "))}</span><div class="small">${esc(st(v))}</div>
+  ${v.status==="completed"?`<p><a href="#" data-ans="${v.id}">Read answers</a> · <a href="#" data-prt="${v.id}">Printable copy</a></p><div id="ans_${v.id}" hidden>${answersHtml(v)}</div>`:v.mode==="link"?`<p><a href="#" data-rs="${v.id}">Resend the link</a></p>`:""}</div>`});
+ $("#apPanel").innerHTML=h+`</div>`;$("#apInv").scrollIntoView({behavior:"smooth"});
+ document.querySelectorAll("[data-ans]").forEach(x=>x.onclick=e=>{e.preventDefault();const d=$("#ans_"+x.dataset.ans);d.hidden=!d.hidden;if(!d.hidden)BHC.log("applicant_answers",a.home_label+": "+it.sub)});
+ document.querySelectorAll("[data-prt]").forEach(x=>x.onclick=e=>{e.preventDefault();printInvite(a,V.find(v=>v.id===x.dataset.prt))});
+ document.querySelectorAll("[data-rs]").forEach(x=>x.onclick=async e=>{e.preventDefault();const ses=await BHC.session();const res=await fetch("https://vlnkonohruekslfoazzx.supabase.co/functions/v1/apply-mail",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({mode:"invite",id:x.dataset.rs})});const j=await res.json().catch(()=>({}));toast(res.ok&&j.sent?"Sent":"Not sent: "+(j.error||res.status))})}
 
 function leadForm(a,key){const it=AP.ITEMS.find(i=>i.key===key);const r=(ITEMS[a.id]||{})[key];const d=(r&&r.data)||{};
  const fld=([k,l,t,req,opts])=>{const lab=`<label for="lf_${k}"><b>${esc(l)}</b>${req?" *":""}</label>`;const v=d[k]==null?"":d[k];

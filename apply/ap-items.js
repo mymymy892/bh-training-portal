@@ -72,10 +72,14 @@ questionnaire:A=>`<p class="lede">This is the heart of your home study. It tells
 
 plan:A=>`<p class="lede">This plan shows how your household runs day to day, who helps you, and what you will do in an emergency. Benevolent House keeps it in your file, and you will post your emergency plan in your home once you are verified.</p>`,
 
-references:A=>`<p class="lede">Please list at least three people who know you well and can speak to your character and your care of children. We send each one a short reference form.</p>
-<ul><li>At least <b>one relative</b>.</li>
-<li>At least <b>two people who are not related to you</b>, such as a friend, neighbor, pastor, teacher, coworker or employer.</li></ul>
-<p>A married couple or household may share references. Please let each person know to expect a message from Benevolent House.</p>`,
+references:A=>`<p class="lede">References help us get to know your family through the eyes of people who know you well. You need <b>at least 1 family reference and 2 community references</b>. You may add up to 2 family references and 5 community references.</p>
+<ul><li><b>Family references</b> are relatives, such as a parent, sibling, aunt or cousin.</li>
+<li><b>Community references</b> are people who are not related to you, such as a friend, neighbor, coworker, pastor or teacher. At least one should have seen you with children.</li></ul>
+<p>Enter each person's name and email and press Send. We email them a short form to complete online. You will see here when each one has opened and finished it. Their answers are confidential and go only to Benevolent House.</p>`,
+household_q:A=>`<p class="lede">Everyone age 3 and older who lives in your home, other than the caregivers, completes a short questionnaire for your home study.</p>
+<p>For each person, choose how to complete it. <b>Email them a link</b> so they can answer on their own, which works well for teens and adults. Or <b>fill it out together now</b> with a younger child, writing their answers for them. A questionnaire sent by link is private: only Benevolent House sees the answers.</p>`,
+adult_q:A=>`<p class="lede">Texas asks us to hear from your adult children who live outside your home as part of your home study.</p>
+<p>Enter each adult child's email and press Send. We email them a short questionnaire to complete online. You will see here when each one has finished it. Their answers are confidential and go only to Benevolent House.</p>`,
 
 agreements:A=>`<p class="lede">These are the agreements every Benevolent House caregiver signs before verification. Please read each section, check the box under it, and then sign at the bottom. Each caregiver signs.</p>
 <p>Your signed copy stays in your portal, and the full policies are always available on your <a href="/" target="_blank" rel="noopener">portal home page</a> under Family resources.</p>`,
@@ -382,8 +386,9 @@ const ITEMS=[
     ["epVehicle","What would you do if your car broke down or was in an accident with children aboard?","textarea",1],
     ["epContact","An emergency contact outside your home (name and phone)","text",1]]}],
   attest:"This plan describes how our household will care for children and respond in an emergency. We will keep it current, post our emergency plan in our home, and practice it as Benevolent House requires."},
- {key:"references",stage:"homestudy",title:"References",pdfTitle:"References",short:"Three people who know you well.",kind:"form",doc:"references",basis:"rule",basisText:"26 TAC §749.903(a)(5): references for the home assessment",
-  sections:[{t:"",who:"hh",f:[["hhReferences","Your references","list",1,null,{min:3,cols:[["name","Full name","text"],["relation","Relationship to you","text"],["related","Related to you?","select",["Related","Not related"]],["phone","Phone","tel"],["email","Email","email"],["years","Years known","text"]]}]]}]},
+ {key:"references",stage:"homestudy",title:"References",short:"1 family and 2 community references, sent by email.",kind:"invites",sub:"reference",doc:"references",basis:"rule",basisText:"26 TAC §749.903(a)(5): references for the home assessment"},
+ {key:"household_q",stage:"homestudy",title:"Household member questionnaires",short:"For each person age 3 and older who lives with you.",kind:"invites",sub:"household",doc:"household_q",when:A=>hhPeople(A).length>0,basis:"rule",basisText:"26 TAC §749.903: information about each household member for the home assessment"},
+ {key:"adult_q",stage:"homestudy",title:"Adult children questionnaires",short:"For each adult child who lives outside your home.",kind:"invites",sub:"adult_child",doc:"adult_q",when:A=>adultKids(A).length>0,basis:"rule",basisText:"26 TAC §749.903: information from adult children outside the home for the home assessment"},
  {key:"lead_bgc",stage:"homestudy",title:"Background checks cleared",short:"Recorded by Benevolent House for every person 14 and older.",kind:"lead",basis:"rule",basisText:"Human Resources Code Chapter 42 and 26 TAC Chapter 745",
   fields:[["requested","Date requested in CLASS","date",1],["cleared","Date every result was eligible","date",0],["notes","People checked and any notes","textarea",0],["proof","Eligibility letters and FBI results","file",0]]},
  {key:"lead_refs",stage:"homestudy",title:"References received",short:"Recorded by Benevolent House.",kind:"lead",basis:"rule",basisText:"26 TAC §749.903(a)(5)",
@@ -409,7 +414,12 @@ const ITEMS=[
 /* Private fields never leave the browser except inside the signed PDF. */
 const PRIVATE_FIELD=k=>/(Ssn|Dlnum|^routing$|^account$)$/.test(k);
 
-window.AP={ITEMS,STAGES,OPEN_STAGES,DOCS,AGREEMENTS,OFFICE,ONCALL,esc,stageIndex,PRIVATE_FIELD,YN,
+/* the people each questionnaire is for, taken from the application */
+function age(dob){if(!dob)return null;const d=new Date(dob+"T12:00:00"),n=new Date();let a=n.getFullYear()-d.getFullYear();if(n<new Date(n.getFullYear(),d.getMonth(),d.getDate()))a--;return a}
+function hhPeople(A){const M=A.M||{};return (M.hhOthersGate==="Yes"&&Array.isArray(M.hhMembers)?M.hhMembers:[]).filter(r=>r&&r.name&&(age(r.dob)==null||age(r.dob)>=3)).map(r=>({name:r.name.trim(),age:age(r.dob),relation:r.relation||""}))}
+function adultKids(A){const M=A.M||{};return (M.hhKidsGate==="Yes"&&Array.isArray(M.hhChildren)?M.hhChildren:[]).filter(r=>r&&r.name&&r.home==="No"&&age(r.dob)!=null&&age(r.dob)>=18).map(r=>({name:r.name.trim(),age:age(r.dob),relation:r.relation||""}))}
+
+window.AP={hhPeople,adultKids,ITEMS,STAGES,OPEN_STAGES,DOCS,AGREEMENTS,OFFICE,ONCALL,esc,stageIndex,PRIVATE_FIELD,YN,
  familyItems:A=>ITEMS.filter(i=>i.kind!=="lead"&&(!i.when||i.when(A))),
  required:A=>ITEMS.filter(i=>!i.when||i.when(A)),
  basisLabel:i=>i.basis==="rule"?"Required by Texas rule":i.basis==="law"?"Required by law":"Benevolent House requirement",
