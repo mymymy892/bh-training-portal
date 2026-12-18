@@ -1,8 +1,10 @@
 // Benevolent House: applicant emails from the portal (not from anyone's own inbox).
 // mode "welcome": sent automatically when staff add an applicant (staff with manage_families or leadership only).
 //   Goes to the applicant's email(s); Mr. Orr is copied; replies go to Ms. Orr and Ms. Mashburn. Logged in Sent Emails.
+// mode "invite": a family (or staff) sends a reference request, household member questionnaire or adult child questionnaire by private link.
+// mode "cosign": tells the other caregiver that a form is waiting for their signature.
 // mode "stalled": run daily by the scheduler (it sends the x-cron-token header from public.ap_cron). Tells Ms. Orr (only her) about applications with no progress in 14 days,
-//   once per stall; any new activity resets it.
+//   once per stall; any new activity resets it. The same run sends one reminder for any link that has waited 5 days.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const FROM = "Benevolent House <welcome@notify.benevolenthouse.org>";
@@ -56,7 +58,7 @@ function welcome(a: any, greeting: string) {
     P("Your application is ready in our family portal. You can do everything on your phone or computer: read and sign each form on screen, upload your documents, and complete your pre-service trainings, all in one place. Your progress saves as you go, so you can stop and pick up where you left off.") +
     P(`1. Open <a href="${LINK}" style="color:#2E7D4F;font-weight:bold">your application</a>.`, S) +
     P(`2. Sign in with ${emails.length > 1 ? "either of these email addresses: " + emails.map(esc).join(" or ") : "this email address: " + esc(emails[0])}. We will email you a 6-digit code, so there is no password to remember.`, S) +
-    P("3. Start with the consent to sign electronically, then work through your checklist in any order.", S) +
+    P("3. Start with the consent to sign electronically, then follow your checklist. The next step button always shows you what comes next.", S) +
     btn(LINK, "Open my application") +
     P("Your checklist follows the path every Benevolent House family takes: your application and documents, a walk-through of your home, your trainings, your home study, and a final walk-through before verification. A member of our team will reach out to schedule your first walk-through.") +
     P("If you have any questions, call us at (214) 774-4871. The line is answered 24 hours a day, and we are happy to help with any step.") +
@@ -66,13 +68,49 @@ function welcome(a: any, greeting: string) {
 Thank you for your interest in opening your home to children with Benevolent House. We are happy you are taking this step, and we look forward to getting to know your family.
 
 Your application is ready in our family portal: ${LINK}
-Sign in with ${emails.join(" or ")}. We will email you a 6-digit code. Start with the consent to sign electronically, then work through your checklist in any order.
+Sign in with ${emails.join(" or ")}. We will email you a 6-digit code. Start with the consent to sign electronically, then follow your checklist.
 
 If you have any questions, call us at (214) 774-4871. The line is answered 24 hours a day.
 
 Thank you,
 Benevolent House`;
   return { subject: "Welcome to Benevolent House: your application is ready", html, text, to: emails };
+}
+
+const RESPOND = "https://portal.benevolenthouse.org/apply/respond.html?t=";
+function hello(name: string) { const hr = chicagoHour(); return (hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening") + ", " + name + ","; }
+function couple(a: any) { return [a.name1, a.name2].filter(Boolean).join(" and "); }
+function careWord(a: any) { const i = String(a.interest || "").toLowerCase(); return i.includes("adopt") && !i.includes("foster") ? "adoptive parents" : i.includes("adopt") ? "foster and adoptive parents" : i.includes("kinship") ? "kinship caregivers" : "foster parents"; }
+function inviteMail(v: any, a: any, reminder: boolean) {
+  const P = (t: string, s = "margin:0 0 16px 0") => `<p style="${s}">${t}</p>`;
+  const who = couple(a), link = RESPOND + v.token;
+  const plural = a.name2 ? "have" : "has";
+  let kicker = "Reference", subject = "", lines: string[] = [], label = "Complete the reference", time = "about 10 to 15 minutes";
+  if (v.kind === "reference") {
+    subject = `${reminder ? "Reminder: " : ""}Reference request for ${who}`;
+    lines = [`${esc(who)} ${plural} applied with Benevolent House to become ${careWord(a)} and listed you as a reference.`,
+      `Your honest answers help us get to know them and are an important part of their home study. What you share is kept confidential: the applicants do not see your answers.`];
+  } else if (v.kind === "adult_child") {
+    kicker = "Family questionnaire"; label = "Complete the questionnaire";
+    subject = `${reminder ? "Reminder: " : ""}A questionnaire about ${who}`;
+    lines = [`${esc(who)} ${plural} applied with Benevolent House to become ${careWord(a)}. Texas asks us to hear from adult children who live outside the home as part of every home study.`,
+      `Your honest answers help us get to know your family. What you share is kept confidential: the applicants do not see your answers.`];
+  } else {
+    kicker = "Household questionnaire"; label = "Complete my questionnaire"; time = "about 10 minutes";
+    subject = `${reminder ? "Reminder: " : ""}Your household questionnaire for Benevolent House`;
+    lines = [`${esc(who)} ${plural} applied with Benevolent House to become ${careWord(a)}. Everyone who lives in the home completes a short questionnaire as part of the home study, and this one is yours.`,
+      `There are no right or wrong answers. We simply want to hear how you feel about children joining your home. Your answers go to Benevolent House only.`];
+  }
+  const html = frame(kicker, P(esc(hello(v.name))) + (reminder ? P("This is a friendly reminder about the request below. Thank you for taking a few minutes to help.") : "") +
+    lines.map((l) => P(l)).join("") + P(`It takes ${time} on your phone or computer, with no account or password. You can open it <a href="${link}" style="color:#2E7D4F;font-weight:bold">here</a> or use the button below.`) +
+    btn(link, label) + P("If you have any questions, call us at (214) 774-4871.") + P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
+  const text = `${hello(v.name)}\n\n${lines.map((l) => l.replace(/<[^>]+>/g, "")).join("\n\n")}\n\nIt takes ${time}: ${link}\n\nIf you have any questions, call us at (214) 774-4871.\n\nThank you,\nBenevolent House`;
+  return { subject, html, text };
+}
+async function sendMail(sb: any, key: string, msg: any, src: string, ref: string) {
+  const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
+  await logMail(sb, msg, res, src, ref, false);
+  return res;
 }
 
 Deno.serve(async (req) => {
@@ -107,15 +145,67 @@ Deno.serve(async (req) => {
     return json({ sent: true });
   }
 
+  if (mode === "invite" || mode === "cosign") {
+    const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
+    const { data: u } = await me.auth.getUser(tok);
+    const caller = String(u?.user?.email || "").toLowerCase();
+    if (!caller) return json({ error: "Please sign in again." }, 401);
+    const { data: isStaff } = await me.rpc("ap_staff");
+    if (mode === "cosign") {
+      const { data: a } = await sb.from("applicants").select("*").or(`email.eq.${caller},email2.eq.${caller}`).maybeSingle();
+      if (!a || !a.email2) return json({ error: "There is no second caregiver email on file." }, 400);
+      const item = String(b.item || "").slice(0, 40), title = String(b.title || "a form").slice(0, 120);
+      const { data: r } = await sb.from("applicant_items").select("status,updated_at").eq("applicant_id", a.id).eq("item", item).maybeSingle();
+      if (!r || r.status !== "signing") return json({ error: "Nothing is waiting for a signature." }, 400);
+      const other = caller === a.email ? a.email2 : a.email, otherName = caller === a.email ? (a.name2 || "") : a.name1, signer = caller === a.email ? a.name1 : (a.name2 || "");
+      const P = (t: string, s = "margin:0 0 16px 0") => `<p style="${s}">${t}</p>`;
+      const html = frame("Your signature", P(esc(hello(otherName))) + P(`${esc(signer)} signed <b>${esc(title)}</b> in your Benevolent House application. It is waiting for your signature.`) +
+        P(`Sign in to <a href="${LINK}" style="color:#2E7D4F;font-weight:bold">your application</a> with ${esc(other)}, review the form, and sign it. It goes to Benevolent House once you have both signed.`) + btn(LINK + "#" + item, "Review and sign") +
+        P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
+      const msg: any = { from: FROM, to: [other], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: `Your signature is needed: ${title}`, html, text: `${hello(otherName)}\n\n${signer} signed ${title}. It is waiting for your signature: ${LINK}\n\nThank you,\nBenevolent House` };
+      const res = await sendMail(sb, key, msg, "applicant-cosign", "applicant:" + a.id);
+      return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
+    }
+    const { data: v } = await sb.from("applicant_invites").select("*").eq("id", String(b.id || "")).maybeSingle();
+    if (!v) return json({ error: "Request not found." }, 404);
+    const { data: a } = await sb.from("applicants").select("*").eq("id", v.applicant_id).maybeSingle();
+    if (!a) return json({ error: "Request not found." }, 404);
+    if (isStaff !== true && caller !== a.email && caller !== a.email2) return json({ error: "Not allowed." }, 403);
+    if (v.mode !== "link" || !v.email || ["completed", "cancelled"].includes(v.status)) return json({ error: "There is nothing to send for this one." }, 400);
+    if (v.send_count >= 6) return json({ error: "This link has been sent several times already. Please call us at (214) 774-4871." }, 429);
+    if (v.sent_at && Date.now() - new Date(v.sent_at).getTime() < 10 * 60 * 1000) return json({ error: "It was just sent. Please give it a few minutes, and ask them to check their spam folder." }, 429);
+    const m = inviteMail(v, a, false);
+    const msg: any = { from: FROM, to: [v.email], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: m.subject, html: m.html, text: m.text };
+    const res = await sendMail(sb, key, msg, "applicant-" + v.kind, "applicant:" + a.id);
+    if (!res.ok) return json({ error: "The email could not be sent. Please check the address." }, 502);
+    await sb.from("applicant_invites").update({ sent_at: new Date().toISOString(), send_count: (v.send_count || 0) + 1, status: v.status === "new" ? "sent" : v.status }).eq("id", v.id);
+    await sb.from("applicants").update({ last_activity: new Date().toISOString(), stalled_alerted_at: null }).eq("id", a.id);
+    return json({ sent: true });
+  }
+
   if (mode === "stalled" || mode === "stalled_count") {
     // only the scheduler holds this token
     const { data: tk } = await sb.from("ap_cron").select("token").eq("id", 1).maybeSingle();
     if (!tk || (req.headers.get("x-cron-token") || "") !== tk.token) return json({ error: "not allowed" }, 403);
+    let reminded = 0;
+    if (mode === "stalled") {
+      // one friendly reminder for any link that has waited 5 days
+      const five = new Date(Date.now() - 5 * 24 * 3600 * 1000).toISOString();
+      const { data: wait } = await sb.from("applicant_invites").select("*").eq("mode", "link").in("status", ["sent", "opened"]).is("reminded_at", null).lt("sent_at", five).gt("expires_at", new Date().toISOString()).limit(40);
+      for (const v of wait || []) {
+        const { data: a } = await sb.from("applicants").select("*").eq("id", v.applicant_id).maybeSingle();
+        if (!a || !Object.keys(STAGE).includes(a.stage)) continue;
+        const m = inviteMail(v, a, true);
+        const res = await sendMail(sb, key, { from: FROM, to: [v.email], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: m.subject, html: m.html, text: m.text }, "applicant-reminder", "applicant:" + a.id);
+        if (res.ok) { reminded++; await sb.from("applicant_invites").update({ reminded_at: new Date().toISOString() }).eq("id", v.id); }
+      }
+    }
     const cut = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString();
     const { data: rows } = await sb.from("applicants").select("id,home_label,stage,last_activity,stalled_alerted_at")
       .in("stage", Object.keys(STAGE)).lt("last_activity", cut).is("stalled_alerted_at", null).order("last_activity");
     const list = rows || [];
-    if (mode === "stalled_count" || !list.length) return json({ stalled: list.length });
+    if (mode === "stalled_count" || !list.length) return json({ stalled: list.length, reminded });
     const days = (t: string) => Math.floor((Date.now() - new Date(t).getTime()) / 86400000);
     const items = list.map((r: any) => `<li style="margin:0 0 8px 0"><b>${esc(r.home_label)}</b>: ${esc(STAGE[r.stage])}, no progress in ${days(r.last_activity)} days</li>`).join("");
     const html = frame("Applicants", `<p style="margin:0 0 16px 0">Good morning, Ms. Orr,</p><p style="margin:0 0 12px 0">${list.length === 1 ? "One application has" : list.length + " applications have"} had no progress in 14 days or more:</p><ul style="margin:0 0 16px 0;padding-left:20px">${items}</ul>${btn(BOARD, "Open Applicants")}<p style="margin:0">You will hear about each family once per stall. Any new activity resets it.</p>`);
@@ -124,7 +214,7 @@ Deno.serve(async (req) => {
     await logMail(sb, msg, res, "applicant-stalled", "stalled", false);
     if (!res.ok) return json({ error: "send failed" }, 502);
     await sb.from("applicants").update({ stalled_alerted_at: new Date().toISOString() }).in("id", list.map((r: any) => r.id));
-    return json({ stalled: list.length, sent: true });
+    return json({ stalled: list.length, reminded, sent: true });
   }
   return json({ error: "unknown mode" }, 400);
 });
