@@ -426,6 +426,12 @@ const ITEMS=[
 const PRIVATE_FIELD=k=>/(Ssn|Dlnum|^routing$|^account$)$/.test(k);
 /* the people each questionnaire is for, taken from the application */
 function age(dob){if(!dob)return null;const d=new Date(dob+"T12:00:00"),n=new Date();let a=n.getFullYear()-d.getFullYear();if(n<new Date(n.getFullYear(),d.getMonth(),d.getDate()))a--;return a}
+/* Dec 18, 2026: a family whose application came over from Binti confirms who lives in the home today, so household
+   background checks and questionnaires are never dropped. The same keys feed the rest of the checklist. */
+(function(){const app=ITEMS.find(i=>i.key==="application");const sec=app&&(app.sections||[]).find(x=>/Everyone else in your home/.test(x.t||""));if(!sec)return;
+ ITEMS.splice(ITEMS.indexOf(app)+1,0,{key:"household_today",stage:"application",title:"Your household today",pdfTitle:"Household Today",short:"Confirm who lives in your home now.",kind:"form",doc:"household_today",
+  when:A=>(A.M||{}).carried_over==="Binti",basis:"rule",basisText:"26 TAC §749.901(c): everyone who lives in the home, and adult children outside it",sections:[sec]});
+ DOCS.household_today=A=>`<p class="lede">Your application came over from Binti, so most of it is already done. Please confirm who lives in your home <b>today</b>, including anyone who has moved in or out since you started. Everyone 14 or older will get a background check form, and each person 3 or older gets a short questionnaire.</p>`})();
 function hhPeople(A){const M=A.M||{};return (M.hhOthersGate==="Yes"&&Array.isArray(M.hhMembers)?M.hhMembers:[]).filter(r=>r&&r.name&&(age(r.dob)==null||age(r.dob)>=3)).map(r=>({name:r.name.trim(),age:age(r.dob),relation:r.relation==="Other"?(r.other||"Other"):(r.relation||"")}))}
 function adultKids(A){const M=A.M||{};return (M.hhAdultKidsGate==="Yes"&&Array.isArray(M.hhAdultKids)?M.hhAdultKids:[]).filter(r=>r&&r.name&&!/^No/.test(r.contact||"")).map(r=>({name:r.name.trim(),age:age(r.dob),relation:r.relation==="Other"?(r.other||"Other"):(r.relation||""),email:r.email||""}))}
 window.AP={hhPeople,adultKids,ITEMS,STAGES,OPEN_STAGES,DOCS,AGREEMENTS,OFFICE,ONCALL,esc,stageIndex,PRIVATE_FIELD,YN,
