@@ -1,0 +1,127 @@
+// Benevolent House: applicant emails from the portal (not from anyone's own inbox).
+// mode "welcome": sent automatically when staff add an applicant (staff with manage_families or leadership only).
+//   Goes to the applicant's email(s); Mr. Orr is copied; replies go to Ms. Orr and Ms. Mashburn. Logged in Sent Emails.
+// mode "stalled": run daily by the scheduler. Tells Ms. Orr (only her) about applications with no progress in 14 days,
+//   once per stall; any new activity resets it.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const FROM = "Benevolent House <welcome@notify.benevolenthouse.org>";
+const CEO = "torr@benevolenthouse.org", COO = "corr@benevolenthouse.org", CMS = "hmashburn@benevolenthouse.org";
+const ARCHIVE = "benevolenthouse.2016@gmail.com";
+const LINK = "https://portal.benevolenthouse.org/apply/";
+const BOARD = "https://portal.benevolenthouse.org/admin/?applicants=1";
+const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.org", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const esc = (x: unknown) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
+const STAGE: Record<string, string> = { inquiry: "Inquiry", application: "Application and documents", walkthrough: "Initial walk-through", training: "Training", homestudy: "Home study", final: "Final walk-through" };
+
+async function logMail(sb: any, msg: any, res: Response, src: string, ref: string, priv: boolean) {
+  try {
+    let rid: string | null = null, err: string | null = null;
+    try { const t = await res.clone().text(); try { rid = JSON.parse(t).id || null; } catch (_) { /* none */ } if (!res.ok) err = t; } catch (_) { /* unreadable */ }
+    const base: any = { source: src, ref, to_addr: msg.to, cc_addr: msg.cc || [], subject: String(msg.subject).slice(0, 300),
+      resend_id: rid, status: res.ok ? "sent" : "failed", error: res.ok ? null : (err || "").slice(0, 300), attachments: 0 };
+    const full = { ...base, html: msg.html, private: priv, no_resend: null, att_names: [], payload: { from: msg.from, reply_to: msg.reply_to, bcc: msg.bcc || [], text: msg.text } };
+    const { error } = await sb.from("mail_log").insert(full);
+    if (error) await sb.from("mail_log").insert(base);
+  } catch (_) { /* logging never stops an email */ }
+}
+
+function frame(kicker: string, inner: string) {
+  return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#F6F1EA">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F6F1EA"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:620px;background:#FFFFFF;border-radius:14px;border:1px solid #E5DDD0">
+<tr><td style="padding:26px 34px 18px 34px;border-bottom:3px solid #C9A227">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="vertical-align:middle;padding-right:14px"><img src="https://portal.benevolenthouse.org/bh-logo.png" width="56" height="56" alt="Benevolent House" style="display:block;border:0"></td>
+<td style="vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-size:24px;color:#7A4A28">Benevolent House<div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:2px;color:#2E7D4F;text-transform:uppercase;margin-top:3px">${esc(kicker)}</div></td>
+</tr></table></td></tr>
+<tr><td style="padding:28px 34px 10px 34px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#2B2421">${inner}</td></tr>
+<tr><td style="padding:22px 34px 26px 34px;border-top:1px solid #EEE6DA;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#8A817A">Benevolent House &middot; PO Box 2518, Red Oak, TX 75154 &middot; (214) 774-4871</td></tr>
+</table></td></tr></table></body></html>`;
+}
+const btn = (href: string, label: string) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 22px 0"><tr><td style="background:#2E7D4F;border:2px solid #1F5C39;border-radius:8px"><a href="${href}" style="display:inline-block;padding:13px 26px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#FFFFFF;text-decoration:none;background:#2E7D4F;border-radius:6px">${esc(label)}</a></td></tr></table>`;
+
+function chicagoHour() { return Number(new Date().toLocaleString("en-US", { timeZone: "America/Chicago", hour: "numeric", hour12: false })); }
+
+function welcome(a: any, greeting: string) {
+  const hr = chicagoHour();
+  const hi = (hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening") + ", " + greeting + ",";
+  const emails = [a.email, a.email2].filter(Boolean);
+  const P = (t: string, s = "margin:0 0 16px 0") => `<p style="${s}">${t}</p>`;
+  const S = "margin:0 0 12px 0;padding-left:4px";
+  const html = frame("Welcome",
+    P(esc(hi)) +
+    P("Thank you for your interest in opening your home to children with Benevolent House. We are happy you are taking this step, and we look forward to getting to know your family.") +
+    P("Your application is ready in our family portal. You can do everything on your phone or computer: read and sign each form on screen, upload your documents, and complete your pre-service trainings, all in one place. Your progress saves as you go, so you can stop and pick up where you left off.") +
+    P(`1. Open <a href="${LINK}" style="color:#2E7D4F;font-weight:bold">your application</a>.`, S) +
+    P(`2. Sign in with ${emails.length > 1 ? "either of these email addresses: " + emails.map(esc).join(" or ") : "this email address: " + esc(emails[0])}. We will email you a 6-digit code, so there is no password to remember.`, S) +
+    P("3. Start with the consent to sign electronically, then work through your checklist in any order.", S) +
+    btn(LINK, "Open my application") +
+    P("Your checklist follows the path every Benevolent House family takes: your application and documents, a walk-through of your home, your trainings, your home study, and a final walk-through before verification. A member of our team will reach out to schedule your first walk-through.") +
+    P("If you have any questions, call us at (214) 774-4871. The line is answered 24 hours a day, and we are happy to help with any step.") +
+    P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
+  const text = `${hi}
+
+Thank you for your interest in opening your home to children with Benevolent House. We are happy you are taking this step, and we look forward to getting to know your family.
+
+Your application is ready in our family portal: ${LINK}
+Sign in with ${emails.join(" or ")}. We will email you a 6-digit code. Start with the consent to sign electronically, then work through your checklist in any order.
+
+If you have any questions, call us at (214) 774-4871. The line is answered 24 hours a day.
+
+Thank you,
+Benevolent House`;
+  return { subject: "Welcome to Benevolent House: your application is ready", html, text, to: emails };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  let b: any = {};
+  if (req.method === "POST") { try { b = await req.json(); } catch (_) { b = {}; } }
+  const mode = new URL(req.url).searchParams.get("mode") || b.mode || "";
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") || "sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk";
+  let admin = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!admin) { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); admin = k.default || Object.values(k)[0] as string || ""; } catch (_) { /* none */ } }
+  const key = Deno.env.get("RESEND_API_KEY") || "";
+  if (!key) return json({ error: "email is not set up" }, 500);
+  const sb = createClient(url, admin, { auth: { persistSession: false } });
+
+  if (mode === "welcome") {
+    const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
+    const { data: ok } = await me.rpc("ap_staff");
+    if (ok !== true) return json({ error: "Only Benevolent House staff can send this." }, 403);
+    const id = String(b.id || "");
+    const greeting = String(b.greeting || "").trim().slice(0, 120);
+    const { data: a } = await sb.from("applicants").select("*").eq("id", id).maybeSingle();
+    if (!a) return json({ error: "Applicant not found." }, 404);
+    if (!greeting) return json({ error: "Say how to address the family." }, 400);
+    const w = welcome(a, greeting);
+    const msg: any = { from: FROM, to: w.to, cc: [COO], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: w.subject, html: w.html, text: w.text };
+    const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
+    await logMail(sb, msg, res, "applicant-welcome", "applicant:" + a.id, false);
+    if (!res.ok) { const t = await res.text(); return json({ error: "The email could not be sent: " + t.slice(0, 200) }, 502); }
+    await sb.from("applicants").update({ welcome_sent_at: new Date().toISOString() }).eq("id", a.id);
+    return json({ sent: true });
+  }
+
+  if (mode === "stalled" || mode === "stalled_count") {
+    const cut = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString();
+    const { data: rows } = await sb.from("applicants").select("id,home_label,stage,last_activity,stalled_alerted_at")
+      .in("stage", Object.keys(STAGE)).lt("last_activity", cut).is("stalled_alerted_at", null).order("last_activity");
+    const list = rows || [];
+    if (mode === "stalled_count" || !list.length) return json({ stalled: list.length });
+    const days = (t: string) => Math.floor((Date.now() - new Date(t).getTime()) / 86400000);
+    const items = list.map((r: any) => `<li style="margin:0 0 8px 0"><b>${esc(r.home_label)}</b>: ${esc(STAGE[r.stage])}, no progress in ${days(r.last_activity)} days</li>`).join("");
+    const html = frame("Applicants", `<p style="margin:0 0 16px 0">Good morning, Ms. Orr,</p><p style="margin:0 0 12px 0">${list.length === 1 ? "One application has" : list.length + " applications have"} had no progress in 14 days or more:</p><ul style="margin:0 0 16px 0;padding-left:20px">${items}</ul>${btn(BOARD, "Open Applicants")}<p style="margin:0">You will hear about each family once per stall. Any new activity resets it.</p>`);
+    const msg: any = { from: FROM, to: [CEO], subject: `${list.length} stalled ${list.length === 1 ? "application" : "applications"}`, html, text: list.map((r: any) => `${r.home_label}: ${STAGE[r.stage]}, ${days(r.last_activity)} days`).join("\n") + "\n\n" + BOARD };
+    const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
+    await logMail(sb, msg, res, "applicant-stalled", "stalled", false);
+    if (!res.ok) return json({ error: "send failed" }, 502);
+    await sb.from("applicants").update({ stalled_alerted_at: new Date().toISOString() }).in("id", list.map((r: any) => r.id));
+    return json({ stalled: list.length, sent: true });
+  }
+  return json({ error: "unknown mode" }, 400);
+});
