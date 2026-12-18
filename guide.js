@@ -25,6 +25,27 @@ const FIRST30={tab:"Your First 30 Days",intro:"The first month of a placement is
  {h:"Child care for working families",body:"If you work outside the home, the state may pay for child care. It must be approved <b>before</b> the child attends: care before approval is not paid back. Start the request in the portal as soon as you know you need it, and Benevolent House will submit it for you."},
  {h:"Take care of yourself too",body:"Keep routines simple the first few weeks, accept help, and use your support people. If you need a break, the Respite Care Policy explains babysitting, overnight care and respite, and how to get them approved. Your case manager would much rather hear from you early than late."}]};
 
+const VISITS={tab:"Home Walk-Throughs",intro:"Every Benevolent House home is walked through before verification and again throughout the year. Here is what we look for, so nothing is a surprise.",sections:[
+ {h:"The question behind every walk-through",feature:true,body:"We look at every part of a home through one question: <b>could this be a safety hazard for a child?</b> We are not looking for perfection. We are looking for a home that is clean, organized and safe, every day, not only on the day of a visit."},
+ {h:"Visits after your home is verified",body:"After verification, your case manager visits each month, and Benevolent House completes a home walk-through every quarter. Two of the quarterly walk-throughs each year are unannounced, so keep your home ready at all times. A home that is kept up every day makes every visit easy."},
+ {h:"State inspections: true for every foster home in Texas",feature:true,body:"Texas law requires the state's Child Care Regulation division (part of the Texas Health and Human Services Commission) to inspect a random sample of foster homes from every child-placing agency. This is called <b>sampling</b>, and it applies to every agency in Texas, not only Benevolent House. A state inspector may schedule the visit ahead of time or arrive unannounced. They look at the same health and safety standards we do, may walk through your home, review things like medication logs and your posted emergency plan, and may talk with you and the children. The state also visits when it investigates a report. If an inspector comes, be welcoming, let them in, and call your case manager or our 24-hour line at (214) 774-4871 so we can support you. A home that is kept ready every day has nothing to worry about."},
+ {h:"Inside the home",steps:[
+  "Working smoke detectors in each bedroom, the hallway outside the bedrooms and on each floor; a carbon monoxide detector if you have gas appliances, a fireplace or an attached garage; a charged fire extinguisher; and a stocked first aid kit.",
+  "<b>Medications locked</b> in a lockbox, including medications kept in the refrigerator. Psychotropic medications are <b>double locked</b>, such as a locked box inside a locked cabinet.",
+  "Cleaning supplies, chemicals, tools and sharp objects stored out of children's reach.",
+  "<b>Refrigerator and pantry:</b> no expired food, and no food stored on the pantry floor.",
+  "Nothing broken: drawers, cabinet doors, windows, screens, steps, railings and light fixtures all in good repair.",
+  "Clean and free of clutter that could cause a fall or block an exit.",
+  "A bed for each child, and a way out of each bedroom in an emergency.",
+  "Firearms stored unloaded and locked, with ammunition locked separately."],stepsTitle:"What we look for:"},
+ {h:"Outside the home",steps:[
+  "A yard free of trash, junk, piles of debris, standing water and ant beds.",
+  "No vehicles that do not run, or other equipment children could get into or be hurt on. If you plan to fix a car, keep it secured and out of children's reach.",
+  "Fences in good repair, with no broken or missing slats, and gates that close.",
+  "<b>Pools and hot tubs:</b> enclosed on all sides by a barrier at least 4 feet high (a wall of the house can be one side), gates that close and latch, and a lifesaving device such as a ring buoy or reach pole nearby.",
+  "Trampolines and play equipment in good repair: no torn nets or pads, missing springs, rust or sharp edges.",
+  "Pets vaccinated and friendly around children."],stepsTitle:"What we look for:"},
+ {h:"If something needs fixing",body:"We tell you exactly what, and when it needs to be done. Most items are quick fixes. Applicants can use the Home readiness checklist in their application to check everything before the first walk-through."}]};
 const WORDS={tab:"Words to Know",intro:"Foster care has a language of its own. Here are the words you will hear most, in plain English.",sections:[
  ["Babysitting","Care by an approved adult for 12 hours or less, such as an evening out, when the child does not sleep through the night without you. Every babysitter must be at least 18, approved by Benevolent House before the first time, and have a background check."],
  ["Overnight care","Care by an approved provider when the child sleeps through the night without you, for up to 72 hours. It needs written approval from Benevolent House ahead of time."],
@@ -55,5 +76,5 @@ const WORDS={tab:"Words to Know",intro:"Foster care has a language of its own. H
  ["T3C","Texas Child-Centered Care, the state's newer way of matching each child's needs with the right services and payment."],
  ["CCMS","Child Care Management Services: the state program that pays for approved child care. For a foster child, Benevolent House submits the request, and it must be approved before the child attends."]].map(([h,b])=>({h,body:b}))};
 
-if(Array.isArray(window.BH_RESOURCES)&&!window.BH_RESOURCES.some(t=>t.tab===FIRST30.tab))window.BH_RESOURCES.splice(1,0,FIRST30,WORDS);
+if(Array.isArray(window.BH_RESOURCES)&&!window.BH_RESOURCES.some(t=>t.tab===FIRST30.tab))window.BH_RESOURCES.splice(1,0,FIRST30,VISITS,WORDS);
 })();

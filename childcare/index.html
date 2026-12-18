@@ -135,11 +135,12 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
+<script src="/help.js" defer></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const OFFICE="(214) 774-4871";const app=$("#app");const sb=()=>BHC.client();
-const F1809="https://www.dfps.texas.gov/Application/Forms/showFile.aspx?Name=K-901-1809.pdf";
+const F1809="/files/DFPS-Form-1809-Day-Care-Verification.pdf",F1806="/files/DFPS-Form-1806-Self-Employment.pdf";
 const SSCC=["Texas Family Care Network","OCOK","St. Francis","2Ingage","DFPS (no SSCC)","Not sure"];
 let ME=null,HOME=null,FOLDER=null,REQS=[],FILES=[],EDIT=null,BUSY=false;
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),3800)}
@@ -166,7 +167,7 @@ function need(kind){return kind==="change"?`<ol class="need">
  <li><b>Form 1809</b>, the state's day care form, <a href="${F1809}" target="_blank" rel="noopener">printed from here</a>. List every child on page 1, mark <b>Gross Wages</b> on page 2, date it today, and <b>sign it in ink</b> (each caregiver). Typed or electronic signatures are rejected.</li>
  <li><b>Your 3 most recent months of pay stubs,</b> for each caregiver. They must show at least <b>32 hours worked each week</b>. If a week falls short, or the hours are not shown, the state rejects the request.</li>
  <li><b>A letter from your employer</b> on letterhead, signed in ink, stating you work at least 32 hours a week, if your pay stubs do not show hours (for example, if you are salaried).</li>
- <li><b>If you are self-employed,</b> the state's self-employment form (Form 1806) in place of pay stubs. Call us at ${OFFICE} and we will send it to you.</li>
+ <li><b>If you are self-employed,</b> the state's <a href="${F1806}" target="_blank" rel="noopener">self-employment form (Form 1806)</a> in place of pay stubs: one form for each of the last 3 months, each signed in ink.</li>
  <li><b>The day care's name, address and phone,</b> and the start date they gave you. The day care must accept CCMS.</li></ol>`}
 function home(){EDIT=null;FILES=[];let h=`<h1>${greet()}</h1><p class="muted" style="margin-top:0">Child care (CCMS) requests for the children in your home, all in one place.</p>
  <div class="notice"><b>Important:</b> the state pays for child care only after it is approved. Please do not start care before CCMS gives you a start date: care before approval is not paid back.</div>`;
@@ -197,7 +198,7 @@ function form(kind,prev){EDIT=prev||null;FILES=[];const P=prev||{};const pv=P.pr
  ${kind==="new"?`<section class="sec"><h2>Your work</h2><div id="cgs">${((P.caregivers&&P.caregivers.length)?P.caregivers:[{}]).map(cgRow).join("")}</div><button type="button" class="btn sm ghost" id="addCg">+ Add a caregiver</button></section>`:""}
  <section class="sec"><h2>Documents</h2>${prev&&prev.files&&prev.files.length?`<p class="small muted">You already sent ${prev.files.length} ${prev.files.length===1?"file":"files"}. Add only what was asked for.</p>`:""}
   ${box("f1809","Form 1809, signed in ink","A clear photo or scan of every page.")}
-  ${kind==="new"?box("stubs","Pay stubs: the 3 most recent months, for each caregiver","")+box("letter","Employer letter (only if your pay stubs do not show your hours)","")+box("self","Self-employment form (only if self-employed)",""):""}</section>
+  ${kind==="new"?box("stubs","Pay stubs: the 3 most recent months, for each caregiver","")+box("letter","Employer letter (only if your pay stubs do not show your hours)","")+box("self","Self-employment forms (only if self-employed)","Form 1806, one for each of the last 3 months, signed in ink."):""}</section>
  <section class="sec"><div class="fld"><label for="nt">Anything else we should know? (optional)</label><textarea id="nt">${esc(P.notes||"")}</textarea></div>
   <label class="chk" style="margin-top:12px"><input type="checkbox" id="ok"> <span>I understand child care must be approved before the children attend, and that care before approval is not paid back.</span></label></section>
  <div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Send to Benevolent House</button></div>`;
@@ -221,7 +222,7 @@ async function send(kind){if(BUSY)return;const er=$("#er");er.textContent="";$$(
  if(kind==="new"&&cgs.some(c=>!c.self&&+c.hours<32)&&!confirm("The state usually requires at least 32 hours of work each week for each caregiver, and requests with fewer hours are often rejected. Send it anyway?"))return;
  if(!fix&&!has("f1809"))return bad("Please add Form 1809, signed in ink.",$('[data-up="f1809"]'));
  if(!fix&&kind==="new"&&cgs.some(c=>!c.self)&&!has("stubs"))return bad("Please add your 3 most recent months of pay stubs.",$('[data-up="stubs"]'));
- if(!fix&&kind==="new"&&cgs.some(c=>c.self)&&!has("self"))return bad("Please add the self-employment form, or call us and we will send it to you.",$('[data-up="self"]'));
+ if(!fix&&kind==="new"&&cgs.some(c=>c.self)&&!has("self"))return bad("Please add your self-employment forms, one for each of the last 3 months.",$('[data-up="self"]'));
  if(fix&&!FILES.length&&!confirm("You have not added any new files. Send it again anyway?"))return;
  if(!$("#ok").checked)return bad("Please check the box to show you understand care must be approved first.",$("#ok").closest(".chk"));
  BUSY=true;const b=$("#send");b.disabled=true;b.textContent="Uploading…";

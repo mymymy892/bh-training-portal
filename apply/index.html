@@ -71,7 +71,7 @@ h4{color:var(--brown-dk);margin:1.1rem 0 .3rem;font-size:1.02rem}
 .sec .intro{color:var(--muted);margin:2px 0 6px}
 .fld{margin:14px 0 0}.fld>label,.fld>.lab{display:block;font-weight:700;margin:0 0 5px}.fld .help{color:var(--muted);font-size:.88rem;margin:-2px 0 6px}
 .req::after{content:" *";color:var(--red)}
-input[type=text],input[type=tel],input[type=date],input[type=email],input[type=number],select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid #c9c2b4;border-radius:9px;background:#fff}
+input[type=text],input[type=tel],input[type=date],input[type=month],input[type=datetime-local],input[type=email],input[type=number],select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid #c9c2b4;border-radius:9px;background:#fff}
 textarea{min-height:96px;resize:vertical}
 input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outline:3px solid #BFE0CB;border-color:var(--green)}
 .miss input,.miss select,.miss textarea,.miss .opts{border-color:var(--red)!important;background:#FFF8F8}
@@ -80,7 +80,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 .opts input{width:20px;height:20px;margin:0}.opts label:has(input:checked){border-color:var(--green);background:#F3FAF5}
 .money{position:relative}.money::before{content:"$";position:absolute;left:12px;top:11px;color:var(--muted)}.money input{padding-left:26px}
 .lst{border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:#FFFDF9}
-.lrow{display:grid;gap:8px;padding:10px 0;border-top:1px dashed #E7DED2;position:relative}.lrow:first-child{border-top:0}
+.lrow{display:grid;gap:8px;padding:10px 64px 10px 0;border-top:1px dashed #E7DED2;position:relative}.lrow:first-child{border-top:0}
 .lrow .cl{font-size:.78rem;color:var(--muted);font-weight:700;margin-bottom:2px;display:block}
 .lrow .rm{position:absolute;right:0;top:6px;background:none;border:0;color:var(--red);font:inherit;font-size:.85rem;cursor:pointer;text-decoration:underline}
 .addrow{margin:8px 0 4px}
@@ -136,6 +136,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
+<script src="/help.js" defer></script>
 <script src="ap-items.js"></script>
 <script src="ap-q.js"></script>
 <script src="/resources.js"></script>
@@ -145,7 +146,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const {ITEMS,STAGES,DOCS,AGREEMENTS,esc,OFFICE}=AP;
 const app=$("#app");
 const AS=(new URLSearchParams(location.search).get("as")||"").trim();let PREVIEW=false;
-let ME=null,REC=null,ROWS={},INV=[],CUR=null,SIGS={},FILES=[],BUSY=false,DIRTY=false,SAVET=null;
+let ME=null,REC=null,ROWS={},INV=[],VIS={},EXPS=[],CUR=null,SIGS={},FILES=[],BUSY=false,DIRTY=false,SAVET=null;
 const sb=()=>BHC.client();
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),3400)}
 const fmtD=s=>{if(!s)return "";const p=String(s).slice(0,10).split("-");return p.length===3?p[1]+"/"+p[2]+"/"+p[0]:s};
@@ -170,10 +171,10 @@ function invState(it){const A=ctx();if(it.sub==="reference"){const R=invFor("ref
   if(c("family")>=1&&c("community")>=2)return "approved";return R.length?"waiting":"todo"}
  const P=it.sub==="household"?AP.hhPeople(A):AP.adultKids(A);const V=invFor(it.sub);const has=p=>V.find(v=>v.name.toLowerCase()===p.name.toLowerCase());
  if(P.length&&P.every(p=>has(p)&&has(p).status==="completed"))return "approved";return P.some(has)?"waiting":"todo"}
-function stOf(k){const it=ITEMS.find(i=>i.key===k);if(it&&it.kind==="invites")return invState(it);const r=ROWS[k];if(k==="esign"&&r&&["submitted","approved"].includes(r.status)&&REC&&ctx().second&&(r.signers||[]).length<2)return "returned";return r?r.status:"todo"}
+function stOf(k){const it=ITEMS.find(i=>i.key===k);if(it&&it.kind==="invites")return invState(it);if(it&&it.kind==="visit"){const v=VIS[it.visit];return !v||v.status==="cancelled"?"todo":v.status==="confirmed"?"approved":v.status==="staff"?"visit_reply":"waiting"}const r=ROWS[k];if(k==="esign"&&r&&["submitted","approved"].includes(r.status)&&REC&&ctx().second&&(r.signers||[]).length<2)return "returned";return r?r.status:"todo"}
 function locked(it){if(PREVIEW)return false;return it.stage==="final"&&AP.stageIndex(REC.stage)<AP.stageIndex("final")}
 function pill(it){if(locked(it))return `<span class="pill lock">Opens at your final walk-through</span>`;const s=stOf(it.key);
- const m={approved:["ok",it.kind==="invites"?"Complete":"Approved"],submitted:["sub","Sent, being reviewed"],returned:["ret","Needs a change"],draft:["dr","Started"],waiting:["sub","Waiting on others"],signing:awaitsMe(it.key)?["ret","Needs your signature"]:["sub","Waiting for a second signature"]}[s]||["todo",it.kind==="upload"?"To upload":"To do"];
+ const m={approved:["ok",it.kind==="invites"?"Complete":it.kind==="visit"?"Scheduled "+whenShort((VIS[it.visit]||{}).confirmed_at):"Approved"],submitted:["sub","Sent, being reviewed"],returned:["ret","Needs a change"],draft:["dr","Started"],waiting:["sub",it.kind==="visit"?"Waiting for Benevolent House":"Waiting on others"],visit_reply:["ret","Pick a time"],signing:awaitsMe(it.key)?["ret","Needs your signature"]:["sub","Waiting for a second signature"]}[s]||["todo",it.kind==="upload"?"To upload":"To do"];
  if(s==="submitted"&&ROWS[it.key].data&&ROWS[it.key].data.not_applicable)m[1]="Marked does not apply";return `<span class="pill ${m[0]}">${m[1]}</span>`}
 
 /* ---------- sign in ---------- */
@@ -200,10 +201,12 @@ async function load(){
  if(rec&&!rec.close_date&&rec.timeline_start){const d=new Date(rec.timeline_start+"T12:00:00");d.setDate(d.getDate()+180);rec.close_date=rec.timeline_extended_to||d.toISOString().slice(0,10)}
  REC=rec;PREVIEW=!!AS&&rec.email!==ME.email&&rec.email2!==ME.email;
  const{data:rows}=await sb().from("applicant_items").select("*").eq("applicant_id",REC.id);ROWS={};(rows||[]).forEach(r=>ROWS[r.item]=r);
- await loadInv();
+ await loadInv();await loadVis();
  if(!PREVIEW){try{const{data:ls}=await sb().rpc("ap_my_lead_status");(ls||[]).forEach(x=>ROWS[x.item]={item:x.item,status:x.status,data:{},files:[]})}catch(e){}}
  if(PREVIEW)$("#pv").innerHTML=`<div class="preview"><div class="wrap"><b>Preview:</b> this is what ${esc(REC.home_label)} sees. Nothing can be signed or sent from here.</div></div>`;
  route()}
+async function loadVis(){try{const r=PREVIEW?await sb().from("applicant_visits").select("*").eq("applicant_id",REC.id):await sb().rpc("ap_my_visits");VIS={};(r.data||[]).forEach(v=>VIS[v.kind]=v)}catch(e){VIS={}}
+ try{const r=await sb().from("home_expirations").select("*").eq("applicant_id",REC.id).is("home_label",null);EXPS=r.data||[]}catch(e){EXPS=[]}}
 async function loadInv(){try{const r=PREVIEW?await sb().from("applicant_invites").select("id,kind,name,email,phone,relation,years,related,mode,status,created_at,sent_at,opened_at,completed_at,send_count").eq("applicant_id",REC.id).neq("status","cancelled").order("created_at"):await sb().rpc("ap_my_invites");INV=r.data||[]}catch(e){INV=[]}}
 window.addEventListener("hashchange",()=>{if(REC)route()});
 function route(){if(CUR&&DIRTY&&CUR.kind==="form"&&!PREVIEW)saveDraft(false);clearTimeout(SAVET);const k=location.hash.slice(1);if(k==="resources"){CUR=null;return resourcesView(0)}if(k==="checklist"){CUR=null;home();const c=$("#checklist");if(c)c.scrollIntoView();return}const it=famItems().find(i=>i.key===k);if(it&&!locked(it))openItem(it);else home()}
@@ -214,11 +217,11 @@ const svg=k=>`<svg class="isv" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}
 function home(){CUR=null;$$('.tnav a').forEach(a=>a.classList.toggle('on',a.id==='tnHome'));const A=ctx();const fam=famItems();const si=Math.max(1,AP.stageIndex(REC.stage));
  const done=fam.filter(i=>["approved","submitted","waiting","signing"].includes(stOf(i.key))).length;
  const ret=fam.filter(i=>stOf(i.key)==="returned");
- const nextIt=fam.find(i=>!locked(i)&&awaitsMe(i.key))||fam.find(i=>!locked(i)&&["todo","draft","returned"].includes(stOf(i.key)));
+ const nextIt=fam.find(i=>!locked(i)&&(awaitsMe(i.key)||stOf(i.key)==="visit_reply"))||fam.find(i=>!locked(i)&&["todo","draft","returned"].includes(stOf(i.key)));
  const who=A.names.map(first).join(" and ");
- const closed=["withdrawn","denied"].includes(REC.stage);
- let h=`<section class="hero" style="background-image:url(/covers/${REC.stage==="verified"?"tst-8":"ori"}.jpg)"><div class="in"><h1>${greet()}, ${esc(who)}</h1>
-  <p>${REC.stage==="verified"?"Your home is verified. Welcome to the Benevolent House family!":closed?"Your application is closed. Please call us any time at "+OFFICE+".":"You are on your way to becoming a Benevolent House family. Here is where things stand."}</p>
+ const timedOut=REC.close_date&&NOW()>=new Date(REC.close_date+"T23:59:00")&&!["verified","denied"].includes(REC.stage);const closed=["withdrawn","denied"].includes(REC.stage)||timedOut;
+ let h=simBar()+`<section class="hero" style="background-image:url(/covers/${REC.stage==="verified"?"tst-8":"ori"}.jpg)"><div class="in"><h1>${greet()}, ${esc(who)}</h1>
+  <p>${REC.stage==="verified"?"Your home is verified. Welcome to the Benevolent House family!":timedOut?"Your application reached the 6-month mark without being finished, so it has been closed. We would love to have you apply again when the time is right. Call us at "+OFFICE+" and we will help you start again.":closed?"Your application is closed. Please call us any time at "+OFFICE+".":"You are on your way to becoming a Benevolent House family. Here is where things stand."}</p>
   ${nextIt&&!closed&&REC.stage!=="verified"?`<a class="btn" href="#${nextIt.key}">${awaitsMe(nextIt.key)?"Sign":stOf(nextIt.key)==="draft"?"Continue":"Start"}: ${esc(nextIt.title)} &rarr;</a>`:""}</div></section>`;
  if(!closed){h+=`<section class="card journey"><h2>Your journey to verification</h2><p class="sub">Step ${Math.min(si+1,7)} of 7: ${esc(AP.stageName(REC.stage==="inquiry"?"application":REC.stage))}</p><div class="steps">${STAGES.map((s,i)=>`<div class="st ${i<si||REC.stage==="verified"?"done":i===si?"now":""}"><i>${i<si||REC.stage==="verified"?"&#10003;":i+1}</i><span>${esc(s[1])}</span></div>`).join("")}</div>
   ${REC.stage==="verified"?"":`<div class="next"><div class="ic" style="background:#fff">${svg("cap")}</div><div><b>${esc(AP.stageName(REC.stage==="inquiry"?"application":REC.stage))}</b><span class="muted">${esc((STAGES.find(s=>s[0]===(REC.stage==="inquiry"?"application":REC.stage))||[])[2]||"")}</span></div><span class="muted small">${done} of ${fam.length} items sent</span></div>${timelineNote()}`}</section>`}
@@ -232,19 +235,23 @@ function home(){CUR=null;$$('.tnav a').forEach(a=>a.classList.toggle('on',a.id==
   const allOk=L.length&&L.every(i=>["approved"].includes(stOf(i.key)));
   h+=`<div class="grp"><div class="gh"><div class="num ${allOk?"done":""}">${allOk?"&#10003;":gi+1}</div><div class="gt"><b>${esc(st)}</b><span>${esc(sd)}</span></div></div>`;
   if(sk==="training")h+=`<a class="item" href="/"><div class="ck"></div><div class="it"><b>Pre-service trainings</b><span>Open your trainings page to see each training and complete it online.</span></div><span class="pill todo">Trainings page</span></a>`;
-  L.forEach(i=>{const s0=locked(i)?"":stOf(i.key);const s=s0==="waiting"||s0==="signing"?"submitted":s0;h+=`<a class="item ${s}" ${locked(i)?'aria-disabled="true" style="cursor:default;opacity:.6"':`href="#${i.key}"`}><div class="ck">${s==="approved"?"&#10003;":s==="returned"?"!":""}</div><div class="it"><b>${esc(i.title)}</b><span>${esc(i.short)}</span></div>${pill(i)}</a>`});
+  L.forEach(i=>{const s0=locked(i)?"":stOf(i.key);const s=s0==="waiting"||s0==="signing"?"submitted":s0==="visit_reply"?"returned":s0;h+=`<a class="item ${s}" ${locked(i)?'aria-disabled="true" style="cursor:default;opacity:.6"':`href="#${i.key}"`}><div class="ck">${s==="approved"?"&#10003;":s==="returned"?"!":""}</div><div class="it"><b>${esc(i.title)}</b><span>${esc(i.short)}</span></div>${pill(i)}</a>`});
   h+=`</div>`});
  if(REC.stage!=="verified"&&!closed){const leads=AP.ITEMS.filter(i=>i.kind==="lead");h+=`<div class="grp"><div class="gh"><div class="num">${svg("home")}</div><div class="gt"><b>Steps Benevolent House completes</b><span>You will see each one checked off here.</span></div></div>${leads.map(i=>{const s=stOf(i.key);return `<div class="item ${s==="approved"?"approved":""}"><div class="ck">${s==="approved"?"&#10003;":""}</div><div class="it"><b>${esc(i.title)}</b></div><span class="pill ${s==="approved"?"ok":"todo"}">${s==="approved"?"Done":"Not yet"}</span></div>`}).join("")}</div>`}
  h+=`<p class="fine" style="margin-top:22px">Your information is private. Only your household and Benevolent House staff can see it.</p>`;
  app.innerHTML=h;window.scrollTo(0,0)}
 
+let SIM=0;/* staff preview only: pretend this many days have passed */
+const NOW=()=>new Date(Date.now()+SIM*864e5);
+function simBar(){if(!PREVIEW||!REC.timeline_start)return "";const o=[[0,"Today"],[100,"At 3 months"],[160,"At 5 months"],[181,"After 6 months"]].map(([d,l])=>{const st=new Date(REC.timeline_start+"T12:00:00");const target=Math.max(0,Math.round((st.getTime()+d*864e5-Date.now())/864e5));return `<button class="btn sm ${SIM===(d?target:0)?"":"ghost"}" onclick="SIM=${d?target:0};home()">${l}</button>`}).join(" ");
+ return `<div class="card" style="background:#FFF4D6;border-color:#E9D28A"><b>Staff preview: see the timeline as the family will</b><div class="actions" style="margin-top:8px">${o}</div></div>`}
 function timelineNote(){if(!REC.timeline_start)return "";const add=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x};const L=x=>x.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
- const target=add(REC.timeline_start,90),close=new Date((REC.close_date||"")+"T12:00:00"),now=new Date();const left=Math.ceil((target-now)/864e5);
+ const target=add(REC.timeline_start,90),close=new Date((REC.close_date||"")+"T12:00:00"),now=NOW();const left=Math.ceil((target-now)/864e5);
  const late=now>target;return `<div class="${late?"notice":"tline"}" style="margin:14px 0 0;${late?"":"background:#F7F3EC;border-radius:12px;padding:12px 16px"}"><b>${late?"Your 3-month target date has passed.":"Your target: finish by "+esc(L(target))+"."}</b> ${late?`Applications that are not finished by <b>${esc(L(close))}</b> are closed. If you need help or a little more time, call us at ${OFFICE}.`:`That is ${left} days away. Most families finish in about 3 months, which keeps your trainings and documents from expiring before you are verified.`}</div>`}
 
 /* ---------- one item ---------- */
 function prefixKey(sec,P,k){return (sec.who==="hh"||/^hh|^ag|^ep|^ex/.test(k))&&sec.who==="hh"?k:P+k}
-function openItem(it){if(it.kind==="invites")return invPage(it);clearTimeout(SAVET);const A=ctx();CUR=it;FILES=[];SIGS={};DIRTY=false;
+function openItem(it){if(it.kind==="invites")return invPage(it);if(it.kind==="visit")return visitPage(it);clearTimeout(SAVET);const A=ctx();CUR=it;FILES=[];SIGS={};DIRTY=false;
  const r=ROWS[it.key];const st=stOf(it.key);const ro=PREVIEW||st==="approved"||st==="submitted"&&false||["verified","withdrawn","denied"].includes(REC.stage)&&st!=="returned";
  const D=Object.assign({},A.M,(r&&r.data)||{});
  let h=`<a href="#" class="back" onclick="leaveItem();return false">&larr; Back to my application</a><h1>${esc(it.title)}</h1>`;
@@ -256,7 +263,7 @@ function openItem(it){if(it.kind==="invites")return invPage(it);clearTimeout(SAV
  if(st==="draft")h+=`<div class="notice">You started this on ${esc(longD(r.updated_at))}. Pick up where you left off.</div>`;
  if(r&&r.files&&r.files.length)h+=`<p class="small"><b>${it.kind==="upload"?"Your files":st==="signing"?"Signed so far":"Your signed copy"}:</b> ${r.files.map((f,n)=>`<a href="#" class="ofile" data-p="${esc(f)}">${it.kind==="upload"?"file "+(n+1):n?"attachment "+n:"open the signed PDF"}</a>`).join(" · ")}</p>`;
  if(it.doc)h+=`<div class="card doc">${DOCS[it.doc](A)}</div>`;
- if(it.kind==="upload"){h+=`<div class="card doc"><p>${it.help||""}</p>${ro?"":uploadBox(it.key,true)}</div>`;
+ if(it.kind==="upload"){h+=`<div class="card doc"><p>${it.help||""}</p>${ro?"":uploadBox(it.key,true)}${it.exp?expBox(it,A,ro):""}</div>`;
   if(!ro)h+=`<div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Send to Benevolent House</button>${["up_pets","up_fire"].includes(it.key)?`<button class="btn ghost" id="na">${it.key==="up_pets"?"This does not apply to us":"Our city does not do these inspections"}</button>`:""}</div>`}
  if(it.kind==="form"||it.kind==="sign"){
   if(it.private&&!ro)h+=`<div class="priv">&#128274;<span>Private numbers you enter here go only into your signed PDF, which only your household and Benevolent House can open.</span></div>`;
@@ -268,7 +275,7 @@ function openItem(it){if(it.kind==="invites")return invPage(it);clearTimeout(SAV
  $$(".ofile").forEach(a=>a.onclick=e=>{e.preventDefault();openFile(a.dataset.p)});
  $$(".drop").forEach(wireDrop);$$(".sigbox canvas").forEach(sigInit);
  app.querySelectorAll("input,select,textarea").forEach(e=>{e.addEventListener("input",onEdit);e.addEventListener("change",onEdit)});
- applyShow();totals();
+ applyShow();totals();liveLists();
  if($("#send"))$("#send").onclick=()=>it.kind==="upload"?sendUpload():sendSigned(true);
  if($("#draft"))$("#draft").onclick=()=>saveDraft(true);
  if($("#na"))$("#na").onclick=notApplicable;
@@ -280,7 +287,20 @@ async function callMail(body){try{const ses=await BHC.session();const res=await 
 function leaveItem(){if(DIRTY&&CUR&&CUR.kind==="form"&&!PREVIEW)saveDraft(false);location.hash=""}
 window.addEventListener("beforeunload",e=>{if(DIRTY&&CUR&&CUR.kind==="form"&&!PREVIEW){saveDraft(false)}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&DIRTY&&CUR&&CUR.kind==="form"&&!PREVIEW)saveDraft(false)});
-function onEdit(){DIRTY=true;applyShow();totals();if(CUR&&CUR.kind==="form"&&!PREVIEW){clearTimeout(SAVET);SAVET=setTimeout(()=>saveDraft(false),5000)}}
+function ageText(dob){const a=ageOn(dob);return a==null||a<0||a>120?"":String(a)}
+function liveLists(){$$(".lrow").forEach(r=>{const d=r.querySelector('[data-c="dob"]'),a=r.querySelector('[data-c="age"]');if(d&&a)a.value=d.value?ageText(d.value):"";
+  const rel=r.querySelector('select[data-c="relation"]'),ot=r.querySelector('[data-c="other"]');if(rel&&ot){const on=rel.value==="Other";ot.closest("div").style.opacity=on?1:.45;ot.disabled=!on;if(!on)ot.value=""}});
+ $$('.lst[data-res="1"]').forEach(box=>{const out=document.getElementById("res_"+box.id);if(out)out.innerHTML=resSummary(box).html})}
+const ym=v=>{const m=/^(\d{4})-(\d{2})$/.exec(v||"");return m?(+m[1])*12+(+m[2]-1):null};
+const ymText=n=>new Date(Math.floor(n/12),n%12,1).toLocaleDateString("en-US",{month:"short",year:"numeric"});
+function resSummary(box){const now=new Date(),cur=now.getFullYear()*12+now.getMonth(),start=cur-119;const cov=new Set();let bad=0,rows=0;
+ box.querySelectorAll(".lrow").forEach(r=>{const g=c=>{const e=r.querySelector(`[data-c="${c}"]`);return e?e.value.trim():""};if(!Object.values({a:g("from"),b:g("street")}).some(x=>x))return;rows++;
+  const f=ym(g("from")),t=g("to")?ym(g("to")):cur;if(f==null||t==null||t<f){bad++;return}for(let m=Math.max(f,start);m<=Math.min(t,cur);m++)cov.add(m)});
+ const gaps=[];let g0=null;for(let m=start;m<=cur;m++){if(!cov.has(m)){if(g0==null)g0=m}else if(g0!=null){gaps.push([g0,m-1]);g0=null}}if(g0!=null)gaps.push([g0,cur]);
+ const n=cov.size,yrs=Math.floor(n/12),mos=n%12,ok=n>=119&&!bad;
+ const html=`<b style="color:${ok?"var(--green-dk)":"var(--brown-dk)"}">${ok?"&#10003; ":""}Covered: ${yrs} ${yrs===1?"year":"years"}${mos?" "+mos+" "+(mos===1?"month":"months"):""} of the last 10 years</b>${bad?`<div class="small" style="color:var(--red)">Check the dates: each address needs a From month, and To must come after From.</div>`:""}${!ok&&gaps.length?`<div class="small">Still missing: ${gaps.slice(0,4).map(([a,b])=>a===b?ymText(a):ymText(a)+" to "+ymText(b)).join("; ")}${gaps.length>4?" and more":""}</div>`:""}`;
+ return {ok,html,rows}}
+function onEdit(){DIRTY=true;applyShow();totals();liveLists();if(CUR&&CUR.kind==="form"&&!PREVIEW){clearTimeout(SAVET);SAVET=setTimeout(()=>saveDraft(false),5000)}}
 
 function people(sec,A){if(sec.who==="cg"){const nm=CUR&&CUR.key==="application"&&A.names.length<2?A.names.concat([REC.name2||"Second caregiver"]):A.names;return nm.map((n,i)=>({P:"cg"+(i+1),title:n,i}))}if(sec.who==="hm")return A.hm.map((m,i)=>({P:"hm"+(i+1),title:m.name,i,m}));return [{P:"",title:"",i:0}]}
 function renderSection(it,sec,si,A,D,ro){let h="";people(sec,A).forEach(pp=>{
@@ -301,16 +321,16 @@ function fieldHtml(f,k,o,ro){const[,l,t,req,opts,x]=f;const X=x||{};const v=o.v;
  else if(t==="radio")inner=`<div class="lab ${req?"req":""}" id="${id}_l">${esc(l)}</div>${help}<div class="opts" role="radiogroup" aria-labelledby="${id}_l">${opts.map(op=>`<label><input type="radio" name="${id}" value="${esc(op)}" ${op===v?"checked":""} ${dis}> ${esc(op)}</label>`).join("")}</div>`;
  else if(t==="checks"){const arr=Array.isArray(v)?v:[];inner=`<div class="lab ${req?"req":""}" id="${id}_l">${esc(l)}</div>${help}<div class="opts" role="group" aria-labelledby="${id}_l">${opts.map(op=>`<label><input type="checkbox" name="${id}" value="${esc(op)}" ${arr.includes(op)?"checked":""} ${dis}> ${esc(op)}</label>`).join("")}</div>`}
  else if(t==="textarea")inner=lab+help+`<textarea id="${id}" ${dis}>${esc(v||"")}</textarea>`;
- else if(t==="list")inner=`<div class="lab ${req?"req":""}">${esc(l)}</div>${help}<div class="lst" id="${id}" data-k="${k}" data-min="${X.min||1}">${(Array.isArray(v)&&v.length?v:[{}]).map(rw=>listRow(X.cols,rw,ro)).join("")}</div>${ro?"":`<button type="button" class="btn sm ghost addrow" onclick="addRow('${k}')">+ Add another</button>`}`;
+ else if(t==="list")inner=`<div class="lab ${req?"req":""}">${esc(l)}</div>${help}<div class="lst" id="${id}" data-k="${k}" data-min="${X.min||1}" ${X.residence?'data-res="1"':""}>${(Array.isArray(v)&&v.length?v:[{}]).map(rw=>listRow(X.cols,rw,ro)).join("")}</div>${ro?"":`<button type="button" class="btn sm ghost addrow" onclick="addRow('${k}')">+ Add another</button>`}${X.residence?`<div class="total" id="res_${id}" style="display:block;font-weight:400"></div>`:""}`;
  else if(t==="money")inner=lab+help+`<div class="money"><input type="text" inputmode="decimal" id="${id}" value="${esc(v==null?"":v)}" ${dis} data-money="1"></div>`;
  else if(t==="file")inner=`<div class="lab ${req?"req":""}">${esc(l)}</div>`+(ro?"":uploadBox(k,true));
  else{const ty={tel:"tel",email:"email",date:"date",number:"number"}[t]||"text";const im=t==="ssn"||t==="digits"?'inputmode="numeric" autocomplete="off"':"";
   inner=lab+help+`<input type="${ty}" id="${id}" value="${t==="ssn"||t==="digits"?"":esc(v==null?"":v)}" ${im} ${t==="ssn"?'placeholder="XXX-XX-XXXX" maxlength="11"':""} ${dis}>`}
  return `<div class="fld" data-k="${k}" data-t="${t}" data-req="${req?1:0}" data-label="${esc(l)}" ${o.show?`data-show="${esc(o.show)}"`:""}>${inner}</div>`}
 function listRow(cols,rw,ro){const dis=ro?"disabled":"";const n=cols.length;
- return `<div class="lrow" style="grid-template-columns:repeat(auto-fit,minmax(${n>4?150:180}px,1fr))">${cols.map(([ck,cl,ct,co])=>`<div><span class="cl">${esc(cl)}</span>${ct==="select"?`<select data-c="${ck}" aria-label="${esc(cl)}" ${dis}><option value="">Choose…</option>${co.map(op=>`<option ${op===rw[ck]?"selected":""}>${esc(op)}</option>`).join("")}</select>`:`<input type="${ct==="date"?"date":ct==="tel"?"tel":ct==="email"?"email":"text"}" ${ct==="money"?'inputmode="decimal" data-money="1"':""} data-c="${ck}" aria-label="${esc(cl)}" value="${esc(rw[ck]||"")}" ${dis}>`}</div>`).join("")}${ro?"":`<button type="button" class="rm" onclick="rmRow(this)">Remove</button>`}</div>`}
+ return `<div class="lrow" style="grid-template-columns:repeat(auto-fit,minmax(${n>4?150:180}px,1fr))">${cols.map(([ck,cl,ct,co])=>`<div><span class="cl">${esc(cl)}</span>${ct==="age"?`<input type="text" data-c="age" readonly tabindex="-1" aria-label="${esc(cl)}" value="${esc(rw.dob?ageText(rw.dob):"")}" style="background:#F7F3EC">`:ct==="select"?`<select data-c="${ck}" aria-label="${esc(cl)}" ${dis}><option value="">Choose…</option>${co.map(op=>`<option ${op===rw[ck]?"selected":""}>${esc(op)}</option>`).join("")}</select>`:`<input type="${ct==="date"?"date":ct==="month"?"month":ct==="tel"?"tel":ct==="email"?"email":"text"}" ${ct==="month"?'placeholder="YYYY-MM"':""} ${ct==="money"?'inputmode="decimal" data-money="1"':""} data-c="${ck}" aria-label="${esc(cl)}" value="${esc(rw[ck]||"")}" ${dis}>`}</div>`).join("")}${ro?"":`<button type="button" class="rm" onclick="rmRow(this)">Remove</button>`}</div>`}
 function colsOf(k){const it=CUR;for(const s of it.sections||[])for(const f of s.f){if(f[2]==="list"&&(k===f[0]||k.endsWith(f[0])))return f[5].cols}return []}
-function addRow(k){const box=document.getElementById("f_"+k);box.insertAdjacentHTML("beforeend",listRow(colsOf(k),{},false));box.lastElementChild.querySelectorAll("input,select").forEach(e=>{e.addEventListener("input",onEdit);e.addEventListener("change",onEdit)});box.lastElementChild.querySelector("input,select").focus();onEdit()}
+function addRow(k){const box=document.getElementById("f_"+k);box.insertAdjacentHTML("beforeend",listRow(colsOf(k),{},false));box.lastElementChild.querySelectorAll("input,select").forEach(e=>{e.addEventListener("input",onEdit);e.addEventListener("change",onEdit)});box.lastElementChild.querySelector("input:not([readonly]),select").focus();onEdit()}
 function rmRow(b){const box=b.closest(".lst");if(box.children.length<=1){b.closest(".lrow").querySelectorAll("input,select").forEach(e=>e.value="")}else b.closest(".lrow").remove();onEdit()}
 
 function valOf(fl){const k=fl.dataset.k,t=fl.dataset.t;
@@ -332,13 +352,15 @@ function totals(){if(!CUR||CUR.key!=="finance"||!$("#tIn"))return;const o=readAl
 /* ---------- validation ---------- */
 function validate(it,o){$$(".miss").forEach(e=>e.classList.remove("miss"));const miss=[];
  $$(".fld").forEach(fl=>{if(gone(fl)||fl.dataset.req!=="1")return;const t=fl.dataset.t,v=valOf(fl);let bad=false;
-  if(t==="list"){const min=+(fl.querySelector(".lst").dataset.min||1);const rows=v||[];bad=rows.length<min||rows.some(r=>Object.entries(r).some(([c,x])=>!x&&c!=="email"))}
+  if(t==="list"){const L=fl.querySelector(".lst");const min=+(L.dataset.min||1);const rows=v||[];bad=rows.length<min||rows.some(r=>Object.entries(r).some(([c,x])=>!x&&c!=="age"&&!(c==="email"&&L.dataset.k!=="hhAdultKids")&&!(c==="to"&&L.dataset.res)&&!(c==="other"&&r.relation!=="Other")));
+   if(!bad&&L.dataset.res&&!resSummary(L).ok){bad=true;fl.classList.add("miss");miss.push(fl);fl.dataset.resbad="1";return}}
   else if(t==="checks")bad=!v.length;else if(t==="file")bad=!FILES.some(f=>f.k===fl.dataset.k)&&!(ROWS[it.key]&&ROWS[it.key].files.length>1);else bad=!v;
   if(t==="ssn"&&v&&v.replace(/\D/g,"").length!==9){bad=true}
   if(fl.dataset.k.endsWith("routing")&&v&&!/^\d{9}$/.test(v.replace(/\D/g,"")))bad=true;
   if(bad){fl.classList.add("miss");miss.push(fl)}});
  if(it.agree)AGREEMENTS.forEach(a=>{if(!o[a.k]){const e=$("#ag_"+a.k).closest(".ok");e.classList.add("miss");miss.push(e)}});
  if(it.key==="references"){const R=o.hhReferences||[];if(!R.some(r=>r.related==="Related")||R.filter(r=>r.related==="Not related").length<2)return {msg:"Please list at least one relative and at least two people who are not related to you.",el:$('.fld[data-k="hhReferences"]')}}
+ if(miss.some(f=>f.dataset.resbad)){const f=miss.find(x=>x.dataset.resbad);delete f.dataset.resbad;return {msg:"Your addresses must cover the full 10 years with no gaps. The total under your addresses shows what is still missing.",el:f}}
  if(miss.length)return {msg:`Please complete the ${miss.length===1?"highlighted question":miss.length+" highlighted questions"}.`,el:miss[0]};return null}
 
 /* ---------- drafts ---------- */
@@ -401,8 +423,12 @@ function drawFiles(){$$(".flist").forEach(ul=>{const k=ul.id.slice(3);ul.innerHT
 async function uploadAll(prefix){const out=[];for(const x of FILES){const ext=(x.f.name.split(".").pop()||"pdf").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"pdf";const path=`${REC.id}/${prefix}-${x.k}-${Date.now()}-${out.length+1}.${ext}`;
  const{error}=await sb().storage.from("applicants").upload(path,x.f,{contentType:x.f.type||"application/octet-stream",upsert:false});if(error)throw new Error("Upload failed: "+error.message);out.push(path)}return out}
 async function sendUpload(){if(BUSY||PREVIEW)return;const it=CUR,er=$("#er");er.textContent="";if(!FILES.length){er.textContent="Please choose a file first.";return}
+ let exps=null;if(it.exp){exps=$$(".exprow").map(r=>({label:r.querySelector(".x_who").value.trim(),date:r.querySelector(".x_date").value})).filter(x=>x.label||x.date);
+  if(!exps.length||exps.some(x=>!x.label||!x.date)){er.textContent=`Please add the ${it.exp.date.toLowerCase()} date for each one.`;$(".expbox").scrollIntoView({behavior:"smooth",block:"center"});return}}
  BUSY=true;const b=$("#send");b.disabled=true;b.textContent="Uploading…";
- try{const ok=await ensureEsign();if(!ok)throw new Error("Please start with the consent to sign electronically");const paths=await uploadAll(it.key);const prev=ROWS[it.key]&&ROWS[it.key].status!=="returned"&&!(ROWS[it.key].data||{}).not_applicable?(ROWS[it.key].files||[]):[];const{data,error}=await sb().rpc("ap_submit",{p_item:it.key,p_data:{},p_files:prev.concat(paths),p_signers:[],p_final:true});if(error)throw new Error(error.message);ROWS[it.key]=data;toast("Uploaded. Thank you!");location.hash=""}
+ try{const ok=await ensureEsign();if(!ok)throw new Error("Please start with the consent to sign electronically");const paths=await uploadAll(it.key);const prev=ROWS[it.key]&&ROWS[it.key].status!=="returned"&&!(ROWS[it.key].data||{}).not_applicable?(ROWS[it.key].files||[]):[];const{data,error}=await sb().rpc("ap_submit",{p_item:it.key,p_data:exps?{expirations:exps}:{},p_files:prev.concat(paths),p_signers:[],p_final:true});if(error)throw new Error(error.message);ROWS[it.key]=data;
+  if(exps){const rows=exps.map(x=>{let d=x.date;if(it.exp.plusYear){const t=new Date(d+"T12:00:00");t.setFullYear(t.getFullYear()+1);d=t.toISOString().slice(0,10)}return {label:it.exp.label+": "+x.label,expires:d}});await sb().rpc("ap_set_expirations",{p_item:it.key,p_rows:rows});await loadVis()}
+  toast("Uploaded. Thank you!");location.hash=""}
  catch(x){er.textContent=(x.message||x)+".";b.disabled=false;b.textContent="Send to Benevolent House"}finally{BUSY=false}}
 async function ensureEsign(){return !!(ROWS.esign&&ROWS.esign.status!=="returned")||(toast("First, agree to sign electronically."),location.hash="esign",false)}
 async function notApplicable(){if(BUSY||PREVIEW)return;const it=CUR;const note=it.key==="up_pets"?"No pets":"City does not inspect homes";
@@ -478,8 +504,8 @@ function invPage(it){clearTimeout(SAVET);CUR=it;DIRTY=false;const A=ctx();const 
   P.forEach((p,i)=>{const v=V.find(x=>x.name.toLowerCase()===p.name.toLowerCase());const sub=[p.relation,p.age!=null?"age "+p.age:""].filter(Boolean).join(" · ");
    if(v){h+=invRow(Object.assign({},v,{relation:sub,years:""}));return}
    h+=`<div class="inv" style="display:block"><div class="who2"><b>${esc(p.name)}</b><span>${esc(sub)}</span></div>${ro?`<span class="pill todo">Not started</span>`:`
-    <div class="addf" data-p="${i}" style="margin:10px 0 0"><div class="row3"><div><label>${esc(first(p.name))}'s email</label><input type="email" data-f="email" autocomplete="off"></div></div>
-    <div class="err" role="alert"></div><div class="actions" style="margin-top:8px"><button class="btn sm" data-link="${i}">Email ${esc(first(p.name))} a link</button>${it.sub==="household"?`<span class="muted small">or</span><button class="btn sm ghost" data-tog="${i}">Fill it out together now</button>`:""}</div></div>`}</div>`});
+    <div class="addf" data-p="${i}" style="margin:10px 0 0"><div class="row3"><div><label>${esc(first(p.name))}'s email</label><input type="email" data-f="email" autocomplete="off" value="${esc(p.email||"")}"></div></div>
+    <div class="err" role="alert"></div><div class="actions" style="margin-top:8px"><button class="btn sm" data-link="${i}">Email ${esc(first(p.name))} a link</button><span class="muted small">or</span><button class="btn sm ghost" data-tog="${i}">${it.sub==="household"?"Fill it out together now":"No email? Fill it out with them now"}</button></div></div>`}</div>`});
   h+=`<p class="small muted" style="margin-top:14px">Has someone moved in or out? Please call us at ${OFFICE} so we can update your application.</p>`}
  app.innerHTML=h;window.scrollTo(0,0);
  const busy=b=>{b.disabled=true;b.dataset.t=b.textContent;b.textContent="Sending…"},free=b=>{b.disabled=false;b.textContent=b.dataset.t};
@@ -492,16 +518,16 @@ function invPage(it){clearTimeout(SAVET);CUR=it;DIRTY=false;const A=ctx();const 
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return er.textContent="Please enter a valid email address.";if(!(await esignOk()))return;busy(b);
   const r=await sb().rpc("ap_invite_add",{p_kind:it.sub,p_name:p.name,p_email:em,p_phone:null,p_relation:p.relation,p_years:null,p_related:null,p_mode:"link"});
   if(r.error){free(b);return er.textContent=r.error.message}const j=await callMail({mode:"invite",id:r.data});await loadInv();invPage(it);toast(j.sent?`Sent to ${first(p.name)}.`:`Saved, but the email did not send: ${j.error||""}`)});
- $$("[data-tog]").forEach(b=>b.onclick=async()=>{if(!(await esignOk()))return;together(it,AP.hhPeople(A)[+b.dataset.tog])});
+ $$("[data-tog]").forEach(b=>b.onclick=async()=>{if(!(await esignOk()))return;together(it,(it.sub==="household"?AP.hhPeople(A):AP.adultKids(A))[+b.dataset.tog])});
  $$("[data-send]").forEach(a=>a.onclick=async e=>{e.preventDefault();a.textContent="Sending…";const j=await callMail({mode:"invite",id:a.dataset.send});await loadInv();invPage(it);toast(j.sent?"Sent.":"Not sent: "+(j.error||"please try again"))});
  $$("[data-rm]").forEach(a=>a.onclick=async e=>{e.preventDefault();if(!confirmRm())return;const r=await sb().rpc("ap_invite_cancel",{p_id:a.dataset.rm});if(r.error)return toast(r.error.message);await loadInv();invPage(it);toast("Removed.")})}
 function confirmRm(){return window.confirm?window.confirm("Remove this person? Their link will stop working."):true}
 async function esignOk(){if(ROWS.esign&&ROWS.esign.status!=="returned")return true;toast("First, agree to sign electronically.");location.hash="esign";return false}
 /* a household questionnaire filled out together, such as a parent with a young child */
-function together(parent,p){clearTimeout(SAVET);const A=ctx();const Qd=APQ.household;const secs=Qd.sections({}).map(x=>Object.assign({},x,{who:"hh"}));
+function together(parent,p){clearTimeout(SAVET);const A=ctx();const kind=parent.sub==="adult_child"?"adult_child":"household";const Qd=APQ[kind];const secs=Qd.sections({}).map(x=>Object.assign({},x,{who:"hh"}));
  const it={key:"together",kind:"qform",title:"Household member questionnaire",sections:secs};CUR=it;FILES=[];SIGS={};DIRTY=false;
- const D={hmName:p.name,hmRelation:p.relation,hmYoung:p.age!=null?(p.age<=10?"A child 10 or younger (a parent may help)":"Someone 11 or older"):""};
- let h=`<a href="#" class="back" id="tback">&larr; Back to household questionnaires</a><h1>Questionnaire for ${esc(p.name)}</h1><div class="card doc"><p>Sit down together and fill this out with ${esc(first(p.name))}. For a young child, ask each question and write their answers in their own words. There are no right or wrong answers.</p></div>`;
+ const D={acName:p.name,acRelation:p.relation,hmName:p.name,hmRelation:p.relation,hmYoung:p.age!=null?(p.age<=10?"A child 10 or younger (a parent may help)":"Someone 11 or older"):""};
+ let h=`<a href="#" class="back" id="tback">&larr; Back to ${kind==="household"?"household":"adult children"} questionnaires</a><h1>Questionnaire for ${esc(p.name)}</h1><div class="card doc">${kind==="household"?`<p>Sit down together and fill this out with ${esc(first(p.name))}. For a young child, or anyone who needs help, ask each question and write their answers in their own words. There are no right or wrong answers.</p>`:`<p>Hand your phone or computer to ${esc(first(p.name))} so they can answer in their own words. Their answers go to Benevolent House.</p>`}</div>`;
  secs.forEach((sec,si)=>{h+=renderSection(it,sec,si,A,D,false)});
  h+=`<div class="sign"><h2 style="margin-top:0">Finish</h2><p>${esc(Qd.attest)}</p><div class="sigp"><div class="fld"><label for="tg_nm" class="req">Name of the person filling this out</label><input type="text" id="tg_nm" autocomplete="name"></div></div>
   <div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Send to Benevolent House</button></div></div>`;
@@ -510,7 +536,7 @@ function together(parent,p){clearTimeout(SAVET);const A=ctx();const Qd=APQ.house
  $("#send").onclick=async()=>{if(BUSY)return;const er=$("#er");er.textContent="";const o=readAll();const bad=validate(it,o);if(bad){er.textContent=bad.msg;bad.el&&bad.el.scrollIntoView({behavior:"smooth",block:"center"});return}
   const nm=$("#tg_nm").value.trim();if(nm.length<3){er.textContent="Please type the name of the person filling this out.";return}
   BUSY=true;const b=$("#send");b.disabled=true;b.textContent="Sending…";
-  try{const r=await sb().rpc("ap_invite_add",{p_kind:"household",p_name:p.name,p_email:null,p_phone:null,p_relation:p.relation,p_years:null,p_related:null,p_mode:"together"});if(r.error)throw r.error;
+  try{const r=await sb().rpc("ap_invite_add",{p_kind:kind,p_name:p.name,p_email:null,p_phone:null,p_relation:p.relation,p_years:null,p_related:null,p_mode:"together"});if(r.error)throw r.error;
    const r2=await sb().rpc("ap_invite_together",{p_id:r.data,p_data:Object.assign(o,{signed_name:nm,signed_at:new Date().toISOString()})});if(r2.error)throw r2.error;
    DIRTY=false;await loadInv();invPage(parent);toast("Sent. Thank you!")}catch(x){er.textContent=(x.message||x)+".";b.disabled=false;b.textContent="Send to Benevolent House"}finally{BUSY=false}}}
 
@@ -519,7 +545,7 @@ const AP_RES={tab:"For applicants",intro:"The forms, rules and policies you need
  {h:"Forms for your application",items:[
   {t:"Physician's statement",n:"Take this to your doctor. One for each caregiver.",u:"/apply/forms/BH-Physician-Statement.pdf"},
   {t:"Texas Form 2985, Affidavit for Applicants",n:"Sign it in front of a notary. Benevolent House staff are notaries and can sign it with you at no cost.",u:"https://fhb.hhs.texas.gov/forms/2000-2999/form-2985-affidavit-applicants-employment-a-licensed-operation-or-registered-child-care-home"},
-  {t:"Order your Texas driving record",n:"A certified 3-year record (Type 2A) from the Texas Department of Public Safety.",u:"https://txapps.texas.gov/tolapp/txldrcdr/TXDPSLicenseeManager"}]},
+  {t:"Order your Texas driving record",n:"Choose the 3-Year History Record (Type 2), $6, from the Texas Department of Public Safety.",u:"https://txapps.texas.gov/tolapp/txldrcdr/TXDPSLicenseeManager"}]},
  {h:"Rules every Benevolent House home follows",items:[
   {t:"Texas Minimum Standards for Child-Placing Agencies (Chapter 749)",n:"The state rules for foster and adoptive homes.",u:"https://www.hhs.texas.gov/providers/protective-services-providers/child-placing-agency-minimum-standards"},
   {t:"Benevolent House Policies and Procedures Manual",n:"The full caregiver handbook.",u:"/files/BH-Policies-and-Procedures-Manual.pdf"},
@@ -547,11 +573,17 @@ const AP_FAQ={tab:"Questions and answers",intro:"The questions families ask us m
   "A clean yard free of trash and hazards, and a fence or barrier around any pool or hot tub",
   "Current vaccination records for your dogs and cats",
   "Your floor plan sketch with the exits marked"],stepsTitle:"Have these in place:",after:"Your checklist asks you to upload your floor plan and home photos before the walk-through, so we can help you spot anything ahead of time."},
- {h:"Who needs a background check?",body:"Each caregiver, and everyone 14 or older who lives in your home or stays or visits regularly. The portal asks for each person's information when you list them in your application. Adults 18 and older are also fingerprinted."},
+ {h:"Who can apply?",body:"Adults 18 or older, whether single, married or partnered, renting or owning their home. A spouse or partner who lives in the home applies too. Each caregiver needs a background check, pre-service training and CPR and First Aid."},
+ {h:"Who needs a background check?",body:"Each caregiver, and everyone 14 or older who lives in your home or stays or visits regularly. The portal asks for each person's information when you list them in your application."},
+ {h:"How does fingerprinting work?",body:"Everyone 18 and older is fingerprinted. You do not need to call anyone: after Benevolent House submits the background checks, the state emails each person instructions to schedule fingerprinting online, at a location, day and time that works for them. That is why we ask for each adult's email address. Watch for that email, and check your spam folder."},
  {h:"Who fills out a questionnaire?",body:"Everyone age 3 and older who lives in your home, and each of your adult children who live elsewhere. You send each person a link from your checklist, or fill one out together with a younger child. You can see when each one is finished."},
  {h:"How do references work?",body:"You need at least 1 family reference and 2 community references, and you may add up to 2 family and 5 community references. Enter each person's name and email in your checklist and press Send. We send them a short form, and you can see when each one is finished. Their answers are confidential."},
  {h:"What trainings do we take?",body:"Your pre-service trainings are on your Trainings page, and each caregiver completes their own. You also need current CPR and First Aid covering infants, children and adults. Benevolent House teaches CPR and First Aid, so call us to join a class."},
- {h:"How much does it cost?",body:"A few items have small outside fees, such as your driving record (about $10), TB tests, a fire inspection in cities that charge for one, and a notary if you do not use ours. Benevolent House staff are notaries and can notarize your affidavit at no cost."},
+ {h:"How much does it cost?",steps:[
+  "<b>Driving record:</b> $6 from the Texas Department of Public Safety. Choose the 3-Year History Record (Type 2); there are several record types, and the others cost more or are not the one we need.",
+  "<b>TB test:</b> the cost depends on your provider and what your insurance covers.",
+  "<b>Fire inspection:</b> the fee depends on your city or county. Some do not charge.",
+  "<b>Notary for your affidavit:</b> free with Benevolent House, because our staff are notaries."],stepsTitle:"A few items have outside costs:"},
  {h:"Will we be paid?",body:"Once a child is placed, you receive a daily reimbursement for the child's care, such as food, clothing, personal needs and transportation. It arrives on or before the 28th of the next month. It is not income for household bills, and Benevolent House does not pay families' rent, utilities or other personal bills. The first payment can come four to eight weeks after a child arrives, so plan ahead."},
  {h:"Can we choose the age of the child?",body:"Yes. You tell us the ages and number of children you feel ready for, and your verification is written for those. We talk it through together during your home study."},
  {h:"What happens after we are verified?",body:"Your home is open for placements that match your verification. When we call about a child, you can ask questions and take a moment to decide. Read Your First 30 Days in Resources so you know what the first month looks like."}]};
@@ -562,6 +594,32 @@ function resourcesView(ti){const R=[AP_RES,AP_FAQ].concat((window.BH_RESOURCES||
  <div class="rtabs" role="tablist">${R.map((x,i)=>`<button role="tab" aria-selected="${i===ti}" onclick="resourcesView(${i})">${esc(x.tab)}</button>`).join("")}</div>${T.intro?`<p>${esc(T.intro)}</p>`:""}`+
  T.sections.map(sec=>`<div class="rsec${sec.feature?" feature":""}"><h3>${esc(sec.h)}</h3>${sec.body?`<p style="margin:0 0 6px">${sec.body}</p>`:""}${sec.steps?`<p style="margin-bottom:0"><b>${esc(sec.stepsTitle||"")}</b></p><ol>${sec.steps.map(x=>`<li>${x}</li>`).join("")}</ol>`:""}${sec.after?`<p style="margin:6px 0 0">${sec.after}</p>`:""}${sec.items&&sec.items.length?`<ul class="rlinks">${sec.items.map(link).join("")}</ul>`:""}</div>`).join("");
  app.innerHTML=h;$$(".tnav a").forEach(a=>a.classList.toggle("on",a.id==="tnRes"));window.scrollTo(0,0)}
+
+/* ---------- expiration dates at upload ---------- */
+function expBox(it,A,ro){const prev=((ROWS[it.key]||{}).data||{}).expirations||[];const names=it.exp.ppl==="cg"?A.names:[];const rows=prev.length?prev:(names.length?names.map(n=>({label:n})):[{}]);
+ const row=x=>`<div class="kidrow exprow" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end;padding:8px 0"><div><label style="font-weight:700;font-size:.9rem">${esc(it.exp.per)}</label><input type="text" class="x_who" value="${esc(x.label||"")}" ${ro?"disabled":""}></div><div><label style="font-weight:700;font-size:.9rem">${esc(it.exp.date)}</label><input type="date" class="x_date" value="${esc(x.date||"")}" ${ro?"disabled":""}></div></div>`;
+ return `<div class="expbox" style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px"><b>${it.exp.plusYear?"Test dates":"Expiration dates"}</b><p class="small muted" style="margin:2px 0 6px">We use these dates to remind you before anything expires, now and after your home is verified.</p><div id="exprows">${rows.map(row).join("")}</div>${ro?"":`<button type="button" class="btn sm ghost" onclick="document.getElementById('exprows').insertAdjacentHTML('beforeend',${JSON.stringify(row({})).replace(/"/g,"&quot;")})">+ Add another</button>`}</div>`}
+
+/* ---------- scheduling a walk-through ---------- */
+const ord=d=>{const n=d.getDate(),s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+function whenLong(iso){if(!iso)return "";const d=new Date(iso);return d.toLocaleDateString("en-US",{weekday:"long"})+", "+d.toLocaleDateString("en-US",{month:"long"})+" "+ord(d)+" at "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}
+function whenShort(iso){if(!iso)return "";const d=new Date(iso);return d.toLocaleDateString("en-US",{month:"numeric",day:"numeric"})+", "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}
+function visitPage(it){clearTimeout(SAVET);CUR=it;DIRTY=false;const v=VIS[it.visit];const ro=PREVIEW||["verified","withdrawn","denied"].includes(REC.stage);const what=it.visit==="final"?"final walk-through":"walk-through";
+ let h=`<a href="#" class="back" onclick="location.hash='';return false">&larr; Back to my application</a><h1>${esc(it.title)}</h1>`;
+ h+=`<div class="card doc"><p>A Benevolent House staff member comes to your home for your ${what}. Offer a few days and times that work for you. Benevolent House confirms one, or offers other times, right here. You will get an email each time something changes.</p>${it.visit==="walk1"?`<p>Before the visit, walk through your home with the <a href="#homecheck">Home readiness checklist</a> so you know exactly what we will look at.</p>`:""}</div>`;
+ if(v&&v.status==="confirmed")h+=`<div class="okbox"><b>Your ${what} is scheduled for ${esc(whenLong(v.confirmed_at))}.</b>${v.note?"<br>"+esc(v.note):""}</div>`;
+ else if(v&&v.status==="family")h+=`<div class="notice"><b>You offered these times.</b> Benevolent House will confirm one or offer others.<ul>${(v.options||[]).map(o=>`<li>${esc(whenLong(o))}</li>`).join("")}</ul>${v.note?`<p class="small">Your note: ${esc(v.note)}</p>`:""}</div>`;
+ else if(v&&v.status==="staff"&&!ro)h+=`<div class="retbox"><b>Benevolent House offered these times. Please pick one:</b>${v.note?`<p class="small" style="margin:4px 0">${esc(v.note)}</p>`:""}<div class="opts" style="margin:10px 0">${(v.options||[]).map((o,i)=>`<label><input type="radio" name="pick" value="${esc(o)}" ${i?"":"checked"}> ${esc(whenLong(o))}</label>`).join("")}</div><button class="btn" id="pickBtn">Confirm this time</button></div>`;
+ if(!ro){const t=v&&v.status==="confirmed"?"Need a different time? Offer new times":v&&v.status==="staff"?"None of these work? Offer other times":v?"Change the times you offered":"Offer times that work for you";
+  h+=`<section class="sec"><h2>${t}</h2><p class="small muted">Offer up to three. Mornings, afternoons and evenings are all fine; tell us what works for your family.</p><div id="opts">${[0,1,2].map(i=>`<div class="fld"><label for="o${i}">Option ${i+1}${i?" (optional)":""}</label><input type="datetime-local" id="o${i}" step="900"></div>`).join("")}</div>
+  <div class="fld"><label for="vnote">Anything we should know? (optional)</label><textarea id="vnote" placeholder="For example: we have a dog; please call when you arrive"></textarea></div><div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="offerBtn">Send these times</button></div></section>`}
+ app.innerHTML=h;window.scrollTo(0,0);
+ if($("#pickBtn"))$("#pickBtn").onclick=async()=>{const pk=$('input[name="pick"]:checked');if(!pk)return;const b=$("#pickBtn");b.disabled=true;const{error}=await sb().rpc("ap_visit",{p_applicant:null,p_kind:it.visit,p_options:null,p_pick:pk.value,p_note:null});if(error){b.disabled=false;return toast(error.message)}
+  callMail({mode:"visit",kind:it.visit});await loadVis();visitPage(it);toast("Confirmed. We will see you then!")};
+ if($("#offerBtn"))$("#offerBtn").onclick=async()=>{const er=$("#er");er.textContent="";const now=Date.now();const opts=[0,1,2].map(i=>$("#o"+i).value).filter(Boolean).map(x=>new Date(x));
+  if(!opts.length)return er.textContent="Please choose at least one day and time.";if(opts.some(d=>isNaN(d)||d.getTime()<now+864e5))return er.textContent="Please choose times at least one day from now.";
+  const b=$("#offerBtn");b.disabled=true;const{error}=await sb().rpc("ap_visit",{p_applicant:null,p_kind:it.visit,p_options:opts.map(d=>d.toISOString()),p_pick:null,p_note:$("#vnote").value.trim()||null});if(error){b.disabled=false;return er.textContent=error.message}
+  callMail({mode:"visit",kind:it.visit});await loadVis();visitPage(it);toast("Sent. We will confirm a time with you.")}}
 
 boot();
 </script>
