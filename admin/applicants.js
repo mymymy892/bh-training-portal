@@ -131,6 +131,7 @@ function drawOne(id){OPEN=id;const a=LIST.find(x=>x.id===id);if(!a){drawBoard();
   <p><a class="btn ghost sm" href="/apply/?as=${a.id}" target="_blank" rel="noopener">See what the family sees</a></p></div></div>`;
  if(nextS){const cur=AP.ITEMS.filter(i=>i.stage===a.stage&&(!i.when||i.when(A)));const open=cur.filter(i=>!rows[i.key]||rows[i.key].status!=="approved");
   h+=open.length?`<div class="small muted" style="margin:-6px 0 10px">Still open in this stage: ${open.map(i=>esc(i.title)).join(", ")}.</div>`:(cur.length?`<div class="card" style="background:#E3F3E9;border-color:#BFDCC9"><b>Everything in ${esc(AP.stageName(a.stage))} is approved.</b> This family is ready to move to ${esc(AP.stageName(nextS))}.</div>`:"")}
+ h+=finishCard(a);
  STAGES_UI(a).forEach(([sk,st])=>{const L=AP.ITEMS.filter(i=>i.stage===sk&&(!i.when||i.when(A)));if(!L.length&&sk!=="training")return;
   h+=`<h2>${esc(st)}</h2>`;
   if(sk==="training")h+=`<div class="card"><b>Pre-service trainings</b>${T.ppl.length?`<div class="tscroll"><table class="hometable"><thead><tr><th>Training</th>${T.ppl.map(p=>`<th>${esc(p.full_name||p.email)}</th>`).join("")}</tr></thead><tbody>${T.pre.map(cc=>`<tr><td>${esc(cc.title)}</td>${T.ppl.map(p=>{const d=T.done(p,cc.code);return `<td>${d?"&#10003; "+fmt(d.completed_at):'<span class="muted">Not yet</span>'}</td>`}).join("")}</tr>`).join("")}</tbody></table></div>`:`<p class="small muted">Neither caregiver has signed in to the portal yet, so no trainings show here.</p>`}</div>`;
@@ -143,6 +144,10 @@ function drawOne(id){OPEN=id;const a=LIST.find(x=>x.id===id);if(!a){drawBoard();
  document.querySelectorAll("[data-ok]").forEach(x=>x.onclick=async()=>{const{error}=await c().rpc("ap_review",{p_id:id,p_item:x.dataset.ok,p_ok:true,p_note:null});if(error){toast(error.message);return}toast("Approved");await window.renderApplicants(id)});
  document.querySelectorAll("[data-ret]").forEach(x=>x.onclick=async()=>{const n=prompt("What does the family need to change? They will see this note.");if(n===null)return;if(n.trim().length<4){toast("Say what needs to change.");return}const{error}=await c().rpc("ap_review",{p_id:id,p_item:x.dataset.ret,p_ok:false,p_note:n.trim()});if(error){toast(error.message);return}toast("Returned to the family");await window.renderApplicants(id)});
  document.querySelectorAll("[data-co]").forEach(x=>x.onclick=()=>carryForm(a,x.dataset.co));
+ document.querySelectorAll("[data-hs]").forEach(x=>x.onclick=async()=>{const{error}=await c().rpc("ap_homestudy",{p_id:id,p_status:x.dataset.hs||null});if(error){toast(error.message);return}toast("Home study status saved. The family sees it now.");await window.renderApplicants(id)});
+ const vc=$("#apCert");if(vc)vc.onclick=()=>{const m=merged(a);const names=[a.name1,a.name2].filter(Boolean);
+  const addr=[m.hhStreet,m.hhCity?m.hhCity+", Texas"+(m.hhZip?" "+m.hhZip:""):""].filter(Boolean).join(", ");
+  window.renderVCerts({home_label:a.home_label,applicant_id:a.id,family_name:names.length===2&&names[0].split(" ").pop()===names[1].split(" ").pop()?names[0].split(" ").slice(0,-1).join(" ")+" and "+names[1]:names.join(" and "),address:addr,home_type:a.adoption_motivated?"FOSTER AND ADOPTIVE FAMILY HOME":"FOSTER FAMILY HOME",verification_dates:"Initial verification "+new Date().toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})})};
  document.querySelectorAll("[data-xe]").forEach(x=>x.onclick=e=>{e.preventDefault();const r=(EXPS[id]||[]).find(z=>z.id===+x.dataset.xe);window.editExpiration&&window.editExpiration(+x.dataset.xe,r,"#apPanel",()=>window.renderApplicants(id))});
  document.querySelectorAll("[data-vis]").forEach(x=>x.onclick=()=>visitForm(a,x.dataset.vis));
  document.querySelectorAll("[data-inv]").forEach(x=>x.onclick=e=>{e.preventDefault();showInvites(a,x.dataset.inv)});
@@ -203,6 +208,16 @@ function visitForm(a,kind){const v=(VISITS[a.id]||{})[kind];const what=kind==="f
  $("#vConfirm")&&($("#vConfirm").onclick=async()=>{const pk=document.querySelector('input[name="vpick"]:checked');const{error}=await c().rpc("ap_visit",{p_applicant:a.id,p_kind:kind,p_options:null,p_pick:pk.value,p_note:$("#vnote").value.trim()||null});if(error)return toast(error.message);await mail();toast("Confirmed, and the family was emailed");await window.renderApplicants(a.id)});
  $("#vOffer").onclick=async()=>{const o=[0,1,2].map(i=>$("#vo"+i).value).filter(Boolean).map(x=>new Date(x));if(!o.length)return $("#verr").textContent="Choose at least one day and time.";
   const{error}=await c().rpc("ap_visit",{p_applicant:a.id,p_kind:kind,p_options:o.map(d=>d.toISOString()),p_pick:null,p_note:$("#vnote").value.trim()||null});if(error)return $("#verr").textContent=error.message;await mail();toast("Sent to the family");await window.renderApplicants(a.id)}}
+
+/* Dec 18, 2026: the finish line, the home study status the family sees, and the verification certificate */
+function finishCard(a){const L=d=>fmt(String(d).length<=10?d+"T12:00:00":d);
+ const fin=a.paused_until?`<span class="pill" style="background:#FFF1C9;color:#6B4E00">Paused until ${L(a.paused_until)}</span>${a.finish_note?" "+esc(a.finish_note):""}`
+  :a.finished_at?`<span class="pill" style="background:#DDEFE3;color:var(--green-dk)">Complete ${L(a.finished_at)}</span>${a.finish_choice==="not_until"&&a.finish_date?" Not ready for a child until "+L(a.finish_date)+".":""}${a.finish_note?" Note: "+esc(a.finish_note):""}`
+  :a.finish_choice==="change"?`<span class="pill" style="background:#FBE0E0;color:var(--red)">Reported a change</span> ${esc(a.finish_note||"")}`:`<span class="muted">Not yet. The family sees the "We are complete" button once every item is in.</span>`;
+ const HS=[["writing","Being written"],["review","Final review"],["approved","Approved"]];
+ return `<div class="card"><div style="display:flex;gap:18px;flex-wrap:wrap"><div style="flex:1;min-width:260px"><b>Family says they are complete</b><p style="margin:6px 0">${fin}</p></div>
+  <div style="flex:1;min-width:260px"><b>Home study</b> <span class="small muted">(the family sees this)</span><p style="margin:6px 0;display:flex;gap:6px;flex-wrap:wrap">${HS.map(([k,t])=>`<button class="btn sm ${a.homestudy_status===k?"":"ghost"}" data-hs="${k}">${t}</button>`).join("")}</p></div>
+  <div style="min-width:200px"><b>Verification certificate</b><p style="margin:6px 0"><button class="btn ghost sm" id="apCert">Issue certificate</button></p></div></div></div>`}
 
 function carryForm(a,key){const it=AP.ITEMS.find(i=>i.key===key);
  $("#apPanel").innerHTML=`<div class="card" id="apCo"><h2 style="margin-top:0">${esc(it.title)}: done in Binti</h2><p>Use this when ${esc(a.home_label)} already finished this item in Binti. It shows as approved for the family, so they do not do it again. Attach the copy from Binti if you have it.</p>

@@ -27,6 +27,8 @@ window.BH_RESOURCES=[
    {t:"Grievance Policy",n:"How to raise a concern or disagree with a decision.",u:"https://drive.google.com/file/d/1rQ_Bgs7xFDs6nOxWhc_6yea7asRFHVDB/view?usp=sharing"}]},
   {h:"Forms and tools",items:[
    {t:"Child Care (CCMS) Requests",n:"Need child care while you work? Request it here, upload your documents, and follow each step until it is approved.",u:"/childcare/"},
+   {t:"My Verification Certificate",n:"View and print your home's current verification certificate. A new one appears here whenever your verification changes.",u:"/certificate/"},
+   {t:"My Documents",n:"Your CPR cards, auto insurance and pet vaccinations, with renewal dates. Upload a renewal here.",u:"/documents/"},
    {t:"Time Away and Respite Requests",n:"Trips, sleepovers, overnight care and respite. Send a request, then come back here to see when it is approved.",u:"/away/"},
    {t:"Respite Pre-Authorization Form (printable backup)",n:"Use only if you cannot use the portal. Give the completed form to your case manager.",u:"/files/BH-Respite-Pre-Authorization-Form.pdf"},
    {t:"Serious Incident Report (SIR) Form",n:"Tell Benevolent House about serious incidents right away. As a mandated reporter, you can also report directly to the Texas Abuse Hotline at 1-800-252-5400. In an emergency, call 911.",u:"https://form.jotform.com/261068560503049"},
