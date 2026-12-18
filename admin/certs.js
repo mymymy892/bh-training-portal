@@ -747,25 +747,15 @@ window.CERT_INFO={
 ]
 },
 "DFPS-IC": {
-"head": "Infection Control and Communicable Disease Training",
-"sub": "Infection Control in Child Care Settings",
-"kind": "online training in",
-"by": "Provided by Texas A&M AgriLife Extension",
+"head": "Infection Control and Communicable Disease",
+"sub": "Stop the Spread",
+"kind": "pre-service training in",
 "cols": [
-[
-"Topics covered",
-[
-"Preventing the spread of communicable diseases (26 TAC 749.803(d)(5))",
-"Fighting germs and reducing infections"
-]
+["Preventing the spread", ["How communicable diseases spread (26 TAC 749.803, 749.823)", "Handwashing and hand sanitizer", "Cleaning, sanitizing and disinfecting"]],
+["Everyday care", ["Diapering, toileting and lice, without shame", "Stomach bugs, coughs, fevers and immunizations", "Standard precautions for blood and body fluids"]],
+["Home and agency", ["Food safety, pets and vehicles", "Staff illness and home visits", "When to call Benevolent House (749.503)"]]
 ],
-[
-"",
-[
-"Basic infection control measures"
-]
-]
-]
+"kc": true
 },
 "DFPS-SB": {
 "head": "Shaken Baby and Sudden Infant Death Training",
