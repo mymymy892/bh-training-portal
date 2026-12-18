@@ -196,10 +196,36 @@ async function boot(){
  $("#av").onclick=()=>{const m=$("#menu");m.classList.toggle("open");$("#av").setAttribute("aria-expanded",m.classList.contains("open"))};
  $("#out").onclick=e=>{e.preventDefault();BHC.signOut().then(()=>location.href="/apply/")};
  await load()}
-function signInView(msg){app.innerHTML=`<div class="card" style="max-width:520px;margin:30px auto"><h1>Welcome to Benevolent House</h1><p>Sign in with the email address you gave us. We will email you a 6-digit code, so there is no password to remember.</p>
+function signInView(msg){app.innerHTML=`<div class="card" style="max-width:520px;margin:30px auto"><h1>Welcome to Benevolent House</h1><p>Starting a new application, or coming back to one? Enter your email address. We will email you a 6-digit code, so there is no password to remember.</p>
  <label class="lab" for="em" style="font-weight:700">Email</label><input type="email" id="em" autocomplete="email"><div class="err" id="er">${msg||""}</div><button class="btn" id="go">Email me a code</button><p class="fine" style="margin:14px 0 0">By signing in, you agree to our <a href="/terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Notice</a>.</p></div>`;
  $("#go").onclick=async()=>{const e=$("#em").value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){$("#er").textContent="Please enter your email address.";return}
   $("#go").disabled=true;try{await BHC.sendCode(e,{});codeView(e)}catch(x){$("#go").disabled=false;$("#er").textContent="We could not send a code. Please check the address or call Benevolent House at "+OFFICE+"."}}}
+function startView(){const C=["Dallas","Ellis","Tarrant","Johnson","Kaufman","Navarro","Rockwall","Collin","Denton","Hill","Van Zandt","Henderson","Hunt","Other"];
+ app.innerHTML=`<style>.startf label.lab{display:block;margin-top:12px}.startf input:not([type=checkbox]),.startf select{display:block;width:100%;box-sizing:border-box;margin:4px 0 0;padding:10px;font-size:1rem;border:1px solid #cfc4b8;border-radius:8px;background:#fff}</style><div class="card startf" style="max-width:620px;margin:24px auto 90px"><h1>Start your application</h1><p>Thank you for your interest in opening your home with Benevolent House. Tell us a little about your family, and your application will be ready right away. We will email you the details.</p>
+ <label class="lab" for="s1" style="font-weight:700">Your full name</label><input type="text" id="s1" autocomplete="name">
+ <p class="fine" style="margin:6px 0 2px">Signed in as <b>${esc(ME.email)}</b>. This is the email we will use for you.</p>
+ <label style="font-weight:700;margin-top:14px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="s2c"> Someone else in my home is applying with me</label>
+ <div id="s2w" hidden><label class="lab" for="s2" style="font-weight:700">Their full name</label><input type="text" id="s2"><label class="lab" for="s2e" style="font-weight:700">Their email</label><input id="s2e" type="email"><p class="fine">They will sign in with their own email and work on the same application.</p></div>
+ <label class="lab" for="sg" style="font-weight:700">How should we address you in emails?</label><input type="text" id="sg" placeholder="For example: Mr. and Mrs. Smith, or Ms. Rowan">
+ <label class="lab" for="sp" style="font-weight:700">Phone</label><input id="sp" type="tel" autocomplete="tel">
+ <label class="lab" for="sc" style="font-weight:700">County you live in</label><select id="sc"><option value="">Choose…</option>${C.map(c=>`<option>${c}</option>`).join("")}</select>
+ <label class="lab" for="si" style="font-weight:700">What are you interested in?</label><select id="si"><option>Foster care</option><option>Foster care with a goal of adoption</option><option>Adoption only</option><option>Kinship care</option><option>Transfer from another agency</option></select>
+ <label class="lab" for="ss" style="font-weight:700">How did you hear about us? <span class="fine">(optional)</span></label><input type="text" id="ss">
+ <div class="err" id="er" style="margin-top:10px"></div><button class="btn" id="go" style="margin-top:12px">Start my application</button>
+ <p class="fine" style="margin:14px 0 0">Questions first? Call us at ${OFFICE}. We answer 24 hours a day.</p></div>`;
+ $("#s2c").onchange=()=>{$("#s2w").hidden=!$("#s2c").checked};
+ const guess=()=>{const g=$("#sg");if(g.dataset.t)return;const l=x=>(x.trim().split(/\s+/).slice(-1)[0]||"");const a=l($("#s1").value),b=$("#s2c").checked?l($("#s2").value):"";g.value=a&&b&&a===b?`Mr. and Mrs. ${a}`:""};
+ $("#s1").oninput=guess;$("#s2").oninput=guess;$("#sg").oninput=()=>$("#sg").dataset.t=1;
+ $("#go").onclick=async()=>{const v=id=>$(id).value.trim(),er=$("#er");er.textContent="";const two=$("#s2c").checked;
+  if(v("#s1").split(/\s+/).length<2){er.textContent="Please enter your first and last name.";return}
+  if(two&&(v("#s2").split(/\s+/).length<2||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("#s2e")))){er.textContent="Please enter the other person's full name and email.";return}
+  if(v("#sg").length<3){er.textContent="Please tell us how to address you, for example Ms. Rowan.";return}
+  if(v("#sp").replace(/\D/g,"").length<10){er.textContent="Please enter a phone number we can reach you at.";return}
+  const b=$("#go");b.disabled=true;b.textContent="Starting…";
+  const{error}=await sb().rpc("ap_self_start",{p_name1:v("#s1"),p_name2:two?v("#s2"):null,p_email2:two?v("#s2e").toLowerCase():null,p_phone:v("#sp"),p_county:v("#sc"),p_interest:$("#si").value,p_source:v("#ss")||"Website",p_greeting:v("#sg")});
+  if(error){b.disabled=false;b.textContent="Start my application";er.textContent=error.message||"Something went wrong. Please call "+OFFICE+".";return}
+  try{const ses=await BHC.session();await fetch("https://vlnkonohruekslfoazzx.supabase.co/functions/v1/apply-mail",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({mode:"welcome"})})}catch(x){}
+  await load()}}
 function codeView(e){app.innerHTML=`<div class="card" style="max-width:520px;margin:30px auto"><h1>Check your email</h1><p>We sent a 6-digit code to <b>${esc(e)}</b>. It can take a minute to arrive; check your spam folder too.</p>
  <label for="cd" style="font-weight:700">Code</label><input type="text" id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="8"><div class="err" id="er"></div><button class="btn" id="go">Sign in</button></div>`;
  $("#cd").focus();$("#go").onclick=async()=>{$("#go").disabled=true;try{await BHC.verify(e,$("#cd").value);location.reload()}catch(x){$("#go").disabled=false;$("#er").textContent="That code did not work. Please try again."}}}
@@ -208,6 +234,7 @@ async function load(){
  let rec=null,error=null;
  if(AS){const r=await sb().from("applicants").select("id,email,email2,name1,name2,home_label,phone,county,stage,stage_since,timeline_start,timeline_extended_to,finished_at,finish_choice,finish_date,paused_until,paused_count,homestudy_status,homestudy_at").eq("id",AS).maybeSingle();rec=r.data;error=r.error}
  else{const r=await sb().rpc("ap_me");error=r.error;rec=(r.data||[])[0]||null}
+ if(!AS&&!error&&!rec){startView();return}
  if(error||!rec){app.innerHTML=`<div class="card"><h1>${AS?"Preview not available":"We could not find your application"}</h1><p>${AS?"Only Benevolent House staff can preview a family's application.":"If you have started an application with Benevolent House, please call "+OFFICE+" so we can check the email address we have for you."}</p><p><a class="btn ghost" href="/">Go to my trainings</a></p></div>`;return}
  if(rec&&!rec.close_date&&rec.timeline_start){const d=new Date(rec.timeline_start+"T12:00:00");d.setDate(d.getDate()+180);rec.close_date=rec.timeline_extended_to||d.toISOString().slice(0,10)}
  REC=rec;PREVIEW=!!AS&&rec.email!==ME.email&&rec.email2!==ME.email;

@@ -224,9 +224,16 @@ Deno.serve(async (req) => {
     const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
     const { data: ok } = await me.rpc("ap_staff");
-    if (ok !== true) return json({ error: "Only Benevolent House staff can send this." }, 403);
-    const id = String(b.id || "");
-    const greeting = String(b.greeting || "").trim().slice(0, 120);
+    let id = String(b.id || "");
+    let greeting = String(b.greeting || "").trim().slice(0, 120);
+    if (ok !== true) {
+      // a new family who just started online: only their own first welcome, the same day
+      const { data: u } = await me.auth.getUser(tok);
+      const em = (u?.user?.email || "").toLowerCase();
+      const { data: mine } = await sb.from("applicants").select("id,email,greeting,welcome_sent_at,created_at").eq("email", em).maybeSingle();
+      if (!em || !mine || mine.welcome_sent_at || Date.now() - new Date(mine.created_at).getTime() > 86400000) return json({ error: "Only Benevolent House staff can send this." }, 403);
+      id = mine.id; greeting = String(mine.greeting || "").slice(0, 120);
+    }
     const { data: a } = await sb.from("applicants").select("*").eq("id", id).maybeSingle();
     if (!a) return json({ error: "Applicant not found." }, 404);
     if (!greeting) return json({ error: "Say how to address the family." }, 400);
