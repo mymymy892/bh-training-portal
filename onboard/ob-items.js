@@ -74,7 +74,7 @@ drug:h=>`<p>Children in care deserve adults who are clear-headed and safe. Benev
 <li><b>Reasonable suspicion.</b> You may be tested within 24 hours if there is good cause to believe you may be under the influence, including when DFPS asks during an investigation, and after an accident during work.</li>
 <li>Testing screens at minimum for marijuana, cocaine, opiates, amphetamines and PCP, and is done by a certified laboratory or an approved method. Results are kept confidential.</li>
 <li><b>At work</b> you may not use, possess, sell or be under the influence of alcohol or illegal drugs, or misuse prescription drugs. Tell your supervisor if a prescribed medication could affect your ability to work safely.</li>
-<li>Tell Benevolent House in writing within five days of any drug-related arrest, charge or conviction.</li>
+<li>Tell the Chief Executive Director or the Chief Operating Officer within 24 hours of any drug- or alcohol-related arrest, charge or conviction.</li>
 <li>Refusing a test, or a positive result, may lead to not being hired or to discipline up to and including termination. You may explain a positive result, ask for an independent retest of the sample at your own expense, or ask for a medical review.</li></ul>`,
 noncomp:h=>`<p>Benevolent House invests in its staff, and our families trust us. This agreement protects those relationships.</p>
 <ul><li><b>What Benevolent House provides.</b> Benevolent House will give you confidential information you would not otherwise have, including information about our foster and adoptive families, our recruitment and referral sources, our policies and forms, and our training, and specialized training in our treatment model. You agree to keep it confidential during and after your employment.</li>
