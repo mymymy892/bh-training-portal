@@ -249,3 +249,6 @@ grant select, update on public.applicants to service_role;
 grant select on public.applicant_items, public.applicant_stage_log to service_role;
 
 select 'applicants-v1 ok' as result;
+
+-- Scheduled Dec 18, 2026 (pg_cron job 6, "applicant stalled check", 7:20 AM Central):
+-- select cron.schedule('applicant stalled check', '20 13 * * *', $$select net.http_post(url:='https://vlnkonohruekslfoazzx.supabase.co/functions/v1/apply-mail?mode=stalled', headers:='{"Content-Type":"application/json","apikey":"<publishable key>"}'::jsonb, body:='{}'::jsonb)$$);
