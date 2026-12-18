@@ -63,3 +63,6 @@ grant select on public.onboarding_items to authenticated;
 grant select on public.ob_settings to authenticated;
 revoke truncate, references, trigger on public.onboarding_hires, public.onboarding_items, public.ob_settings from authenticated;
 revoke all on public.onboarding_hires, public.onboarding_items, public.ob_settings from anon;
+
+-- 2026-12-18: Time Away signer emails. The email function reads and stamps the signer list with the service role.
+grant select, update on public.time_away_signers to service_role;
