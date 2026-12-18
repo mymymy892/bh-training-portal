@@ -80,25 +80,25 @@ grant all on public.help_requests to service_role;
 
 create or replace function public.help_submit(p_message text, p_page text, p_browser text, p_name text default null, p_email text default null, p_token text default null)
 returns bigint language plpgsql security definer set search_path = public as $$
-declare em text := lower(nullif(trim(coalesce(auth.email(), p_email, '')), '')); hl text; nm text := nullif(trim(coalesce(p_name,'')),''); v public.applicant_invites; via text := 'portal'; nid bigint;
+declare em text := lower(nullif(trim(coalesce(auth.email(), p_email, '')), '')); hl text; nm text := nullif(trim(coalesce(p_name,'')),''); v public.applicant_invites; v_via text := 'portal'; nid bigint;
 begin
   if p_message is null or length(trim(p_message)) < 3 then raise exception 'Please tell us what you need help with.'; end if;
   if auth.email() is null and p_token is not null and p_token ~ '^[0-9a-f]{48}$' then
     select * into v from public.applicant_invites where token = p_token;
     if not found then raise exception 'Please call Benevolent House at (214) 774-4871.'; end if;
-    em := coalesce(em, v.email); nm := coalesce(nm, v.name); via := 'link';
+    em := coalesce(em, v.email); nm := coalesce(nm, v.name); v_via := 'link';
     select home_label into hl from public.applicants where id = v.applicant_id;
   elsif auth.email() is null then
     if em is null or em !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Please add your email so we can answer you.'; end if;
-    if (select count(*) from public.help_requests where created_at > now() - interval '1 day' and via = 'link') >= 200 then raise exception 'Please call Benevolent House at (214) 774-4871.'; end if;
-    via := 'link';
+    if (select count(*) from public.help_requests where created_at > now() - interval '1 day' and help_requests.via = 'link') >= 200 then raise exception 'Please call Benevolent House at (214) 774-4871.'; end if;
+    v_via := 'link';
   else
     hl := coalesce(public.my_home(), (select home_label from public.applicants where id = public.ap_my_id()));
   end if;
   if (select count(*) from public.help_requests where email = em and created_at > now() - interval '1 day') >= 10 then
     raise exception 'We have your messages. Please call Benevolent House at (214) 774-4871 for anything urgent.'; end if;
   insert into public.help_requests(email, name, home_label, page, message, browser, via)
-  values (em, nm, hl, left(p_page,300), left(trim(p_message),3000), left(p_browser,300), via) returning id into nid;
+  values (em, nm, hl, left(p_page,300), left(trim(p_message),3000), left(p_browser,300), v_via) returning id into nid;
   return nid;
 end $$;
 revoke execute on function public.help_submit(text,text,text,text,text,text) from public;
