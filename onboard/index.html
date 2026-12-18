@@ -97,7 +97,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const {ITEMS,GROUPS,DOCS,esc}=OB;
 const app=$("#app");
 let ME=null,H=null,ROWS={},CUR=null,SIG=null,FILES=[],BUSY=false;const AS=(new URLSearchParams(location.search).get("as")||"").toLowerCase();let PREVIEW=false;
-function leadNote(i,st){if(i.key==="cpr"&&ROWS.cpr&&ROWS.cpr.data&&ROWS.cpr.data.date)return "Class date "+fmtD(ROWS.cpr.data.date)+(ROWS.cpr.data.expires?", expires "+fmtD(ROWS.cpr.data.expires):"");const d=i.grp==="lead"&&ROWS[i.key]&&ROWS[i.key].data;if(!d)return i.short;const done=d.date||d.cleared;if(st==="approved"&&done)return "Completed "+fmtD(done);if(d.auth)return "Concentra authorization sent "+fmtD(d.auth)+". Please go to Concentra to complete it.";if(d.requested)return "Requested "+fmtD(d.requested);return i.short}
+function leadNote(i,st){if(i.key==="cpr"&&ROWS.cpr&&ROWS.cpr.data&&ROWS.cpr.data.date)return "Class date "+fmtD(ROWS.cpr.data.date)+(ROWS.cpr.data.expires?", expires "+fmtD(ROWS.cpr.data.expires):"");const d=i.grp==="lead"&&ROWS[i.key]&&ROWS[i.key].data;if(!d)return i.short;const done=d.date||d.cleared;if(st==="approved"&&done)return "Completed "+fmtD(done);if(d.auth)return "Concentra authorization sent "+fmtD(d.auth)+". Please go to Concentra to complete it"+(d.exp?" by "+fmtD(d.exp):"")+", and bring a photo ID.";if(d.requested)return "Requested "+fmtD(d.requested);return i.short}
 const fmtD=s=>{if(!s)return "";const p=String(s).slice(0,10).split("-");return p.length===3?p[1]+"/"+p[2]+"/"+p[0]:s};
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3200)}
 function sb(){return BHC.client()}
@@ -152,13 +152,13 @@ function home(){
   h+=`<div class="grp"><div class="gh"><div class="num ${allOk?"done":""}">${allOk?"&#10003;":gi+1}</div><div class="gt"><b>${esc(t)}</b><span>${esc(s)}</span></div></div>`;
   L.forEach(i=>{const st=stOf(i.key);const lead=i.grp==="lead";
    const locked=!lead&&i.key!=="esign"&&!ROWS.esign&&!PREVIEW;
-   h+=`<div class="item ${st}" ${lead||locked?"":`onclick="location.hash='${i.key}'"`} style="${lead||locked?"cursor:default":""}${locked?";opacity:.55":""}" ${locked?'title="Agree to sign electronically first"':""}><div class="ic">${st==="approved"?"&#10003;":st==="returned"?"!":""}</div><div class="it"><b>${esc(i.title)}</b><span>${esc(leadNote(i,st))}</span></div>${pillOf(i.key)}</div>`});
+   h+=`<div class="item ${st}" ${lead||locked?"":`onclick="location.hash='${i.key}'"`} style="${lead||locked?"cursor:default":""}${locked?";opacity:.55":""}" ${locked?'title="Agree to sign electronically first"':""}><div class="ic">${st==="approved"?"&#10003;":st==="returned"?"!":""}</div><div class="it"><b>${esc(i.title)}</b><span>${esc(leadNote(i,st))}</span>${lead&&st!=="approved"&&ROWS[i.key]&&ROWS[i.key].files&&ROWS[i.key].files.length&&/^lead_(drug|tb)$/.test(i.key)?`<a href="#" class="ofile small" style="display:block;margin-top:4px;font-weight:600" data-p="${esc(ROWS[i.key].files[0])}">Open your Concentra authorization</a>`:""}</div>${pillOf(i.key)}</div>`});
   h+=`</div>`});
  h+=`<h2>Also part of getting ready</h2><div class="later">
  <div class="card"><h3>Your staff trainings</h3><p class="small">Your required trainings, with links and due dates, are on your portal home page. Pre-service trainings are due within 90 days of your hire date, and many must be done before you work with children.</p><a class="btn sm" href="/">Go to my trainings</a></div>
 </div>
  <p class="fine" style="margin-top:22px">Questions? Call Benevolent House at ${OB.OFFICE}.</p>`;
- app.innerHTML=h;window.scrollTo(0,0)}
+ app.innerHTML=h;$$(".ofile").forEach(a=>a.onclick=e=>{e.preventDefault();e.stopPropagation();openFile(a.dataset.p)});window.scrollTo(0,0)}
 
 async function askCprOb(b){b.disabled=true;b.textContent="Sending…";try{const{data,error}=await sb().rpc("ob_submit",{p_item:"cpr",p_data:{requested:new Date().toISOString().slice(0,10)},p_files:[],p_signed_name:null});if(error)throw error;ROWS.cpr=data;b.textContent="Request sent";toast("Benevolent House will contact you to schedule your class.")}catch(e){b.disabled=false;b.textContent="Schedule with Benevolent House";toast("We could not send that. Please call "+OB.OFFICE+".")}}
 async function askCpr(b){b.disabled=true;b.textContent="Sending…";try{const s=await BHC.session();const r=await fetch("https://vlnkonohruekslfoazzx.supabase.co/functions/v1/training-reminders?mode=cpr_request",{method:"POST",headers:{"Content-Type":"application/json",apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk",Authorization:"Bearer "+(s&&s.access_token)},body:"{}"});if(!r.ok)throw 0;b.textContent="Request sent";toast("Benevolent House will contact you to schedule your class.")}catch(e){b.disabled=false;b.textContent="Schedule with Benevolent House";toast("We could not send that. Please call "+OB.OFFICE+".")}}
