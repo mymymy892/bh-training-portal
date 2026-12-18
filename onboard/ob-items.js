@@ -4,6 +4,8 @@
    "law" = federal or state employment law, "bh" = a Benevolent House requirement. */
 (function(){
 const OFFICE="(214) 774-4871";
+/* Mileage reimbursement per business mile, shown in the offer letter. */
+const MILEAGE_RATE=0.45;
 /* Benevolent House EIN for the employer box on Form W-4. Leave empty until Ms. Orr provides it. */
 const EMPLOYER_EIN="81-3814784";
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -37,7 +39,8 @@ offer:h=>`<p>We are happy to offer you the position of <b>${esc(h.title)}</b> wi
 <table class="terms">
 <tr><th>Position</th><td>${esc(h.title)}${h.supervisor?`, reporting to the ${esc(h.supervisor)}`:""}</td></tr>
 <tr><th>Pay</th><td>${h.pay_rate?(h.pay_basis==="year"?money(h.pay_rate)+" per year":money(h.pay_rate)+" per hour"):"As discussed with Ms. Orr"}</td></tr>
-${h.mileage?`<tr><th>Mileage</th><td>Reimbursed for business miles driven in your own vehicle, at the rate Benevolent House sets, when you submit a mileage log</td></tr>`:""}
+<tr><th>Paydays</th><td>Benevolent House pays twice a month, on the 15th and on the last day of the month. Hours you work from the 1st through the 15th are paid on the last day of that month. Hours you work from the 16th through the end of the month are paid on the 15th of the next month.</td></tr>
+${h.mileage?`<tr><th>Mileage</th><td>${money(MILEAGE_RATE)} per mile for business miles driven in your own vehicle. Turn in your mileage log by the last day of each month, and it is paid on the 15th of the following month.</td></tr>`:""}
 ${h.phone_stipend?`<tr><th>Cell phone</th><td>${money(h.phone_stipend)} each month toward your cell phone, which you use for work calls, texts and on-call coverage</td></tr>`:""}
 <tr><th>Start date</th><td>${h.start_date?longDate(h.start_date)+", once":"Once"} every required onboarding item is complete and approved. You may not begin working with children or families before then.</td></tr>
 <tr><th>Employment</th><td>Employment with Benevolent House is at will. Either you or Benevolent House may end it at any time, with or without cause or notice.</td></tr></table>
@@ -90,9 +93,9 @@ w4:h=>`<p>The IRS Form W-4 tells Benevolent House how much federal income tax to
 emerg:h=>`<p>If something happens to you at work or while on call, who should we contact?</p>`,
 affidavit:h=>`<p>Texas law (Human Resources Code §42.059) requires every applicant for a position at a child-placing agency to sign a <b>Licensing Affidavit for Applicants for Employment</b> in front of a notary. Benevolent House cannot hire you without it.</p>
 <ol><li>Fill in the box below and press <b>Make my affidavit</b>. The portal prepares the affidavit with your name filled in. Print it.</li>
-<li><b>Do not sign it yet.</b> Benevolent House has notaries on staff: bring the unsigned affidavit to <b>Ms. Orr or Ms. Mashburn</b> and sign it in front of her. You may also use any other notary public.</li>
+<li><b>Do not sign it yet.</b> Benevolent House has notaries on staff, at no cost to you: bring the unsigned affidavit to <b>Ms. Orr or Ms. Mashburn</b> and sign it in front of her. You may also use any other notary public.</li>
 <li>Upload the signed, notarized affidavit here. If you signed it in front of Ms. Orr or Ms. Mashburn, Benevolent House can upload it for you.</li></ol>`,
-cpr:h=>`<p>Benevolent House staff keep a current CPR and First Aid certification. If you already have a current card, add your class date and upload a photo or PDF of your card. If you need a class, Benevolent House teaches CPR and First Aid in person; ask us to schedule you.</p>`,
+cpr:h=>`<p>Benevolent House staff keep a current CPR and First Aid certification. If you already have a current card, add your class date and upload a photo or PDF of your card. If you need a class, Benevolent House teaches CPR and First Aid in person at no cost to you; ask us to schedule you.</p>`,
 driving:h=>`<p>Benevolent House requests a <b>3-year Texas driving record</b> for every employee, because staff drive to homes and may transport children. It takes about 10 minutes online.</p>
 <p><b>Have these ready:</b> your Texas driver's license, your date of birth, the last 4 digits of your Social Security number, and a debit or credit card. You will also need the <b>audit number</b> printed on your license (on newer licenses it is a long number on the front; the DPS page shows where to find it).</p>
 <ol><li>Open the <a href="https://txapps.texas.gov/tolapp/txldrcdr/TXDPSLicenseeManager" target="_blank" rel="noopener">Texas DPS driver record order page</a> (the official Texas.gov site).</li>

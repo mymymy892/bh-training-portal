@@ -2,13 +2,14 @@
    Benevolent House completes (background check, drug screen, I-9), and marks onboarding complete.
    Private numbers never come into this page: they live only inside the signed PDFs in the private bucket. */
 (function(){
-let HIRES=[],ITEMS_BY={},OPEN=null,ADD=false;
+let HIRES=[],ITEMS_BY={},OPEN=null,ADD=false,CELL="";
 const c=()=>BHC.client();
 const fmt=t=>t?new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"";
-const reqOf=h=>OB.required(h);
+const FULL=()=>LEAD();const HIDE=()=>FULL()?[]:["offer"];const SHOWN=i=>!HIDE().includes(i.key);
+const reqOf=h=>OB.required(h).filter(SHOWN);
 function stats(h){const rows=ITEMS_BY[h.email]||{};const req=reqOf(h);const ok=req.filter(i=>rows[i.key]&&rows[i.key].status==="approved").length;const rev=Object.values(rows).filter(r=>r.status==="submitted"&&!r.item.startsWith("lead_")).length;return{ok,req:req.length,rev}}
-async function load(){const[h,i]=await Promise.all([c().from("onboarding_hires").select("*").order("created_at",{ascending:false}),c().from("onboarding_items").select("*")]);
- if(h.error)throw h.error;HIRES=h.data||[];ITEMS_BY={};(i.data||[]).forEach(r=>{(ITEMS_BY[r.email]=ITEMS_BY[r.email]||{})[r.item]=r});
+async function load(){const[h,i]=await Promise.all([c().from(FULL()?"onboarding_hires":"onboarding_hires_staff").select("*").order("created_at",{ascending:false}),c().from("onboarding_items").select("*")]);
+ if(h.error)throw h.error;HIRES=h.data||[];if(FULL()&&!CELL){try{const q=await c().from("ob_settings").select("value").eq("key","ceo_cell").maybeSingle();CELL=(q.data&&q.data.value)||""}catch(e){}}ITEMS_BY={};(i.data||[]).forEach(r=>{(ITEMS_BY[r.email]=ITEMS_BY[r.email]||{})[r.item]=r});
  window.OB_COUNT=HIRES.filter(x=>x.status==="onboarding").reduce((n,x)=>n+stats(x).rev,0)}
 window.renderOnboarding=async function(){$("#view").innerHTML=nav("onboarding")+`<div class="card">Loading…</div>`;wireNav();
  try{await load()}catch(e){$("#view").innerHTML=nav("onboarding")+`<div class="card">Onboarding is not set up yet: ${esc(e.message)}</div>`;wireNav();return}
@@ -17,10 +18,10 @@ window.renderOnboarding=async function(){$("#view").innerHTML=nav("onboarding")+
 function drawList(){const open=HIRES.filter(h=>h.status==="onboarding"),done=HIRES.filter(h=>h.status!=="onboarding");
  const card=h=>{const s=stats(h);const p=s.req?Math.round(s.ok/s.req*100):0;return `<tr><td><b>${esc(h.full_name)}</b><br><span class="small muted">${esc(h.email)}</span></td><td>${esc(h.title)}</td><td style="min-width:160px"><div style="background:#EEE6DA;border-radius:6px;height:10px;overflow:hidden"><div style="width:${p}%;height:100%;background:var(--green,#2E7D4F)"></div></div><span class="small">${s.ok} of ${s.req} approved</span></td><td>${s.rev?`<span class="pill over">${s.rev} to review</span>`:h.status==="complete"?`<span class="pill">Complete ${esc(fmt(h.completed_at))}</span>`:h.status==="withdrawn"?`<span class="pill">Withdrawn</span>`:""}</td><td><button class="btn sm" data-h="${esc(h.email)}">Open</button></td></tr>`};
  $("#view").innerHTML=nav("onboarding")+`<h1>Onboarding</h1><p class="lead">New staff complete their paperwork in the portal: they read and sign each policy, fill in their forms, and upload their documents. You review each item here. A new hire may not start working with children or families until every required item is approved.</p>
- <p><button class="btn" id="obNew">Add a new hire</button></p><div id="obForm"></div>
+ ${FULL()?`<p><button class="btn" id="obNew">Add a new hire</button></p>`:""}<div id="obForm"></div>
  <h2>In progress</h2>${open.length?`<div class="tscroll"><table class="hometable"><thead><tr><th>New hire</th><th>Position</th><th>Progress</th><th></th><th></th></tr></thead><tbody>${open.map(card).join("")}</tbody></table></div>`:`<div class="card">No one is onboarding right now.</div>`}
  ${done.length?`<h2>Finished</h2><div class="tscroll"><table class="hometable"><tbody>${done.map(card).join("")}</tbody></table></div>`:""}`;
- wireNav();$("#obNew").onclick=()=>{ADD=true;addForm()};document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{OPEN=b.dataset.h;drawHire(OPEN)});if(ADD)addForm()}
+ wireNav();$("#obNew")&&($("#obNew").onclick=()=>{ADD=true;addForm()});document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{OPEN=b.dataset.h;drawHire(OPEN)});if(ADD)addForm()}
 
 function addForm(){$("#obForm").innerHTML=`<div class="card"><h2 style="margin-top:0">Add a new hire</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 16px">
  <div><label for="o_n"><b>Full legal name</b></label><input id="o_n" style="width:100%"></div>
@@ -46,21 +47,31 @@ function addForm(){$("#obForm").innerHTML=`<div class="card"><h2 style="margin-t
    BHC.log("onboard_add",e);toast("Added. Copy the welcome email for her.");ADD=false;OPEN=e;await renderOnboarding()}catch(x){b.disabled=false;er.textContent=x.message||String(x)}}}
 
 const OB_LINK="https://portal.benevolenthouse.org/onboard/";
-function welcome(h){const last=h.full_name.trim().split(/\s+/).slice(-1)[0];const hr=new Date().getHours();return `${hr<12?"Good morning":"Good afternoon"}, Ms. ${last},
+function welcome(h){const last=h.full_name.trim().split(/\s+/).slice(-1)[0];const hr=new Date().getHours();
+ const lead=(ITEMS_BY[h.email]||{}).lead_drug;const cz=lead&&lead.data&&lead.data.auth?lead.data:null;
+ const mdy=iso=>{const d=new Date(iso+"T12:00:00");const n=d.getDate();const sfx=(n%100>=11&&n%100<=13)?"th":["th","st","nd","rd"][n%10]||"th";return d.toLocaleDateString("en-US",{month:"long"})+" "+n+sfx};
+ const docs=["Your driver's license, front and back","Your Social Security card","Your diploma or college transcript"].concat(h.drives_children!==false?["Your 3-year driving record from the Texas Department of Public Safety (the onboarding page walks you through ordering it online)","Your current auto insurance card"]:[]).concat(["Your CPR and First Aid card, if you have one. If you don't, Benevolent House teaches the class at no cost to you, and you can ask us to schedule it from that step."]);
+ return `${hr<12?"Good morning":"Good afternoon"}, Ms. ${last},
 
 Welcome to Benevolent House! We are happy to have you joining our team as ${/^[AEIOU]/i.test(h.title)?"an":"a"} ${h.title}.
 
-All of your onboarding is in our staff portal, and you can complete it on your phone or computer. You will read and sign our policies, fill in your employment forms, upload a few documents, and see the trainings to start. Everything is signed on screen, so there is nothing to print except the licensing affidavit, which must be notarized.
+All of your onboarding is in our staff portal, and you can complete it on your phone or computer. You will read and sign our policies, fill in your employment forms, and upload your documents. Everything is signed on screen, so there is nothing to print except the licensing affidavit, which must be notarized. Ms. Orr and Ms. Mashburn are notaries, so you can sign it in front of either of us at no cost to you.
 
 1. Open your onboarding page.
 
 2. Sign in with this email address (${h.email}). We will email you a 6-digit code.
 
-3. Work through each step. Your progress saves as you go, and you will see each item checked off once we review it.
+3. Work through each step. Your progress saves as you go, and each item is checked off once we review it.
 
+It will help to have these ready to upload:
+
+${docs.map((d,n)=>(n+1)+". "+d).join("\n\n")}
+${cz?`
+You also received your Concentra authorization for your drug screen and TB test. It is saved in your onboarding page too. Please go to Concentra${cz.exp?" before it expires on "+mdy(cz.exp):""}, and bring a photo ID.
+`:""}
 Please note that you may not begin working with children or families until every onboarding item is complete and approved, so the sooner you finish, the sooner you can start.
 
-If you have any questions, call our office at ${OB.OFFICE}.
+If you have any questions, please call me${CELL?" at "+CELL:""}, or call our office at ${OB.OFFICE}.
 
 Thank you,`}
 function welcomeHtml(t){return t.split(/\n\n/).map(p=>"<p>"+esc(p).replace(/\n/g,"<br>").replace("Open your onboarding page.",`Open your <a href="${OB_LINK}">onboarding page</a>.`)+"</p>").join("")}
@@ -74,22 +85,22 @@ function drawHire(email){const h=HIRES.find(x=>x.email===email);if(!h){OPEN=null
   <td><span style="display:flex;gap:6px;flex-wrap:wrap">${files}${i.grp==="lead"?`<button class="btn sm" data-rec="${i.key}">${r?"Update":"Record"}</button>`:(["upload","affidavit","cpr"].includes(i.kind)&&st!=="approved"?`<button class="btn ghost sm" data-rec="${i.key}">Upload and approve</button>`:"")+(st==="submitted"||st==="approved"?`${st==="submitted"?`<button class="btn sm" data-ok="${i.key}">Approve</button>`:""}<button class="btn ghost sm" data-ret="${i.key}">Send back</button>`:"")}</span><div id="lf_${i.key}"></div></td></tr>`};
  const allOk=s.ok===s.req;
  $("#view").innerHTML=nav("onboarding")+`<p><a href="#" id="obBack">&larr; All new hires</a></p><h1>${esc(h.full_name)}</h1>
- <p style="float:right;display:flex;gap:6px;flex-wrap:wrap"><a class="btn ghost sm" href="../onboard/?as=${encodeURIComponent(h.email)}" target="_blank" rel="noopener">See her view</a><a class="btn ghost sm" href="../?view=email:${encodeURIComponent(h.email)}" target="_blank" rel="noopener">See her trainings</a><button class="btn ghost sm" id="obEdit">Edit details</button></p><p class="lead">${esc(h.title)} · ${esc(h.email)}${h.pay_rate?` · ${OB.money(h.pay_rate)} ${h.pay_basis==="year"?"per year":"per hour"}`:""}${h.mileage?" · mileage":""}${h.phone_stipend?` · ${OB.money(h.phone_stipend)} phone`:""} · added ${esc(fmt(h.created_at))}</p>
+ <p style="float:right;display:flex;gap:6px;flex-wrap:wrap">${FULL()?`<a class="btn ghost sm" href="../onboard/?as=${encodeURIComponent(h.email)}" target="_blank" rel="noopener">See her view</a>`:""}<a class="btn ghost sm" href="../?view=email:${encodeURIComponent(h.email)}" target="_blank" rel="noopener">See her trainings</a>${FULL()?`<button class="btn ghost sm" id="obEdit">Edit details</button>`:""}</p><p class="lead">${esc(h.title)} · ${esc(h.email)}${h.pay_rate?` · ${OB.money(h.pay_rate)} ${h.pay_basis==="year"?"per year":"per hour"}`:""}${h.mileage?" · mileage":""}${h.phone_stipend?` · ${OB.money(h.phone_stipend)} phone`:""} · added ${esc(fmt(h.created_at))}</p>
  <p><b>${s.ok} of ${s.req}</b> required items approved.${h.status==="complete"?` Onboarding marked complete on ${esc(fmt(h.completed_at))}.`:""}</p>
- ${OB.GROUPS.map(([g,t])=>{const L=OB.ITEMS.filter(i=>i.grp===g&&(!["license","driving","insurance"].includes(i.key)||h.drives_children!==false));return `<h2>${esc(t)}</h2><div class="tscroll"><table class="hometable"><tbody>${L.map(row).join("")}</tbody></table></div>`}).join("")}
+ ${OB.GROUPS.map(([g,t])=>{const L=OB.ITEMS.filter(i=>SHOWN(i)&&i.grp===g&&(!["license","driving","insurance"].includes(i.key)||h.drives_children!==false));return `<h2>${esc(t)}</h2><div class="tscroll"><table class="hometable"><tbody>${L.map(row).join("")}</tbody></table></div>`}).join("")}
  <h2>Personnel file</h2><div class="card"><p>Print everything in one PDF: a cover page with a table of contents, each signed form and uploaded document, a training record, and any training certificates she uploaded. Each document starts on the front of a new sheet when printed two-sided.</p>
  <label style="display:block;margin:6px 0"><input type="checkbox" id="pfI9"> Include the Form I-9 (USCIS recommends keeping I-9s apart from personnel files)</label><label style="display:block;margin:6px 0"><input type="checkbox" id="pfPriv"> Include forms with private numbers: background check consent, direct deposit and W-4 (leave unchecked for a file you show licensing or monitors)</label>
  <p><button class="btn" id="pfAll">Print personnel file (one PDF)</button> <button class="btn ghost sm" id="pfCerts">Print her training certificates</button></p><p class="small muted" id="pfMsg"></p></div>
- <h2>Welcome email</h2><div class="card"><p class="small">Edit if needed, then copy it into a new email from your Benevolent House Outlook to ${esc(h.email)}. Subject: <b>Welcome to Benevolent House: your onboarding</b></p><textarea id="obMail" style="width:100%;min-height:300px;font:inherit">${esc(welcome(h))}</textarea><p><button class="btn ghost sm" id="obCopy">Copy the email</button>${h.welcome_sent_at?` <span class="small muted">Marked sent ${esc(fmt(h.welcome_sent_at))}</span>`:` <button class="btn ghost sm" id="obSent">I sent it</button>`}</p></div>
- <h2>Finish</h2><div class="card">${h.status==="onboarding"?`<p>${allOk?"Every required item is approved. Mark onboarding complete so she sees that she can start.":"Mark complete once every required item is approved."}</p><button class="btn" id="obDone" ${allOk?"":"disabled"}>Mark onboarding complete</button> <button class="btn ghost sm" id="obWd">Withdraw this hire</button>`:`<button class="btn ghost sm" id="obReopen">Reopen onboarding</button>`}</div>`;
+ ${FULL()?`<h2>Welcome email</h2><div class="card"><p class="small">Edit if needed, then copy it into a new email from your Benevolent House Outlook to ${esc(h.email)}. Subject: <b>Welcome to Benevolent House: your onboarding</b></p><textarea id="obMail" style="width:100%;min-height:300px;font:inherit">${esc(welcome(h))}</textarea><p><button class="btn ghost sm" id="obCopy">Copy the email</button>${h.welcome_sent_at?` <span class="small muted">Marked sent ${esc(fmt(h.welcome_sent_at))}</span>`:` <button class="btn ghost sm" id="obSent">I sent it</button>`}</p></div>`:""}
+ ${FULL()?`<h2>Finish</h2><div class="card">${h.status==="onboarding"?`<p>${allOk?"Every required item is approved. Mark onboarding complete so she sees that she can start.":"Mark complete once every required item is approved."}</p><button class="btn" id="obDone" ${allOk?"":"disabled"}>Mark onboarding complete</button> <button class="btn ghost sm" id="obWd">Withdraw this hire</button>`:`<button class="btn ghost sm" id="obReopen">Reopen onboarding</button>`}</div>`:""}`;
  wireNav();$("#obBack").onclick=e=>{e.preventDefault();OPEN=null;drawList()};
  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{const w=window.open("","_blank");const{data,error}=await c().storage.from("onboarding").createSignedUrl(b.dataset.f,600);if(error||!data){w&&w.close();toast("Could not open the file");return}w.opener=null;w.location=data.signedUrl});
  document.querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>review(email,b.dataset.ok,true,""));
  document.querySelectorAll("[data-ret]").forEach(b=>b.onclick=()=>{const n=prompt0(b.dataset.ret,email)});
  document.querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>leadForm(email,b.dataset.rec));
- $("#obCopy").onclick=async()=>{const t=$("#obMail").value;try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([welcomeHtml(t)],{type:"text/html"}),"text/plain":new Blob([t.replace("Open your onboarding page.","Open your onboarding page: "+OB_LINK)],{type:"text/plain"})})]);toast("Copied. Paste it into a new Outlook email; the link is on the words.")}catch(e){try{await navigator.clipboard.writeText(t);toast("Copied")}catch(_){$("#obMail").select();toast("Press Ctrl+C to copy")}}};
+ $("#obCopy")&&($("#obCopy").onclick=async()=>{const t=$("#obMail").value;try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([welcomeHtml(t)],{type:"text/html"}),"text/plain":new Blob([t.replace("Open your onboarding page.","Open your onboarding page: "+OB_LINK)],{type:"text/plain"})})]);toast("Copied. Paste it into a new Outlook email; the link is on the words.")}catch(e){try{await navigator.clipboard.writeText(t);toast("Copied")}catch(_){$("#obMail").select();toast("Press Ctrl+C to copy")}}});
  $("#obSent")&&($("#obSent").onclick=async()=>{await c().from("onboarding_hires").update({welcome_sent_at:new Date().toISOString()}).eq("email",email);renderOnboarding()});
- $("#obEdit").onclick=()=>editHire(h);
+ $("#obEdit")&&($("#obEdit").onclick=()=>editHire(h));
  $("#pfAll").onclick=()=>personnelPdf(h,$("#pfI9").checked,$("#pfPriv").checked);
  $("#pfCerts").onclick=()=>{const p=(typeof PEOPLE!=="undefined"?PEOPLE:[]).find(x=>(x.email||"").toLowerCase()===h.email);if(!p){toast("She has no training records yet.");return}renderAllCerts(p.id)};
  $("#obDone")&&($("#obDone").onclick=async()=>{const{error}=await c().rpc("ob_complete",{p_email:email,p_done:true});if(error){toast(error.message);return}toast("Onboarding complete");renderOnboarding()});
@@ -121,7 +132,7 @@ async function personnelPdf(h,withI9,withPriv){const msg=$("#pfMsg"),btn=$("#pfA
    if(isPdf){const src=await PDFDocument.load(buf,{ignoreEncryption:true});const pages=await out.copyPages(src,src.getPageIndices());pages.forEach(p=>out.addPage(p));return}
    const isPng=head[0]===0x89&&head[1]===0x50;let img;try{img=isPng?await out.embedPng(buf):await out.embedJpg(buf)}catch(e){throw new Error("type")}
    const pg=out.addPage([612,792]);const sc=Math.min(540/img.width,720/img.height,1);pg.drawImage(img,{x:(612-img.width*sc)/2,y:(792-img.height*sc)/2,width:img.width*sc,height:img.height*sc})}
-  for(const[g,gt]of OB.GROUPS){for(const it of OB.ITEMS.filter(i=>i.grp===g)){const r=rows[it.key];if(!r)continue;if(it.key==="lead_i9"&&!withI9)continue;if(["bgc","dd","w4"].includes(it.key)&&!withPriv)continue;
+  for(const[g,gt]of OB.GROUPS){for(const it of OB.ITEMS.filter(i=>SHOWN(i)&&i.grp===g)){const r=rows[it.key];if(!r)continue;if(it.key==="lead_i9"&&!withI9)continue;if(["bgc","dd","w4"].includes(it.key)&&!withPriv)continue;
     const files=(r.files||[]);if(!files.length)continue;const start=out.getPageCount()+1;let ok=0;
     for(const f of files){try{await addFile(f);ok++}catch(e){skipped.push(it.title+(e.message==="type"?" (file type cannot be combined; print it on its own)":""))}}
     if(ok){toc.push([gt,it.pdfTitle||it.title,start,r.status]);pad()}}}
