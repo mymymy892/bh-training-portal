@@ -1,6 +1,6 @@
 // Benevolent House: sends a new hire's welcome email from the portal (not from anyone's own inbox).
 // Called by the Staff Dashboard Onboarding page when leadership presses "Send welcome email".
-// Only leadership may send. The email goes to the hire's onboarding email, Mr. Orr is copied, replies go to
+// Only leadership may send. The email goes to the hire's onboarding email, Ms. Orr and Mr. Orr are copied, replies go to
 // Ms. Orr and Mr. Orr, and it can be scheduled (for example tomorrow at 7:30 AM). Logged in Sent Emails as private.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
     scheduled = t.toISOString();
   }
 
-  const msg: any = { from: FROM, to: [email], cc: [COO], bcc: [ARCHIVE], reply_to: [CEO, COO], subject, html: toHtml(text),
+  const msg: any = { from: FROM, to: [email], cc: [CEO, COO], bcc: [ARCHIVE], reply_to: [CEO, COO], subject, html: toHtml(text),
     text: text.replace("Open your onboarding page.", "Open your onboarding page: " + LINK) };
   if (scheduled) msg.scheduled_at = scheduled;
   const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
