@@ -6,6 +6,7 @@
 let LIST=[],ITEMS={},INVS={},LOGS=[],OPEN=null,ADD=false,Q="",SHOWCLOSED=false;
 const c=()=>BHC.client();
 const fmt=t=>t?new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"";
+const addD=(d,n)=>{if(!d)return null;const x=new Date(String(d).slice(0,10)+"T12:00:00");x.setDate(x.getDate()+n);return x.toISOString()};
 const days=t=>Math.floor((Date.now()-new Date(t).getTime())/86400000);
 const STALL=14;
 const OPENST=AP.OPEN_STAGES;
@@ -121,6 +122,7 @@ function drawOne(id){OPEN=id;const a=LIST.find(x=>x.id===id);if(!a){drawBoard();
   <p style="margin:8px 0 0"><label class="chk" style="display:inline-flex;gap:6px;margin-right:14px"><input type="checkbox" id="apKin" ${a.kinship?"checked":""}> Kinship</label><label class="chk" style="display:inline-flex;gap:6px"><input type="checkbox" id="apAd" ${a.adoption_motivated?"checked":""}> Adoption motivated</label></p></div>
   <div style="min-width:240px"><div class="small muted">Forms and documents</div><div style="font-size:1.6rem;font-weight:700;color:var(--brown-dk)">${s.sent} of ${s.total}</div>
   <p style="display:flex;gap:8px;flex-wrap:wrap">${nextS?`<button class="btn" id="apNext">Move to ${esc(AP.stageName(nextS))}</button>`:""}<select id="apStage" aria-label="Set stage"><option value="">Other stage…</option>${OPENST.concat(["verified","withdrawn","denied"]).filter(x=>x!==a.stage).map(x=>`<option value="${x}">${esc(AP.stageName(x)||x[0].toUpperCase()+x.slice(1))}</option>`).join("")}</select></p>
+  <p class="small" style="margin:4px 0">Target ${fmt(addD(a.timeline_start,90))} · closes ${fmt(a.timeline_extended_to?a.timeline_extended_to+"T12:00:00":addD(a.timeline_start,180))}${a.timeline_extended_to?" (extended)":""} <a href="#" id="apExt">Give more time</a></p>
   <p><a class="btn ghost sm" href="/apply/?as=${a.id}" target="_blank" rel="noopener">See what the family sees</a></p></div></div>`;
  if(nextS){const cur=AP.ITEMS.filter(i=>i.stage===a.stage&&(!i.when||i.when(A)));const open=cur.filter(i=>!rows[i.key]||rows[i.key].status!=="approved");
   h+=open.length?`<div class="small muted" style="margin:-6px 0 10px">Still open in this stage: ${open.map(i=>esc(i.title)).join(", ")}.</div>`:(cur.length?`<div class="card" style="background:#E3F3E9;border-color:#BFDCC9"><b>Everything in ${esc(AP.stageName(a.stage))} is approved.</b> This family is ready to move to ${esc(AP.stageName(nextS))}.</div>`:"")}
@@ -142,6 +144,7 @@ function drawOne(id){OPEN=id;const a=LIST.find(x=>x.id===id);if(!a){drawBoard();
   else if(!confirm(`Move ${a.home_label} to ${AP.stageName(to)||to}?`))return;
   const{error}=await c().rpc("ap_set_stage",{p_id:id,p_stage:to,p_note:note});if(error){toast(error.message);return}BHC.log("applicant_stage",a.home_label+": "+to);toast("Moved to "+(AP.stageName(to)||to));if(typeof loadApproved==="function")await loadApproved();await window.renderApplicants(id)};
  $("#apNext")&&($("#apNext").onclick=()=>setStage(nextS));$("#apStage").onchange=e=>{if(e.target.value)setStage(e.target.value)};
+ $("#apExt")&&($("#apExt").onclick=async e=>{e.preventDefault();const n=prompt("Why does this family need more time? (kept in their history)");if(n===null)return;const d=prompt("How many more days? (7 to 90)","30");if(d===null)return;const{data,error}=await c().rpc("ap_extend",{p_id:id,p_days:parseInt(d,10)||30,p_note:n.trim()});if(error){toast(error.message);return}toast("Extended to "+fmt(data+"T12:00:00"));await window.renderApplicants(id)});
  $("#apNoteSave").onclick=async()=>{const{error}=await c().from("applicants").update({notes:$("#apNotes").value.slice(0,2000),updated_at:new Date().toISOString()}).eq("id",id);toast(error?error.message:"Saved")};
  const flag=async(k,v)=>{const{error}=await c().from("applicants").update({[k]:v}).eq("id",id);if(error){toast(error.message);return}await c().from("approved_people").update({[k]:v}).in("email",[a.email,a.email2].filter(Boolean));a[k]=v;toast("Saved")};
  $("#apKin").onchange=e=>flag("kinship",e.target.checked);$("#apAd").onchange=e=>flag("adoption_motivated",e.target.checked);

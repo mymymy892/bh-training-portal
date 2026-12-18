@@ -139,6 +139,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="ap-items.js"></script>
 <script src="ap-q.js"></script>
 <script src="/resources.js"></script>
+<script src="/guide.js"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const {ITEMS,STAGES,DOCS,AGREEMENTS,esc,OFFICE}=AP;
@@ -193,9 +194,10 @@ function codeView(e){app.innerHTML=`<div class="card" style="max-width:520px;mar
 
 async function load(){
  let rec=null,error=null;
- if(AS){const r=await sb().from("applicants").select("id,email,email2,name1,name2,home_label,phone,county,stage,stage_since").eq("id",AS).maybeSingle();rec=r.data;error=r.error}
+ if(AS){const r=await sb().from("applicants").select("id,email,email2,name1,name2,home_label,phone,county,stage,stage_since,timeline_start,timeline_extended_to").eq("id",AS).maybeSingle();rec=r.data;error=r.error}
  else{const r=await sb().rpc("ap_me");error=r.error;rec=(r.data||[])[0]||null}
  if(error||!rec){app.innerHTML=`<div class="card"><h1>${AS?"Preview not available":"We could not find your application"}</h1><p>${AS?"Only Benevolent House staff can preview a family's application.":"If you have started an application with Benevolent House, please call "+OFFICE+" so we can check the email address we have for you."}</p><p><a class="btn ghost" href="/">Go to my trainings</a></p></div>`;return}
+ if(rec&&!rec.close_date&&rec.timeline_start){const d=new Date(rec.timeline_start+"T12:00:00");d.setDate(d.getDate()+180);rec.close_date=rec.timeline_extended_to||d.toISOString().slice(0,10)}
  REC=rec;PREVIEW=!!AS&&rec.email!==ME.email&&rec.email2!==ME.email;
  const{data:rows}=await sb().from("applicant_items").select("*").eq("applicant_id",REC.id);ROWS={};(rows||[]).forEach(r=>ROWS[r.item]=r);
  await loadInv();
@@ -219,7 +221,7 @@ function home(){CUR=null;$$('.tnav a').forEach(a=>a.classList.toggle('on',a.id==
   <p>${REC.stage==="verified"?"Your home is verified. Welcome to the Benevolent House family!":closed?"Your application is closed. Please call us any time at "+OFFICE+".":"You are on your way to becoming a Benevolent House family. Here is where things stand."}</p>
   ${nextIt&&!closed&&REC.stage!=="verified"?`<a class="btn" href="#${nextIt.key}">${awaitsMe(nextIt.key)?"Sign":stOf(nextIt.key)==="draft"?"Continue":"Start"}: ${esc(nextIt.title)} &rarr;</a>`:""}</div></section>`;
  if(!closed){h+=`<section class="card journey"><h2>Your journey to verification</h2><p class="sub">Step ${Math.min(si+1,7)} of 7: ${esc(AP.stageName(REC.stage==="inquiry"?"application":REC.stage))}</p><div class="steps">${STAGES.map((s,i)=>`<div class="st ${i<si||REC.stage==="verified"?"done":i===si?"now":""}"><i>${i<si||REC.stage==="verified"?"&#10003;":i+1}</i><span>${esc(s[1])}</span></div>`).join("")}</div>
-  ${REC.stage==="verified"?"":`<div class="next"><div class="ic" style="background:#fff">${svg("cap")}</div><div><b>${esc(AP.stageName(REC.stage==="inquiry"?"application":REC.stage))}</b><span class="muted">${esc((STAGES.find(s=>s[0]===(REC.stage==="inquiry"?"application":REC.stage))||[])[2]||"")}</span></div><span class="muted small">${done} of ${fam.length} items sent</span></div>`}</section>`}
+  ${REC.stage==="verified"?"":`<div class="next"><div class="ic" style="background:#fff">${svg("cap")}</div><div><b>${esc(AP.stageName(REC.stage==="inquiry"?"application":REC.stage))}</b><span class="muted">${esc((STAGES.find(s=>s[0]===(REC.stage==="inquiry"?"application":REC.stage))||[])[2]||"")}</span></div><span class="muted small">${done} of ${fam.length} items sent</span></div>${timelineNote()}`}</section>`}
  if(ret.length)h+=`<div class="retbox"><b>${ret.length===1?"One item needs":ret.length+" items need"} a change.</b> ${ret.map(i=>`<a href="#${i.key}">${esc(i.title)}</a>`).join(", ")}.</div>`;
  h+=`<div class="grid">
  <div class="tile"><div class="ph" style="background-image:url(/covers/tst-8.jpg)"></div><div class="bd"><h3>My trainings</h3><p>Your pre-service trainings are on your trainings page. Each caregiver completes their own.</p><a class="go" href="/">Go to my trainings &rarr;</a></div></div>
@@ -235,6 +237,10 @@ function home(){CUR=null;$$('.tnav a').forEach(a=>a.classList.toggle('on',a.id==
  if(REC.stage!=="verified"&&!closed){const leads=AP.ITEMS.filter(i=>i.kind==="lead");h+=`<div class="grp"><div class="gh"><div class="num">${svg("home")}</div><div class="gt"><b>Steps Benevolent House completes</b><span>You will see each one checked off here.</span></div></div>${leads.map(i=>{const s=stOf(i.key);return `<div class="item ${s==="approved"?"approved":""}"><div class="ck">${s==="approved"?"&#10003;":""}</div><div class="it"><b>${esc(i.title)}</b></div><span class="pill ${s==="approved"?"ok":"todo"}">${s==="approved"?"Done":"Not yet"}</span></div>`}).join("")}</div>`}
  h+=`<p class="fine" style="margin-top:22px">Your information is private. Only your household and Benevolent House staff can see it.</p>`;
  app.innerHTML=h;window.scrollTo(0,0)}
+
+function timelineNote(){if(!REC.timeline_start)return "";const add=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x};const L=x=>x.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
+ const target=add(REC.timeline_start,90),close=new Date((REC.close_date||"")+"T12:00:00"),now=new Date();const left=Math.ceil((target-now)/864e5);
+ const late=now>target;return `<div class="${late?"notice":"tline"}" style="margin:14px 0 0;${late?"":"background:#F7F3EC;border-radius:12px;padding:12px 16px"}"><b>${late?"Your 3-month target date has passed.":"Your target: finish by "+esc(L(target))+"."}</b> ${late?`Applications that are not finished by <b>${esc(L(close))}</b> are closed. If you need help or a little more time, call us at ${OFFICE}.`:`That is ${left} days away. Most families finish in about 3 months, which keeps your trainings and documents from expiring before you are verified.`}</div>`}
 
 /* ---------- one item ---------- */
 function prefixKey(sec,P,k){return (sec.who==="hh"||/^hh|^ag|^ep|^ex/.test(k))&&sec.who==="hh"?k:P+k}
@@ -525,7 +531,31 @@ const AP_RES={tab:"For applicants",intro:"The forms, rules and policies you need
   {t:"Rights of Children and Youth in Foster Care",u:"https://dfps.texas.gov/Child_Protection/Foster_Care/documents/Rights-of-Children-and-Youth-in-Foster-Care-Brochure.pdf"}]},
  {h:"Help lines",body:"<b>Texas Abuse Hotline:</b> 1-800-252-5400, any time. <b>Foster Care Ombudsman:</b> 1-844-286-0769. In an emergency, call 911."},
  {h:"Contact us",body:"Call Benevolent House at <a href=\"tel:+12147744871\">(214) 774-4871</a>. The line is answered 24 hours a day. Office hours are Monday through Friday, 9 AM to 4 PM."}]};
-function resourcesView(ti){const R=[AP_RES].concat((window.BH_RESOURCES||[]).filter(t=>!/Benefits/.test(t.tab)));ti=Math.max(0,Math.min(R.length-1,ti|0));const T=R[ti];
+const AP_FAQ={tab:"Questions and answers",intro:"The questions families ask us most while they apply.",sections:[
+ {h:"How long does it take to become verified?",feature:true,body:"Most families finish in about <b>3 months</b>, and we ask every family to finish within 3 months. Here is why it matters: trainings, CPR, TB tests, insurance cards and pet vaccinations all have expiration dates. When an application stretches toward a year, those things start expiring, and you would be renewing them the moment your home is verified. Finishing within 3 months keeps everything current and gets you ready for a child sooner."},
+ {h:"What if we need more time?",body:"Life happens, and we understand. Your home page shows your target date. At 3 months we check in with you. At 5 months we send a reminder that applications close at 6 months. If an application has not been finished by 6 months, it is closed, and you are always welcome to apply again. If something big comes up, such as a move, a new baby or an illness, call us at (214) 774-4871 before your target date, and we can talk about a short extension."},
+ {h:"What order should we do things in?",body:"Start with the consent to sign electronically, then your application and background checks, because the checks take the longest. The button at the top of your home page always shows your next step. You can work ahead on anything that is open, including your trainings, at any time."},
+ {h:"What happens at the home walk-through?",body:"A Benevolent House staff member visits your home to check it against the Texas health and safety standards for foster homes, and to answer your questions. Nothing about it is a test you can fail: if something needs fixing, we tell you exactly what, and you fix it before verification."},
+ {h:"How do we get ready for the walk-through?",steps:[
+  "Working smoke detectors, a carbon monoxide detector if you have gas appliances or an attached garage, and a fire extinguisher",
+  "A first aid kit",
+  "Medications, cleaning supplies and other chemicals stored out of children's reach, with medications locked",
+  "Firearms and ammunition stored as Texas rules require; we will go over this with you",
+  "Outlet covers and secured cords and fans if you are open to young children",
+  "A bed for each child, and bedrooms with enough space and a window or door to get out in an emergency",
+  "Hot and cold running water, working toilets and clean bathrooms",
+  "A clean yard free of trash and hazards, and a fence or barrier around any pool or hot tub",
+  "Current vaccination records for your dogs and cats",
+  "Your floor plan sketch with the exits marked"],stepsTitle:"Have these in place:",after:"Your checklist asks you to upload your floor plan and home photos before the walk-through, so we can help you spot anything ahead of time."},
+ {h:"Who needs a background check?",body:"Each caregiver, and everyone 14 or older who lives in your home or stays or visits regularly. The portal asks for each person's information when you list them in your application. Adults 18 and older are also fingerprinted."},
+ {h:"Who fills out a questionnaire?",body:"Everyone age 3 and older who lives in your home, and each of your adult children who live elsewhere. You send each person a link from your checklist, or fill one out together with a younger child. You can see when each one is finished."},
+ {h:"How do references work?",body:"You need at least 1 family reference and 2 community references, and you may add up to 2 family and 5 community references. Enter each person's name and email in your checklist and press Send. We send them a short form, and you can see when each one is finished. Their answers are confidential."},
+ {h:"What trainings do we take?",body:"Your pre-service trainings are on your Trainings page, and each caregiver completes their own. You also need current CPR and First Aid covering infants, children and adults. Benevolent House teaches CPR and First Aid, so call us to join a class."},
+ {h:"How much does it cost?",body:"A few items have small outside fees, such as your driving record (about $10), TB tests, a fire inspection in cities that charge for one, and a notary if you do not use ours. Benevolent House staff are notaries and can notarize your affidavit at no cost."},
+ {h:"Will we be paid?",body:"Once a child is placed, you receive a daily reimbursement for the child's care, such as food, clothing, personal needs and transportation. It arrives on or before the 28th of the next month. It is not income for household bills, and Benevolent House does not pay families' rent, utilities or other personal bills. The first payment can come four to eight weeks after a child arrives, so plan ahead."},
+ {h:"Can we choose the age of the child?",body:"Yes. You tell us the ages and number of children you feel ready for, and your verification is written for those. We talk it through together during your home study."},
+ {h:"What happens after we are verified?",body:"Your home is open for placements that match your verification. When we call about a child, you can ask questions and take a moment to decide. Read Your First 30 Days in Resources so you know what the first month looks like."}]};
+function resourcesView(ti){const R=[AP_RES,AP_FAQ].concat((window.BH_RESOURCES||[]).filter(t=>!/Benefits/.test(t.tab)));ti=Math.max(0,Math.min(R.length-1,ti|0));const T=R[ti];
  const kind=u=>/jotform\.com/.test(u)?"Form":/\.docx?($|\?|&)/i.test(u)?"Word":/\.pdf($|\?)|drive\.google\.com\/file/.test(u)?"PDF":"Website";
  const link=i=>`<li><a href="${esc(i.u)}" target="_blank" rel="noopener">${esc(i.t)}<span class="sr-only"> (${kind(i.u)}, opens in a new tab)</span></a><span class="tag" aria-hidden="true">${kind(i.u)}</span>${i.n?`<span class="n">${esc(i.n)}</span>`:""}</li>`;
  let h=`<a href="#" class="back" onclick="location.hash='';return false">&larr; Back to my application</a><h1>Resources</h1><p class="muted" style="margin-top:0">Policies, forms, rules and help, all in one place.</p>
