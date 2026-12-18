@@ -176,7 +176,7 @@ const AGREEMENTS=[
    extra: {show:"key=Value|Value2", cols:[[key,label,type,options]], help, ph}
    section who: "hh" household, "cg" each caregiver (keys become cg1Key, cg2Key), "hm" each household member 14+ */
 const CG_ID=[["Name","Full legal name (first, middle, last)","text",1],["OtherNames","Other names you have used (maiden, prior married names, nicknames), or None","text",1],
- ["DOB","Date of birth","date",1],["Birthplace","Place of birth (city and state, or country)","text",1],["Sex","Sex","select",1,["Female","Male"]],
+ ["DOB","Date of birth","date",1],["Birthplace","Place of birth (city and state, or country)","text",1],["Sex","Sex (as shown on your driver's license or state ID)","select",1,["Female","Male"]],["RaceHS","Race and ethnicity (optional, check all that apply)","checks",0,["American Indian or Alaska Native","Asian","Black or African American","Hispanic or Latino","Middle Eastern or North African","Native Hawaiian or Pacific Islander","White"],{help:"Optional. This helps us describe your family in your home study. It is never used to decide placements."}],
  ["Citizenship","Citizenship","select",1,["United States citizen","Lawful permanent resident","Other"]],["CitizenshipOther","Please describe (optional)","text",0,null,{show:"Citizenship=Other"}],
  ["Languages","Languages you speak","text",1],["Cell","Cell phone","tel",1],["Email","Email","email",1],["Education","Highest level of education completed","select",1,EDU]];
 const ITEMS=[
@@ -221,7 +221,7 @@ const ITEMS=[
   sections:[
    {t:"Information for your checks",who:"cg",f:[["Name","Full legal name","text",1],["OtherNames","Other names you have used, or None","text",1],["DOB","Date of birth","date",1],
     ["Ssn","Social Security number","ssn",1],["Dlnum","Driver's license or state ID number","text",1],["DLState","State that issued it","select",1,STATES],
-    ["Sex","Sex","select",1,["Female","Male"]],["Race","Race (the Texas fingerprint system requires it)","select",1,["American Indian or Alaska Native","Asian","Black or African American","Native Hawaiian or Other Pacific Islander","White","Other"]],["Hispanic","Hispanic or Latino","select",1,YN],
+    ["Sex","Sex (as shown on your driver's license or state ID)","select",1,["Female","Male"]],["Race","Race (the Texas fingerprint system requires it)","select",1,["American Indian or Alaska Native","Asian","Black or African American","Native Hawaiian or Other Pacific Islander","White","Other"]],["Hispanic","Hispanic or Latino","select",1,YN],
     ["OutOfState","Have you lived outside Texas in the last five years?","radio",1,YN],
     ["OutStates","Which states, and when?","text",1,null,{show:"OutOfState=Yes"}]]},
    {t:"Your history",who:"cg",intro:"Please include arrests and charges even if they were dismissed or ended in deferred adjudication. You do not need to list a record that a court has expunged.",f:[
@@ -248,7 +248,7 @@ const ITEMS=[
     ["exCar","Car payments","money",1],["exClothing","Clothing","money",1],["exPets","Pet care","money",1],["exEntertain","Entertainment","money",1],["exLegal","Court-ordered payments (child support, alimony, other)","money",1],["exGas","Gas and car maintenance","money",1],["exInsurance","Insurance (health, auto, home, life)","money",1],
     ["exDebt","Credit cards and loans","money",1],["exChildcare","Child care","money",1],["exMedical","Medical costs not covered by insurance","money",1],["exOther","Anything else","money",1]]},
    {t:"Insurance and financial history",who:"hh",f:[
-    ["hhInsHealth","Health insurance company (or None)","text",1],["hhInsAuto","Auto insurance company (or None)","text",1],["hhInsHome","Homeowner's or renter's insurance company (or None)","text",1],["hhInsLife","Life insurance company (or None)","text",1],
+    ["hhInsHealth","Health insurance company (or None)","text",1],["hhInsAuto","Auto insurance company (or None)","text",1],["hhInsHome","Homeowner's or renter's insurance company (or None)","text",1],
     ["hhFinHistory","In the last seven years, have you had any of the following?","checks",1,["Bankruptcy","Foreclosure or eviction","Accounts in collections","Wage garnishment","None of these"]],
     ["hhFinExplain","Please explain each one, with dates and how it was resolved","textarea",1,null,{show:"hhFinHistory~Bankruptcy|Foreclosure or eviction|Accounts in collections|Wage garnishment"}]]}],
   attest:"This financial information is true and complete to the best of my knowledge. I understand that foster care reimbursement begins only after a child is placed in my home and is for the child's care."},

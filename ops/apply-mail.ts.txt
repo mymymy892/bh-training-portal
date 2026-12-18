@@ -261,6 +261,24 @@ Deno.serve(async (req) => {
     return json({ sent: true });
   }
 
+  if (mode === "returned") {
+    // staff returned an item: tell the family what to change
+    const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
+    const { data: isStaff } = await me.rpc("ap_staff");
+    if (isStaff !== true) return json({ error: "Not allowed." }, 403);
+    const { data: a } = await sb.from("applicants").select("*").eq("id", String(b.id || "")).maybeSingle();
+    if (!a) return json({ error: "Applicant not found." }, 404);
+    const title = String(b.title || "An item").slice(0, 120), note = String(b.note || "").slice(0, 1500);
+    const P = (t: string, s2 = "margin:0 0 16px 0") => `<p style="${s2}">${t}</p>`;
+    const link = LINK + "#" + encodeURIComponent(String(b.item || ""));
+    const html = frame("Your application", P(esc(familyHello(a))) + P(`One item in your application needs a small change: <b>${esc(title)}</b>.`) +
+      P(`Here is the note from Benevolent House:<br><i>${esc(note)}</i>`) + btn(link, "Open this item") + P("Everything else you sent is saved. Questions? Call us at (214) 774-4871, any time.") +
+      P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
+    const res = await sendMail(sb, key, { from: FROM, to: [a.email, a.email2].filter(Boolean), cc: [COO], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: "\u{1F3E1} One item needs a change: " + title, html, text: `${familyHello(a)}\n\nOne item in your application needs a small change: ${title}.\n\n${note}\n\n${link}\n\nThank you,\nBenevolent House` }, "applicant-returned", "applicant:" + a.id);
+    return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
+  }
+
   if (mode === "childcare" || mode === "childcare_update") {
     const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
@@ -372,6 +390,7 @@ Deno.serve(async (req) => {
       for (const a of open || []) {
         const cd = closeDate(a); let kind = "";
         if (a.paused_until && a.paused_until > today) continue;
+        if (a.finished_at) continue;   // they finished their part; the work is with Benevolent House
         if (today >= cd) kind = "closed";
         else if (addDays(today, 30) >= cd && a.timeline_warned_for !== cd) kind = "warn";
         else if (today >= addDays(a.timeline_start, 90) && !a.timeline_checkin_at) kind = "checkin";

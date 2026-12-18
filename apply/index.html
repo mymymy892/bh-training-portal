@@ -263,7 +263,7 @@ function finishLine(fam,closed){if(closed)return "";
  if(REC.paused_until)return `<section class="card fin"><h2>Your application is paused</h2><p>You asked to pause until <b>${esc(LD(REC.paused_until))}</b>. We added those days to your timeline, and nothing you have done is lost. We will email you when your pause ends.</p>
   <div class="actions"><button class="btn" id="resume" ${PREVIEW?"disabled":""}>We are ready to start again</button></div></section>`;
  if(REC.finished_at)return hsTracker();
- const ok=["approved","submitted","waiting"];const left=fam.filter(i=>!ok.includes(stOf(i.key)));
+ const ok=["approved","submitted","waiting"];const left=fam.filter(i=>!locked(i)&&!ok.includes(stOf(i.key)));
  if(left.length)return "";
  return `<section class="card fin" id="finish"><h2>You finished every step!</h2><p>Every item on your checklist is in. Before you tell us you are complete, please make sure each caregiver's pre-service trainings are done on your <a href="/">trainings page</a>, and answer one question:</p>
   <h3 style="margin-top:14px">Has anything changed since you started?</h3>
@@ -297,7 +297,7 @@ function hsTracker(){const steps=[["done","Checklist complete",REC.finished_at],
  const at=REC.stage==="verified"?4:{writing:1,review:2,approved:3}[REC.homestudy_status]||1;
  return `<section class="card fin"><h2>Your home study</h2><p class="muted" style="margin-top:0">You told us you are complete on ${esc(LD(REC.finished_at))}${REC.finish_choice==="not_until"&&REC.finish_date?`, and that you are ready for a child starting ${esc(LD(REC.finish_date))}`:""}. Here is where things stand.${VIS.final&&VIS.final.status==="confirmed"&&VIS.final.confirmed_at?" Your final walk-through is "+esc(whenLong(VIS.final.confirmed_at))+".":""}</p>
   <ol class="hst">${steps.map((x,i)=>`<li class="${i<at?"done":i===at?"now":""}"><i>${i<at?"&#10003;":i+1}</i><span>${esc(x[1])}</span></li>`).join("")}</ol>
-  <p class="small muted" style="margin:10px 0 0">Your home study is the written assessment of your family that Benevolent House completes for your verification. It stays with Benevolent House.</p></section>`}
+  ${famItems().some(i=>locked(i))?`<p class="small" style="margin:10px 0 0">Your final agreements open at your final walk-through step. We will let you know when they are ready to sign.</p>`:""}<p class="small muted" style="margin:10px 0 0">Your home study is the written assessment of your family that Benevolent House completes for your verification. It stays with Benevolent House.</p></section>`}
 function wireFinish(){const r=$("#resume");if(r)r.onclick=async()=>{r.disabled=true;const{error}=await sb().rpc("ap_resume");if(error){toast(error.message);r.disabled=false;return}await load()};
  const go=$("#fcGo");if(!go)return;const pick=()=>(document.querySelector('input[name=fc]:checked')||{}).value;
  $$('input[name=fc]').forEach(x=>x.onchange=()=>{const v=pick();$("#fcNoteW").hidden=!["change","not_until","pause"].includes(v);$("#fcDateW").hidden=!["pause","not_until"].includes(v);
