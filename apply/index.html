@@ -164,11 +164,13 @@ const greet=()=>new Date().getHours()<12?"Good morning":new Date().getHours()<17
 
 /* ---------- the family's answers, merged across every form ---------- */
 function merged(){const m={};ITEMS.forEach(i=>{const r=ROWS[i.key];if(r&&r.data)Object.assign(m,r.data)});return m}
+/* background checks are due 45 days before a household member turns 14 or 18 */
+function ageSoon(dob){if(!dob)return null;const d=new Date(dob+"T12:00:00"),n=new Date(Date.now()+45*864e5);let a=n.getFullYear()-d.getFullYear();if(n<new Date(n.getFullYear(),d.getMonth(),d.getDate()))a--;return a}
 function ageOn(dob){if(!dob)return null;const d=new Date(dob+"T12:00:00"),n=new Date();let a=n.getFullYear()-d.getFullYear();if(n<new Date(n.getFullYear(),d.getMonth(),d.getDate()))a--;return a}
 function ctx(){const M=merged();const v=k=>M[k];
  const second=M.hhSecond?M.hhSecond==="Yes":!!REC.name2;
  const names=[M.cg1Name||REC.name1,second?(M.cg2Name||REC.name2||"Second caregiver"):null].filter(Boolean);
- const hm=(Array.isArray(M.hhMembers)&&M.hhOthersGate==="Yes"?M.hhMembers:[]).concat(Array.isArray(M.hhVisitors)&&M.hhVisitorsGate==="Yes"?M.hhVisitors:[]).filter(r=>r&&r.name&&r.relation!=="Foster child"&&(ageOn(r.dob)==null||ageOn(r.dob)>=14)).map(r=>({name:r.name,dob:r.dob,minor:ageOn(r.dob)!=null&&ageOn(r.dob)<18}));
+ const hm=(Array.isArray(M.hhMembers)&&M.hhOthersGate==="Yes"?M.hhMembers:[]).concat(Array.isArray(M.hhVisitors)&&M.hhVisitorsGate==="Yes"?M.hhVisitors:[]).filter(r=>r&&r.name&&r.relation!=="Foster child"&&(ageSoon(r.dob)==null||ageSoon(r.dob)>=14)).map(r=>({name:r.name,dob:r.dob,minor:ageSoon(r.dob)!=null&&ageSoon(r.dob)<18}));
  return {rec:REC,M,v,second,names,hm}}
 const first=n=>String(n||"").trim().split(/\s+/)[0]||"";
 function famItems(){const A=ctx();return AP.familyItems(A)}
@@ -291,7 +293,7 @@ function plansView(){const closed=["verified","withdrawn","denied"].includes(REC
  app.innerHTML=h;window.scrollTo(0,0);wireFinish();
  const pz=$("#pzGo");if(pz)pz.onclick=async()=>{const d=$("#pzD").value,e=$("#pzE");e.textContent="";if(!d||d<dPlus(1)||d>dPlus(30))return e.textContent="Pick a date within the next 30 days.";pz.disabled=true;const{error}=await sb().rpc("ap_finish",{p_choice:"pause",p_note:$("#pzN").value.trim()||null,p_date:d});if(error){pz.disabled=false;e.textContent=error.message;return}toast("Your application is paused.");await load();location.hash=""};
  $("#chGo").onclick=async()=>{const n=$("#chN").value.trim(),e=$("#chE");e.textContent="";if(n.length<5)return e.textContent="Please tell us what changed.";$("#chGo").disabled=true;const{error}=await sb().rpc("ap_finish",{p_choice:"change",p_note:n,p_date:null});if(error){$("#chGo").disabled=false;e.textContent=error.message;return}toast("Thank you. Your case manager will reach out.");$("#chN").value="";$("#chGo").disabled=false};
- $("#wdGo").onclick=async()=>{const e=$("#wdE");e.textContent="";if(!$("#wdOk").checked)return e.textContent="Please check the box to confirm.";$("#wdGo").disabled=true;const{error}=await sb().rpc("ap_withdraw",{p_reason:$("#wdN").value.trim()||null});if(error){$("#wdGo").disabled=false;e.textContent=error.message;return}await load();location.hash=""}}
+ $("#wdGo").onclick=async()=>{const e=$("#wdE");e.textContent="";if(!$("#wdOk").checked)return e.textContent="Please check the box to confirm.";$("#wdGo").disabled=true;const{error}=await sb().rpc("ap_withdraw",{p_reason:$("#wdN").value.trim()||null});if(error){$("#wdGo").disabled=false;e.textContent=error.message;return}try{const ses=await BHC.session();await fetch("https://vlnkonohruekslfoazzx.supabase.co/functions/v1/apply-mail",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({mode:"withdrawn"})})}catch(x){}await load();location.hash=""}}
 
 function hsTracker(){const steps=[["done","Checklist complete",REC.finished_at],["writing","Your home study is being written"],["review","Final review"],["approved","Your home study is approved"],["verified","Verified"]];
  const at=REC.stage==="verified"?4:{writing:1,review:2,approved:3}[REC.homestudy_status]||1;

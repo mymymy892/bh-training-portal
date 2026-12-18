@@ -261,6 +261,21 @@ Deno.serve(async (req) => {
     return json({ sent: true });
   }
 
+  if (mode === "withdrawn") {
+    const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    const { data: u } = await createClient(url, anon, { auth: { persistSession: false } }).auth.getUser(tok);
+    const caller = String(u?.user?.email || "").toLowerCase();
+    if (!caller) return json({ error: "Please sign in again." }, 401);
+    const { data: a } = await sb.from("applicants").select("*").or(`email.eq.${caller},email2.eq.${caller}`).maybeSingle();
+    if (!a || a.stage !== "withdrawn") return json({ error: "Not allowed." }, 403);
+    const P = (t: string, s2 = "margin:0 0 16px 0") => `<p style="${s2}">${t}</p>`;
+    const html = frame("Your application", P(esc(familyHello(a))) + P("This confirms that your application with Benevolent House has been withdrawn, as requested in the family portal. Thank you for considering opening your home to children.") +
+      P("If this was a mistake, or you change your mind later, call us at (214) 774-4871. The door is always open, and we would love to help you apply again when the time is right.") +
+      P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
+    const res = await sendMail(sb, key, { from: FROM, to: [a.email, a.email2].filter(Boolean), cc: [COO, CEO], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: "\u{1F3E1} Your Benevolent House application has been withdrawn", html, text: `${familyHello(a)}\n\nThis confirms that your application with Benevolent House has been withdrawn. If this was a mistake, or you change your mind later, call us at (214) 774-4871.\n\nThank you,\nBenevolent House` }, "applicant-withdrawn", "applicant:" + a.id);
+    return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
+  }
+
   if (mode === "returned") {
     // staff returned an item: tell the family what to change
     const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -432,7 +447,34 @@ Deno.serve(async (req) => {
         if (r.ok) await sb.from("applicants").update({ nudge_count: n + 1, nudged_at: new Date().toISOString() }).eq("id", a.id);
       }
     }
+    const bdays: string[] = [];
+    if (mode === "stalled") {
+      const today = todayChicago(), horizon = addDays(today, 45);
+      const { data: fams } = await sb.from("applicants").select("*").not("stage", "in", "(withdrawn,denied)");
+      for (const a of fams || []) {
+        const { data: its } = await sb.from("applicant_items").select("item,status,data").eq("applicant_id", a.id).in("item", ["application", "household_today", "hmbgc"]);
+        const M: any = {}; for (const r of its || []) if (r.item !== "hmbgc") Object.assign(M, r.data || {});
+        const ppl = (M.hhOthersGate === "Yes" && Array.isArray(M.hhMembers) ? M.hhMembers : []).concat(M.hhVisitorsGate === "Yes" && Array.isArray(M.hhVisitors) ? M.hhVisitors : []).filter((r: any) => r && r.name && r.dob && r.relation !== "Foster child");
+        for (const r of ppl) for (const m of [14, 18]) {
+          const bd = String(Number(String(r.dob).slice(0, 4)) + m) + String(r.dob).slice(4, 10);
+          if (bd < today || bd > horizon) continue;
+          const { error: fe } = await sb.from("applicant_birthday_flags").insert({ applicant_id: a.id, person: String(r.name).trim(), milestone: m, birthday: bd });
+          if (fe) continue;   // already flagged
+          const hb = (its || []).find((x: any) => x.item === "hmbgc");
+          const open = a.stage !== "verified";
+          if (open && hb && ["approved", "submitted"].includes(hb.status))
+            await sb.from("applicant_items").update({ status: "returned", review_note: `${r.name} turns ${m} on ${longDate(bd)}. Please add their background check information and signature.`, updated_at: new Date().toISOString() }).eq("applicant_id", a.id).eq("item", "hmbgc");
+          const P = (t: string, s2 = "margin:0 0 16px 0") => `<p style="${s2}">${t}</p>`;
+          const html = frame(open ? "Your application" : "Your home", P(esc(familyHello(a))) + P(`<b>${esc(r.name)}</b> turns ${m} on ${esc(longDate(bd))}. Texas requires a background check for everyone ${m === 14 ? "14" : "18"} or older who lives in a foster home${m === 18 ? ", and at 18 that includes fingerprints" : ""}, so we are getting it started now.`) +
+            P(open ? "Please open your application and complete their background check information. It only takes a few minutes." : "Benevolent House will reach out with the next step. If you have questions, call us at (214) 774-4871.") + (open ? btn(LINK + "#hmbgc", "Open their background check") : "") +
+            P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
+          await sendMail(sb, key, { from: FROM, to: [a.email, a.email2].filter(Boolean), cc: [COO], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: `\u{1F3E1} Background check needed: ${r.name} turns ${m}`, html, text: `${r.name} turns ${m} on ${longDate(bd)}. A background check is needed.\n\n${LINK}` }, "birthday-check", "applicant:" + a.id);
+          bdays.push(`<li>${esc(a.home_label)}: ${esc(r.name)} turns ${m} on ${esc(longDate(bd))}${open ? " (their background check item was reopened)" : " (verified home: run the check)"}</li>`);
+        }
+      }
+    }
     const extra: string[] = [];
+    if (bdays.length) extra.push(`<p style="margin:0 0 8px 0"><b>Background checks due for birthdays (45 days ahead):</b></p><ul style="margin:0 0 16px 0;padding-left:20px">${bdays.join("")}</ul>`);
     if (mode === "stalled") {
       const dow = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Chicago" })).getDay();
       const bizDays = (t: string) => { let n = 0; const d = new Date(t); const end = new Date(); while (d < end) { d.setDate(d.getDate() + 1); if (d <= end && d.getDay() % 6 !== 0) n++; } return n; };
