@@ -6,6 +6,8 @@
 const OFFICE="(214) 774-4871";
 /* Mileage reimbursement per business mile, shown in the offer letter. */
 const MILEAGE_RATE=0.45;
+/* Monthly cell phone reimbursement, shown in the offer letter. */
+const PHONE=25;
 /* Benevolent House EIN for the employer box on Form W-4. Leave empty until Ms. Orr provides it. */
 const EMPLOYER_EIN="81-3814784";
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -16,7 +18,7 @@ const longDate=iso=>{if(!iso)return "";const d=new Date(iso+"T12:00:00");return 
 const JOBS={
 "Case Manager":{
  title:"Foster Care and Adoption Case Manager",
- reports:"Case Manager Supervisor",
+ reports:"Chief Executive Director (Ms. Orr) and Chief Operating Officer (Mr. Orr)",
  summary:"The Case Manager is the steady, trusted professional each assigned child and family can count on. You supervise foster, kinship and adoptive homes so that every child is safe, well cared for and moving toward permanency, and so that every home meets the Texas Minimum Standards, our contract requirements and Benevolent House's own policies. You also walk adoptive families and their children through the adoption process from placement to consummation.",
  sections:[
   ["Children",["Keep each child's paperwork complete, accurate and current, and file it on time.","Review every document from caregivers and outside agencies when it arrives, request anything missing in writing, and follow up until it is received, telling your supervisor right away about any concern.","Track each child's progress and report to your supervisor regularly.","Coordinate therapy and other support services and collect their documentation.","Meet privately with each child about their placement, family and home, and tell your supervisor right away about any concern.","Attend service planning meetings, court hearings, family group conferences, ARD meetings and psychiatric appointments as required.","Serve as the link between schools, children and caregivers.","Report suspected abuse, neglect or exploitation immediately to the Texas Abuse Hotline and to your supervisor.","Communicate clearly and promptly with the child's DFPS or SSCC caseworker.","Complete required reviews and inquiries thoroughly and on time."]],
@@ -37,12 +39,12 @@ esign:h=>`<p>Benevolent House keeps its records electronically. This step lets y
 <p>Our full policy, the Benevolent House Electronic Records and Electronic Signatures Policy, is in the staff Library once your onboarding is complete.</p>`,
 offer:h=>`<p>We are happy to offer you the position of <b>${esc(h.title)}</b> with Benevolent House. These are the terms of your employment:</p>
 <table class="terms">
-<tr><th>Position</th><td>${esc(h.title)}${h.supervisor?`, reporting to the ${esc(h.supervisor)}`:""}</td></tr>
+<tr><th>Position</th><td>${esc(h.title)}, reporting to Ms. Orr, Chief Executive Director, and Mr. Orr, Chief Operating Officer</td></tr>
 <tr><th>Pay</th><td>${h.pay_rate?(h.pay_basis==="year"?money(h.pay_rate)+" per year":money(h.pay_rate)+" per hour"):"As discussed with Ms. Orr"}</td></tr>
 <tr><th>Paydays</th><td>Benevolent House pays twice a month, on the 15th and on the last day of the month. Pay for work from the 1st through the 15th is paid on the last day of that month. Pay for work from the 16th through the end of the month is paid on the 15th of the next month. If a payday falls on a weekend or holiday, you are paid on the business day before.</td></tr>
-${h.mileage?`<tr><th>Mileage</th><td>${money(MILEAGE_RATE)} per mile for business miles driven in your own vehicle, not including your regular commute. Turn in your mileage log by the last day of each month, and it is paid on the 15th of the following month. A log turned in late is paid on the next 15th.</td></tr>`:""}
-${h.phone_stipend?`<tr><th>Cell phone</th><td>${money(h.phone_stipend)} each month toward your cell phone, which you use for work calls, texts and on-call coverage</td></tr>`:""}
-<tr><th>Start date</th><td>${h.start_date?longDate(h.start_date)+", once":"Once"} every required onboarding item is complete and approved. You may not begin working with children or families before then.</td></tr>
+<tr><th>Mileage</th><td>${money(MILEAGE_RATE)} per mile for business miles driven in your own vehicle, not including your regular commute. Turn in your mileage log by the last day of each month, and it is paid on the 15th of the following month. A log turned in late is paid on the next 15th.</td></tr>
+<tr><th>Cell phone</th><td>${money(PHONE)} each month toward your cell phone, which you use for work calls, texts and on-call coverage</td></tr>
+<tr><th>Start date</th><td>Once every required onboarding item is complete and approved. You may not begin working with children or families before then.</td></tr>
 <tr><th>Employment</th><td>Employment with Benevolent House is at will. Either you or Benevolent House may end it at any time, with or without cause or notice. Pay schedules, reimbursement rates and policies may change with notice.</td></tr></table>
 <p>This offer depends on a satisfactory background check, a negative pre-employment drug screen, a notarized licensing affidavit, proof that you meet the qualifications for the position, and completion of the onboarding steps in this portal.</p>`,
 jobdesc:h=>{const j=JOBS[h.title];if(!j)return `<p class="note">Benevolent House will add the job description for this position. Please check back.</p>`;
@@ -96,7 +98,7 @@ affidavit:h=>`<p>Texas law (Human Resources Code §42.059) requires every applic
 <li><b>Do not sign it yet.</b> Benevolent House has notaries on staff, at no cost to you: bring the unsigned affidavit to <b>Ms. Orr or Ms. Mashburn</b> and sign it in front of her. You may also use any other notary public.</li>
 <li>Upload the signed, notarized affidavit here. If you signed it in front of Ms. Orr or Ms. Mashburn, Benevolent House can upload it for you.</li></ol>`,
 cpr:h=>`<p>Benevolent House staff keep a current CPR and First Aid certification. If you already have a current card, add your class date and upload a photo or PDF of your card. If you need a class, Benevolent House teaches CPR and First Aid in person at no cost to you; ask us to schedule you.</p>`,
-driving:h=>`<p>Benevolent House requests a <b>3-year Texas driving record</b> for every employee, because staff drive to homes and may transport children. It takes about 10 minutes online.</p>
+driving:h=>`<p>Benevolent House requests a <b>3-year Texas driving record</b> for every employee, because staff drive to homes and may transport children to visits or appointments when needed. It takes about 10 minutes online.</p>
 <p><b>Have these ready:</b> your Texas driver's license, your date of birth, the last 4 digits of your Social Security number, and a debit or credit card. You will also need the <b>audit number</b> printed on your license (on newer licenses it is a long number on the front; the DPS page shows where to find it).</p>
 <ol><li>Open the <a href="https://txapps.texas.gov/tolapp/txldrcdr/TXDPSLicenseeManager" target="_blank" rel="noopener">Texas DPS driver record order page</a> (the official Texas.gov site).</li>
 <li>Sign in with your license number, date of birth, the last 4 digits of your Social Security number and your audit number.</li>
@@ -165,7 +167,7 @@ const ITEMS=[
 ];
 const GROUPS=[["start","Welcome","Accept your offer and review your role."],["policy","Policies you sign","Read each policy and sign that you received it."],["forms","Employment forms","Background check, pay and tax forms."],["docs","Documents to upload","Copies Benevolent House keeps in your personnel record."],["lead","Steps Benevolent House completes","You will see each one checked off here."]];
 
-window.OB={ITEMS,GROUPS,DOCS,JOBS,OFFICE,EMPLOYER_EIN,esc,money,longDate,
+window.OB={ITEMS,GROUPS,DOCS,JOBS,OFFICE,PHONE,MILEAGE_RATE,EMPLOYER_EIN,esc,money,longDate,
  required:h=>ITEMS.filter(i=>!i.optional&&!(h&&h.drives_children===false&&["license","driving","insurance"].includes(i.key))),
  hireItems:()=>ITEMS.filter(i=>i.grp!=="lead"),
  basisLabel:i=>i.basis==="rule"?"Required by Texas rule":i.basis==="law"?"Required by law":"Benevolent House requirement"};

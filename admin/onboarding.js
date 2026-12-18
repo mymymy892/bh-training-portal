@@ -27,11 +27,8 @@ function addForm(){$("#obForm").innerHTML=`<div class="card"><h2 style="margin-t
  <div><label for="o_n"><b>Full legal name</b></label><input id="o_n" style="width:100%"></div>
  <div><label for="o_e"><b>Email she will sign in with</b></label><input id="o_e" type="email" style="width:100%"></div>
  <div><label for="o_t"><b>Position</b></label><select id="o_t" style="width:100%">${Object.keys(OB.JOBS).concat(["Case Manager Supervisor","Treatment Director","Administrative Assistant","Other"]).map(t=>`<option>${esc(t)}</option>`).join("")}</select></div>
- <div><label for="o_s"><b>Reports to</b></label><input id="o_s" value="Case Manager Supervisor" style="width:100%"></div>
  <div><label for="o_p"><b>Pay</b></label><div style="display:flex;gap:6px"><input id="o_p" inputmode="decimal" placeholder="17.00" style="width:100%"><select id="o_pb"><option value="hour">per hour</option><option value="year">per year</option></select></div></div>
- <div><label for="o_d"><b>Planned start date (optional)</b></label><input id="o_d" type="date" style="width:100%"></div>
- <div><label for="o_ph"><b>Monthly cell phone reimbursement</b></label><input id="o_ph" inputmode="decimal" placeholder="25.00" style="width:100%"></div>
- <div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end"><label><input type="checkbox" id="o_m" checked> Mileage reimbursement</label><label><input type="checkbox" id="o_dr" checked> Drives or may transport children</label></div></div>
+ </div>
  <p class="small muted">Saving lets her sign in to the portal with onboarding access only. She sees her onboarding and her staff trainings, but no families, children or sent emails until you mark onboarding complete. You send her the welcome email yourself.</p>
  <p class="small" id="o_err" role="alert" style="color:var(--red)"></p><p><button class="btn" id="o_save">Add new hire</button> <button class="btn ghost" id="o_x">Cancel</button></p></div>`;
  $("#o_n").focus();$("#o_x").onclick=()=>{ADD=false;$("#obForm").innerHTML=""};
@@ -39,7 +36,7 @@ function addForm(){$("#obForm").innerHTML=`<div class="card"><h2 style="margin-t
   if(n.split(/\s+/).length<2){er.textContent="Enter her full legal name.";return}if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){er.textContent="Enter a valid email.";return}
   if(HIRES.some(h=>h.email===e)){er.textContent="That email is already onboarding.";return}
   const b=$("#o_save");b.disabled=true;
-  try{const row={email:e,full_name:n,title:$("#o_t").value,supervisor:$("#o_s").value.trim()||null,pay_rate:$("#o_p").value?Number($("#o_p").value):null,pay_basis:$("#o_pb").value,start_date:$("#o_d").value||null,phone_stipend:$("#o_ph").value?Number($("#o_ph").value):null,mileage:$("#o_m").checked,drives_children:$("#o_dr").checked,status:"onboarding"};
+  try{const row={email:e,full_name:n,title:$("#o_t").value,pay_rate:$("#o_p").value?Number($("#o_p").value):null,pay_basis:$("#o_pb").value,phone_stipend:OB.PHONE,mileage:true,drives_children:true,status:"onboarding"};
    let r=await c().from("onboarding_hires").insert(row);if(r.error)throw r.error;
    const ex=(typeof APPROVED!=="undefined"?APPROVED:[]).find(a=>a.email===e);
    r=ex?await c().from("approved_people").update({active:true,access:["leadership","staff"].includes(ex.access)?ex.access:"onboarding"}).eq("email",e):await c().from("approved_people").insert({email:e,full_name:n,home_label:"Benevolent House staff",caregiver_type:"Staff",access:"onboarding",active:true,standing:"Active"});
@@ -110,14 +107,11 @@ function drawHire(email){const h=HIRES.find(x=>x.email===email);if(!h){OPEN=null
 function editHire(h){const box=document.createElement("div");box.className="card";box.innerHTML=`<h2 style="margin-top:0">Edit details</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 16px">
  <div><label for="e_n"><b>Full legal name</b></label><input id="e_n" value="${esc(h.full_name)}" style="width:100%"></div>
  <div><label for="e_t"><b>Position</b></label><input id="e_t" value="${esc(h.title)}" style="width:100%"></div>
- <div><label for="e_s"><b>Reports to</b></label><input id="e_s" value="${esc(h.supervisor||"")}" style="width:100%"></div>
  <div><label for="e_p"><b>Pay</b></label><div style="display:flex;gap:6px"><input id="e_p" value="${h.pay_rate??""}" style="width:100%"><select id="e_pb"><option value="hour" ${h.pay_basis!=="year"?"selected":""}>per hour</option><option value="year" ${h.pay_basis==="year"?"selected":""}>per year</option></select></div></div>
- <div><label for="e_d"><b>Planned start date</b></label><input id="e_d" type="date" value="${h.start_date||""}" style="width:100%"></div>
- <div><label for="e_ph"><b>Monthly phone reimbursement</b></label><input id="e_ph" value="${h.phone_stipend??""}" style="width:100%"></div>
- <div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end"><label><input type="checkbox" id="e_m" ${h.mileage?"checked":""}> Mileage reimbursement</label><label><input type="checkbox" id="e_dr" ${h.drives_children!==false?"checked":""}> Drives or may transport children</label></div></div>
+</div>
  <p class="small muted">If you change pay or position after she accepted her offer, return the offer item so she signs the updated terms.</p><p><button class="btn" id="e_save">Save</button> <button class="btn ghost" id="e_x">Cancel</button></p>`;
  const lead=document.querySelector("#view .lead");lead.after(box);box.querySelector("#e_x").onclick=()=>box.remove();
- box.querySelector("#e_save").onclick=async()=>{const{error}=await c().from("onboarding_hires").update({full_name:$("#e_n").value.trim(),title:$("#e_t").value.trim(),supervisor:$("#e_s").value.trim()||null,pay_rate:$("#e_p").value?Number($("#e_p").value):null,pay_basis:$("#e_pb").value,start_date:$("#e_d").value||null,phone_stipend:$("#e_ph").value?Number($("#e_ph").value):null,mileage:$("#e_m").checked,drives_children:$("#e_dr").checked,updated_at:new Date().toISOString()}).eq("email",h.email);if(error){toast(error.message);return}toast("Saved");renderOnboarding()}}
+ box.querySelector("#e_save").onclick=async()=>{const{error}=await c().from("onboarding_hires").update({full_name:$("#e_n").value.trim(),title:$("#e_t").value.trim(),pay_rate:$("#e_p").value?Number($("#e_p").value):null,pay_basis:$("#e_pb").value,updated_at:new Date().toISOString()}).eq("email",h.email);if(error){toast(error.message);return}toast("Saved");renderOnboarding()}}
 async function pdfLib(){if(!window.PDFLib)await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="../pdf-lib.min.js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});return window.PDFLib}
 const cl=t=>String(t==null?"":t).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,", ").replace(/[^\x20-\x7E\xA0-\xFF]/g,"");
 async function personnelPdf(h,withI9,withPriv,withOffer){const msg=$("#pfMsg"),btn=$("#pfAll");btn.disabled=true;msg.textContent="Building the file…";const w=window.open("","_blank");
