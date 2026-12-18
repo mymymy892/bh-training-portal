@@ -80,6 +80,7 @@ function timelineMail(a: any, kind: string) {
 }
 function chicagoHour() { return Number(new Date().toLocaleString("en-US", { timeZone: "America/Chicago", hour: "numeric", hour12: false })); }
 
+function binti(a: any) { return /^binti$/i.test(String(a.source || "").trim()); }
 function welcome(a: any, greeting: string) {
   const hr = chicagoHour();
   const hi = (hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening") + ", " + greeting + ",";
@@ -88,19 +89,20 @@ function welcome(a: any, greeting: string) {
   const S = "margin:0 0 12px 0;padding-left:4px";
   const html = frame("Welcome",
     P(esc(hi)) +
-    P("Thank you for your interest in opening your home to children with Benevolent House. We are happy you are taking this step, and we look forward to getting to know your family.") +
+    (binti(a) ? P("Benevolent House is moving family applications from Binti to our own family portal, and your application is ready there now. Everything you already finished in Binti carries over: our team marks those items complete for you, so you will not do them again. Your checklist shows what is done and what is left.") + P("The new portal also lets you schedule your walk-through, send your references their forms, and ask us questions, all in one place.") :
+    P("Thank you for your interest in opening your home to children with Benevolent House. We are happy you are taking this step, and we look forward to getting to know your family.")) +
     P("Your application is ready in our family portal. You can do everything on your phone or computer: read and sign each form on screen, upload your documents, and complete your pre-service trainings, all in one place. Your progress saves as you go, so you can stop and pick up where you left off.") +
     P(`1. Open <a href="${LINK}" style="color:#2E7D4F;font-weight:bold">your application</a>.`, S) +
     P(`2. Sign in with ${emails.length > 1 ? "either of these email addresses: " + emails.map(esc).join(" or ") : "this email address: " + esc(emails[0])}. We will email you a 6-digit code, so there is no password to remember.`, S) +
     P("3. Start with the consent to sign electronically, then follow your checklist. The next step button always shows you what comes next.", S) +
     btn(LINK, "Open my application") +
-    P("Your checklist follows the path every Benevolent House family takes: your application and documents, a walk-through of your home, your trainings, your home study, and a final walk-through before verification. A member of our team will reach out to schedule your first walk-through.") +
+    P("Your checklist follows the path every Benevolent House family takes: your application and documents, a walk-through of your home, your trainings, your home study, and a final walk-through before verification. " + (binti(a) ? "If you already had a walk-through, it carries over too." : "You will pick a time for your first walk-through right in the portal.") + "") +
     P(`<b>How long it takes.</b> Most families finish in about 3 months, and we ask every family to finish within 3 months, by ${esc(longDate(targetDate(a)))}. Trainings, CPR, TB tests, insurance and pet vaccinations all have expiration dates, so a shorter application keeps everything current and gets you ready for a child sooner. ${targetDate(a) === closeDate(a) ? "Applications that are not finished by then are closed, and you are always welcome to apply again." : "We will check in with you at 3 months. Applications that are not finished within 6 months are closed, and you are always welcome to apply again."}`) +
     P("If you have any questions, call us at (214) 774-4871. The line is answered 24 hours a day, and we are happy to help with any step.") +
     P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
   const text = `${hi}
 
-Thank you for your interest in opening your home to children with Benevolent House. We are happy you are taking this step, and we look forward to getting to know your family.
+${binti(a) ? "Benevolent House is moving family applications from Binti to our own family portal. Everything you already finished in Binti carries over: our team marks those items complete for you, so you will not do them again." : "Thank you for your interest in opening your home to children with Benevolent House. We are happy you are taking this step, and we look forward to getting to know your family."}
 
 Your application is ready in our family portal: ${LINK}
 Sign in with ${emails.join(" or ")}. We will email you a 6-digit code. Start with the consent to sign electronically, then follow your checklist.
@@ -111,7 +113,7 @@ If you have any questions, call us at (214) 774-4871. The line is answered 24 ho
 
 Thank you,
 Benevolent House`;
-  return { subject: "Welcome to Benevolent House: your application is ready", html, text, to: emails };
+  return { subject: binti(a) ? "Your Benevolent House application has moved to our new family portal" : "Welcome to Benevolent House: your application is ready", html, text, to: emails };
 }
 
 const RESPOND = "https://portal.benevolenthouse.org/apply/respond.html?t=";
