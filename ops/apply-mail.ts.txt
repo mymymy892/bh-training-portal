@@ -60,7 +60,7 @@ function timelineMail(a: any, kind: string) {
   if (kind === "checkin") {
     subject = "Checking in on your Benevolent House application";
     lines = ["It has been about 3 months since you started your application with Benevolent House, and we wanted to check in. Your checklist shows exactly what is left, and the button at the top of your page shows your next step.",
-      `To keep your trainings, CPR, TB tests and other documents current, we ask every family to finish as soon as they can. Applications that are not finished by ${esc(cd)} are closed.`,
+      `To keep your trainings, CPR and other documents current, we ask every family to finish as soon as they can. Applications that are not finished by ${esc(cd)} are closed.`,
       "If something has come up, or you have questions about any step, please call us at (214) 774-4871. We are happy to help."];
   } else if (kind === "warn") {
     subject = `Your Benevolent House application closes on ${cd}`;
@@ -135,7 +135,7 @@ function welcome(a: any, greeting: string) {
     P("3. Start with the consent to sign electronically, then follow your checklist. The next step button always shows you what comes next.", S) +
     btn(LINK, "Open my application") +
     P("Your checklist follows the path every Benevolent House family takes: your application and documents, a walk-through of your home, your trainings, your home study, and a final walk-through before verification. " + (binti(a) ? "If you already had a walk-through, it carries over too." : "You will pick a time for your first walk-through right in the portal.") + "") +
-    P(`<b>How long it takes.</b> Most families finish in about 3 months, and we ask every family to finish within 3 months, by ${esc(longDate(targetDate(a)))}. Trainings, CPR, TB tests, insurance and pet vaccinations all have expiration dates, so a shorter application keeps everything current and gets you ready for a child sooner. ${targetDate(a) === closeDate(a) ? "Applications that are not finished by then are closed, and you are always welcome to apply again." : "We will check in with you at 3 months. Applications that are not finished within 6 months are closed, and you are always welcome to apply again."}`) +
+    P(`<b>How long it takes.</b> Most families finish in about 3 months, and we ask every family to finish within 3 months, by ${esc(longDate(targetDate(a)))}. Trainings, CPR, insurance and pet vaccinations all have expiration dates, so a shorter application keeps everything current and gets you ready for a child sooner. ${targetDate(a) === closeDate(a) ? "Applications that are not finished by then are closed, and you are always welcome to apply again." : "We will check in with you at 3 months. Applications that are not finished within 6 months are closed, and you are always welcome to apply again."}`) +
     P("If you have any questions, call us at (214) 774-4871. The line is answered 24 hours a day, and we are happy to help with any step.") +
     P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
   const text = `${hi}

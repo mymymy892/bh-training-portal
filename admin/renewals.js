@@ -1,4 +1,4 @@
-/* Staff Dashboard: Renewals. Every tracked expiration date (CPR, auto insurance, pet vaccinations, TB tests) for applicants and verified homes.
+/* Staff Dashboard: Renewals. Every tracked expiration date (CPR, auto insurance, pet vaccinations) for applicants and verified homes.
    Staff can correct a date or label, or remove a row added by mistake. Families get a reminder 30 days ahead. */
 (function(){
 let LIST=[],APPS={},Q="",SHOWALL=false;
@@ -12,7 +12,7 @@ function draw(){const today=new Date().toISOString().slice(0,10),soon=new Date(D
  const who=x=>x.home_label||(APPS[x.applicant_id]?APPS[x.applicant_id].home_label+" (applicant)":"");
  const L=LIST.filter(x=>(SHOWALL||x.expires_on<=new Date(Date.now()+90*864e5).toISOString().slice(0,10))&&(!q||(who(x)+" "+x.label).toLowerCase().includes(q)));
  const st=x=>x.expires_on<today?'<span class="pill" style="background:#FBE0E0;color:var(--red)">Expired</span>':x.expires_on<=soon?'<span class="pill" style="background:#FFF1C9;color:#6B4E00">Within 30 days</span>':'<span class="pill ok">Current</span>';
- let h=nav("renewals")+`<h1>Renewals</h1><p class="muted">CPR cards, auto insurance, pet vaccinations and TB tests for every applicant and verified home. Families get a reminder email 30 days before a date and upload the renewal from the portal. Fix a typo with Edit.</p>
+ let h=nav("renewals")+`<h1>Renewals</h1><p class="muted">CPR cards, auto insurance, pet vaccinations for every applicant and verified home. Families get a reminder email 30 days before a date and upload the renewal from the portal. Fix a typo with Edit.</p>
  <p style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><input id="rnQ" placeholder="Search a family or item" value="${esc(Q)}" style="min-width:240px"><label class="chk" style="display:inline-flex;gap:6px"><input type="checkbox" id="rnAll" ${SHOWALL?"checked":""}> Show everything, not just the next 90 days</label></p>`;
  h+=L.length?`<div class="tscroll"><table class="hometable"><thead><tr><th>Family</th><th>Item</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(who(x))}</td><td>${esc(x.label)}${x.file_path?` <a href="#" data-rf="${esc(x.file_path)}">file</a>`:""}</td><td>${fmt(x.expires_on)}${x.reminded_at?'<div class="small muted">reminded</div>':""}</td><td>${st(x)}</td><td style="white-space:nowrap"><button class="btn ghost sm" data-re="${x.id}">Edit</button> <button class="btn ghost sm" data-rx="${x.id}">Remove</button></td></tr>`).join("")}</tbody></table></div>`:`<div class="card"><p class="muted">Nothing due in the next 90 days.</p></div>`;
  h+=`<div id="rnPanel"></div>`;$("#view").innerHTML=h;wireNav();

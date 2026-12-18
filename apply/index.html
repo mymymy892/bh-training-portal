@@ -168,7 +168,7 @@ function ageOn(dob){if(!dob)return null;const d=new Date(dob+"T12:00:00"),n=new 
 function ctx(){const M=merged();const v=k=>M[k];
  const second=M.hhSecond?M.hhSecond==="Yes":!!REC.name2;
  const names=[M.cg1Name||REC.name1,second?(M.cg2Name||REC.name2||"Second caregiver"):null].filter(Boolean);
- const hm=(Array.isArray(M.hhMembers)&&M.hhOthersGate==="Yes"?M.hhMembers:[]).concat(Array.isArray(M.hhVisitors)&&M.hhVisitorsGate==="Yes"?M.hhVisitors:[]).filter(r=>r&&r.name&&(ageOn(r.dob)==null||ageOn(r.dob)>=14)).map(r=>({name:r.name,dob:r.dob,minor:ageOn(r.dob)!=null&&ageOn(r.dob)<18}));
+ const hm=(Array.isArray(M.hhMembers)&&M.hhOthersGate==="Yes"?M.hhMembers:[]).concat(Array.isArray(M.hhVisitors)&&M.hhVisitorsGate==="Yes"?M.hhVisitors:[]).filter(r=>r&&r.name&&r.relation!=="Foster child"&&(ageOn(r.dob)==null||ageOn(r.dob)>=14)).map(r=>({name:r.name,dob:r.dob,minor:ageOn(r.dob)!=null&&ageOn(r.dob)<18}));
  return {rec:REC,M,v,second,names,hm}}
 const first=n=>String(n||"").trim().split(/\s+/)[0]||"";
 function famItems(){const A=ctx();return AP.familyItems(A)}
@@ -427,7 +427,8 @@ function totals(){if(!CUR||CUR.key!=="finance"||!$("#tIn"))return;const o=readAl
 /* ---------- validation ---------- */
 function validate(it,o){$$(".miss").forEach(e=>e.classList.remove("miss"));const miss=[];
  $$(".fld").forEach(fl=>{if(gone(fl)||fl.dataset.req!=="1")return;const t=fl.dataset.t,v=valOf(fl);let bad=false;
-  if(t==="list"){const L=fl.querySelector(".lst");const min=+(L.dataset.min||1);const rows=v||[];bad=rows.length<min||rows.some(r=>Object.entries(r).some(([c,x])=>!x&&c!=="age"&&!(c==="email"&&L.dataset.k!=="hhAdultKids")&&!(c==="to"&&L.dataset.res)&&!(c==="other"&&r.relation!=="Other")));
+  if(t==="list"){const L=fl.querySelector(".lst");const min=+(L.dataset.min||1);const rows=v||[];const CX={};colsOf(L.dataset.k).forEach(cc=>{if(cc[4])CX[cc[0]]=cc[4]});const optional=(c,r)=>{const x=CX[c];if(!x)return false;if(x.opt)return true;if(x.optIf){const[k2,v2]=x.optIf.split("=");return (r[k2]||"")===v2}return false};
+   bad=rows.length<min||rows.some(r=>Object.entries(r).some(([c,x])=>!x&&c!=="age"&&!optional(c,r)&&!(c==="email"&&L.dataset.k!=="hhAdultKids")&&!(c==="to"&&L.dataset.res)&&!(c==="other"&&r.relation!=="Other")));
    if(!bad&&L.dataset.res&&!resSummary(L).ok){bad=true;fl.classList.add("miss");miss.push(fl);fl.dataset.resbad="1";return}}
   else if(t==="checks")bad=!v.length;else if(t==="file")bad=!FILES.some(f=>f.k===fl.dataset.k)&&!(ROWS[it.key]&&ROWS[it.key].files.length>1);else bad=!v;
   if(t==="ssn"&&v&&v.replace(/\D/g,"").length!==9){bad=true}
@@ -489,14 +490,14 @@ async function sendSigned(){if(BUSY||PREVIEW)return;clearTimeout(SAVET);const it
  catch(x){er.textContent="That did not save: "+(x.message||x)+". Please try again.";b.disabled=false;b.textContent=S.length?"Sign and send":"Send to Benevolent House"}finally{BUSY=false}}
 
 /* ---------- uploads ---------- */
-function uploadBox(k,multi){return `<div class="drop" data-k="${esc(k)}" tabindex="0" role="button" aria-label="Choose a file to upload"><b>Choose a file</b> or drag it here<br><span class="small muted">PDF or photo (JPG, PNG), up to 15 MB. You can add more than one.</span><input type="file" accept="application/pdf,image/jpeg,image/png" ${multi?"multiple":""} hidden></div><ul class="flist" id="fl_${esc(k)}"></ul>`}
+function uploadBox(k,multi){return `<div class="drop" data-k="${esc(k)}" tabindex="0" role="button" aria-label="Choose a file to upload"><b>Choose a file</b> or drag it here<br><span class="small muted">PDF or photo (JPG, PNG), up to 15 MB. You can add more than one.</span><input type="file" accept="application/pdf,image/jpeg,image/png,image/heic,image/heif,image/webp,.heic,.heif" ${multi?"multiple":""} hidden></div><ul class="flist" id="fl_${esc(k)}"></ul>`}
 function wireDrop(d){const inp=d.querySelector("input");d.onclick=()=>inp.click();d.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();inp.click()}};
  d.ondragover=e=>{e.preventDefault();d.classList.add("on")};d.ondragleave=()=>d.classList.remove("on");d.ondrop=e=>{e.preventDefault();d.classList.remove("on");addFiles(d.dataset.k,e.dataTransfer.files)};inp.onchange=()=>addFiles(d.dataset.k,inp.files)}
-function addFiles(k,list){[...list].forEach(f=>{if(f.size>15*1024*1024){toast(f.name+" is larger than 15 MB");return}if(!/^(application\/pdf|image\/jpeg|image\/png)$/.test(f.type)){toast(f.name+" must be a PDF, JPG or PNG. On an iPhone, take a screenshot of the photo and upload that.");return}FILES.push({k,f})});drawFiles();DIRTY=true}
+function addFiles(k,list){[...list].forEach(f=>{if(f.size>15*1024*1024){toast(f.name+" is larger than 15 MB");return}if(!/^(application\/pdf|image\/jpeg|image\/png|image\/heic|image\/heif|image\/webp)$/.test(f.type)&&!/\.(heic|heif)$/i.test(f.name)){toast(f.name+" must be a PDF, JPG or PNG. On an iPhone, take a screenshot of the photo and upload that.");return}FILES.push({k,f})});drawFiles();DIRTY=true}
 function drawFiles(){$$(".flist").forEach(ul=>{const k=ul.id.slice(3);ul.innerHTML=FILES.filter(x=>x.k===k).map(x=>`<li>&#128206; ${esc(x.f.name)} <span class="small muted">${(x.f.size/1024/1024).toFixed(1)} MB</span> <a href="#" data-rm="${FILES.indexOf(x)}">Remove</a></li>`).join("")});
  $$("[data-rm]").forEach(a=>a.onclick=e=>{e.preventDefault();FILES.splice(+a.dataset.rm,1);drawFiles()})}
 async function uploadAll(prefix){const out=[];for(const x of FILES){const ext=(x.f.name.split(".").pop()||"pdf").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"pdf";const path=`${REC.id}/${prefix}-${x.k}-${Date.now()}-${out.length+1}.${ext}`;
- const{error}=await sb().storage.from("applicants").upload(path,x.f,{contentType:x.f.type||"application/octet-stream",upsert:false});if(error)throw new Error("Upload failed: "+error.message);out.push(path)}return out}
+ const{error}=await sb().storage.from("applicants").upload(path,x.f,{contentType:x.f.type||(/\.heif$/i.test(x.f.name)?"image/heif":/\.heic$/i.test(x.f.name)?"image/heic":"application/octet-stream"),upsert:false});if(error)throw new Error("Upload failed: "+error.message);out.push(path)}return out}
 async function sendUpload(){if(BUSY||PREVIEW)return;const it=CUR,er=$("#er");er.textContent="";if(!FILES.length){er.textContent="Please choose a file first.";return}
  let exps=null;if(it.exp){exps=$$(".exprow").map(r=>({label:r.querySelector(".x_who").value.trim(),date:r.querySelector(".x_date").value})).filter(x=>x.label||x.date);
   if(!exps.length||exps.some(x=>!x.label||!x.date)){er.textContent=`Please add the ${it.exp.date.toLowerCase()} date for each one.`;$(".expbox").scrollIntoView({behavior:"smooth",block:"center"});return}}
@@ -633,7 +634,7 @@ const AP_RES={tab:"For applicants",intro:"The forms, rules and policies you need
  {h:"Help lines",body:"<b>Texas Abuse Hotline:</b> 1-800-252-5400, any time. <b>Foster Care Ombudsman:</b> 1-844-286-0769. In an emergency, call 911."},
  {h:"Contact us",body:"Call Benevolent House at <a href=\"tel:+12147744871\">(214) 774-4871</a>. The line is answered 24 hours a day. Office hours are Monday through Friday, 9 AM to 4 PM."}]};
 const AP_FAQ={tab:"Questions and answers",intro:"The questions families ask us most while they apply.",sections:[
- {h:"How long does it take to become verified?",feature:true,body:"Most families finish in about <b>3 months</b>, and we ask every family to finish within 3 months. Here is why it matters: trainings, CPR, TB tests, insurance cards and pet vaccinations all have expiration dates. When an application stretches toward a year, those things start expiring, and you would be renewing them the moment your home is verified. Finishing within 3 months keeps everything current and gets you ready for a child sooner."},
+ {h:"How long does it take to become verified?",feature:true,body:"Most families finish in about <b>3 months</b>, and we ask every family to finish within 3 months. Here is why it matters: trainings, CPR, insurance cards and pet vaccinations all have expiration dates. When an application stretches toward a year, those things start expiring, and you would be renewing them the moment your home is verified. Finishing within 3 months keeps everything current and gets you ready for a child sooner."},
  {h:"What if we need more time?",body:"Life happens, and we understand. Your home page shows your target date. At 3 months we check in with you. At 5 months we send a reminder that applications close at 6 months. If an application has not been finished by 6 months, it is closed, and you are always welcome to apply again. If something big comes up, such as a move, a new baby or an illness, call us at (214) 774-4871 before your target date, and we can talk about a short extension."},
  {h:"What order should we do things in?",body:"Start with the consent to sign electronically, then your application and background checks, because the checks take the longest. The button at the top of your home page always shows your next step. You can work ahead on anything that is open, including your trainings, at any time."},
  {h:"What happens at the home walk-through?",body:"A Benevolent House staff member visits your home to check it against the Texas health and safety standards for foster homes, and to answer your questions. Nothing about it is a test you can fail: if something needs fixing, we tell you exactly what, and you fix it before verification."},
@@ -656,7 +657,6 @@ const AP_FAQ={tab:"Questions and answers",intro:"The questions families ask us m
  {h:"What trainings do we take?",body:"Your pre-service trainings are on your Trainings page, and each caregiver completes their own. You also need current CPR and First Aid covering infants, children and adults. Benevolent House teaches CPR and First Aid for $40 per person, paid directly to the trainer; call us to join a class."},
  {h:"How much does it cost?",steps:[
   "<b>Driving record:</b> $6 from the Texas Department of Public Safety. Choose the 3-Year History Record (Type 2); there are several record types, and the others cost more or are not the one we need.",
-  "<b>TB test:</b> the cost depends on your provider and what your insurance covers.",
   "<b>Fire inspection:</b> the fee depends on your city or county. Some do not charge.",
   "<b>CPR and First Aid:</b> $40 per person when you take the class with Benevolent House, paid directly to the Benevolent House trainer. If you already have a current card covering infants, children and adults, upload it instead.",
   "<b>Notary for your affidavit:</b> free with Benevolent House, because our staff are notaries."],stepsTitle:"A few items have outside costs:"},
