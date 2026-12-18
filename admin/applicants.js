@@ -73,6 +73,7 @@ function addForm(){$("#apForm").innerHTML=`<div class="card"><h2 style="margin-t
  <div><label for="ap_in"><b>Interested in</b></label><select id="ap_in" style="width:100%"><option>Foster care</option><option>Foster care with a goal of adoption</option><option>Adoption only</option><option>Kinship care</option><option>Transfer from another agency</option></select></div>
  <div><label for="ap_src"><b>How they heard about us</b></label><input id="ap_src" style="width:100%" placeholder="Information meeting"></div>
  <div><label for="ap_gr"><b>Greeting for the welcome email</b></label><input id="ap_gr" style="width:100%" placeholder="Mr. and Mrs. Sullivan"></div>
+ <div><label for="ap_st"><b>Date they started applying</b></label><input id="ap_st" type="date" style="width:100%"><div class="small muted">Leave blank for today. For a family moving from Binti, use their Binti start date: their 3-month target and 6-month close date count from it.</div></div>
  </div>
  <p><label class="chk" style="display:inline-flex;gap:8px;margin-right:18px"><input type="checkbox" id="ap_kin"> Kinship family</label><label class="chk" style="display:inline-flex;gap:8px"><input type="checkbox" id="ap_ad"> Adoption motivated</label></p>
  <p class="small muted">Saving gives the family portal access as an applicant and sends the Benevolent House welcome email right away, with a button to their application. Mr. Orr is copied, and replies come to you and Ms. Mashburn.</p>
@@ -88,7 +89,7 @@ function addForm(){$("#apForm").innerHTML=`<div class="card"><h2 style="margin-t
   const ln=s=>s.trim().split(/\s+/).slice(-1)[0],fn=s=>s.trim().split(/\s+/)[0];
   const label=n2?(ln(n1)===ln(n2)?`${ln(n1)}, ${fn(n1)} and ${fn(n2)}`:`${ln(n1)} and ${ln(n2)}, ${fn(n1)} and ${fn(n2)}`):`${ln(n1)}, ${fn(n1)}`;
   const b=$("#ap_save");b.disabled=true;b.textContent="Saving…";
-  try{const row={email:e1,email2:e2||null,name1:n1,name2:n2||null,home_label:label,phone:v("#ap_ph")||null,county:v("#ap_co")||null,interest:$("#ap_in").value,source:v("#ap_src")||null,kinship:$("#ap_kin").checked||$("#ap_in").value==="Kinship care",adoption_motivated:$("#ap_ad").checked||/adoption/i.test($("#ap_in").value),has_second:!!n2};
+  try{const row={email:e1,email2:e2||null,name1:n1,name2:n2||null,home_label:label,phone:v("#ap_ph")||null,county:v("#ap_co")||null,interest:$("#ap_in").value,source:v("#ap_src")||null,kinship:$("#ap_kin").checked||$("#ap_in").value==="Kinship care",adoption_motivated:$("#ap_ad").checked||/adoption/i.test($("#ap_in").value),has_second:!!n2,greeting:gr};if(v("#ap_st"))row.timeline_start=v("#ap_st");
    const{data:rec,error}=await c().from("applicants").insert(row).select().single();if(error)throw error;
    for(const [e,n] of [[e1,n1],[e2,n2]]){if(!e)continue;const has=ex.find(a=>a.email===e);
     const r=has?await c().from("approved_people").update({active:true,home_label:label,standing:"Applicant",kinship:row.kinship,adoption_motivated:row.adoption_motivated}).eq("email",e)
