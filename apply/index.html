@@ -142,11 +142,11 @@ function ageOn(dob){if(!dob)return null;const d=new Date(dob+"T12:00:00"),n=new 
 function ctx(){const M=merged();const v=k=>M[k];
  const second=M.hhSecond?M.hhSecond==="Yes":!!REC.name2;
  const names=[M.cg1Name||REC.name1,second?(M.cg2Name||REC.name2||"Second caregiver"):null].filter(Boolean);
- const hm=(Array.isArray(M.hhMembers)&&M.hhOthersGate==="Yes"?M.hhMembers:[]).filter(r=>r&&r.name&&(ageOn(r.dob)==null||ageOn(r.dob)>=14)).map(r=>({name:r.name,dob:r.dob,minor:ageOn(r.dob)!=null&&ageOn(r.dob)<18}));
+ const hm=(Array.isArray(M.hhMembers)&&M.hhOthersGate==="Yes"?M.hhMembers:[]).concat(Array.isArray(M.hhVisitors)&&M.hhVisitorsGate==="Yes"?M.hhVisitors:[]).filter(r=>r&&r.name&&(ageOn(r.dob)==null||ageOn(r.dob)>=14)).map(r=>({name:r.name,dob:r.dob,minor:ageOn(r.dob)!=null&&ageOn(r.dob)<18}));
  return {rec:REC,M,v,second,names,hm}}
 const first=n=>String(n||"").trim().split(/\s+/)[0]||"";
 function famItems(){const A=ctx();return AP.familyItems(A)}
-function stOf(k){const r=ROWS[k];return r?r.status:"todo"}
+function stOf(k){const r=ROWS[k];if(k==="esign"&&r&&["submitted","approved"].includes(r.status)&&REC&&ctx().second&&(r.signers||[]).length<2)return "returned";return r?r.status:"todo"}
 function locked(it){if(PREVIEW)return false;return it.stage==="final"&&AP.stageIndex(REC.stage)<AP.stageIndex("final")}
 function pill(it){if(locked(it))return `<span class="pill lock">Opens at your final walk-through</span>`;const s=stOf(it.key);
  const m={approved:["ok","Approved"],submitted:["sub","Sent, being reviewed"],returned:["ret","Needs a change"],draft:["dr","Started"]}[s]||["todo",it.kind==="upload"?"To upload":"To do"];
@@ -169,22 +169,24 @@ function codeView(e){app.innerHTML=`<div class="card" style="max-width:520px;mar
  $("#cd").focus();$("#go").onclick=async()=>{$("#go").disabled=true;try{await BHC.verify(e,$("#cd").value);location.reload()}catch(x){$("#go").disabled=false;$("#er").textContent="That code did not work. Please try again."}}}
 
 async function load(){
- let q=sb().from("applicants").select("*");q=AS?q.eq("id",AS):q.or(`email.eq.${ME.email},email2.eq.${ME.email}`);
- const{data:rec,error}=await q.maybeSingle();
+ let rec=null,error=null;
+ if(AS){const r=await sb().from("applicants").select("id,email,email2,name1,name2,home_label,phone,county,stage,stage_since").eq("id",AS).maybeSingle();rec=r.data;error=r.error}
+ else{const r=await sb().rpc("ap_me");error=r.error;rec=(r.data||[])[0]||null}
  if(error||!rec){app.innerHTML=`<div class="card"><h1>${AS?"Preview not available":"We could not find your application"}</h1><p>${AS?"Only Benevolent House staff can preview a family's application.":"If you have started an application with Benevolent House, please call "+OFFICE+" so we can check the email address we have for you."}</p><p><a class="btn ghost" href="/">Go to my trainings</a></p></div>`;return}
  REC=rec;PREVIEW=!!AS&&rec.email!==ME.email&&rec.email2!==ME.email;
  const{data:rows}=await sb().from("applicant_items").select("*").eq("applicant_id",REC.id);ROWS={};(rows||[]).forEach(r=>ROWS[r.item]=r);
+ if(!PREVIEW){try{const{data:ls}=await sb().rpc("ap_my_lead_status");(ls||[]).forEach(x=>ROWS[x.item]={item:x.item,status:x.status,data:{},files:[]})}catch(e){}}
  if(PREVIEW)$("#pv").innerHTML=`<div class="preview"><div class="wrap"><b>Preview:</b> this is what ${esc(REC.home_label)} sees. Nothing can be signed or sent from here.</div></div>`;
  route()}
 window.addEventListener("hashchange",()=>{if(REC)route()});
-function route(){const k=location.hash.slice(1);const it=famItems().find(i=>i.key===k);if(it&&!locked(it))openItem(it);else home()}
+function route(){if(CUR&&DIRTY&&CUR.kind==="form"&&!PREVIEW)saveDraft(false);clearTimeout(SAVET);const k=location.hash.slice(1);if(k==="checklist"){CUR=null;home();const c=$("#checklist");if(c)c.scrollIntoView();return}const it=famItems().find(i=>i.key===k);if(it&&!locked(it))openItem(it);else home()}
 
 /* ---------- home: journey tracker and checklist ---------- */
 const ICON={doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',cap:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',pen:'<path d="M4 20h4L20 8l-4-4L4 16z"/>'};
 const svg=k=>`<svg class="isv" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 function home(){CUR=null;const A=ctx();const fam=famItems();const si=Math.max(1,AP.stageIndex(REC.stage));
  const done=fam.filter(i=>["approved","submitted"].includes(stOf(i.key))).length;
- const ret=fam.filter(i=>stOf(i.key)==="returned"&&ROWS[i.key].review_note);
+ const ret=fam.filter(i=>stOf(i.key)==="returned");
  const nextIt=fam.find(i=>!locked(i)&&["todo","draft","returned"].includes(stOf(i.key)));
  const who=A.names.map(first).join(" and ");
  const closed=["withdrawn","denied"].includes(REC.stage);
@@ -211,11 +213,12 @@ function home(){CUR=null;const A=ctx();const fam=famItems();const si=Math.max(1,
 
 /* ---------- one item ---------- */
 function prefixKey(sec,P,k){return (sec.who==="hh"||/^hh|^ag|^ep|^ex/.test(k))&&sec.who==="hh"?k:P+k}
-function openItem(it){const A=ctx();CUR=it;FILES=[];SIGS={};DIRTY=false;
+function openItem(it){clearTimeout(SAVET);const A=ctx();CUR=it;FILES=[];SIGS={};DIRTY=false;
  const r=ROWS[it.key];const st=stOf(it.key);const ro=PREVIEW||st==="approved"||st==="submitted"&&false||["verified","withdrawn","denied"].includes(REC.stage)&&st!=="returned";
  const D=Object.assign({},A.M,(r&&r.data)||{});
  let h=`<a href="#" class="back" onclick="leaveItem();return false">&larr; Back to my application</a><h1>${esc(it.title)}</h1>`;
  if(st==="returned"&&r.review_note)h+=`<div class="retbox"><b>Benevolent House asked for a change:</b> ${esc(r.review_note)}</div>`;
+ if(st==="returned"&&it.key==="esign"&&!r.review_note)h+=`<div class="retbox"><b>Both caregivers need to sign this consent.</b> Please sign it again together.</div>`;
  if(st==="submitted")h+=`<div class="okbox">${r.data&&r.data.not_applicable?"You told us this does not apply to your home.":"You sent this on "+esc(longD(r.submitted_at))+"."} Benevolent House is reviewing it. If something changes, you can update it and send it again.</div>`;
  if(st==="approved")h+=`<div class="okbox"><b>Approved.</b> Nothing more to do here.</div>`;
  if(st==="draft")h+=`<div class="notice">You started this on ${esc(longD(r.updated_at))}. Pick up where you left off.</div>`;
@@ -239,6 +242,7 @@ function openItem(it){const A=ctx();CUR=it;FILES=[];SIGS={};DIRTY=false;
  if($("#na"))$("#na").onclick=notApplicable}
 function leaveItem(){if(DIRTY&&CUR&&CUR.kind==="form"&&!PREVIEW)saveDraft(false);location.hash=""}
 window.addEventListener("beforeunload",e=>{if(DIRTY&&CUR&&CUR.kind==="form"&&!PREVIEW){saveDraft(false)}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&DIRTY&&CUR&&CUR.kind==="form"&&!PREVIEW)saveDraft(false)});
 function onEdit(){DIRTY=true;applyShow();totals();if(CUR&&CUR.kind==="form"&&!PREVIEW){clearTimeout(SAVET);SAVET=setTimeout(()=>saveDraft(false),5000)}}
 
 function people(sec,A){if(sec.who==="cg"){const nm=CUR&&CUR.key==="application"&&A.names.length<2?A.names.concat([REC.name2||"Second caregiver"]):A.names;return nm.map((n,i)=>({P:"cg"+(i+1),title:n,i}))}if(sec.who==="hm")return A.hm.map((m,i)=>({P:"hm"+(i+1),title:m.name,i,m}));return [{P:"",title:"",i:0}]}
@@ -246,7 +250,7 @@ function renderSection(it,sec,si,A,D,ro){let h="";people(sec,A).forEach(pp=>{
   h+=`<section class="sec" ${pp.P==="cg2"?'data-p="cg2"':""}>${sec.t?`<h2>${esc(sec.t)}</h2>`:""}${pp.title&&sec.who!=="hh"?`<span class="who">${sec.who==="hm"?"":"For "}${esc(pp.title)}</span>`:""}${sec.intro?`<p class="intro">${esc(sec.intro)}</p>`:""}`;
   let buf=[];const flush=()=>{if(!buf.length)return;for(let i=0;i<buf.length;i++){const a=buf[i],b=buf[i+1];if(isShort(a[0])&&b&&isShort(b[0])){h+=`<div class="row"><div>${b?fieldHtml(a[0],a[1],a[2],ro):""}</div><div>${fieldHtml(b[0],b[1],b[2],ro)}</div></div>`;i++}else h+=fieldHtml(a[0],a[1],a[2],ro)}buf=[]};
   sec.f.forEach(f=>{const k=sec.who==="hh"?f[0]:pp.P+f[0];let v=D[k];
-   if(v==null&&sec.who==="hm"){if(f[0]==="Name")v=pp.m.name;if(f[0]==="DOB")v=pp.m.dob}
+   if(sec.who==="hm"){if(D[pp.P+"Name"]!==pp.m.name)v=null;if(f[0]==="Name")v=pp.m.name;if(f[0]==="DOB")v=pp.m.dob}
    if(v==null&&sec.who==="cg"&&f[0]==="Name")v=A.names[pp.i];
    if(v==null&&it.key==="agreements"){if(f[0]==="agEmail")v=REC.email;if(f[0]==="agText")v=A.M.cg1Cell||REC.phone}
    if(v==null&&f[0]==="hhCounty")v=REC.county;
@@ -319,7 +323,7 @@ function signArea(it,A){const S=signers(it,A);const today=new Date().toLocaleDat
   <div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Sign and send</button>${it.kind==="form"?`<button class="btn ghost" id="draft">Save and finish later</button>`:""}</div></div>`}
 function sigInit(cv){const r=window.devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;const x=cv.getContext("2d");x.scale(r,r);x.lineWidth=2.6;x.lineCap="round";x.lineJoin="round";x.strokeStyle="#16244a";
  const S={cv,x,ink:0,down:false,last:null};SIGS[cv.dataset.s]=S;const pt=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
- cv.addEventListener("pointerdown",e=>{e.preventDefault();S.down=true;S.last=pt(e);cv.setPointerCapture(e.pointerId)});
+ cv.addEventListener("pointerdown",e=>{e.preventDefault();if(Math.abs(cv.width-cv.clientWidth*r)>2){cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;x.setTransform(r,0,0,r,0,0);x.lineWidth=2.6;x.lineCap="round";x.lineJoin="round";x.strokeStyle="#16244a";S.ink=0}S.down=true;S.last=pt(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}});
  cv.addEventListener("pointermove",e=>{if(!S.down)return;e.preventDefault();const p=pt(e);x.beginPath();x.moveTo(S.last[0],S.last[1]);x.lineTo(p[0],p[1]);x.stroke();S.last=p;S.ink++});
  cv.addEventListener("pointerup",()=>S.down=false);cv.addEventListener("pointercancel",()=>S.down=false)}
 function sigClear(id){const S=SIGS[id];if(!S)return;S.x.clearRect(0,0,S.cv.width,S.cv.height);S.ink=0}
@@ -327,7 +331,7 @@ function sigPng(S){const cv=S.cv,d=cv.getContext("2d").getImageData(0,0,cv.width
  for(let y=0;y<cv.height;y+=2)for(let i=0;i<cv.width;i+=2){if(d[(y*cv.width+i)*4+3]>0){if(i<a)a=i;if(i>c)c=i;if(y<b)b=y;if(y>e)e=y}}
  if(c<=a||e<=b)return null;const o=document.createElement("canvas");o.width=c-a+8;o.height=e-b+8;o.getContext("2d").drawImage(cv,a-4,b-4,o.width,o.height,0,0,o.width,o.height);return o.toDataURL("image/png")}
 
-async function sendSigned(){if(BUSY||PREVIEW)return;const it=CUR,A=ctx(),er=$("#er");er.textContent="";
+async function sendSigned(){if(BUSY||PREVIEW)return;clearTimeout(SAVET);const it=CUR,A=ctx(),er=$("#er");er.textContent="";
  const o=readAll();const bad=validate(it,o);if(bad){er.textContent=bad.msg;bad.el&&bad.el.scrollIntoView({behavior:"smooth",block:"center"});return}
  const S=signers(it,A).filter(s=>!gone($("#"+s.id+"_ok")));const signed=[];
  for(const s of S){if(!$("#"+s.id+"_ok").checked){er.textContent=`Please check the box to agree${S.length>1?" for "+(s.minor?"the parent of "+s.name:s.name):""}.`;return}
@@ -337,7 +341,7 @@ async function sendSigned(){if(BUSY||PREVIEW)return;const it=CUR,A=ctx(),er=$("#
  BUSY=true;const b=$("#send");b.disabled=true;b.textContent="Saving your signed copy…";
  try{const at=new Date();const pdf=await buildPdf(it,o,signed,at,A);
   const path=`${REC.id}/${it.key}-${at.getTime()}.pdf`;const up=await sb().storage.from("applicants").upload(path,new Blob([pdf],{type:"application/pdf"}),{contentType:"application/pdf"});if(up.error)throw new Error(up.error.message);
-  const extra=await uploadAll(it.key);
+  let extra=await uploadAll(it.key);if(!extra.length&&ROWS[it.key]&&(ROWS[it.key].files||[]).length>1&&(it.sections||[]).some(sc=>sc.f.some(f=>f[2]==="file")))extra=ROWS[it.key].files.slice(1);
   const sg=signed.map(s=>({name:s.name,role:s.role,for:s.for,at:at.toISOString()}));
   const{data,error}=await sb().rpc("ap_submit",{p_item:it.key,p_data:Object.assign(publicOnly(o),{signed_ua:navigator.userAgent.slice(0,160)}),p_files:[path].concat(extra),p_signers:sg,p_final:true});
   if(error)throw new Error(error.message);ROWS[it.key]=data;DIRTY=false;if(REC.stage==="inquiry")REC.stage="application";toast(S.length?"Signed and sent. Thank you!":"Sent. Thank you!");location.hash=""}
@@ -354,7 +358,7 @@ async function uploadAll(prefix){const out=[];for(const x of FILES){const ext=(x
  const{error}=await sb().storage.from("applicants").upload(path,x.f,{contentType:x.f.type||"application/octet-stream",upsert:false});if(error)throw new Error("Upload failed: "+error.message);out.push(path)}return out}
 async function sendUpload(){if(BUSY||PREVIEW)return;const it=CUR,er=$("#er");er.textContent="";if(!FILES.length){er.textContent="Please choose a file first.";return}
  BUSY=true;const b=$("#send");b.disabled=true;b.textContent="Uploading…";
- try{const ok=await ensureEsign();if(!ok)throw new Error("Please start with the consent to sign electronically");const paths=await uploadAll(it.key);const{data,error}=await sb().rpc("ap_submit",{p_item:it.key,p_data:{},p_files:paths,p_signers:[],p_final:true});if(error)throw new Error(error.message);ROWS[it.key]=data;toast("Uploaded. Thank you!");location.hash=""}
+ try{const ok=await ensureEsign();if(!ok)throw new Error("Please start with the consent to sign electronically");const paths=await uploadAll(it.key);const prev=ROWS[it.key]&&ROWS[it.key].status!=="returned"&&!(ROWS[it.key].data||{}).not_applicable?(ROWS[it.key].files||[]):[];const{data,error}=await sb().rpc("ap_submit",{p_item:it.key,p_data:{},p_files:prev.concat(paths),p_signers:[],p_final:true});if(error)throw new Error(error.message);ROWS[it.key]=data;toast("Uploaded. Thank you!");location.hash=""}
  catch(x){er.textContent=(x.message||x)+".";b.disabled=false;b.textContent="Send to Benevolent House"}finally{BUSY=false}}
 async function ensureEsign(){return !!(ROWS.esign&&ROWS.esign.status!=="returned")||(toast("First, agree to sign electronically."),location.hash="esign",false)}
 async function notApplicable(){if(BUSY||PREVIEW)return;const it=CUR;const note=it.key==="up_pets"?"No pets":"City does not inspect homes";
@@ -366,7 +370,7 @@ async function openFile(p){const{data,error}=await sb().storage.from("applicants
 async function pdfLib(){if(!window.PDFLib)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="/pdf-lib.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)});return window.PDFLib}
 function blocksOf(html){const d=document.createElement("div");d.innerHTML=html;const out=[];const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType!==1){const t=(c.textContent||"").trim();if(t)out.push({t:"p",x:t});return}const tg=c.tagName;
  if(tg==="P")out.push({t:"p",x:c.textContent.trim()});else if(tg==="H4"||tg==="H3")out.push({t:"h",x:c.textContent.trim()});else if(tg==="UL"||tg==="OL")[...c.children].forEach((li,i)=>out.push({t:"li",x:li.textContent.trim(),n:tg==="OL"?i+1:0}));else walk(c)})};walk(d);return out.filter(b=>b.x)}
-function clean(s){return String(s).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,", ").replace(/\u2026/g,"...").replace(/[^\x20-\x7E\xA0-\xFF]/g,"")}
+function clean(s){return String(s).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,", ").replace(/\u2026/g,"...").replace(/\r\n?/g,"\n").replace(/\t/g," ").replace(/[^\n\x20-\x7E\xA0-\xFF]/g,"")}
 function showVal(f,v){const t=f[2];if(v==null||v===""||(Array.isArray(v)&&!v.length))return null;if(t==="date")return fmtD(v);if(t==="money")return "$"+v;if(t==="checks")return v.join(", ");
  if(t==="list")return v.map(r=>f[5].cols.map(([ck,cl,ct])=>r[ck]?(cl+": "+(ct==="date"?fmtD(r[ck]):r[ck])):"").filter(Boolean).join("; ")).join("\n");return String(v)}
 async function buildPdf(it,o,signed,at,A){const{PDFDocument,StandardFonts,rgb}=await pdfLib();const doc=await PDFDocument.create();

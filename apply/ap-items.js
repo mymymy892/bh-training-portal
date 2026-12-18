@@ -28,7 +28,7 @@ const EDU=["Some high school","High school diploma or GED","Some college or trad
 
 /* ---------- reading documents (what the family reads before signing) ---------- */
 const DOCS={
-esign:A=>`<p class="lede">Benevolent House would like to give you your application, forms and agreements electronically, and let you sign them on screen. Before we do, Texas and federal law ask that you agree to it.</p>
+esign:A=>`<p class="lede">Benevolent House would like to give you your application, forms and agreements electronically, and let you sign them on screen. Before we do, we need your consent.</p>
 <h4>What you are agreeing to</h4>
 <ul><li>You may receive your application documents, notices and agreements from Benevolent House electronically, through this portal and by email.</li>
 <li>You may sign electronically. When you type your name, check the agreement box and draw your signature, that signature has the same legal effect as signing on paper.</li>
@@ -40,7 +40,7 @@ esign:A=>`<p class="lede">Benevolent House would like to give you your applicati
 <p>Each caregiver applying signs below. If only one of you is applying, only one signature is needed.</p>`,
 
 application:A=>`<p class="lede">This application tells us who lives in your home and who is applying. It takes about 20 minutes. Your answers save as you go, and later forms fill in from what you enter here, so you will only type most things once.</p>
-<p>Please answer every question honestly and completely. An answer we can talk through is never a problem; an answer left out can delay your verification.</p>`,
+<p>Please answer every question honestly and completely. If something is hard to explain, answer as best you can and we will talk it through with you. Leaving a question blank can delay your verification.</p>`,
 
 bgc:A=>`<p class="lede">Texas requires background checks for every person applying to foster or adopt, and for anyone 14 or older who lives in your home or is there regularly. This form gives Benevolent House your consent and the information the checks need.</p>
 <h4>The checks we request</h4>
@@ -58,7 +58,7 @@ bgc:A=>`<p class="lede">Texas requires background checks for every person applyi
 <p>If anyone in your home is arrested or charged with an offense, or is involved in a family violence incident, tell Benevolent House right away. Please give us at least 30 days' notice before anyone moves into your home or begins staying as a frequent visitor, so their background check can be completed first.</p>
 <p class="note">Your Social Security and driver's license numbers go only into your signed PDF, which only you and Benevolent House can open. They are never stored anywhere else in the portal.</p>`,
 
-hmbgc:A=>`<p class="lede">Everyone 14 or older who lives in your home, or is there regularly, needs a background check too. Each person below reads this and signs for themselves. A parent signs for anyone under 18.</p>
+hmbgc:A=>`<p class="lede">Everyone 14 or older who lives in your home, or stays or visits regularly, needs a background check too. Each person below reads this and signs for themselves. A parent signs for anyone under 18.</p>
 <ul><li>Everyone 14 and older: Texas criminal history and DFPS abuse and neglect history.</li>
 <li>Everyone 18 and older: an FBI fingerprint check, and the abuse and neglect registry of any other state where they lived in the last five years.</li></ul>
 <p>By signing, each person gives Benevolent House permission to request these checks and to receive the results. The information is used only to evaluate this home and is kept confidential.</p>
@@ -68,7 +68,7 @@ finance:A=>`<p class="lede">Texas rules ask us to understand your household's fi
 <p>Foster care reimbursement is for the child's care. It begins only after a child is placed in your home, and it is paid for each day the child is in your care. Monthly amounts are fine as close estimates. You will upload proof of income separately.</p>`,
 
 questionnaire:A=>`<p class="lede">This is the heart of your home study. It tells your family's story in your own words: how you were raised, how you handle hard days, and how you would care for a child who has been through loss and trauma.</p>
-<p>Take your time. Most families finish over two or three sittings, and your answers save as you go. Each caregiver answers their own section personally. There are no perfect answers; we are looking for honest ones. Your home study writer will talk through your answers with you during your interviews.</p>`,
+<p>Take your time. Most families finish over two or three sittings, and your answers save as you go. Each caregiver answers their own section personally. Honest answers matter more than polished ones. Your home study writer will talk through your answers with you during your interviews.</p>`,
 
 plan:A=>`<p class="lede">This plan shows how your household runs day to day, who helps you, and what you will do in an emergency. Benevolent House keeps it in your file, and you will post your emergency plan in your home once you are verified.</p>`,
 
@@ -105,7 +105,8 @@ const AGREEMENTS=[
 <li>File a grievance or an appeal without fear of retaliation.</li></ol>
 <h4>As a Benevolent House caregiver, you agree to:</h4>
 <ul><li><b>Care and supervision.</b> Provide daily care, supervision, structure and nurturing that fit each child's age, needs and service plan. Use the reasonable and prudent parent standard for everyday decisions about activities. Keep the safety equipment the Texas Minimum Standards require.</li>
-<li><b>Communication.</b> Tell Benevolent House right away about injuries, safety concerns, suspected abuse or neglect, a missing child, or any crisis. Tell us about changes in your household, such as a move, a new job, a new relationship, or someone moving in. Respond promptly and respectfully when Benevolent House contacts you.</li>
+<li><b>Reporting abuse and neglect.</b> You are a mandated reporter. If you suspect a child has been abused or neglected, report it to the Texas Abuse Hotline at 1-800-252-5400 or txabusehotline.org, then tell Benevolent House.</li>
+<li><b>Communication.</b> Tell Benevolent House right away about injuries, safety concerns, a missing child, or any crisis. Tell us about changes in your household, such as a move, a new job, a new relationship, someone moving in, or firearms being brought into or removed from your home. Respond promptly and respectfully when Benevolent House contacts you.</li>
 <li><b>Family contact and travel.</b> Coordinate family visits, overnight stays and travel outside Texas through Benevolent House, and get written approval where it is required.</li>
 <li><b>Documentation.</b> Complete your monthly documentation, including progress notes and medication logs, by the 5th of each month or as otherwise asked.</li>
 <li><b>Training and visits.</b> Complete your pre-service and annual training on time. Welcome announced and unannounced visits from Benevolent House staff and authorized representatives.</li>
@@ -129,7 +130,7 @@ const AGREEMENTS=[
 <li>To appeal a decision, write to us within 10 calendar days of it. An internal committee reviews the appeal and gives you a written decision within 14 days.</li></ul>`},
  {k:"agDiscipline",t:"Discipline policy",basis:"rule",basisText:"26 TAC Chapter 749 discipline and punishment rules; the foster parent signs the agency's discipline policy",
   html:A=>`<p>At Benevolent House, discipline means teaching, never punishment. Our approach comes from our treatment model, Trauma Systems Therapy for Foster Care (TST-FC): connection comes before correction, and a child's behavior is understood as communication.</p>
-<p><b>Never allowed, under any circumstance:</b> hitting, spanking or any physical punishment; restraint as discipline; forced exercise, positions or labor; repetitive writing or rote tasks as punishment; yelling, shaming, threats or name-calling, including threats of removal; withholding food, sleep, clothing, medical care, therapy, school or family contact; isolating a child or locking them in any space; and retaliating against a child for telling someone about a concern.</p>
+<p><b>Never allowed, under any circumstance:</b> hitting, spanking or any physical punishment; any physical restraint; forced exercise, positions or labor; repetitive writing or rote tasks as punishment; yelling, shaming, threats or name-calling, including threats of removal; withholding food, sleep, clothing, medical care, therapy, school or family contact; isolating a child or locking them in any space; and retaliating against a child for telling someone about a concern.</p>
 <p><b>Approved:</b> time-ins and open, supervised calm-down time; natural and logical consequences that are brief and related to the behavior; praise and encouragement; redirection; and a written behavior support plan made with your case manager.</p>
 <p>Any injury, complaint or physical intervention connected to a behavior must be reported to your case manager and the Chief Executive Director within 24 hours.</p>
 <p><a href="/files/BH-Discipline-Policy.pdf" target="_blank" rel="noopener">Read the full Discipline Policy for Licensed Caregivers (PDF)</a></p>`},
@@ -155,12 +156,12 @@ const AGREEMENTS=[
 <p>Benevolent House updates its policies when the standards change, and we will tell you when a policy that affects you is updated.</p>`},
  {k:"agProgram",t:"Program statement and care agreement",basis:"rule",basisText:"26 TAC Chapter 749: the agency's program description and the services it provides",
   html:A=>`<p>Benevolent House is a licensed Texas child-placing agency serving children and youth in foster, kinship and adoptive homes across the Dallas-Fort Worth area. We place children under Texas Child-Centered Care (T3C), and every home is trained in our treatment model, Trauma Systems Therapy for Foster Care (TST-FC).</p>
-<p>Your verification certificate lists the number, ages and needs of the children your home may care for, and the T3C service packages your home is credentialed for. You agree to care only for children within your verification, and to tell us before anything changes that could affect it.</p>
+<p>Your verification certificate lists the number, ages and needs of the children your home may care for, and the T3C service packages your home is approved to provide. You agree to care only for children within your verification, and to tell us before anything changes that could affect it.</p>
 <p>Benevolent House provides case management, 24-hour on-call support, training, help arranging respite care, coordination with each child's support team, and adoption services for homes verified to adopt.</p>
 <p>You agree to provide transportation for the children in your care, in vehicles that are insured, registered and in safe working order, with a seat belt for every passenger and the car seat or booster each child needs.</p>`},
  {k:"agEmergency",t:"Emergency and disaster planning",basis:"rule",basisText:"26 TAC §749.1009: emergency plans and drills in foster homes",
   html:A=>`<ul><li>Keep your written emergency plan posted in your home, along with your floor plan showing emergency exits.</li>
-<li>Do one fire drill and one severe weather drill every January, and practice your emergency plan with each new child within 30 days of placement.</li>
+<li>Each January, talk through your fire and severe weather plans with the children, hold one fire drill and one severe weather drill, and write down the date and time of each. Practice your emergency plan with each new child within 30 days of placement.</li>
 <li>In an emergency, get everyone to safety first and call 911 if needed. Then contact Benevolent House as soon as it is safe.</li>
 <li>If you must leave your home, take each child's medications and important papers with you, and tell Benevolent House where you are.</li>
 <li>Keep working smoke detectors and a fire extinguisher, and check them regularly.</li></ul>`},
@@ -183,7 +184,7 @@ const AGREEMENTS=[
    section who: "hh" household, "cg" each caregiver (keys become cg1Key, cg2Key), "hm" each household member 14+ */
 const CG_ID=[["Name","Full legal name (first, middle, last)","text",1],["OtherNames","Other names you have used (maiden, prior married names, nicknames), or None","text",1],
  ["DOB","Date of birth","date",1],["Birthplace","Place of birth (city and state, or country)","text",1],["Sex","Sex","select",1,["Female","Male"]],
- ["Citizenship","Citizenship","select",1,["United States citizen","Lawful permanent resident","Other"]],["CitizenshipOther","Please describe","text",1,null,{show:"Citizenship=Other"}],
+ ["Citizenship","Citizenship","select",1,["United States citizen","Lawful permanent resident","Other"]],["CitizenshipOther","Please describe (optional)","text",0,null,{show:"Citizenship=Other"}],
  ["Languages","Languages you speak","text",1],["Cell","Cell phone","tel",1],["Email","Email","email",1],["Education","Highest level of education completed","select",1,EDU]];
 
 const ITEMS=[
@@ -207,6 +208,8 @@ const ITEMS=[
    {t:"Everyone else in your home",who:"hh",f:[
     ["hhOthersGate","Does anyone besides the caregiver(s) live in your home, full time or part time?","radio",1,YN],
     ["hhMembers","Household members (everyone except the caregivers)","list",1,null,{show:"hhOthersGate=Yes",cols:[["name","Full legal name","text"],["dob","Date of birth","date"],["sex","Sex","select",["Female","Male"]],["relation","Relationship to you","text"],["lives","Lives here","select",["Full time","Part time"]]]}],
+    ["hhVisitorsGate","Does anyone 14 or older stay overnight or visit your home regularly, such as an adult child, partner or relative?","radio",1,YN],
+    ["hhVisitors","Regular visitors 14 and older","list",1,null,{show:"hhVisitorsGate=Yes",cols:[["name","Full legal name","text"],["dob","Date of birth","date"],["relation","Relationship to you","text"],["often","How often they stay or visit","text"]]}],
     ["hhKidsGate","Do you have biological or adopted children, wherever they live?","radio",1,YN],
     ["hhChildren","Your children","list",1,null,{show:"hhKidsGate=Yes",help:"Include children who live in your home in the list above too.",cols:[["name","Full legal name","text"],["dob","Date of birth","date"],["sex","Sex","select",["Female","Male"]],["relation","Relationship","select",["Biological","Adopted","Stepchild","Other"]],["home","Lives in your home","select",["Yes","No","Part time"]]]}],
     ["hhKidsOutside","For children who live elsewhere: where they live, how often you see them, and any child support paid or received","textarea",1,null,{show:"hhKidsGate=Yes"}]]},
@@ -229,12 +232,12 @@ const ITEMS=[
     ["Sex","Sex","select",1,["Female","Male"]],["Race","Race (the Texas fingerprint system requires it)","select",1,["American Indian or Alaska Native","Asian","Black or African American","Native Hawaiian or Other Pacific Islander","White","Other"]],["Hispanic","Hispanic or Latino","select",1,YN],
     ["OutOfState","Have you lived outside Texas in the last five years?","radio",1,YN],
     ["OutStates","Which states, and when?","text",1,null,{show:"OutOfState=Yes"}]]},
-   {t:"Your history",who:"cg",intro:"Please include anything that was dismissed, sealed or expunged. We would much rather hear it from you.",f:[
+   {t:"Your history",who:"cg",intro:"Please include arrests and charges even if they were dismissed or ended in deferred adjudication. You do not need to list a record that a court has expunged.",f:[
     ["CriminalGate","Have you ever been arrested, charged with, or convicted of any offense, in any state?","radio",1,YN],
     ["Criminal","Arrests, charges and convictions","list",1,null,{show:"CriminalGate=Yes",cols:[["offense","Offense","text"],["date","Date","text"],["where","County and state","text"],["outcome","Outcome","text"]]}],
     ["CPSGate","Have you ever been named in an investigation of child abuse or neglect, in Texas or another state?","radio",1,YN],
     ["CPSExplain","Please explain what happened, when, and the outcome","textarea",1,null,{show:"CPSGate=Yes"}],
-    ["DVGate","In the past 24 months, have you been involved in a family violence incident, in any role?","radio",1,YN],
+    ["DVGate","Have you ever been involved in a family violence incident, in any role? Be sure to include anything in the past 24 months.","radio",1,YN],
     ["DVExplain","Please describe what happened, when, and how it was resolved","textarea",1,null,{show:"DVGate=Yes"}],
     ["ServiceGate","In the past 2 years, has law enforcement come to any home of yours for any reason, including a wellness check, disturbance or neighbor complaint, even if nothing came of it?","radio",1,YN],
     ["ServiceCalls","Law enforcement responses","list",1,null,{show:"ServiceGate=Yes",cols:[["date","Date","text"],["address","Address","text"],["reason","Reason","text"],["outcome","Outcome","text"]]}]]}],
@@ -250,15 +253,15 @@ const ITEMS=[
     ["hhIncome","Each source of income (take-home pay after taxes)","list",1,null,{cols:[["who","Whose income","text"],["source","Source (employer, Social Security, retirement, child support, other)","text"],["amount","Monthly amount","money"]]}]]},
    {t:"Monthly expenses",who:"hh",intro:"Close estimates are fine. Enter 0 for anything that does not apply.",f:[
     ["exHousing","Rent or mortgage","money",1],["exUtilities","Utilities (electric, gas, water, trash, internet, phone)","money",1],["exFood","Groceries and household supplies","money",1],
-    ["exCar","Car payments","money",1],["exGas","Gas and car maintenance","money",1],["exInsurance","Insurance (health, auto, home, life)","money",1],
-    ["exDebt","Credit cards and loans","money",1],["exChildcare","Child care and child support paid","money",1],["exMedical","Medical costs not covered by insurance","money",1],["exOther","Everything else (clothing, entertainment, giving, savings)","money",1]]},
+    ["exCar","Car payments","money",1],["exClothing","Clothing","money",1],["exPets","Pet care","money",1],["exEntertain","Entertainment","money",1],["exLegal","Court-ordered payments (child support, alimony, other)","money",1],["exGas","Gas and car maintenance","money",1],["exInsurance","Insurance (health, auto, home, life)","money",1],
+    ["exDebt","Credit cards and loans","money",1],["exChildcare","Child care","money",1],["exMedical","Medical costs not covered by insurance","money",1],["exOther","Anything else","money",1]]},
    {t:"Insurance and financial history",who:"hh",f:[
     ["hhInsHealth","Health insurance company (or None)","text",1],["hhInsAuto","Auto insurance company (or None)","text",1],["hhInsHome","Homeowner's or renter's insurance company (or None)","text",1],["hhInsLife","Life insurance company (or None)","text",1],
     ["hhFinHistory","In the last seven years, have you had any of the following?","checks",1,["Bankruptcy","Foreclosure or eviction","Accounts in collections","Wage garnishment","None of these"]],
     ["hhFinExplain","Please explain each one, with dates and how it was resolved","textarea",1,null,{show:"hhFinHistory~Bankruptcy|Foreclosure or eviction|Accounts in collections|Wage garnishment"}]]}],
   attest:"This financial information is true and complete to the best of my knowledge. I understand that foster care reimbursement begins only after a child is placed in my home and is for the child's care."},
  {key:"up_id",stage:"application",title:"Photo ID",short:"A driver's license or state ID for each caregiver.",kind:"upload",multi:true,basis:"rule",basisText:"26 TAC §749.2447: identity and age of each prospective caregiver",help:"Take a clear photo of the front of each caregiver's driver's license or state ID, or upload a PDF."},
- {key:"up_income",stage:"application",title:"Proof of income",short:"Recent pay stubs, bank statements or tax return.",kind:"upload",multi:true,basis:"rule",basisText:"26 TAC §749.2447: documentation verifying the household's income",help:"Upload one of these for each person with income: pay stubs covering the last 60 days, your two most recent bank statements, or last year's tax return. Other income, such as Social Security or retirement, can be shown with an award letter or statement. You may cover account numbers before you upload."},
+ {key:"up_income",stage:"application",title:"Proof of income",short:"Recent pay stubs, bank statements or tax return.",kind:"upload",multi:true,basis:"rule",basisText:"26 TAC §749.2447: documentation verifying the household's income",help:"Upload one of these for each person with income: pay stubs covering the last 60 days, two consecutive months of itemized bank statements, or last year's tax return. Other income, such as Social Security or retirement, can be shown with an award letter or statement. You may cover account numbers before you upload."},
  {key:"up_vehicle",stage:"application",title:"Auto insurance and registration",short:"For each vehicle that will carry children.",kind:"upload",multi:true,basis:"rule",basisText:"26 TAC Chapter 749 transportation rules: licensed drivers, insured and registered vehicles",help:"Upload your current insurance card and registration for each vehicle that will be used to transport children."},
  {key:"up_driving",stage:"application",title:"Driving records",short:"A 3-year record for each caregiver who will drive children.",kind:"upload",multi:true,basis:"bh",help:"Order a certified 3-year driving record (Type 2A) from the <a href=\"https://txapps.texas.gov/tolapp/txldrcdr/TXDPSLicenseeManager\" target=\"_blank\" rel=\"noopener\">Texas Department of Public Safety</a>. It takes about 10 minutes and costs about $10. You will need your license, your date of birth, the last 4 digits of your Social Security number, and the audit number printed on your license. Save it as a PDF and upload it here."},
  {key:"up_relationship",stage:"application",title:"Marriage and divorce papers",short:"Your marriage certificate and any divorce decrees.",kind:"upload",multi:true,basis:"rule",basisText:"26 TAC §749.901(c)(4): current and previous marriages",when:A=>/Married|Divorced|Widowed|Separated/.test(A.v("hhMarital")||""),help:"Upload your marriage certificate and the final decree from any previous divorce for either caregiver."},
@@ -269,7 +272,7 @@ const ITEMS=[
  {key:"up_pets",stage:"application",title:"Pet vaccination records",short:"Current rabies vaccination for each dog and cat.",kind:"upload",multi:true,basis:"rule",basisText:"26 TAC §749.1011: pets vaccinated as required",help:"Upload current vaccination records from your veterinarian for each dog and cat in your home. If you have no pets, choose \"This does not apply to us\"."},
  /* ---------------- Initial walk-through ---------------- */
  {key:"up_floorplan",stage:"walkthrough",title:"Floor plan",short:"A simple sketch of your home with room sizes and exits.",kind:"upload",multi:true,basis:"rule",basisText:"26 TAC Chapter 749 space requirements (40 square feet of indoor play space per child; bedroom space) and the posted emergency floor plan",help:"Sketch each floor of your home, label every room with its measurements (for example, 12 ft by 10 ft), and mark the doors and windows you would use to get out in an emergency. A hand drawing photographed with your phone is fine."},
- {key:"up_photos",stage:"walkthrough",title:"Home photos",short:"Each room, the yard and any pool or water.",kind:"upload",multi:true,basis:"bh",help:"Take a clear photo of each room, including bedrooms, bathrooms and the kitchen, plus the front and back yard. Include any pool, hot tub or nearby water, and where medications, chemicals and any firearms are locked."},
+ {key:"up_photos",stage:"walkthrough",title:"Home photos",short:"Each room, the yard and any pool or water.",kind:"upload",multi:true,basis:"bh",help:"Take a clear photo of each room, including bedrooms, bathrooms and the kitchen, plus the front and back yard. Include any pool, hot tub or nearby water, and where medications and chemicals are locked. If you keep firearms, include your locked gun safe or cabinet, closed."},
  {key:"up_fire",stage:"walkthrough",title:"Fire inspection",short:"From your city or county fire marshal.",kind:"upload",multi:true,basis:"bh",help:"Call your city or county fire marshal's office to ask for a foster home fire inspection. The fee varies by city. Upload the inspection report when you receive it."},
  {key:"lead_walk1",stage:"walkthrough",title:"Initial walk-through and environmental health checklist",short:"Completed by Benevolent House.",kind:"lead",basis:"rule",basisText:"26 TAC Chapter 749 health and safety requirements for foster homes",
   fields:[["date","Date of the walk-through","date",1],["staff","Completed by","text",1],
@@ -304,7 +307,10 @@ const ITEMS=[
     ["hhWaterSafety","Describe the safety measures for each one (fences, gates, alarms, covers)","textarea",1,null,{show:"hhWater~In-ground pool|Above-ground pool|Hot tub or spa|Pond, lake, river or creek"}]]},
    {t:"Your household",who:"hh",f:[
     ["hhDecisions","How do you make decisions and share responsibilities in your home?","textarea",1],
-    ["hhExtendedFamily","Tell us about your extended family and how involved they are in your life","textarea",1],
+    ["hhExtendedFamily","Tell us about your extended family, how they feel about foster care, and how they will support you","textarea",1],
+    ["hhHouseholdAttitudes","How do the others in your home, including your children, feel about fostering?","textarea",1],
+    ["hhMembersHealthGate","Does anyone else in your home have a physical health, mental health or substance use concern we should know about?","radio",1,YN],
+    ["hhMembersHealth","Please explain","textarea",1,null,{show:"hhMembersHealthGate=Yes"}],
     ["hhSupport","Who supports you? Friends, church, community groups and others you can lean on","textarea",1],
     ["hhReligion","What role does faith or spirituality play in your home, if any? How would you support a child whose beliefs are different from yours?","textarea",1],
     ["hhReligionMedical","Would any belief affect your willingness to get medical or mental health care for a child?","radio",1,YN],
@@ -320,8 +326,7 @@ const ITEMS=[
     ["hhTeamwork","How will you work with the child's caseworker, therapist, school and Benevolent House?","textarea",1]]},
    {t:"Children you hope to care for",who:"hh",f:[
     ["hhLevel","Needs you feel ready to care for","checks",1,["Children with typical needs","Children with emotional or behavioral needs","Children with medical needs","Children with developmental or intellectual disabilities","Pregnant or parenting teens","Not sure yet"]],
-    ["hhConditions","Are there behaviors or needs you do not feel ready for? Why?","textarea",1],
-    ["hhRacePref","Do you have a preference about a child's race or ethnicity?","select",1,["No preference","I have a preference, and we will discuss it"]]]},
+    ["hhConditions","Are there behaviors or needs you do not feel ready for? Why?","textarea",1]]},
    {t:"Your motivation",who:"cg",f:[["Inspired","What inspired you to foster or adopt?","textarea",1],["Ready","How long have you considered it, and what makes you feel ready now?","textarea",1],
     ["HomeHope","What kind of home do you hope to give a child?","textarea",1],["Permanency","How do you feel about reunification, adoption and a child's long-term future?","textarea",1]]},
    {t:"Your story",who:"cg",f:[["Self","Describe yourself in your own words","textarea",1],
@@ -335,15 +340,15 @@ const ITEMS=[
     ["MedConditions","Medical conditions","list",1,null,{show:"MedGate=Yes",cols:[["condition","Condition","text"],["year","Year diagnosed","text"],["status","Status","select",["Managed","Resolved","Ongoing treatment"]],["limits","Does it limit your care of children?","select",["No","Yes"]]]}],
     ["MHGate","Have you ever been diagnosed with a mental health condition, or gone to counseling or therapy?","radio",1,YN],
     ["MHHistory","Mental health and counseling","list",1,null,{show:"MHGate=Yes",cols:[["reason","Condition or reason","text"],["dates","Dates","text"],["status","Status","select",["Resolved","Ongoing","As needed"]]]}],
-    ["MedsGate","Do you take any prescription medications?","radio",1,YN],
-    ["Medications","Medications","list",1,null,{show:"MedsGate=Yes",cols:[["med","Medication","text"],["for","What it is for","text"]]}],
+    ["MedsGate","Do any medications you take affect your ability to care for children, for example by making you drowsy?","radio",1,YN],
+    ["MedsExplain","Please explain","textarea",1,null,{show:"MedsGate=Yes"}],
     ["Wellbeing","How do you care for your physical, mental and emotional health today?","textarea",1]]},
    {t:"Relationships",who:"cg",f:[
     ["CurrentRelationship","Describe your current relationship, if you are married or partnered, or your life as a single applicant","textarea",1],
     ["PrevGate","Have you had any previous marriages or long-term relationships?","radio",1,YN],
     ["Previous","Previous marriages and long-term relationships","list",1,null,{show:"PrevGate=Yes",cols:[["name","Former partner's name","text"],["type","Type","select",["Marriage","Long-term relationship","Lived together"]],["years","Years together","text"],["ended","How it ended","text"]]}],
     ["PrevLearned","What did you learn from those relationships?","textarea",1,null,{show:"PrevGate=Yes"}]]},
-   {t:"Life experiences",who:"cg",intro:"These questions are personal. Many wonderful caregivers have lived through hard things; what matters most is how you have healed and grown.",f:[
+   {t:"Life experiences",who:"cg",intro:"These questions are personal. What matters most is how you have healed and grown.",f:[
     ["TraumaGate","Have you ever experienced abuse, neglect or another trauma, yourself or through someone close to you?","radio",1,YN],
     ["TraumaStory","How did it affect you, and what has helped you heal?","textarea",1,null,{show:"TraumaGate=Yes"}],
     ["SubstanceGate","Have you ever used, or been affected by someone else's use of, alcohol or drugs in a way that mattered in your life?","radio",1,YN],
@@ -360,7 +365,8 @@ const ITEMS=[
     ["hhChildCarePlan","What is your plan for child care while you work or have other commitments?","textarea",1],
     ["hhLicensedCare","Have you found a licensed child care provider?","select",1,["Yes","Still looking","Not needed, a caregiver is home"]],["hhLicensedName","Name of the provider","text",1,null,{show:"hhLicensedCare=Yes"}],
     ["hhEmergency","Adults you would like approved as babysitters or backup caregivers","list",0,null,{cols:[["name","Full name","text"],["relation","Relationship","text"],["phone","Phone","tel"],["city","City","text"]]}],
-    ["hhGuardian","If something happened to you, who would care for your own children?","text",1]]},
+    ["hhGuardian","If something happened to you, who would care for your own children?","text",1],
+    ["hhCrisis","Who would help if you became ill, lost your transportation, or had a death in the family?","textarea",1]]},
    {t:"Schools and doctors",who:"hh",f:[
     ["hhSchools","Schools a placed child would attend","list",1,null,{cols:[["level","Level","select",["Child care or pre-K","Elementary","Middle","High school"]],["name","School","text"],["district","District","text"]]}],
     ["hhDoctors","Two doctors near you who accept STAR Health (Medicaid for children in foster care)","list",1,null,{cols:[["name","Doctor or clinic","text"],["city","City","text"],["phone","Phone","tel"]]}],
@@ -372,6 +378,8 @@ const ITEMS=[
     ["epRelocate","Where would you stay if you had to leave your home? (name and address)","text",1],
     ["epUtilities","Where are your gas, water and electric shutoffs?","text",1],
     ["epExtinguisher","Where is your fire extinguisher?","text",1],["epFirstAid","Where is your first aid kit?","text",1],
+    ["epSpecialNeeds","How would you get a baby, or a child who needs help moving, seeing or hearing, to safety? How would you bring each child's medications and medical equipment?","textarea",1],
+    ["epVehicle","What would you do if your car broke down or was in an accident with children aboard?","textarea",1],
     ["epContact","An emergency contact outside your home (name and phone)","text",1]]}],
   attest:"This plan describes how our household will care for children and respond in an emergency. We will keep it current, post our emergency plan in our home, and practice it as Benevolent House requires."},
  {key:"references",stage:"homestudy",title:"References",pdfTitle:"References",short:"Three people who know you well.",kind:"form",doc:"references",basis:"rule",basisText:"26 TAC §749.903(a)(5): references for the home assessment",
@@ -384,7 +392,7 @@ const ITEMS=[
   fields:[["interviews","Dates of the interviews","text",1],["written","Date the home assessment was completed","date",0],["proof","Home assessment and screening guide","file",0]]},
  /* ---------------- Final walk-through ---------------- */
  {key:"agreements",stage:"final",title:"Caregiver agreements",pdfTitle:"Caregiver Agreements",short:"Read each agreement and sign once.",kind:"form",doc:"agreements",sign:"cg",agree:true,basis:"rule",basisText:"26 TAC §749.121 rights and responsibilities, discipline, confidentiality and emergency planning acknowledgments",
-  sections:[{t:"How to reach you",who:"hh",f:[["agText","Best cell number for text messages","tel",1],["agEmail","Best email for Benevolent House messages","email",1],["agVehicles","How many vehicles will you use to transport children?","number",1]]}],
+  sections:[{t:"How to reach you",who:"hh",intro:"We filled these in from your application. Change them if needed.",f:[["agText","Best cell number for text messages","tel",1],["agEmail","Best email for Benevolent House messages","email",1]]}],
   attest:"I have read each section above, I understand it, and I agree to it. I have received the Benevolent House caregiver policies, and I know they are available on my portal home page."},
  {key:"dd",stage:"final",title:"Reimbursement: direct deposit",pdfTitle:"Direct Deposit Authorization",short:"How you would like to be paid.",kind:"form",doc:"dd",sign:"cg1",private:true,basis:"bh",
   sections:[{t:"",who:"hh",f:[["choice","How would you like to be paid?","radio",1,["Direct deposit to my bank account","Paper check"]],
@@ -394,8 +402,8 @@ const ITEMS=[
   attest:"I authorize Benevolent House to deposit my reimbursement into this account, and to correct any deposit made in error."},
  {key:"lead_final",stage:"final",title:"Final walk-through",short:"Completed by Benevolent House.",kind:"lead",basis:"rule",basisText:"26 TAC Chapter 749: the home meets the health and safety requirements before verification",
   fields:[["date","Date of the final walk-through","date",1],["staff","Completed by","text",1],["notes","Notes","textarea",0],["proof","Signed checklist or photos (optional)","file",0]]},
- {key:"lead_verify",stage:"final",title:"Verification",short:"Your home is verified.",kind:"lead",basis:"rule",basisText:"26 TAC §749.2401 and following: verification of the foster home",
-  fields:[["date","Verification date","date",1],["capacity","Capacity and ages on the certificate","text",1],["proof","Verification certificate","file",0]]}
+ {key:"lead_verify",stage:"final",title:"Verification",short:"Your home is verified.",kind:"lead",basis:"rule",basisText:"Verification of the foster home; the rights and responsibilities statement is signed by the foster parents and the agency at verification (26 TAC §749.121)",
+  fields:[["date","Verification date","date",1],["capacity","Capacity and ages on the certificate","text",1],["countersign","Rights and responsibilities signed for Benevolent House by (name and date)","text",1],["proof","Verification certificate and the countersigned agreements","file",0]]}
 ];
 
 /* Private fields never leave the browser except inside the signed PDF. */
