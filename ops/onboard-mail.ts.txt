@@ -1,0 +1,86 @@
+// Benevolent House: sends a new hire's welcome email from the portal (not from anyone's own inbox).
+// Called by the Staff Dashboard Onboarding page when leadership presses "Send welcome email".
+// Only leadership may send. The email goes to the hire's onboarding email, Mr. Orr is copied, replies go to
+// Ms. Orr and Mr. Orr, and it can be scheduled (for example tomorrow at 7:30 AM). Logged in Sent Emails as private.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+async function logMail(sb: any, msg: any, res: Response, ref: string) {
+  try {
+    let rid: string | null = null, err: string | null = null;
+    try { const t = await res.clone().text(); try { rid = JSON.parse(t).id || null; } catch (_) { /* none */ } if (!res.ok) err = t; } catch (_) { /* unreadable */ }
+    const base: any = { source: "onboard-welcome", ref, to_addr: msg.to, cc_addr: msg.cc || [], subject: String(msg.subject).slice(0, 300),
+      resend_id: rid, status: res.ok ? "sent" : "failed", error: res.ok ? null : (err || "").slice(0, 300), attachments: 0 };
+    const full = { ...base, html: msg.html, private: true, no_resend: null, att_names: [],
+      payload: { from: msg.from, reply_to: msg.reply_to, bcc: msg.bcc || [], text: msg.text, scheduled_at: msg.scheduled_at || null } };
+    const { error } = await sb.from("mail_log").insert(full);
+    if (error) await sb.from("mail_log").insert(base);
+  } catch (_) { /* logging never stops an email */ }
+}
+const FROM = "Benevolent House <onboarding@notify.benevolenthouse.org>";
+const CEO = "torr@benevolenthouse.org", COO = "corr@benevolenthouse.org";
+const ARCHIVE = "benevolenthouse.2016@gmail.com";
+const LINK = "https://portal.benevolenthouse.org/onboard/";
+const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.org", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const esc = (x: unknown) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
+
+function toHtml(text: string) {
+  const paras = text.replace(/\r/g, "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const body = paras.map((p) => {
+    let h = esc(p).replace(/\n/g, "<br>");
+    h = h.replace("Open your onboarding page.", `Open your <a href="${LINK}" style="color:#2E7D4F;font-weight:bold">onboarding page</a>.`);
+    return `<p style="margin:0 0 14px 0">${h}</p>`;
+  }).join("");
+  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#2B2421">${body}</div>`;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "use POST" }, 405);
+  let b: any = {};
+  try { b = await req.json(); } catch (_) { b = {}; }
+  const email = String(b.email || "").trim().toLowerCase();
+  const subject = String(b.subject || "Welcome to Benevolent House: your onboarding").trim().slice(0, 200);
+  const text = String(b.text || "").trim();
+  if (!email || !text) return json({ error: "missing email or message" }, 400);
+  if (text.length > 20000) return json({ error: "message is too long" }, 400);
+
+  const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") || "sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk";
+  let admin = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!admin) { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); admin = k.default || Object.values(k)[0] as string || ""; } catch (_) { /* none */ } }
+  const key = Deno.env.get("RESEND_API_KEY") || "";
+  if (!key) return json({ error: "email is not set up" }, 500);
+
+  // Only leadership may send.
+  const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
+  const { data: isLead } = await me.rpc("bh_is_lead");
+  if (isLead !== true) return json({ error: "Only leadership can send the welcome email." }, 403);
+
+  const sb = createClient(url, admin, { auth: { persistSession: false } });
+  const { data: h } = await sb.from("onboarding_hires").select("email,full_name,status").eq("email", email).maybeSingle();
+  if (!h) return json({ error: "That new hire was not found." }, 404);
+  if (h.status !== "onboarding") return json({ error: "Onboarding is not open for this hire." }, 409);
+
+  // Optional schedule: an ISO time at least 2 minutes from now and within 30 days.
+  let scheduled: string | null = null;
+  if (b.send_at) {
+    const t = new Date(String(b.send_at));
+    const now = Date.now();
+    if (isNaN(t.getTime())) return json({ error: "The send time is not valid." }, 400);
+    if (t.getTime() < now + 2 * 60 * 1000) return json({ error: "Choose a send time at least a few minutes from now." }, 400);
+    if (t.getTime() > now + 30 * 24 * 3600 * 1000) return json({ error: "Choose a send time within 30 days." }, 400);
+    scheduled = t.toISOString();
+  }
+
+  const msg: any = { from: FROM, to: [email], cc: [COO], bcc: [ARCHIVE], reply_to: [CEO, COO], subject, html: toHtml(text),
+    text: text.replace("Open your onboarding page.", "Open your onboarding page: " + LINK) };
+  if (scheduled) msg.scheduled_at = scheduled;
+  const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
+  await logMail(sb, msg, res, "onboard-welcome:" + email);
+  if (!res.ok) { const t = await res.text(); return json({ error: "The email could not be sent: " + t.slice(0, 200) }, 502); }
+  const at = scheduled || new Date().toISOString();
+  await sb.from("onboarding_hires").update({ welcome_sent_at: at, updated_at: new Date().toISOString() }).eq("email", email);
+  return json({ sent: true, scheduled: !!scheduled, at });
+});

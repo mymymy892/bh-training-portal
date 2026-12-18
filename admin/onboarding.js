@@ -41,7 +41,7 @@ function addForm(){$("#obForm").innerHTML=`<div class="card"><h2 style="margin-t
    const ex=(typeof APPROVED!=="undefined"?APPROVED:[]).find(a=>a.email===e);
    r=ex?await c().from("approved_people").update({active:true,access:["leadership","staff"].includes(ex.access)?ex.access:"onboarding"}).eq("email",e):await c().from("approved_people").insert({email:e,full_name:n,home_label:"Benevolent House staff",caregiver_type:"Staff",access:"onboarding",active:true,standing:"Active"});
    if(r.error)throw new Error("New hire saved, but portal sign-in was not turned on: "+r.error.message);
-   BHC.log("onboard_add",e);toast("Added. Copy the welcome email for her.");ADD=false;OPEN=e;await renderOnboarding()}catch(x){b.disabled=false;er.textContent=x.message||String(x)}}}
+   BHC.log("onboard_add",e);toast("Added. Review and send her welcome email below.");ADD=false;OPEN=e;await renderOnboarding()}catch(x){b.disabled=false;er.textContent=x.message||String(x)}}}
 
 const OB_LINK="https://portal.benevolenthouse.org/onboard/";
 function welcome(h){const last=h.full_name.trim().split(/\s+/).slice(-1)[0];const hr=new Date().getHours();
@@ -52,7 +52,7 @@ function welcome(h){const last=h.full_name.trim().split(/\s+/).slice(-1)[0];cons
 
 Welcome to Benevolent House! We are happy to have you joining our team as ${/^[AEIOU]/i.test(h.title)?"an":"a"} ${h.title}.
 
-All of your onboarding is in our staff portal, and you can complete it on your phone or computer. You will read and sign our policies, fill in your employment forms, and upload your documents. Everything is signed on screen, so there is nothing to print except the licensing affidavit, which must be notarized. Ms. Orr and Ms. Mashburn are notaries, so you can sign it in front of either of us at no cost to you.
+All of your onboarding is in our staff portal, and you can complete it on your phone or computer. You will read and sign our policies, fill in your employment forms, and upload your documents. Everything is signed on screen, so there is nothing to print except the licensing affidavit, which must be notarized. Ms. Orr and Ms. Mashburn are notaries, so you can sign it in front of either of them at no cost to you.
 
 1. Open your onboarding page.
 
@@ -68,9 +68,15 @@ You also received your Concentra authorization for your drug screen and TB test.
 `:""}
 Please note that you may not begin working with children or families until every onboarding item is complete and approved, so the sooner you finish, the sooner you can start.
 
-If you have any questions, please call me${CELL?" at "+CELL:""}, or call our office at ${OB.OFFICE}.
+If you have any questions, please call Ms. Orr${CELL?" at "+CELL:""}, or call our office at ${OB.OFFICE}.
 
-Thank you,`}
+Thank you,
+
+Ms. Orr
+Chief Executive Director
+Benevolent House`}
+function nextMorning(){const d=new Date();if(d.getHours()>7||(d.getHours()===7&&d.getMinutes()>=30))d.setDate(d.getDate()+1);d.setHours(7,30,0,0);const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T07:30"}
+function greetFor(t,when){const g=when.getHours()<12?"Good morning":when.getHours()<17?"Good afternoon":"Good evening";return t.replace(/^Good (morning|afternoon|evening),/,g+",")}
 function welcomeHtml(t){return t.split(/\n\n/).map(p=>"<p>"+esc(p).replace(/\n/g,"<br>").replace("Open your onboarding page.",`Open your <a href="${OB_LINK}">onboarding page</a>.`)+"</p>").join("")}
 
 function drawHire(email){const h=HIRES.find(x=>x.email===email);if(!h){OPEN=null;return drawList()}const rows=ITEMS_BY[email]||{};const s=stats(h);
@@ -88,7 +94,7 @@ function drawHire(email){const h=HIRES.find(x=>x.email===email);if(!h){OPEN=null
  <h2>Personnel file</h2><div class="card"><p>Print everything in one PDF: a cover page with a table of contents, each signed form and uploaded document, a training record, and any training certificates she uploaded. Each document starts on the front of a new sheet when printed two-sided.</p>
  ${FULL()?`<label style="display:block;margin:6px 0"><input type="checkbox" id="pfOffer"> Include the offer letter (shows pay; leave unchecked for the personnel file)</label>`:""}<label style="display:block;margin:6px 0"><input type="checkbox" id="pfI9"> Include the Form I-9 (USCIS recommends keeping I-9s apart from personnel files)</label><label style="display:block;margin:6px 0"><input type="checkbox" id="pfPriv"> Include forms with private numbers: background check consent, direct deposit and W-4 (leave unchecked for a file you show licensing or monitors)</label>
  <p><button class="btn" id="pfAll">Print personnel file (one PDF)</button> <button class="btn ghost sm" id="pfCerts">Print her training certificates</button></p><p class="small muted" id="pfMsg"></p></div>
- ${FULL()?`<h2>Welcome email</h2><div class="card"><p class="small">Edit if needed, then copy it into a new email from your Benevolent House Outlook to ${esc(h.email)}. Subject: <b>Welcome to Benevolent House: your onboarding</b></p><textarea id="obMail" style="width:100%;min-height:300px;font:inherit">${esc(welcome(h))}</textarea><p><button class="btn ghost sm" id="obCopy">Copy the email</button>${h.welcome_sent_at?` <span class="small muted">Marked sent ${esc(fmt(h.welcome_sent_at))}</span>`:` <button class="btn ghost sm" id="obSent">I sent it</button>`}</p></div>`:""}
+ ${FULL()?`<h2>Welcome email</h2><div class="card"><p class="small">The portal sends this from Benevolent House (not your inbox) to <b>${esc(h.email)}</b>, with Mr. Orr copied. Her replies come to you and Mr. Orr, and it is saved in Sent Emails. Subject: <b>Welcome to Benevolent House: your onboarding</b></p><textarea id="obMail" style="width:100%;min-height:300px;font:inherit">${esc(welcome(h))}</textarea>${h.welcome_sent_at?`<p class="small" style="color:var(--green,#2E7D4F)"><b>${new Date(h.welcome_sent_at)>new Date()?"Scheduled for":"Sent"} ${esc(new Date(h.welcome_sent_at).toLocaleString("en-US",{weekday:"long",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"}))}</b>. Sending again sends a new copy.</p>`:""}<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin:8px 0"><label style="margin:0"><input type="radio" name="obWhen" value="later" checked> Send at</label><input type="datetime-local" id="obAt" value="${nextMorning()}" style="max-width:240px"><label style="margin:0"><input type="radio" name="obWhen" value="now"> Send now</label></div><p><button class="btn" id="obSend">Send welcome email</button> <button class="btn ghost sm" id="obCopy">Copy the email instead</button></p><p class="small" id="obSendMsg" role="status"></p></div>`:""}
  ${FULL()?`<h2>Finish</h2><div class="card">${h.status==="onboarding"?`<p>${allOk?"Every required item is approved. Mark onboarding complete so she sees that she can start.":"Mark complete once every required item is approved."}</p><button class="btn" id="obDone" ${allOk?"":"disabled"}>Mark onboarding complete</button> <button class="btn ghost sm" id="obWd">Withdraw this hire</button>`:`<button class="btn ghost sm" id="obReopen">Reopen onboarding</button>`}</div>`:""}`;
  wireNav();$("#obBack").onclick=e=>{e.preventDefault();OPEN=null;drawList()};
  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{const w=window.open("","_blank");const{data,error}=await c().storage.from("onboarding").createSignedUrl(b.dataset.f,600);if(error||!data){w&&w.close();toast("Could not open the file");return}w.opener=null;w.location=data.signedUrl});
@@ -96,6 +102,14 @@ function drawHire(email){const h=HIRES.find(x=>x.email===email);if(!h){OPEN=null
  document.querySelectorAll("[data-ret]").forEach(b=>b.onclick=()=>{const n=prompt0(b.dataset.ret,email)});
  document.querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>leadForm(email,b.dataset.rec));
  $("#obCopy")&&($("#obCopy").onclick=async()=>{const t=$("#obMail").value;try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([welcomeHtml(t)],{type:"text/html"}),"text/plain":new Blob([t.replace("Open your onboarding page.","Open your onboarding page: "+OB_LINK)],{type:"text/plain"})})]);toast("Copied. Paste it into a new Outlook email; the link is on the words.")}catch(e){try{await navigator.clipboard.writeText(t);toast("Copied")}catch(_){$("#obMail").select();toast("Press Ctrl+C to copy")}}});
+ $("#obSend")&&($("#obSend").onclick=async()=>{const m=$("#obSendMsg"),b=$("#obSend");const now=document.querySelector('input[name="obWhen"]:checked').value==="now";let at=null;
+  if(!now){const v=$("#obAt").value;if(!v){m.textContent="Choose the date and time.";return}at=new Date(v);if(isNaN(at)||at<new Date(Date.now()+3*60000)){m.textContent="Choose a time at least a few minutes from now.";return}}
+  const when=at||new Date();$("#obMail").value=greetFor($("#obMail").value,when);const t=$("#obMail").value.trim();
+  if(!/\bOpen your onboarding page\./.test(t)){m.textContent="Keep the line \"Open your onboarding page.\" so her link is included.";return}
+  if(!confirm((now?"Send":"Schedule")+" the welcome email to "+email+(now?" now":" for "+when.toLocaleString("en-US",{weekday:"long",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"}))+"?"))return;
+  b.disabled=true;m.textContent=now?"Sending…":"Scheduling…";
+  try{const ses=await BHC.session();const r=await fetch("https://vlnkonohruekslfoazzx.supabase.co/functions/v1/onboard-mail",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({email,text:t,send_at:at?at.toISOString():null})});const j=await r.json().catch(()=>({}));
+   if(!r.ok||!j.sent)throw new Error(j.error||("Error "+r.status));toast(j.scheduled?"Scheduled":"Sent");BHC.log&&BHC.log("onboard_welcome",email);renderOnboarding()}catch(e){b.disabled=false;m.textContent=e.message||String(e)}});
  $("#obSent")&&($("#obSent").onclick=async()=>{await c().from("onboarding_hires").update({welcome_sent_at:new Date().toISOString()}).eq("email",email);renderOnboarding()});
  $("#obEdit")&&($("#obEdit").onclick=()=>editHire(h));
  $("#pfAll").onclick=()=>personnelPdf(h,$("#pfI9").checked,$("#pfPriv").checked,!!($("#pfOffer")&&$("#pfOffer").checked));
