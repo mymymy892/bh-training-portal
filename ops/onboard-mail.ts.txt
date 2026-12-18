@@ -26,12 +26,31 @@ const esc = (x: unknown) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "
 
 function toHtml(text: string) {
   const paras = text.replace(/\r/g, "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-  const body = paras.map((p) => {
+  const BTN = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 22px 0"><tr><td style="background:#2E7D4F;border:2px solid #1F5C39;border-radius:8px">`
+    + `<a href="${LINK}" style="display:inline-block;padding:13px 26px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#FFFFFF;text-decoration:none">Open my onboarding</a></td></tr></table>`;
+  let sig = "";
+  const body = paras.map((p, n) => {
     let h = esc(p).replace(/\n/g, "<br>");
     h = h.replace("Open your onboarding page.", `Open your <a href="${LINK}" style="color:#2E7D4F;font-weight:bold">onboarding page</a>.`);
-    return `<p style="margin:0 0 14px 0">${h}</p>`;
+    if (/^Ms\. Orr<br>/.test(h)) { sig = h; return ""; }
+    const isStep = /^\d+\.\s/.test(p);
+    const style = isStep ? "margin:0 0 12px 0;padding-left:4px" : "margin:0 0 16px 0";
+    let out = `<p style="${style}">${h}</p>`;
+    if (/^3\. Work through each step/.test(p)) out += BTN;
+    return out;
   }).join("");
-  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#2B2421">${body}</div>`;
+  const signature = sig ? `<p style="margin:4px 0 0 0;color:#7A4A28;font-weight:bold">${sig.split("<br>")[0]}</p><p style="margin:0;color:#6B625C;font-size:14px">${sig.split("<br>").slice(1).join("<br>")}</p>` : "";
+  return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#F6F1EA">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F6F1EA"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:620px;background:#FFFFFF;border-radius:14px;border:1px solid #E5DDD0">
+<tr><td style="padding:26px 34px 18px 34px;border-bottom:3px solid #C9A227">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="vertical-align:middle;padding-right:14px"><img src="https://portal.benevolenthouse.org/bh-logo.png" width="56" height="56" alt="Benevolent House" style="display:block;border:0"></td>
+<td style="vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-size:24px;color:#7A4A28">Benevolent House<div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:2px;color:#2E7D4F;text-transform:uppercase;margin-top:3px">Welcome to the team</div></td>
+</tr></table></td></tr>
+<tr><td style="padding:28px 34px 10px 34px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#2B2421">${body}${signature}</td></tr>
+<tr><td style="padding:22px 34px 26px 34px;border-top:1px solid #EEE6DA;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#8A817A">Benevolent House &middot; PO Box 2518, Red Oak, TX 75154 &middot; (214) 774-4871</td></tr>
+</table></td></tr></table></body></html>`;
 }
 
 Deno.serve(async (req) => {
