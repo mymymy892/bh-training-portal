@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Time Off | Benevolent House</title>
+<style>
+:root{--brown:#7B4B2A;--brown-dk:#5E3920;--green:#2E7D4F;--green-dk:#226040;--cream:#FBF7F2;--sand:#F1E8DD;--ink:#2B2320;--muted:#6B5F58;--line:#E3D7C9;--red:#B23A3A;--gold:#C9A227;--amber:#9C5A00}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.55}
+a{color:var(--green)}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.wrap{max-width:900px;margin:0 auto;padding:0 18px}
+.top{display:flex;align-items:center;gap:12px;padding:10px 0}
+.top img{height:46px}
+.brand{font-weight:700;color:var(--brown);line-height:1.1}.brand small{display:block;color:var(--muted);font-weight:400;font-size:.8rem}
+.top .sp{flex:1}
+.who{font-size:.85rem;color:var(--muted);text-align:right}
+main{padding:22px 0 80px}
+h1{color:var(--brown);font-size:1.75rem;margin:.2rem 0 .4rem;line-height:1.2}
+h2{color:var(--brown);font-size:1.25rem;margin:1.6rem 0 .4rem}
+h3{margin:.2rem 0}
+h4{color:var(--brown-dk);margin:1.1rem 0 .3rem;font-size:1rem}
+.hero{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(120deg,rgba(43,35,32,.82),rgba(46,125,79,.55)),url("/covers/ori.jpg") center/cover;color:#fff;padding:30px 28px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.hero h1{color:#fff;margin:0 0 .3rem}.hero p{margin:.2rem 0;max-width:520px;opacity:.95}
+.ring{width:120px;height:120px;flex:none;margin-left:auto}
+.ring circle{fill:none;stroke-width:11}.ring .bg{stroke:rgba(255,255,255,.25)}.ring .fg{stroke:#fff;stroke-linecap:round;transition:stroke-dashoffset .6s}
+.ring text{fill:#fff;font-weight:700;font-size:26px}.ring .s{font-size:11px;font-weight:400}
+.notice{background:#FFF7E6;border-left:5px solid var(--gold);border-radius:10px;padding:12px 16px;margin:16px 0}
+.okbox{background:#E3F1E8;border-left:5px solid var(--green);border-radius:10px;padding:12px 16px;margin:16px 0}
+.grp{background:#fff;border:1px solid #EAE2D8;border-radius:16px;margin:16px 0;overflow:hidden}
+.grp>.gh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #F1EAE1}
+.grp .num{width:34px;height:34px;border-radius:50%;background:var(--sand);color:var(--brown);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.grp .num.done{background:var(--green);color:#fff}
+.grp .gt{flex:1}.grp .gt b{display:block}.grp .gt span{color:var(--muted);font-size:.9rem}
+.item{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid #F6F1EA;cursor:pointer}
+.item:first-of-type{border-top:0}
+.item:hover{background:#FCFAF6}
+.item .ic{width:26px;height:26px;border-radius:50%;border:2px solid #D8CFC4;flex:none;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700}
+.item.approved .ic{background:var(--green);border-color:var(--green);color:#fff}
+.item.submitted .ic{border-color:var(--gold);background:#FFF5D6}
+.item.returned .ic{border-color:var(--red);background:#FCEAEA;color:var(--red)}
+.item .it{flex:1}.item .it b{display:block;font-weight:600}.item .it span{color:var(--muted);font-size:.88rem}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.pill.todo{background:var(--sand);color:var(--brown)}.pill.sub{background:#FFF1C9;color:#6B4E00}.pill.ok{background:#DDEFE3;color:var(--green-dk)}.pill.ret{background:#FBE0E0;color:var(--red)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;border:0;border-radius:10px;padding:.8rem 1.3rem;font:inherit;font-weight:700;background:var(--green);color:#fff;min-height:48px;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--green-dk)}.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:#fff;color:var(--green);border:2px solid var(--green)}
+.btn.sm{min-height:38px;padding:.45rem .9rem;font-size:.92rem}
+.card{background:#fff;border:1px solid #EAE2D8;border-radius:16px;padding:22px 24px;margin:14px 0}
+.doc{font-size:1rem}.doc p{margin:.55rem 0}.doc ul,.doc ol{padding-left:1.25rem}.doc li{margin:.3rem 0}.doc .lede{font-size:1.05rem}
+.doc .note{color:var(--muted);font-style:italic}
+table.terms{width:100%;border-collapse:collapse;margin:10px 0}table.terms th{text-align:left;width:150px;color:var(--muted);font-weight:600;vertical-align:top;padding:8px 10px 8px 0;border-top:1px solid #F1EAE1}table.terms td{padding:8px 0;border-top:1px solid #F1EAE1}
+label{display:block;font-weight:600;margin:14px 0 4px}
+.req::after{content:" *";color:var(--red)}
+input[type=text],input[type=tel],input[type=date],input[type=email],select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid #c9c2b4;border-radius:9px;background:#fff}
+textarea{min-height:90px}
+input:focus,select:focus,textarea:focus{outline:3px solid #BFE0CB;border-color:var(--green)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}@media(max-width:640px){.row{grid-template-columns:1fr}.hero{padding:22px}.ring{margin:0}}
+.radio{display:flex;flex-direction:column;gap:8px;margin-top:4px}.radio label{display:flex;gap:10px;align-items:center;font-weight:400;margin:0;border:1px solid #E3D7C9;border-radius:10px;padding:10px 12px;cursor:pointer}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+.sigbox{border:2px dashed #C9BBA8;border-radius:12px;background:#FFFDF9;position:relative;height:150px;touch-action:none}
+.sigbox canvas{width:100%;height:100%;display:block;cursor:crosshair}
+.sigbox .hint{position:absolute;left:14px;bottom:10px;color:#B5A89A;font-size:.85rem;pointer-events:none}
+.sigline{border-top:1px solid #8D7F72;margin:0 14px;position:absolute;left:0;right:0;bottom:34px;pointer-events:none}
+.sign{background:var(--sand);border-radius:14px;padding:18px 20px;margin-top:18px}
+.sign h3{color:var(--brown)}
+.muted{color:var(--muted)}.small{font-size:.88rem}
+.err{color:var(--red);font-weight:600;min-height:1.2em;margin-top:8px}
+.back{display:inline-flex;gap:6px;align-items:center;margin:4px 0 6px;font-weight:600;text-decoration:none}
+.drop{border:2px dashed #C9BBA8;border-radius:12px;padding:20px;text-align:center;background:#FFFDF9;cursor:pointer}
+.drop.on{border-color:var(--green);background:#F1FAF4}
+.flist{list-style:none;padding:0;margin:10px 0}.flist li{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #F1EAE1}
+.priv{display:flex;gap:10px;align-items:flex-start;background:#EEF4FB;border-radius:10px;padding:10px 14px;font-size:.9rem;color:#2A3F5A;margin:12px 0}
+.basis{font-size:.82rem;color:var(--muted);margin-top:2px}
+.fine{font-size:.82rem;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;transition:transform .25s;z-index:20;max-width:90%}
+.toast{visibility:hidden}.toast.show{transform:translateX(-50%) translateY(0);visibility:visible}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+.steps span{background:rgba(255,255,255,.18);border-radius:999px;padding:3px 10px;font-size:.82rem}
+.later{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.later .card{margin:0}
+</style>
+<style>
+.bal{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0 4px}
+.bal .b{background:#fff;border:1px solid #E5DDD0;border-radius:12px;padding:14px}
+.bal .b b{display:block;font-size:1.7rem;color:#2E7D4F}.bal .b span{font-size:.9rem;color:#6b625c}
+table.to{width:100%;border-collapse:collapse;font-size:.95rem}table.to th,table.to td{text-align:left;padding:9px 8px;border-bottom:1px solid #EEE6DA;vertical-align:top}
+.st{display:inline-block;padding:2px 9px;border-radius:20px;font-size:.82rem;font-weight:600}.st.pending{background:#FFF4D6;color:#7A5A00}.st.approved{background:#E6F2EA;color:#1F6B3F}.st.denied{background:#FDF0F0;color:#9B2C2C}.st.cancelled{background:#EEE;color:#555}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 16px}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><img src="/bh-logo.png" alt="Benevolent House"><div class="brand">Benevolent House<small>Time off</small></div><div class="sp"></div><div class="who" id="who"></div></div></header>
+<main class="wrap" id="app"><div class="card">Loading…</div></main>
+<div class="toast" id="toast"></div>
+<script src="/vendor/supabase-2.117.3.js"></script>
+<script src="/bh-cloud.js"></script>
+<script src="to-rules.js"></script>
+<script>
+const $=s=>document.querySelector(s);const app=$("#app");
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtD=s=>{const p=String(s).slice(0,10).split("-");return p[1]+"/"+p[2]+"/"+p[0]};
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3200)}
+const sb=()=>BHC.client();let ME=null,EMP=null,ROWS=[];
+async function boot(){
+ if(!window.BHC||!BHC.available()){app.innerHTML=`<div class="card">The portal could not load. Please refresh the page.</div>`;return}
+ const s=await BHC.session();if(!s){app.innerHTML=`<div class="card"><h1>Time off</h1><p>Please <a href="/">sign in to the portal</a> first, then come back to this page.</p></div>`;return}
+ ME={email:(s.user.email||"").toLowerCase()};$("#who").innerHTML=`${esc(ME.email)}<br><a href="/">Portal home</a>`;await load()}
+async function load(){
+ const[e,r]=await Promise.all([sb().from("staff_employment").select("*").eq("email",ME.email).maybeSingle(),sb().from("time_off").select("*").eq("email",ME.email).order("first_day",{ascending:false})]);
+ if(r.error){app.innerHTML=`<div class="card">Time off could not load: ${esc(r.error.message)}</div>`;return}
+ EMP=e.data||null;ROWS=r.data||[];draw()}
+function draw(){const B=TO.balances(EMP,ROWS,new Date());
+ let h=`<h1>Time off</h1><p class="lead">Ask for time off here instead of the paper form. Ms. Orr or Mr. Orr will approve it, and you will get an email when they do. Your totals update on their own.</p>`;
+ if(B.ready&&B.fullTime){h+=`<div class="bal">
+  <div class="b"><b>${B.vacation.available}</b><span>vacation hours you can use now</span><br><span class="small">Earned so far in ${B.year}: ${B.vacation.earned} of ${B.vacation.yearTotal}</span></div>
+  <div class="b"><b>${B.sick.available}</b><span>sick hours left in ${B.year}</span><br><span class="small">${B.sick.yearly} hours this year</span></div>
+  <div class="b"><b>${B.jury.available}</b><span>paid jury duty hours left</span><br><span class="small">Up to 10 days a year</span></div></div>`}
+ if(B.ready)h+=`<p class="small">Start date: <b>${TO.long(B.start)}</b>${B.fullTime?"":" · Part-time"}</p>`;
+ B.notes.forEach(n=>h+=`<div class="notice">${esc(n)}</div>`);
+ h+=`<h2>Ask for time off</h2><div class="card"><div class="grid2">
+  <div><label for="k"><b>Type</b></label><select id="k">${Object.entries(TO.KINDS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div>
+  <div><label for="f"><b>First day</b></label><input type="date" id="f"></div>
+  <div><label for="l"><b>Last day</b></label><input type="date" id="l"></div>
+  <div><label for="hrs"><b>Hours</b></label><input id="hrs" inputmode="decimal" placeholder="8 hours a day"></div></div>
+  <label for="n"><b>Note (optional)</b></label><textarea id="n" rows="2" style="width:100%" placeholder="Anything Ms. Orr or Mr. Orr should know, such as who covers your visits"></textarea>
+  <p class="small muted" id="hint">Hours fill in at 8 hours for each weekday. Change them for a half day.</p>
+  <div class="err" id="er"></div><button class="btn" id="go">Send my request</button></div>`;
+ h+=`<h2>My requests</h2>`+(ROWS.length?`<div class="card" style="overflow-x:auto"><table class="to"><thead><tr><th>Dates</th><th>Type</th><th>Hours</th><th>Status</th><th></th></tr></thead><tbody>${ROWS.map(r=>`<tr><td>${fmtD(r.first_day)}${r.last_day!==r.first_day?" to "+fmtD(r.last_day):""}</td><td>${esc(TO.KINDS[r.kind])}${r.note?`<br><span class="small muted">${esc(r.note)}</span>`:""}</td><td>${Number(r.hours)}</td><td><span class="st ${r.status}">${{pending:"Waiting for approval",approved:"Approved",denied:"Not approved",cancelled:"Cancelled"}[r.status]}</span>${r.decision_note?`<br><span class="small">${esc(r.decision_note)}</span>`:""}</td><td>${r.status==="pending"||(r.status==="approved"&&TO.parse(r.first_day)>new Date())?`<button class="btn ghost sm" data-c="${r.id}">Cancel</button>`:""}</td></tr>`).join("")}</tbody></table></div>`:`<div class="card">No requests yet.</div>`);
+ app.innerHTML=h;
+ const fill=()=>{const f=$("#f").value,l=$("#l").value||f;if(f&&l&&l>=f)$("#hrs").value=TO.weekdayHours(f,l)||""};
+ $("#f").onchange=()=>{if(!$("#l").value||$("#l").value<$("#f").value)$("#l").value=$("#f").value;fill()};$("#l").onchange=fill;
+ $("#go").onclick=send;document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>cancel(b.dataset.c))}
+async function send(){const er=$("#er");er.textContent="";const k=$("#k").value,f=$("#f").value,l=$("#l").value||f,hrs=Number($("#hrs").value);
+ if(!f){er.textContent="Choose the first day.";return}if(l<f){er.textContent="The last day is before the first day.";return}if(!(hrs>0)){er.textContent="Enter the hours.";return}
+ const B=TO.balances(EMP,ROWS,TO.parse(f)<new Date()?new Date():TO.parse(f));
+ if(k==="vacation"&&B.ready&&B.fullTime&&hrs>B.vacation.available){er.textContent=B.vacation.available>0?"You have "+B.vacation.available+" vacation hours available by then. Lower the hours, or ask for the rest as unpaid time off.":"No vacation hours are available for those dates yet. You may ask for unpaid time off.";return}
+ if(k==="sick"&&B.ready&&B.fullTime&&hrs>B.sick.available){er.textContent="You have "+B.sick.available+" sick hours left this year. Ask for the rest as vacation or unpaid time off.";return}
+ if((k==="vacation"||k==="sick")&&B.ready&&!B.fullTime){er.textContent="Paid vacation and sick leave are for full-time employees. Choose unpaid time off.";return}
+ $("#go").disabled=true;try{const{data,error}=await sb().rpc("to_request",{p_kind:k,p_first:f,p_last:l,p_hours:hrs,p_note:$("#n").value});if(error)throw error;
+  notify(data.id,"request");toast("Sent. You will get an email when it is approved.");await load()}catch(x){$("#go").disabled=false;er.textContent=x.message||String(x)}}
+async function cancel(id){if(!confirm("Cancel this request?"))return;const{error}=await sb().rpc("to_cancel",{p_id:Number(id)});if(error){toast(error.message);return}notify(Number(id),"cancel");toast("Cancelled");load()}
+async function notify(id,event){try{const ses=await BHC.session();await fetch("https://vlnkonohruekslfoazzx.supabase.co/functions/v1/timeoff-mail",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({id,event})})}catch(e){}}
+boot();
+</script>
+</body></html>

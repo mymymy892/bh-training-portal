@@ -1,0 +1,76 @@
+// Benevolent House: time off emails. A staff request or cancellation emails Ms. Orr and Mr. Orr;
+// an approval or denial emails the staff member. The caller must be able to see the request under the
+// normal database rules (her own request, or leadership). Logged in Sent Emails.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const FROM = "Benevolent House <timeoff@notify.benevolenthouse.org>";
+const LEAD = ["torr@benevolenthouse.org", "corr@benevolenthouse.org"];
+const ARCHIVE = "benevolenthouse.2016@gmail.com";
+const KINDS: Record<string, string> = { vacation: "Vacation", sick: "Sick leave", bereavement: "Bereavement", jury: "Jury duty", unpaid: "Unpaid time off" };
+const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.org", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const esc = (x: unknown) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
+const md = (d: string) => { const p = String(d).slice(0, 10).split("-"); return p[1] + "/" + p[2] + "/" + p[0]; };
+// Button readable on white and dark screens: solid green with white text.
+const btn = (href: string, label: string) => `<a href="${href}" style="display:inline-block;background:#2E7D4F;color:#FFFFFF;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:8px;border:2px solid #1F5C39">${label}</a>`;
+const wrap = (inner: string) => `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#F6F1EA"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F6F1EA"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:620px;background:#FFFFFF;border-radius:14px;border:1px solid #E5DDD0"><tr><td style="padding:24px 34px 16px 34px;border-bottom:3px solid #C9A227"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="vertical-align:middle;padding-right:14px"><img src="https://portal.benevolenthouse.org/bh-logo.png" width="52" height="52" alt="Benevolent House" style="display:block;border:0"></td><td style="vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-size:23px;color:#7A4A28">Benevolent House<div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:2px;color:#2E7D4F;text-transform:uppercase;margin-top:3px">Time off</div></td></tr></table></td></tr><tr><td style="padding:26px 34px 22px 34px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#2B2421">${inner}</td></tr><tr><td style="padding:18px 34px 24px 34px;border-top:1px solid #EEE6DA;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#8A817A">Benevolent House &middot; PO Box 2518, Red Oak, TX 75154 &middot; (214) 774-4871</td></tr></table></td></tr></table></body></html>`;
+
+async function logMail(sb: any, msg: any, res: Response, ref: string) {
+  try {
+    let rid: string | null = null, err: string | null = null;
+    try { const t = await res.clone().text(); try { rid = JSON.parse(t).id || null; } catch (_) { /* none */ } if (!res.ok) err = t; } catch (_) { /* unreadable */ }
+    const base: any = { source: "timeoff", ref, to_addr: msg.to, cc_addr: msg.cc || [], subject: String(msg.subject).slice(0, 300),
+      resend_id: rid, status: res.ok ? "sent" : "failed", error: res.ok ? null : (err || "").slice(0, 300), attachments: 0 };
+    const full = { ...base, html: msg.html, private: true, no_resend: null, att_names: [], payload: { from: msg.from, reply_to: msg.reply_to || [], bcc: msg.bcc || [] } };
+    const { error } = await sb.from("mail_log").insert(full);
+    if (error) await sb.from("mail_log").insert(base);
+  } catch (_) { /* logging never stops an email */ }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "use POST" }, 405);
+  let b: any = {};
+  try { b = await req.json(); } catch (_) { b = {}; }
+  const id = Number(b.id), event = String(b.event || "");
+  if (!id || !["request", "cancel", "decision"].includes(event)) return json({ error: "missing request" }, 400);
+  const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") || "sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk";
+  let admin = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!admin) { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); admin = k.default || Object.values(k)[0] as string || ""; } catch (_) { /* none */ } }
+  const key = Deno.env.get("RESEND_API_KEY") || "";
+  if (!key) return json({ error: "email is not set up" }, 500);
+
+  const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
+  const { data: r } = await me.from("time_off").select("*").eq("id", id).maybeSingle();
+  if (!r) return json({ error: "not found" }, 404);
+  const { data: isLead } = await me.rpc("bh_is_lead");
+  if (event === "decision" && isLead !== true) return json({ error: "not allowed" }, 403);
+
+  const sb = createClient(url, admin, { auth: { persistSession: false } });
+  // Only send once per request and event (a decision can change, so decisions key on the status too).
+  const ref = "timeoff:" + id + ":" + event + (event === "decision" ? ":" + r.status : "");
+  const { data: dup } = await sb.from("mail_log").select("id").eq("ref", ref).eq("status", "sent").limit(1);
+  if (dup && dup.length) return json({ sent: false, already: true });
+  const { data: who } = await sb.from("approved_people").select("full_name").ilike("email", r.email).maybeSingle();
+  const name = who?.full_name || r.email;
+  const dates = md(r.first_day) + (r.last_day !== r.first_day ? " to " + md(r.last_day) : "");
+  const what = `${esc(KINDS[r.kind] || r.kind)}, ${esc(dates)}, ${Number(r.hours)} hours`;
+  let msg: any;
+  if (event === "request") {
+    msg = { from: FROM, to: LEAD, bcc: [ARCHIVE], reply_to: [r.email], subject: `Time off request: ${name}, ${dates}`,
+      html: wrap(`<p>${esc(name)} asked for time off.</p><p><b>${what}</b>${r.note ? `<br>Note: ${esc(r.note)}` : ""}</p><p>${btn("https://portal.benevolenthouse.org/admin/#timeoff", "Review in the Staff Dashboard")}</p>`) };
+  } else if (event === "cancel") {
+    msg = { from: FROM, to: LEAD, bcc: [ARCHIVE], reply_to: [r.email], subject: `Time off cancelled: ${name}, ${dates}`,
+      html: wrap(`<p>${esc(name)} cancelled a time off request.</p><p><b>${what}</b></p>`) };
+  } else {
+    if (!["approved", "denied", "cancelled"].includes(r.status)) return json({ error: "no decision yet" }, 409);
+    const word = r.status === "approved" ? "approved" : r.status === "denied" ? "not approved" : "cancelled";
+    msg = { from: FROM, to: [r.email], cc: LEAD, bcc: [ARCHIVE], reply_to: LEAD, subject: `Your time off was ${word}: ${dates}`,
+      html: wrap(`<p>Hello ${esc(String(name).split(" ")[0])},</p><p>Your time off request was <b>${word}</b>.</p><p><b>${what}</b>${r.decision_note ? `<br>Note: ${esc(r.decision_note)}` : ""}</p><p>${btn("https://portal.benevolenthouse.org/timeoff/", "See my time off")}</p><p>Thank you,<br>Benevolent House</p>`) };
+  }
+  const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
+  await logMail(sb, msg, res, ref);
+  return res.ok ? json({ sent: true }) : json({ error: "email failed" }, 502);
+});
