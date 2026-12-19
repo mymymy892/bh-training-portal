@@ -364,14 +364,14 @@ function openItem(it){if(it.kind==="invites")return invPage(it);if(it.kind==="vi
  let h=`<a href="#" class="back" onclick="leaveItem();return false">&larr; Back to my application</a><h1>${esc(it.title)}</h1>`;
  if(st==="returned"&&r.review_note)h+=`<div class="retbox"><b>Benevolent House asked for a change:</b> ${esc(r.review_note)}</div>`;
  if(st==="returned"&&it.key==="esign"&&!r.review_note)h+=`<div class="retbox"><b>Both caregivers need to sign this consent.</b> Please sign it again together.</div>`;
- if(st==="submitted")h+=`<div class="okbox">${r.data&&r.data.not_applicable?"You told us this does not apply to your home.":"You sent this on "+esc(longD(r.submitted_at))+"."} Benevolent House is reviewing it. If something changes, you can update it and send it again.</div>`;
+ if(st==="submitted")h+=`<div class="okbox">${r.data&&r.data.not_applicable?(it.key==="up_education"?"You told us a caregiver did not finish high school. Benevolent House will contact you to set up the test.":"You told us this does not apply to your home."):"You sent this on "+esc(longD(r.submitted_at))+"."} Benevolent House is reviewing it. If something changes, you can update it and send it again.</div>`;
  if(st==="approved")h+=`<div class="okbox"><b>Approved.</b> Nothing more to do here.</div>`;
  if(st==="signing"){const sr=(r.signers||[]).map(x=>x.name).join(" and ");h+=awaitsMe(it.key)?`<div class="notice"><b>${esc(sr)} signed this on ${esc(longD(r.submitted_at))}.</b> Please review the answers below, then add your signature at the bottom. It goes to Benevolent House once you have both signed.</div>`:`<div class="okbox"><b>You signed this on ${esc(longD(r.submitted_at))}.</b> It is waiting for the other caregiver to sign from their own sign-in. It goes to Benevolent House once you have both signed. <a href="#" id="nudge">Email them a reminder</a></div>`}
  if(st==="draft")h+=`<div class="notice">You started this on ${esc(longD(r.updated_at))}. Pick up where you left off.</div>`;
  if(r&&r.files&&r.files.length)h+=`<p class="small"><b>${it.kind==="upload"?"Your files":st==="signing"?"Signed so far":"Your signed copy"}:</b> ${r.files.map((f,n)=>`<a href="#" class="ofile" data-p="${esc(f)}">${it.kind==="upload"?"file "+(n+1):n?"attachment "+n:"open the signed PDF"}</a>`).join(" · ")}</p>`;
  if(it.doc)h+=`<div class="card doc">${DOCS[it.doc](A)}</div>`;
  if(it.kind==="upload"){h+=`<div class="card doc"><p>${it.help||""}</p>${ro?"":uploadBox(it.key,true)}${it.exp?expBox(it,A,ro):""}</div>`;
-  if(!ro)h+=`<div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Send to Benevolent House</button>${["up_pets","up_fire"].includes(it.key)?`<button class="btn ghost" id="na">${it.key==="up_pets"?"This does not apply to us":"Our city does not do these inspections"}</button>`:""}</div>`}
+  if(!ro)h+=`<div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Send to Benevolent House</button>${NA[it.key]?`<button class="btn ghost" id="na">${NA[it.key][0]}</button>`:""}</div>`}
  if(it.kind==="form"||it.kind==="sign"){
   if(it.private&&!ro)h+=`<div class="priv">&#128274;<span>Private numbers you enter here go only into your signed PDF, which only your household and Benevolent House can open.</span></div>`;
   (it.sections||[]).forEach((sec,si)=>{h+=renderSection(it,sec,si,A,D,ro)});
@@ -539,7 +539,8 @@ async function sendUpload(){if(BUSY||PREVIEW)return;const it=CUR,er=$("#er");er.
   toast("Uploaded. Thank you!");location.hash=""}
  catch(x){er.textContent=(x.message||x)+".";b.disabled=false;b.textContent="Send to Benevolent House"}finally{BUSY=false}}
 async function ensureEsign(){return !!(ROWS.esign&&ROWS.esign.status!=="returned")||(toast("First, agree to sign electronically."),location.hash="esign",false)}
-async function notApplicable(){if(BUSY||PREVIEW)return;const it=CUR;const note=it.key==="up_pets"?"No pets":"City does not inspect homes";
+const NA={up_pets:["This does not apply to us","No pets"],up_fire:["Our city does not do these inspections","City does not inspect homes"],up_education:["I did not finish high school","Did not finish high school or a GED; would like to take the Benevolent House test"],up_home_ins:["We do not have this insurance","No homeowner's or renter's insurance"]};
+async function notApplicable(){if(BUSY||PREVIEW)return;const it=CUR;const note=(NA[it.key]||["",""])[1];
  if(!(ROWS.esign&&ROWS.esign.status!=="returned")){toast("First, agree to sign electronically.");location.hash="esign";return}
  const{data,error}=await sb().rpc("ap_not_applicable",{p_item:it.key,p_note:note});if(error){$("#er").textContent=error.message;return}ROWS[it.key]=data;toast("Thank you. We will confirm it.");location.hash=""}
 async function openFile(p){const{data,error}=await sb().storage.from("applicants").createSignedUrl(p,600);if(error){toast("Could not open the file");return}window.open(data.signedUrl,"_blank","noopener")}
