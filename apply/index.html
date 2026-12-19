@@ -197,7 +197,7 @@ async function boot(){
  $("#out").onclick=e=>{e.preventDefault();BHC.signOut().then(()=>location.href="/apply/")};
  await load()}
 function signInView(msg){app.innerHTML=`<div class="card" style="max-width:520px;margin:30px auto"><h1>Welcome to Benevolent House</h1><p>Starting a new application, or coming back to one? Enter your email address. We will email you a 6-digit code, so there is no password to remember.</p>
- <label class="lab" for="em" style="font-weight:700">Email</label><input type="email" id="em" autocomplete="email"><div class="err" id="er">${msg||""}</div><button class="btn" id="go">Email me a code</button><p class="fine" style="margin:14px 0 0">By signing in, you agree to our <a href="/terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Notice</a>.</p></div>`;
+ <label class="lab" for="em" style="font-weight:700">Email</label><input type="email" id="em" autocomplete="email"><div class="err" id="er">${msg||""}</div><button class="btn" id="go">Email me a code</button><p class="fine" style="margin:14px 0 0">Already working on an application in Binti? You can still <a href="https://family.binti.com" target="_blank" rel="noopener">sign in to Binti here</a>. We will email you when your application is ready to finish in this portal.</p><p class="fine" style="margin:10px 0 0">By signing in, you agree to our <a href="/terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Notice</a>.</p></div>`;
  $("#go").onclick=async()=>{const e=$("#em").value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){$("#er").textContent="Please enter your email address.";return}
   $("#go").disabled=true;try{await BHC.sendCode(e,{});codeView(e)}catch(x){$("#go").disabled=false;$("#er").textContent="We could not send a code. Please check the address or call Benevolent House at "+OFFICE+"."}}}
 function startView(){const C=["Dallas","Ellis","Tarrant","Johnson","Kaufman","Navarro","Rockwall","Collin","Denton","Hill","Van Zandt","Henderson","Hunt","Other"];
@@ -226,9 +226,12 @@ function startView(){const C=["Dallas","Ellis","Tarrant","Johnson","Kaufman","Na
   if(error){b.disabled=false;b.textContent="Start my application";er.textContent=error.message||"Something went wrong. Please call "+OFFICE+".";return}
   try{const ses=await BHC.session();await fetch("https://vlnkonohruekslfoazzx.supabase.co/functions/v1/apply-mail",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({mode:"welcome"})})}catch(x){}
   await load()}}
-function codeView(e){app.innerHTML=`<div class="card" style="max-width:520px;margin:30px auto"><h1>Check your email</h1><p>We sent a 6-digit code to <b>${esc(e)}</b>. It can take a minute to arrive; check your spam folder too.</p>
- <label for="cd" style="font-weight:700">Code</label><input type="text" id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="8"><div class="err" id="er"></div><button class="btn" id="go">Sign in</button></div>`;
- $("#cd").focus();$("#go").onclick=async()=>{$("#go").disabled=true;try{await BHC.verify(e,$("#cd").value);location.reload()}catch(x){$("#go").disabled=false;$("#er").textContent="That code did not work. Please try again."}}}
+function codeView(e){app.innerHTML=`<div class="card" style="max-width:520px;margin:30px auto"><h1>Check your email</h1><p>We sent a 6-digit code to <b>${esc(e)}</b>. It usually arrives within a minute.</p>
+ <label for="cd" style="font-weight:700">Code</label><input type="text" id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="8"><div class="err" id="er"></div><button class="btn" id="go">Sign in</button>
+ <p class="fine" style="margin:16px 0 0">Don't see it after a minute? Check your spam or promotions folder, or <a href="#" id="again">send a new code</a>. Typed the wrong email? <a href="#" id="other">Use a different email</a>.</p></div>`;
+ $("#cd").focus();
+ $("#again").onclick=async ev=>{ev.preventDefault();const a=$("#again");a.textContent="sending…";try{await BHC.sendCode(e,{});a.textContent="sent, check again"}catch(x){a.textContent="please wait a minute, then try again"}};
+ $("#other").onclick=ev=>{ev.preventDefault();location.reload()};$("#go").onclick=async()=>{$("#go").disabled=true;try{await BHC.verify(e,$("#cd").value);location.reload()}catch(x){$("#go").disabled=false;$("#er").textContent="That code did not work. Please try again."}}}
 
 async function load(){
  let rec=null,error=null;
