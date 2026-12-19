@@ -174,7 +174,7 @@ function showAnswers(a,A,key){const it=AP.ITEMS.find(i=>i.key===key);const r=(IT
  const val=(f,v)=>{if(v==null||v===""||(Array.isArray(v)&&!v.length))return null;if(f[2]==="list")return v.map(rw=>f[5].cols.map(([ck,cl])=>rw[ck]?esc(cl)+": "+esc(rw[ck]):"").filter(Boolean).join("; ")).join("<br>");if(Array.isArray(v))return esc(v.join(", "));return esc(String(v)).replace(/\n/g,"<br>")};
  const ppl=sec=>sec.who==="cg"?A.names.map((n,i)=>({P:"cg"+(i+1),t:n})):sec.who==="hm"?A.hm.map((m,i)=>({P:"hm"+(i+1),t:m.name})):[{P:"",t:""}];
  let h=`<div class="card" id="apAns"><h2 style="margin-top:0">${esc(it.title)}: answers</h2><p class="small muted">Private numbers are only in the signed PDF.</p>`;
- (it.sections||[]).forEach(sec=>ppl(sec).forEach(pp=>{const rows=sec.f.filter(f=>f[2]!=="file").map(f=>{const k=sec.who==="hh"?f[0]:pp.P+f[0];if(AP.PRIVATE_FIELD(k))return null;const v=val(f,o[k]);return v?`<tr><th style="width:38%;text-align:left;vertical-align:top;font-weight:600;color:var(--muted)">${esc(f[1])}</th><td>${v}</td></tr>`:null}).filter(Boolean);
+ (it.sections||[]).forEach(sec=>ppl(sec).forEach(pp=>{const rows=sec.f.filter(f=>f[2]!=="file"&&f[2]!=="info").map(f=>{const k=sec.who==="hh"?f[0]:pp.P+f[0];if(AP.PRIVATE_FIELD(k))return null;const v=val(f,o[k]);return v?`<tr><th style="width:38%;text-align:left;vertical-align:top;font-weight:600;color:var(--muted)">${esc(f[1])}</th><td>${v}</td></tr>`:null}).filter(Boolean);
   if(rows.length)h+=`<h3>${esc(sec.t||"")}${pp.t&&sec.who!=="hh"?": "+esc(pp.t):""}</h3><table class="hometable">${rows.join("")}</table>`}));
  $("#apPanel").innerHTML=h+`</div>`;$("#apAns").scrollIntoView({behavior:"smooth"});BHC.log("applicant_answers",a.home_label+": "+key)}
 

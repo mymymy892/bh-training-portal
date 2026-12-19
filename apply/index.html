@@ -210,10 +210,11 @@ function startView(){const C=["Dallas","Ellis","Tarrant","Johnson","Kaufman","Na
  <label class="lab" for="sp" style="font-weight:700">Phone</label><input id="sp" type="tel" autocomplete="tel">
  <label class="lab" for="sc" style="font-weight:700">County you live in</label><select id="sc"><option value="">Choose…</option>${C.map(c=>`<option>${c}</option>`).join("")}</select>
  <label class="lab" for="si" style="font-weight:700">What are you interested in?</label><select id="si"><option>Foster care</option><option>Foster care with a goal of adoption</option><option>Adoption only</option><option>Kinship care</option><option>Transfer from another agency</option></select>
+ <div id="sAdopt" hidden style="background:#F7F3EC;border-left:4px solid #5b3a1e;border-radius:8px;padding:12px 14px;margin-top:10px;line-height:1.5"><b>A note about adoption.</b> Most children in Texas who are waiting for an adoptive family are school age, are brothers and sisters who need to stay together, or have medical, developmental or emotional needs that will last a lifetime. Very young children are rarely waiting to be adopted. Benevolent House matches each child with the family that best meets that child's needs, so we cannot promise a particular age, gender or background. Families who are open to older children, sibling groups and children with special needs are usually matched sooner, and they make a lasting difference for children who have waited the longest.</div>
  <label class="lab" for="ss" style="font-weight:700">How did you hear about us? <span class="fine">(optional)</span></label><input type="text" id="ss">
  <div class="err" id="er" style="margin-top:10px"></div><button class="btn" id="go" style="margin-top:12px">Start my application</button>
  <p class="fine" style="margin:14px 0 0">Questions first? Call us at ${OFFICE}. We answer 24 hours a day.</p></div>`;
- $("#s2c").onchange=()=>{$("#s2w").hidden=!$("#s2c").checked};
+ $("#s2c").onchange=()=>{$("#s2w").hidden=!$("#s2c").checked};$("#si").onchange=()=>{$("#sAdopt").hidden=!/adoption/i.test($("#si").value)};
  const guess=()=>{const g=$("#sg");if(g.dataset.t)return;const l=x=>(x.trim().split(/\s+/).slice(-1)[0]||"");const a=l($("#s1").value),b=$("#s2c").checked?l($("#s2").value):"";g.value=a&&b&&a===b?`Mr. and Mrs. ${a}`:""};
  $("#s1").oninput=guess;$("#s2").oninput=guess;$("#sg").oninput=()=>$("#sg").dataset.t=1;
  $("#go").onclick=async()=>{const v=id=>$(id).value.trim(),er=$("#er");er.textContent="";const two=$("#s2c").checked;
@@ -430,6 +431,7 @@ function fieldHtml(f,k,o,ro){const[,l,t,req,opts,x]=f;const X=x||{};const v=o.v;
  else if(t==="textarea")inner=lab+help+`<textarea id="${id}" ${dis}>${esc(v||"")}</textarea>`;
  else if(t==="list")inner=`<div class="lab ${req?"req":""}">${esc(l)}</div>${help}<div class="lst" id="${id}" data-k="${k}" data-min="${X.min||1}" ${X.residence?'data-res="1"':""}>${(Array.isArray(v)&&v.length?v:[{}]).map(rw=>listRow(X.cols,rw,ro)).join("")}</div>${ro?"":`<button type="button" class="btn sm ghost addrow" onclick="addRow('${k}')">+ Add another</button>`}${X.residence?`<div class="total" id="res_${id}" style="display:block;font-weight:400"></div>`:""}`;
  else if(t==="money")inner=lab+help+`<div class="money"><input type="text" inputmode="decimal" id="${id}" value="${esc(v==null?"":v)}" ${dis} data-money="1"></div>`;
+ else if(t==="info")inner=`<div style="background:#F7F3EC;border-left:4px solid var(--brown-dk,#5b3a1e);border-radius:8px;padding:12px 14px;line-height:1.5">${X.help||""}</div>`;
  else if(t==="file")inner=`<div class="lab ${req?"req":""}">${esc(l)}</div>`+(ro?"":uploadBox(k,true));
  else{const ty={tel:"tel",email:"email",date:"date",number:"number"}[t]||"text";const im=t==="ssn"||t==="digits"?'inputmode="numeric" autocomplete="off"':"";
   inner=lab+help+`<input type="${ty}" id="${id}" value="${t==="ssn"||t==="digits"?"":esc(v==null?"":v)}" ${im} ${t==="ssn"?'placeholder="XXX-XX-XXXX" maxlength="11"':""} ${dis}>`}
@@ -444,7 +446,7 @@ function valOf(fl){const k=fl.dataset.k,t=fl.dataset.t;
  if(t==="radio"){const e=fl.querySelector("input:checked");return e?e.value:""}
  if(t==="checks")return [...fl.querySelectorAll("input:checked")].map(e=>e.value);
  if(t==="list")return [...fl.querySelectorAll(".lrow")].map(r=>{const o={};r.querySelectorAll("[data-c]").forEach(e=>o[e.dataset.c]=e.value.trim());return o}).filter(o=>Object.values(o).some(x=>x));
- if(t==="file")return null;
+ if(t==="file"||t==="info")return null;
  const e=document.getElementById("f_"+k);return e?e.value.trim():""}
 function readAll(){const out={};$$(".fld").forEach(fl=>{if(gone(fl)||!fl.dataset.k)return;const v=valOf(fl);if(v!=null)out[fl.dataset.k]=v});AGREEMENTS.forEach(a=>{const e=$("#ag_"+a.k);if(e)out[a.k]=e.checked});return out}
 function cond(expr,vals){if(!expr)return true;const m=expr.match(/^([A-Za-z0-9_]+)([=~])(.*)$/);if(!m)return true;const want=m[3].split("|");const cur=vals[m[1]]!==undefined?vals[m[1]]:ctx().M[m[1]];
@@ -570,7 +572,7 @@ async function buildPdf(it,o,signed,at,A){const{PDFDocument,StandardFonts,rgb}=a
  newPage();wrap(title.toUpperCase(),B,14.5,W-2*M).forEach(l=>{pg.drawText(l,{x:M,y,size:14.5,font:B,color:brown});y-=18});y-=1;para(`${REC.home_label}  |  Applicant record`,{size:9.5,color:muted,after:10});
  if(it.doc)blocks(DOCS[it.doc](A));
  const priv=[];
- (it.sections||[]).forEach(sec=>{people(sec,A).forEach(pp=>{const rows=[];sec.f.forEach(f=>{if(f[2]==="file")return;const k=sec.who==="hh"?f[0]:pp.P+f[0];const v=o[k];if(AP.PRIVATE_FIELD(k)){if(v)priv.push([(pp.title?first(pp.title)+": ":"")+f[1],v]);return}const s=showVal(f,v);if(s!=null)rows.push([f[1],s])});
+ (it.sections||[]).forEach(sec=>{people(sec,A).forEach(pp=>{const rows=[];sec.f.forEach(f=>{if(f[2]==="file"||f[2]==="info")return;const k=sec.who==="hh"?f[0]:pp.P+f[0];const v=o[k];if(AP.PRIVATE_FIELD(k)){if(v)priv.push([(pp.title?first(pp.title)+": ":"")+f[1],v]);return}const s=showVal(f,v);if(s!=null)rows.push([f[1],s])});
   if(rows.length){head((sec.t||"Information provided")+(pp.title&&sec.who!=="hh"?": "+pp.title:""));rows.forEach(([l,v])=>kv(l,v))}})});
  if(it.agree)AGREEMENTS.forEach(a=>{head(a.t);blocks(a.html(A));para(o[a.k]?"Read and agreed by each caregiver signing below.":"Not agreed.",{font:I,size:9,color:muted,after:6})});
  if(it.key==="finance"){const inc=(o.hhIncome||[]).reduce((s,r)=>s+num(r.amount),0),ex=Object.keys(o).filter(k=>/^ex/.test(k)).reduce((s,k)=>s+num(o[k]),0);head("Monthly totals");kv("Income",money(inc));kv("Expenses",money(ex));kv("Left each month",money(inc-ex))}
