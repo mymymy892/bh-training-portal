@@ -200,7 +200,7 @@ function signInView(msg){app.innerHTML=`<div class="card" style="max-width:520px
  <label class="lab" for="em" style="font-weight:700">Email</label><input type="email" id="em" autocomplete="email"><div class="err" id="er">${msg||""}</div><button class="btn" id="go">Email me a code</button><p class="fine" style="margin:14px 0 0">Already working on an application in Binti? You can still <a href="https://family.binti.com" target="_blank" rel="noopener">sign in to Binti here</a>. We will email you when your application is ready to finish in this portal.</p><p class="fine" style="margin:10px 0 0">By signing in, you agree to our <a href="/terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Notice</a>.</p></div>`;
  $("#go").onclick=async()=>{const e=$("#em").value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){$("#er").textContent="Please enter your email address.";return}
   $("#go").disabled=true;try{await BHC.sendCode(e,{});codeView(e)}catch(x){$("#go").disabled=false;$("#er").textContent="We could not send a code. Please check the address or call Benevolent House at "+OFFICE+"."}}}
-function startView(){const C=["Dallas","Ellis","Tarrant","Johnson","Kaufman","Navarro","Rockwall","Collin","Denton","Hill","Van Zandt","Henderson","Hunt","Other"];
+function startView(){const C=["Collin","Dallas","Denton","Ellis","Fannin","Grayson","Henderson","Hill","Hood","Hunt","Johnson","Kaufman","Navarro","Parker","Rockwall","Tarrant","Van Zandt","Wise","Other"];
  app.innerHTML=`<style>.startf label.lab{display:block;margin-top:12px}.startf input:not([type=checkbox]),.startf select{display:block;width:100%;box-sizing:border-box;margin:4px 0 0;padding:10px;font-size:1rem;border:1px solid #cfc4b8;border-radius:8px;background:#fff}</style><div class="card startf" style="max-width:620px;margin:24px auto 90px"><h1>Start your application</h1><p>Thank you for your interest in opening your home with Benevolent House. Tell us a little about your family, and your application will be ready right away. We will email you the details.</p>
  <label class="lab" for="s1" style="font-weight:700">Your full name</label><input type="text" id="s1" autocomplete="name">
  <p class="fine" style="margin:6px 0 2px">Signed in as <b>${esc(ME.email)}</b>. This is the email we will use for you.</p>
@@ -209,12 +209,13 @@ function startView(){const C=["Dallas","Ellis","Tarrant","Johnson","Kaufman","Na
  <label class="lab" for="sg" style="font-weight:700">How should we address you in emails?</label><input type="text" id="sg" placeholder="For example: Mr. and Mrs. Smith, or Ms. Rowan">
  <label class="lab" for="sp" style="font-weight:700">Phone</label><input id="sp" type="tel" autocomplete="tel">
  <label class="lab" for="sc" style="font-weight:700">County you live in</label><select id="sc"><option value="">Choose…</option>${C.map(c=>`<option>${c}</option>`).join("")}</select>
+ <div id="scow" hidden><label class="lab" for="sco" style="font-weight:700">Which county?</label><input type="text" id="sco" placeholder="For example: Parker"></div>
  <label class="lab" for="si" style="font-weight:700">What are you interested in?</label><select id="si"><option>Foster care</option><option>Foster care with a goal of adoption</option><option>Adoption only</option><option>Kinship care</option><option>Transfer from another agency</option></select>
  <div id="sAdopt" hidden style="background:#F7F3EC;border-left:4px solid #5b3a1e;border-radius:8px;padding:12px 14px;margin-top:10px;line-height:1.5"><b>A note about adoption.</b> Most children in Texas who are waiting for an adoptive family are school age, are brothers and sisters who need to stay together, or have medical, developmental or emotional needs that will last a lifetime. Very young children are rarely waiting to be adopted. Each child's caseworker and support team choose the family that best meets that child's needs. Benevolent House shares your home study with them, but neither we nor any agency can promise a particular age, gender or background. Families who are open to older children, sibling groups and children with special needs are usually chosen sooner, and they make a lasting difference for children who have waited the longest.</div>
  <label class="lab" for="ss" style="font-weight:700">How did you hear about us? <span class="fine">(optional)</span></label><input type="text" id="ss">
  <div class="err" id="er" style="margin-top:10px"></div><button class="btn" id="go" style="margin-top:12px">Start my application</button>
  <p class="fine" style="margin:14px 0 0">Questions first? Call us at ${OFFICE}. We answer 24 hours a day.</p></div>`;
- $("#s2c").onchange=()=>{$("#s2w").hidden=!$("#s2c").checked};$("#si").onchange=()=>{$("#sAdopt").hidden=!/adoption/i.test($("#si").value)};
+ $("#s2c").onchange=()=>{$("#s2w").hidden=!$("#s2c").checked};$("#sc").onchange=()=>{$("#scow").hidden=$("#sc").value!=="Other"};$("#si").onchange=()=>{$("#sAdopt").hidden=!/adoption/i.test($("#si").value)};
  const guess=()=>{const g=$("#sg");if(g.dataset.t)return;const l=x=>(x.trim().split(/\s+/).slice(-1)[0]||"");const a=l($("#s1").value),b=$("#s2c").checked?l($("#s2").value):"";g.value=a&&b&&a===b?`Mr. and Mrs. ${a}`:""};
  $("#s1").oninput=guess;$("#s2").oninput=guess;$("#sg").oninput=()=>$("#sg").dataset.t=1;
  $("#go").onclick=async()=>{const v=id=>$(id).value.trim(),er=$("#er");er.textContent="";const two=$("#s2c").checked;
@@ -222,8 +223,11 @@ function startView(){const C=["Dallas","Ellis","Tarrant","Johnson","Kaufman","Na
   if(two&&(v("#s2").split(/\s+/).length<2||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("#s2e")))){er.textContent="Please enter the other person's full name and email.";return}
   if(v("#sg").length<3){er.textContent="Please tell us how to address you, for example Ms. Rowan.";return}
   if(v("#sp").replace(/\D/g,"").length<10){er.textContent="Please enter a phone number we can reach you at.";return}
+  if(!v("#sc")){er.textContent="Please choose the county you live in.";return}
+  if(v("#sc")==="Other"&&v("#sco").length<3){er.textContent="Please type the county you live in.";return}
+  const county=v("#sc")==="Other"?v("#sco").replace(/\s+county$/i,""):v("#sc");
   const b=$("#go");b.disabled=true;b.textContent="Starting…";
-  const{error}=await sb().rpc("ap_self_start",{p_name1:v("#s1"),p_name2:two?v("#s2"):null,p_email2:two?v("#s2e").toLowerCase():null,p_phone:v("#sp"),p_county:v("#sc"),p_interest:$("#si").value,p_source:v("#ss")||"Website",p_greeting:v("#sg")});
+  const{error}=await sb().rpc("ap_self_start",{p_name1:v("#s1"),p_name2:two?v("#s2"):null,p_email2:two?v("#s2e").toLowerCase():null,p_phone:v("#sp"),p_county:county,p_interest:$("#si").value,p_source:v("#ss")||"Website",p_greeting:v("#sg")});
   if(error){b.disabled=false;b.textContent="Start my application";er.textContent=error.message||"Something went wrong. Please call "+OFFICE+".";return}
   try{const ses=await BHC.session();await fetch("https://vlnkonohruekslfoazzx.supabase.co/functions/v1/apply-mail",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({mode:"welcome"})})}catch(x){}
   await load()}}
@@ -364,6 +368,8 @@ function openItem(it){if(it.kind==="invites")return invPage(it);if(it.kind==="vi
  const D=Object.assign({},A.M,(r&&r.data)||{});
  let h=`<a href="#" class="back" onclick="leaveItem();return false">&larr; Back to my application</a><h1>${esc(it.title)}</h1>`;
  if(st==="returned"&&r.review_note)h+=`<div class="retbox"><b>Benevolent House asked for a change:</b> ${esc(r.review_note)}</div>`;
+ /* Dec 19, 2026: a short note from Benevolent House for this family only (for example, something their Binti file was missing) */
+ if(r&&r.data&&r.data.bh_note&&st!=="approved")h+=`<div style="background:#F7F3EC;border-left:4px solid #5b3a1e;border-radius:8px;padding:12px 14px;margin:0 0 14px;line-height:1.5"><b>A note from Benevolent House:</b> ${esc(r.data.bh_note)}</div>`;
  if(st==="returned"&&it.key==="esign"&&!r.review_note)h+=`<div class="retbox"><b>Both caregivers need to sign this consent.</b> Please sign it again together.</div>`;
  if(st==="submitted")h+=`<div class="okbox">${r.data&&r.data.not_applicable?(it.key==="up_education"?"You told us a caregiver did not finish high school. Benevolent House will contact you to set up the test.":"You told us this does not apply to your home."):"You sent this on "+esc(longD(r.submitted_at))+"."} Benevolent House is reviewing it. If something changes, you can update it and send it again.</div>`;
  if(st==="approved")h+=`<div class="okbox"><b>Approved.</b> Nothing more to do here.</div>`;
@@ -477,7 +483,7 @@ function validate(it,o){$$(".miss").forEach(e=>e.classList.remove("miss"));const
 function publicOnly(o){const p={};Object.keys(o).forEach(k=>{if(!AP.PRIVATE_FIELD(k))p[k]=o[k]});return p}
 async function saveDraft(say){if(!CUR||CUR.kind!=="form"||PREVIEW||BUSY)return;clearTimeout(SAVET);const st=stOf(CUR.key);if(st==="approved")return;
  if(st==="signing")return;if(st==="submitted"){if(say)toast("This was already sent. To change it, update your answers and press Sign and send again.");return}
- const o=publicOnly(readAll());try{const{data,error}=await sb().rpc("ap_submit",{p_item:CUR.key,p_data:o,p_files:[],p_signers:[],p_final:false});if(error)throw error;ROWS[CUR.key]=data;DIRTY=false;if(say){toast("Saved. You can finish later.");location.hash=""}}catch(x){if(say)toast("That did not save: "+(x.message||x))}}
+ const o=publicOnly(readAll());{const pr=ROWS[CUR.key]&&ROWS[CUR.key].data;if(pr&&pr.bh_note)o.bh_note=pr.bh_note}try{const{data,error}=await sb().rpc("ap_submit",{p_item:CUR.key,p_data:o,p_files:[],p_signers:[],p_final:false});if(error)throw error;ROWS[CUR.key]=data;DIRTY=false;if(say){toast("Saved. You can finish later.");location.hash=""}}catch(x){if(say)toast("That did not save: "+(x.message||x))}}
 
 /* ---------- signatures ---------- */
 function signers(it,A){if(it.sign==="cg"){const nm=it.key==="application"&&A.names.length<2?A.names.concat([REC.name2||"Second caregiver"]):A.names;return nm.map((n,i)=>({id:"s"+i,name:n,role:i?"Caregiver 2":"Caregiver 1"}))}if(it.sign==="cg1")return [{id:"s0",name:A.names[0],role:"Caregiver 1"}];
