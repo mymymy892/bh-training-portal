@@ -16,6 +16,17 @@ const longDate=iso=>{if(!iso)return "";const d=new Date(iso+"T12:00:00");return 
 
 /* Job descriptions by title. A title without one here shows a note for leadership to add it. */
 const JOBS={
+"Office Assistant":{
+ title:"Office Assistant",
+ reports:"Chief Executive Director (Ms. Orr) and Chief Operating Officer (Mr. Orr)",
+ summary:"The Office Assistant keeps the Benevolent House office and Resource Center organized and running smoothly. This is a support role. You handle clerical and organizing tasks as directed by Ms. Orr and Mr. Orr, so that the staff who work with children and families have what they need. You do not make decisions about children, families or cases, and you do not provide case management.",
+ sections:[
+  ["Office support",["File, copy, scan and organize paperwork as directed, keeping every file in its assigned place.","Prepare folders, packets and mailings that staff have assembled or asked for.","Sort incoming mail and deliver it to the right staff member.","Answer the office phone, take clear messages with the caller's name, number and reason for calling, and pass them to the right staff member promptly. Questions about a child, a family or a case are always passed to Ms. Orr, Mr. Orr or Ms. Mashburn.","Keep the office, supply areas and meeting spaces neat, and let leadership know when supplies run low.","Help with other clerical tasks as assigned."]],
+  ["Benevolent House Resource Center",["Receive, sort and organize donated clothing, school supplies, toys, books and baby items.","Keep the Resource Center shelves, bins and storage areas clean, labeled and orderly.","Count and record donations received, and keep the donation inventory current.","Set aside and package items for families from a list prepared by staff, including Angel Tree and other seasonal gifts.","Let leadership know when an item is running low or a donation cannot be used."]],
+  ["What this role does not include",["This position does not include case management or any decision about a child, a family, a placement or a home.","You do not assess, evaluate, recommend, approve or sign anything about a child, a foster, kinship or adoptive family, or an applicant.","You do not make home visits, supervise children, or transport children.","You do not write in or change a child's or family's record. Paperwork you handle is filed exactly as staff give it to you.","When a family, caseworker or anyone else asks about a child or a case, you take a message and pass it to Ms. Orr, Mr. Orr or Ms. Mashburn."]],
+  ["General responsibilities",["Protect confidential information at all times, during and after your employment, including anything you see while filing or copying.","Report any suspected abuse, neglect or exploitation of a child immediately to the Texas Abuse Hotline and to Ms. Orr or Mr. Orr.","Complete all required training on time.","Arrive on time for your scheduled hours and let leadership know in advance if you will be absent or late.","Represent Benevolent House professionally and courteously.","Follow all Benevolent House policies and all state and federal laws, and complete other duties as assigned."]],
+  ["Qualifications and working conditions",["A high school diploma or GED.","Dependable, organized and careful with details.","Comfortable with basic office equipment such as a copier and scanner, and with email.","Able to keep a high level of confidentiality.","Able to stand, walk, bend and reach for long periods, and to lift and carry donation boxes of up to 30 pounds.","Good character and judgment that make you a positive example for the children and families Benevolent House serves."]]
+ ]},
 "Case Manager":{
  title:"Foster Care and Adoption Case Manager",
  reports:"Chief Executive Director (Ms. Orr) and Chief Operating Officer (Mr. Orr)",
@@ -41,9 +52,9 @@ offer:h=>`<p>We are happy to offer you the position of <b>${esc(h.title)}</b> wi
 <table class="terms">
 <tr><th>Position</th><td>${esc(h.title)}, reporting to Ms. Orr, Chief Executive Director, and Mr. Orr, Chief Operating Officer</td></tr>
 <tr><th>Pay</th><td>${h.pay_rate?(h.pay_basis==="year"?money(h.pay_rate)+" per year":money(h.pay_rate)+" per hour"):"As discussed with Ms. Orr"}</td></tr>
-<tr><th>Paydays</th><td>Benevolent House pays twice a month, on the 15th and on the last day of the month. Pay for work from the 1st through the 15th is paid on the last day of that month. Pay for work from the 16th through the end of the month is paid on the 15th of the next month. If a payday falls on a weekend or holiday, you are paid on the business day before.</td></tr>
-<tr><th>Mileage</th><td>${money(MILEAGE_RATE)} per mile for business miles driven in your own vehicle, not including your regular commute. Turn in your mileage log by the 5th of the following month, and it is paid on the 15th of that month (for example, May miles are paid on June 15). A log turned in late is paid on the next 15th.</td></tr>
-<tr><th>Cell phone</th><td>${money(PHONE)} each month toward your cell phone, which you use for work calls, texts and on-call coverage</td></tr>
+${h.work_schedule?`<tr><th>Schedule</th><td>${esc(h.work_schedule)}</td></tr>`:""}<tr><th>Paydays</th><td>Benevolent House pays twice a month, on the 15th and on the last day of the month. Pay for work from the 1st through the 15th is paid on the last day of that month. Pay for work from the 16th through the end of the month is paid on the 15th of the next month. If a payday falls on a weekend or holiday, you are paid on the business day before.</td></tr>
+${h.mileage===false?"":`<tr><th>Mileage</th><td>${money(MILEAGE_RATE)} per mile for business miles driven in your own vehicle, not including your regular commute. Turn in your mileage log by the 5th of the following month, and it is paid on the 15th of that month (for example, May miles are paid on June 15). A log turned in late is paid on the next 15th.</td></tr>`}
+${h.phone_stipend?`<tr><th>Cell phone</th><td>${money(h.phone_stipend)} each month toward your cell phone, which you use for work calls, texts and on-call coverage</td></tr>`:""}
 <tr><th>Start date</th><td>Once every required onboarding item is complete and approved. You may not begin working with children or families before then.</td></tr>
 <tr><th>Employment</th><td>Employment with Benevolent House is at will. Either you or Benevolent House may end it at any time, with or without cause or notice. Pay schedules, reimbursement rates and policies may change with notice.</td></tr></table>
 <p>This offer depends on a satisfactory background check, a negative pre-employment drug screen, a notarized licensing affidavit, proof that you meet the qualifications for the position, and completion of the onboarding steps in this portal.</p>`,
@@ -168,7 +179,7 @@ const ITEMS=[
 const GROUPS=[["start","Welcome","Accept your offer and review your role."],["policy","Policies you sign","Read each policy and sign that you received it."],["forms","Employment forms","Background check, pay and tax forms."],["docs","Documents to upload","Copies Benevolent House keeps in your personnel record."],["lead","Steps Benevolent House completes","You will see each one checked off here."]];
 
 window.OB={ITEMS,GROUPS,DOCS,JOBS,OFFICE,PHONE,MILEAGE_RATE,EMPLOYER_EIN,esc,money,longDate,
- required:h=>ITEMS.filter(i=>!i.optional&&!(h&&h.drives_children===false&&["license","driving","insurance"].includes(i.key))),
+ required:h=>ITEMS.filter(i=>!i.optional),
  hireItems:()=>ITEMS.filter(i=>i.grp!=="lead"),
  basisLabel:i=>i.basis==="rule"?"Required by Texas rule":i.basis==="law"?"Required by law":"Benevolent House requirement"};
 })();

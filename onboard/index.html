@@ -147,7 +147,7 @@ function home(){
  if(H.status==="complete")h+=`<div class="okbox"><b>Your onboarding is complete.</b> Ms. Orr will confirm your first day with you. Your staff trainings are on your <a href="/">portal home page</a>.</div>`;
  else h+=`<div class="notice"><b>Before your first day:</b> every item below must be approved. You may not begin working with children or families until then.</div>`;
  if(ret.length)h+=`<div class="notice" style="border-color:var(--red);background:#FDF0F0"><b>${ret.length===1?"One item needs":ret.length+" items need"} a change.</b> Open ${ret.length===1?"it":"each one"} to see the note from Benevolent House.</div>`;
- GROUPS.forEach(([g,t,s],gi)=>{const L=ITEMS.filter(i=>i.grp===g&&(!["license","driving","insurance"].includes(i.key)||H.drives_children!==false));
+ GROUPS.forEach(([g,t,s],gi)=>{const L=ITEMS.filter(i=>i.grp===g);
   const allOk=L.filter(i=>!i.optional).every(i=>stOf(i.key)==="approved");
   h+=`<div class="grp"><div class="gh"><div class="num ${allOk?"done":""}">${allOk?"&#10003;":gi+1}</div><div class="gt"><b>${esc(t)}</b><span>${esc(s)}</span></div></div>`;
   L.forEach(i=>{const st=stOf(i.key);const lead=i.grp==="lead";
