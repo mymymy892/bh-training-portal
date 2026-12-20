@@ -238,7 +238,7 @@ Deno.serve(async (req) => {
     if (!a) return json({ error: "Applicant not found." }, 404);
     if (!greeting) return json({ error: "Say how to address the family." }, 400);
     const w = welcome(a, greeting);
-    const msg: any = { from: FROM, to: w.to, cc: [COO], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: "\u{1F3E1} " + w.subject, html: w.html, text: w.text };
+    const msg: any = { from: FROM, to: w.to, cc: [COO, CEO, CMS], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: "\u{1F3E1} " + w.subject, html: w.html, text: w.text };
     const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
     await logMail(sb, msg, res, "applicant-welcome", "applicant:" + a.id, false);
     if (!res.ok) { const t = await res.text(); return json({ error: "The email could not be sent: " + t.slice(0, 200) }, 502); }
