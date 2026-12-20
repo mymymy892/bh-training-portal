@@ -68,7 +68,9 @@ It will help to have these ready to upload:
 ${docs.map((d,n)=>(n+1)+". "+d).join("\n\n")}
 ${cz?`
 You also received your Concentra authorization for your drug screen and TB test. It is saved in your onboarding page too. Please go to Concentra${cz.exp?" before it expires on "+mdy(cz.exp):""}, and bring a photo ID.
-`:""}
+`:`
+Your drug screen and TB test are done at Concentra. Once you upload your driver's license, Ms. Orr will send your Concentra authorization. It will be emailed to you and added to your onboarding page.
+`}
 Please note that you may not begin work until every onboarding item is complete and approved, so the sooner you finish, the sooner you can start.
 
 If you have any questions, please call Ms. Orr${CELL?" at "+CELL:""}, or call our office at ${OB.OFFICE}.
