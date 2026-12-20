@@ -17,7 +17,7 @@ async function logMail(sb: any, msg: any, res: Response, ref: string) {
   } catch (_) { /* logging never stops an email */ }
 }
 const FROM = "Benevolent House <onboarding@notify.benevolenthouse.org>";
-const CEO = "torr@benevolenthouse.org", COO = "corr@benevolenthouse.org";
+const CEO = "torr@benevolenthouse.org", COO = "corr@benevolenthouse.org", CMS = "hmashburn@benevolenthouse.org";
 const ARCHIVE = "benevolenthouse.2016@gmail.com";
 const LINK = "https://portal.benevolenthouse.org/onboard/";
 const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.org", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
     scheduled = t.toISOString();
   }
 
-  const msg: any = { from: FROM, to: [email], cc: [CEO, COO], bcc: [ARCHIVE], reply_to: [CEO, COO], subject, html: toHtml(text),
+  const msg: any = { from: FROM, to: [email], cc: [CEO, COO, CMS], bcc: [ARCHIVE], reply_to: [CEO, COO], subject, html: toHtml(text),
     text: text.replace("Open your onboarding page.", "Open your onboarding page: " + LINK) };
   if (scheduled) msg.scheduled_at = scheduled;
   const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
