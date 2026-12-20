@@ -92,5 +92,8 @@ window.BH_FOR=function(c,type){const g=window.BH_GROUP(type);if(c.aud==="billing
 /* Cover picture for each training tile, and the order groups appear in for families */
 window.BH_COVER=function(c){return "covers/"+String(c.code).toLowerCase()+".jpg"};
 window.BH_GROUPS=[["Pre-Service","Complete before your first placement."],["T3C Credential","Required for Benevolent House's T3C credential."],["Required Annual","Completed every year to keep your home current."],["Every Two Years","Completed every two years."],["DFPS Online (record)","Taken on the DFPS or partner website. Record your completion here."],["Outside Certificates","Hands-on certifications from an outside provider."]];
+/* Dec 19, 2026 (Ms. Orr): one-time pre-service trainings. Families and staff on the roster before the portal completed these
+   already (on file with Benevolent House), so for them these are not shown as due. Applicants and new hires take them in the portal. */
+window.BH_PRE_ONCE=new Set(["TST-8","ORI","DOC","EDP","SIS","SIR","DFPS-TS","DFPS-IC","DFPS-SB","DFPS-RP"]);
 /* Days before the due date that a training shows as coming due (some DFPS trainings can only be taken in the last 30 days) */
 window.BH_WINDOW=function(c){return +(c&&c.window)||90};

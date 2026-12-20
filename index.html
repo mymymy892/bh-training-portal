@@ -619,7 +619,10 @@ async function adoptUser(u){if(!u)return;const same=S.user&&S.user.email&&S.user
   rows.forEach(r=>add(r.course_code,r.completed_at,{hours:r.hours,source:r.source,verified:!!r.verified_by}));old.forEach(r=>add(r.course_code,r.completed_on+"T12:00:00",{hours:r.hours,source:"record",verified:true}));
   /* the cloud is the record: anything staff removed disappears; completions still waiting to upload are kept */
   let q=[];try{q=JSON.parse(localStorage.getItem("bh_course_completion_queue")||"[]")}catch(x){}q.filter(it=>it.uid===u.id&&it.row).forEach(it=>add(it.row.course_code,it.row.completed_at,{hours:it.row.hours,source:it.row.source,verified:false}));
-  S.done=cloudDone}catch(e){if(!same)S.done={}}try{BHC.visit()}catch(e){}
+  S.done=cloudDone;
+  /* Dec 19, 2026: pre-service already on file with Benevolent House (everyone on the roster before the portal) */
+  try{const pf=await BHC.client().rpc("preservice_on_file");if(pf&&pf.data===true)(window.BH_PRE_ONCE||new Set()).forEach(code=>{if(!S.done[code])S.done[code]={date:"On file with Benevolent House",hours:"0",trainer:"",onFile:true}})}catch(x){}
+  }catch(e){if(!same)S.done={}}try{BHC.visit()}catch(e){}
  window.__bhNeedProfile=null;saveStore(S);try{BHC.retryCompletions()}catch(e){}renderHome()}
 async function cloudBoot(){if(!window.BHC||!BHC.available()){window.__bhChecked=true;if(S.user&&S.user.cloud){S={done:{},progress:{}};renderHome()}return}let p;try{p=await BHC.profile()}catch(e){window.__bhChecked=true;renderHome();return}window.__bhChecked=true;if(!p){if(S.user&&S.user.cloud){S={done:{},progress:{}};saveStore(S)}renderHome();return}if(!p.full_name||!p.home_label){window.__bhNeedProfile=p;if(S.user&&S.user.cloud)S.user=null;renderHome();return}window.__bhPerms=[];if(p.role&&p.role!=="caregiver"){try{window.__bhPerms=(await BHC.client().rpc("my_permissions")).data||[]}catch(e){}}await adoptUser(BHC.asUser(p))}
 function nextDue(c,d){if(!d)return c.cycle==="quarter"?window.BH_DUE(c,null):null;const t=d.iso?new Date(d.iso):(()=>{const m=(d.date||"").match(/(\d+)\/(\d+)\/(\d{4})/);return m?new Date(+m[3],+m[1]-1,+m[2]):null})();if(!t||isNaN(t))return null;return window.BH_DUE(c,t.toISOString())}

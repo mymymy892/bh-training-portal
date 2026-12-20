@@ -307,9 +307,12 @@ let QUESTIONS=[];let ME=null,PEOPLE=[],COMPS=[],LEGACY=[],ACT=[],filter="",homeF
 function dueOf(c,comp){return comp?window.BH_DUE(c,comp.completed_at):c.cycle==="quarter"?window.BH_DUE(c,null):null}
 const nm=s=>String(s||"").trim().toLowerCase().replace(/\s+/g," ");
 const typeOf=p=>p.caregiver_type||"Foster Caregiver";
-function catFor(p){const m=latestBy(p.id);const known=new Set(CAT.map(c=>c.code));
- return CAT.filter(c=>window.BH_FOR(c,typeOf(p))||m[c.code]).concat(Object.values(m).filter(r=>!known.has(r.course_code)&&r.course_code!=="PAPH-ON").map(r=>({code:r.course_code,title:r.course_title||r.course_code,hours:r.hours,freq:"Earlier record",renew:0,group:"Other"})))}
+/* Dec 19, 2026: pre-service completed before the portal (approved_people.preservice_on_file): not due, shown as on file */
+function preFile(p){const e=(p.email||"").toLowerCase();return APPROVED.some(a=>a.active&&a.preservice_on_file&&((a.email||"").toLowerCase()===e))}
+function catFor(p){const m=latestBy(p.id);const known=new Set(CAT.map(c=>c.code));const pf=preFile(p),PO=window.BH_PRE_ONCE||new Set();
+ return CAT.filter(c=>window.BH_FOR(c,typeOf(p))||m[c.code]).map(c=>pf&&PO.has(c.code)&&!m[c.code]?Object.assign({},c,{onFile:true,req:false}):c).concat(Object.values(m).filter(r=>!known.has(r.course_code)&&r.course_code!=="PAPH-ON").map(r=>({code:r.course_code,title:r.course_title||r.course_code,hours:r.hours,freq:"Earlier record",renew:0,group:"Other"})))}
 function statusOf(c,comp){
+ if(!comp&&c.onFile)return{k:"ok",t:"On file"};
  if(!comp&&c.cycle!=="quarter")return c.req?{k:"none",t:"Not yet completed"}:{k:"",t:""};
  const due=dueOf(c,comp);if(!due)return{k:"ok",t:"Complete"};
  const days=(due-Date.now())/864e5;if(days<0)return{k:"over",t:"Past due"};if(days<=BH_WINDOW(c))return{k:"due",t:"Due in "+Math.ceil(days)+" days"};if(!comp)return{k:"none",t:"Due by "+fmtShort(due)};return{k:"ok",t:"Current"}}
