@@ -51,7 +51,7 @@ function welcome(h){const last=h.full_name.trim().split(/\s+/).slice(-1)[0];cons
  const mdy=iso=>{const d=new Date(iso+"T12:00:00");const n=d.getDate();const sfx=(n%100>=11&&n%100<=13)?"th":["th","st","nd","rd"][n%10]||"th";return d.toLocaleDateString("en-US",{month:"long"})+" "+n+sfx};
  /* Dec 19, 2026 (Ms. Orr): every hire gives the same documents, whatever the role, since roles change and promotions happen */
  const docs=["Your driver's license, front and back","Your Social Security card","Your diploma or college transcript","Your 3-year driving record from the Texas Department of Public Safety (the onboarding page walks you through ordering it online)","Your current auto insurance card"].concat(["Your CPR and First Aid card, if you have one. If you don't, Benevolent House teaches the class at no cost to you, and you can ask us to schedule it from that step."]);
- return `${hr<12?"Good morning":"Good afternoon"}, Ms. ${last},
+ return `${hr<12?"Good morning":hr<17?"Good afternoon":"Good evening"}, Ms. ${last},
 
 Welcome to Benevolent House! We are happy to have you joining our team as ${/^[AEIOU]/i.test(h.title)?"an":"a"} ${h.title}.
 
