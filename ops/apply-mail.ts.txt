@@ -112,7 +112,7 @@ function momentumMail(a: any, kind: string) {
   }
   const choices = a.stage === "verified" ? "" : P(`<span style="font-size:14px;color:#6B5F58">Need something else? ${L(LINK + "#plans", "Take a pause (up to 30 days)")} &middot; ${L(LINK + "#plans", "Tell us something changed")} &middot; ${L(LINK + "#plans", "We have decided not to continue")}</span>`);
   const html = frame("Your application", P(esc(familyHello(a))) + body.map((x) => P(x)).join("") + btn(link, cta) + choices +
-    P("Questions? Call us at (214) 774-4871, any time.") + P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
+    P("Questions? Call us at (214) 774-4871.") + P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
   const text = `${familyHello(a)}\n\n${body.map((x) => x.replace(/<[^>]+>/g, "")).join("\n\n")}\n\n${link}\n\nTo pause, tell us something changed, or withdraw: ${LINK}#plans\n\nThank you,\nBenevolent House`;
   return { subject, html, text };
 }
@@ -135,8 +135,8 @@ function welcome(a: any, greeting: string) {
     P("3. Start with the consent to sign electronically, then follow your checklist. The next step button always shows you what comes next.", S) +
     btn(LINK, "Open my application") +
     P("Your checklist follows the path every Benevolent House family takes: your application and documents, a walk-through of your home, your trainings, your home study, and a final walk-through before verification. " + (binti(a) ? "If you already had a walk-through, it carries over too." : "You will pick a time for your first walk-through right in the portal.") + "") +
-    P(`<b>How long it takes.</b> Most families finish in about 3 months, and we ask every family to finish within 3 months, by ${esc(longDate(targetDate(a)))}. Trainings, CPR, insurance and pet vaccinations all have expiration dates, so a shorter application keeps everything current and gets you ready for a child sooner. ${targetDate(a) === closeDate(a) ? "Applications that are not finished by then are closed, and you are always welcome to apply again." : "We will check in with you at 3 months. Applications that are not finished within 6 months are closed, and you are always welcome to apply again."}`) +
-    P("If you have any questions, call us at (214) 774-4871. The line is answered 24 hours a day, and we are happy to help with any step.") +
+    P(`<b>Your finish date is ${esc(longDate(targetDate(a)))}.</b> We ask you to complete your application by this date. Trainings, CPR, insurance and pet vaccinations all have expiration dates, so finishing on time keeps everything current and gets you ready for a child sooner. ${targetDate(a) === closeDate(a) ? "Applications that are not finished by then are closed, and you are always welcome to apply again." : `Applications that are not finished by ${esc(longDate(closeDate(a)))} are closed, and you are always welcome to apply again.`}`) +
+    P("If you have any questions, call us at (214) 774-4871. We are happy to help with any step.") +
     P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
   const text = `${hi}
 
@@ -145,9 +145,9 @@ ${binti(a) ? "Benevolent House is moving family applications from Binti to our o
 Your application is ready in our family portal: ${LINK}
 Sign in with ${emails.join(" or ")}. We will email you a 6-digit code. Start with the consent to sign electronically, then follow your checklist.
 
-How long it takes: most families finish in about 3 months, and we ask every family to finish within 3 months, by ${longDate(targetDate(a))}. Applications that are not finished within 6 months are closed, and you are always welcome to apply again.
+Your finish date is ${longDate(targetDate(a))}. We ask you to complete your application by this date. ${targetDate(a) === closeDate(a) ? "Applications that are not finished by then are closed" : "Applications that are not finished by " + longDate(closeDate(a)) + " are closed"}, and you are always welcome to apply again.
 
-If you have any questions, call us at (214) 774-4871. The line is answered 24 hours a day.
+If you have any questions, call us at (214) 774-4871. We are happy to help with any step.
 
 Thank you,
 Benevolent House`;
@@ -323,7 +323,7 @@ Deno.serve(async (req) => {
     const P = (t: string, s2 = "margin:0 0 16px 0") => `<p style="${s2}">${t}</p>`;
     const link = LINK + "#" + encodeURIComponent(String(b.item || ""));
     const html = frame("Your application", P(esc(familyHello(a))) + P(`One item in your application needs a small change: <b>${esc(title)}</b>.`) +
-      P(`Here is the note from Benevolent House:<br><i>${esc(note)}</i>`) + btn(link, "Open this item") + P("Everything else you sent is saved. Questions? Call us at (214) 774-4871, any time.") +
+      P(`Here is the note from Benevolent House:<br><i>${esc(note)}</i>`) + btn(link, "Open this item") + P("Everything else you sent is saved. Questions? Call us at (214) 774-4871.") +
       P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
     const res = await sendMail(sb, key, { from: FROM, to: [a.email, a.email2].filter(Boolean), cc: [CEO, CMS], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: "\u{1F3E1} One item needs a change: " + title, html, text: `${familyHello(a)}\n\nOne item in your application needs a small change: ${title}.\n\n${note}\n\n${link}\n\nThank you,\nBenevolent House` }, "applicant-returned", "applicant:" + a.id);
     return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
