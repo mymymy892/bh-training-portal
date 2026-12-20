@@ -424,7 +424,7 @@ function renderSection(it,sec,si,A,D,ro){let h="";people(sec,A).forEach(pp=>{
    if(sec.who==="hm"){if(D[pp.P+"Name"]!==pp.m.name)v=null;if(f[0]==="Name")v=pp.m.name;if(f[0]==="DOB")v=pp.m.dob}
    if(v==null&&sec.who==="cg"&&f[0]==="Name")v=A.names[pp.i];
    if(v==null&&it.key==="agreements"){if(f[0]==="agEmail")v=REC.email;if(f[0]==="agText")v=A.M.cg1Cell||REC.phone}
-   if(v==null&&f[0]==="hhCounty")v=REC.county;
+   if(v==null&&f[0]==="hhCounty"&&REC.county!=="Other")v=REC.county;
    const show=f[5]&&f[5].show?(sec.who==="hh"||/^hh/.test(f[5].show)?f[5].show:pp.P+f[5].show):"";buf.push([f,k,{v,show,P:pp.P}])});
   flush();h+=`</section>`});return h}
 const isShort=f=>["text","tel","email","date","number","money","select","ssn","digits"].includes(f[2])&&f[1].length<52&&!(f[5]&&(f[5].help||f[5].show));
