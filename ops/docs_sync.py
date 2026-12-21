@@ -6,7 +6,9 @@ import reminders, weekly, engine
 from urllib.parse import urlencode
 today = datetime.date.today()
 hs = [h for h in reminders.homes()]
-done = reminders.uploads()
+import inspect
+# uploads made in the portal are read live by the portal itself; this copy only needs the ones sent through the Jotform
+done = reminders.uploads(portal=False) if "portal" in inspect.signature(reminders.uploads).parameters else reminders.uploads()
 rows, seen = [], set()
 for d, who, what, kind in weekly.due_items(400, today, staff=False):
     if kind in ('training', 'nodate'): continue
