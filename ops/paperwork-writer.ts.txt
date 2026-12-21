@@ -198,8 +198,14 @@ Deno.serve(async (req) => {
     // The whole list is replaced each night, so an item updated or removed in the Trackers changes here too.
     if (a === "docs_sync") {
       const rows = Array.isArray(b.rows) ? b.rows : null; if (!rows || rows.length > 3000) return json({ error: "rows required" }, 400);
+      // Dec 21, 2026 (Ms. Orr): rows marked staff go to the staff-only table (staff-docs-v1.sql); families never see them
+      const day = (v: unknown) => { const t = v ? String(v).slice(0, 10) : ""; return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : null; };
+      const sclean = [];
+      for (const r of rows.filter((z: any) => z.staff === true)) { const due = day(r.due), state = String(r.state || "");
+        if (!["dated", "missing", "unreadable", "not_needed"].includes(state) || (state === "dated") !== !!due || !/^[a-z]{2,40}$/.test(String(r.home_key || "")) || !r.rkey || !r.item) return json({ error: "bad staff row " + String(r.rkey || "") }, 400);
+        sclean.push({ rkey: String(r.rkey).slice(0, 300), home_key: String(r.home_key), home: String(r.home || "").slice(0, 80), item: String(r.item).slice(0, 200), state, due, note: r.note ? String(r.note).slice(0, 300) : null, reminded_on: day(r.reminded_on), uploaded_on: day(r.uploaded_on), awaiting: r.awaiting === true, pos: Number(r.pos) || 0, synced_at: new Date().toISOString() }); }
       const clean = [];
-      for (const r of rows) { const due = String(r.due || ""), rec = r.received_on ? String(r.received_on).slice(0, 10) : null, url = String(r.upload_url || "");
+      for (const r of rows.filter((z: any) => z.staff !== true)) { const due = String(r.due || ""), rec = r.received_on ? String(r.received_on).slice(0, 10) : null, url = String(r.upload_url || "");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(due) || !/^[a-z]{2,40}$/.test(String(r.home_key || "")) || !url.startsWith("https://form.jotform.com/") || !r.rkey) return json({ error: "bad row " + String(r.rkey || "") }, 400);
         clean.push({ rkey: String(r.rkey).slice(0, 300), home_key: String(r.home_key), home: String(r.home || "").slice(0, 80), item: String(r.item || "").slice(0, 200), due, received_on: rec && /^\d{4}-\d{2}-\d{2}$/.test(rec) ? rec : null, upload_url: url.slice(0, 1500), synced_at: new Date().toISOString() }); }
       if (!clean.length) return json({ error: "no rows; nothing changed" }, 400);
@@ -207,8 +213,16 @@ Deno.serve(async (req) => {
       const keep = new Set(clean.map((r) => r.rkey)), { data: all } = await sb.from("family_docs").select("rkey");
       const gone = (all || []).map((r: any) => r.rkey).filter((k: string) => !keep.has(k));
       for (let i = 0; i < gone.length; i += 200) await sb.from("family_docs").delete().in("rkey", gone.slice(i, i + 200));
+      let staffSaved = 0;
+      if (sclean.length >= 40) { // fewer means the Trackers were not fully read; keep yesterday's list
+        const { error: e2 } = await sb.from("home_doc_dates").upsert(sclean, { onConflict: "rkey" }); if (e2) return json({ error: "staff list: " + e2.message }, 500);
+        const sk = new Set(sclean.map((r) => r.rkey)), { data: sa } = await sb.from("home_doc_dates").select("rkey");
+        const sg = (sa || []).map((r: any) => r.rkey).filter((k: string) => !sk.has(k));
+        for (let i = 0; i < sg.length; i += 100) await sb.from("home_doc_dates").delete().in("rkey", sg.slice(i, i + 100));
+        staffSaved = sclean.length;
+      }
       await sb.from("family_docs_sync").upsert({ id: 1, synced_at: new Date().toISOString(), rows: clean.length });
-      return json({ synced: clean.length, removed: gone.length });
+      return json({ synced: clean.length, removed: gone.length, staff: staffSaved });
     }
     if (a === "cn_open") { const { data, error } = await sb.from("case_notes").select("visit_id,draft,child,home,visit_date,report,decision,change_kind,decision_note,decided_at,decided_name,posted_at").is("done_at", null).order("posted_at"); return error ? json({ error: error.message }, 500) : json({ open: data || [] }); }
     if (a === "cn_done") { if (!Number.isInteger(Number(b.draft)) || !b.visit_id) return json({ error: "visit_id and draft are required" }, 400);

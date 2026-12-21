@@ -291,7 +291,7 @@ document.addEventListener("keydown",e=>{if(e.target.id==="navFind"&&e.key==="Ent
 <script src="applicants.js?v=20261221" defer></script>
 <script src="childcare.js" defer></script>
 <script src="help.js" defer></script>
-<script src="renewals.js" defer></script>
+<script src="renewals.js?v=20261221" defer></script>
 <script src="vcerts.js" defer></script>
 <script src="/timeoff/to-rules.js" defer></script>
 <script src="timeoff.js" defer></script>
@@ -929,6 +929,7 @@ async function homeHistory(x){$("#view").innerHTML=nav("homes")+`<div class="car
  $("#view").innerHTML=nav("homes")+`<h1>${esc(x.home)}</h1><p class="lead">${stPill(x.standing)}${x.kin?" "+kinPill:""}${x.adopt?" "+adoptPill:""}${x.since?" since "+esc(fmtYmd(x.since)):""}${x.span?" ("+esc(spanTxt(x.span).replace("Started today","today"))+")":""}. ${x.people.map(a=>esc(a.full_name||a.email)).join(" and ")}.</p>
  <p class="noprint">${edit?`<button class="btn sm" id="dchange">Change status</button> ${x.standing==="Inactive"?`<button class="btn ghost sm" id="dreason">Add the reason it is inactive</button> `:""}<button class="btn ghost sm" id="dedit">Edit dates and preferences</button> <button class="btn ghost sm" id="dfam">Edit family profile</button> `:""}<button class="btn ghost sm" id="hback">Back to Families</button></p>
  ${familyCard(x)}
+ <div id="famDue"></div>
  <div id="famFile"></div>
  ${histErr?`<div class="card" role="status" style="border-left:4px solid var(--amber)"><b>The status history for this home could not load</b> (${esc(histErr)}). Trainings and portal activity below are complete.</div>`:""}
  <div class="grid2"><div class="card"><h2 style="margin-top:0">Verification</h2><p style="margin:0 0 6px"><b>${withBH}</b></p>
@@ -943,6 +944,7 @@ async function homeHistory(x){$("#view").innerHTML=nav("homes")+`<div class="car
  <p><button class="btn ghost sm" id="hback2">Back to Families</button></p>`;wireNav();
  document.querySelectorAll("[data-openp]").forEach(b=>b.onclick=()=>renderPerson(b.dataset.openp));
  if(can("manage_families")&&window.homePlacements)window.homePlacements(x.home,$("#homePl"));
+ if(window.familyDue)window.familyDue(x,$("#famDue"));
  if(window.familyFile)window.familyFile(x,$("#famFile"));
  $("#hback").onclick=renderHomes;$("#hback2").onclick=renderHomes;$("#dchange")&&($("#dchange").onclick=()=>changeHome(x));$("#dreason")&&($("#dreason").onclick=()=>addReason(x));$("#dedit")&&($("#dedit").onclick=()=>editDetails(x));$("#dfam")&&($("#dfam").onclick=()=>editFamily(x));
  $("#pe_save")&&($("#pe_save").onclick=async()=>{const d=$("#pe_d").value;if(!d||d>t){toast("Enter a date, today or earlier");return}const b=$("#pe_save");b.disabled=true;
@@ -971,7 +973,7 @@ function nav(active){CURPAGE=active||CURPAGE;const any=can("manage_families")||c
  const cnt=(n,t)=>n?` <span class="count" title="${n} ${t}">${n}<span class="sr-only"> ${t}</span></span>`:"";
  const I=k=>`<svg class="ni" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${NAVICON[k]||NAVICON.dot}</svg>`;
  const B=(id,key,label,extra,href)=>`<button type="button" id="${id}" data-label="${label}" ${active===key?'aria-current="page"':""}${href?` onclick="location.href='${href}'"`:""}>${I(key)}<span class="nl">${label}</span>${extra||""}</button>`;
- const G=[["Families &amp; Children",[any&&B("navHomes","homes","Families",cnt(late,(late===1?"family":"families")+" inactive past 6 months")),can("manage_families")&&B("navApps","applicants","Applicants",cnt(window.AP_COUNT,"to review or stalled")),can("manage_families")&&B("navRn","renewals","Renewals",cnt(window.RN_COUNT,"due within 30 days or expired")),can("manage_families")&&B("navVc","vcerts","Certificates"),can("manage_families")&&B("navKids","children","Children"),can("manage_families")&&B("navPl","placements","Placements")]],
+ const G=[["Families &amp; Children",[any&&B("navHomes","homes","Families",cnt(late,(late===1?"family":"families")+" inactive past 6 months")),can("manage_families")&&B("navApps","applicants","Applicants",cnt(window.AP_COUNT,"to review or stalled")),can("manage_families")&&B("navRn","renewals","Renewals",cnt(window.RN_COUNT,"past due, missing or due within 30 days")),can("manage_families")&&B("navVc","vcerts","Certificates"),can("manage_families")&&B("navKids","children","Children"),can("manage_families")&&B("navPl","placements","Placements")]],
   ["To Do",[can("manage_families")&&B("navPw","paperwork","Paperwork",cnt(window.PW_COUNT,"need attention")),can("manage_families")&&B("navCc","childcare","Child Care",cnt(window.CC_COUNT,"new")),can("manage_families")&&B("navHelp","help","Help Requests",cnt(window.HELP_COUNT,"open")),any&&(qn||QUESTIONS.length)&&B("navQs","questions","Questions",cnt(qn,"unanswered")),any&&B("navForms","forms","Forms")]],
   ["Our Team",[any&&B("navPeople","people","People"),can("view_training")&&B("navRec","records","Training"),(LEAD()||can("onboarding"))&&B("navOb","onboarding","Onboarding",cnt(window.OB_COUNT,"waiting for review")),LEAD()&&B("navTo","timeoff","Staff Time Off",cnt(window.TO_COUNT,"waiting")),can("manage_families")&&B("navAway","away","Family Time Away")]],
   ["News &amp; Resources",[any&&B("navNews","news","News",cnt(window.NEWS_UNREAD,"new")),any&&B("navMail","mail","Sent Emails"),any&&B("navLib","library","Library"),can("manage_staff")&&B("navSites","sites","Sites")]],
