@@ -1,0 +1,131 @@
+/** Benevolent House: portal to Trackers (Ms. Orr, December 21, 2026).
+ * Lives in the "BH Reminder Stamp" Apps Script project of the Benevolent House Google account, in its own file.
+ * Every 15 minutes: a finished training or a document put on file in the portal moves its due date in the Trackers.
+ * It only moves a date later, never earlier, never adds or removes rows, and leaves anything it cannot read for a person.
+ * The real key is only in the script, never in this file. */
+var TS_URL = 'https://vlnkonohruekslfoazzx.supabase.co/rest/v1/rpc/';
+var TS_PUB = 'sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk';
+var TS_KEY = 'PASTE_KEY';
+var TS_BOOK = '1gdGlYjsRZthL2pXJBdGFh2D_Mp_3kobF0AYnJq4ZCWw';
+// portal course: [training name on the Trackers, months until due again, days before the due date it counts as a renewal]
+var TS_MAP = {
+  'HT': ['Human Trafficking Training', 12, 90], 'PAPH': ['PAPH Training', 12, 90], 'SP': ['Suicide Prevention', 12, 90], 'ASK': ['AS+K Training', 24, 90],
+  'CC': ['Cultural Training', 12, 90], 'CYB': ['Cyber Security', 12, 90], 'EC': ['Empowering Care', 12, 90], 'SCPC': ['Supporting Children Through Purposeful Care', 12, 90],
+  'ITP': ['Individual Training Plan', 12, 90], 'MC': ['Medical Consenter (DFPS)', 12, 90], 'DFPS-MR': ['Mandatory Reporting (DFPS)', 12, 90], 'DFPS-PM': ['Psychotropic Medication (DFPS)', 12, 90],
+  'DFPS-TIC': ['DFPS Trauma Informed Care', 12, 90], 'DFPS-NOR': ['Normalcy (DFPS)', 12, 90], 'DFPS-SA': ['DFPS SXAB Training', 12, 30],
+  'CPR': ['CPR Training- Expiration Month/Year (Valid 2 years)', 24, 90], 'TST-Q': ['TST-FC Quarterly Session', 0, 45] };
+
+function tsNorm_(s) { return String(s || '').toLowerCase().replace(/[^a-z]/g, ''); }
+function tsSq_(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9+]/g, ''); }
+// dates are plain [y, m, d] numbers so no time zone can shift a day
+function tsP_(t) { var a = String(t).slice(0, 10).split('-').map(Number); return a; }
+function tsN_(a) { return a[0] * 10000 + a[1] * 100 + a[2]; }
+function tsIso_(a) { return a[0] + '-' + ('0' + a[1]).slice(-2) + '-' + ('0' + a[2]).slice(-2); }
+function tsUS_(a) { return a[1] + '/' + a[2] + '/' + a[0]; }
+function tsLast_(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+function tsAdd_(a, months) { var k = a[0] * 12 + a[1] - 1 + months, y = Math.floor(k / 12), m = k % 12 + 1; return [y, m, Math.min(a[2], tsLast_(y, m))]; }
+function tsDays_(a, b) { return (Date.UTC(a[0], a[1] - 1, a[2]) - Date.UTC(b[0], b[1] - 1, b[2])) / 864e5; }
+// quarters end the last day of January, April, July and October; anything before 2027 counts for the first one
+function tsQuarter_(a) { if (a[0] < 2027) a = [2027, 1, 1]; var m = Math.floor(((a[1] + 1) % 12) / 3) * 3 + 1, y = a[0] + (a[1] >= 11 ? 1 : 0); var n = tsAdd_([y, m, 1], 3); return [n[0], n[1], tsLast_(n[0], n[1])]; }
+function tsDue_(code, a) { return code === 'TST-Q' ? tsQuarter_(a) : tsAdd_(a, TS_MAP[code][1]); }
+/** The same rule the portal uses: the newest record counts, except that an online run-through soon after a staff-entered
+ *  training is a review, not a renewal. rec = [ref, code, 'YYYY-MM-DD', staffEntered] */
+function tsBetter_(r, cur) {
+  if (!cur) return true;
+  if (!!r[3] !== !!cur[3]) {
+    var st = r[3] ? r : cur, on = r[3] ? cur : r;
+    if (r[1] !== 'TST-Q' && tsDays_(tsP_(on[2]), tsDue_(r[1], tsP_(st[2]))) < -TS_MAP[r[1]][2]) return !!r[3];
+  }
+  return tsN_(tsP_(r[2])) > tsN_(tsP_(cur[2]));
+}
+/** Pure planning step: what should change. T = Training Tracker values, H = renewals values (dates already as [y,m,d]). */
+function tsPlan_(feed, T, H) {
+  var out = { train: [], docs: [], log: [] }, rows = {};
+  for (var i = 1; i < T.length; i++) { var k = tsNorm_(T[i][0]) + '|' + tsSq_(T[i][2]); if (tsNorm_(T[i][0]) && !(k in rows)) rows[k] = i; }
+  feed.people.forEach(function (p) {
+    var best = {};
+    p.r.forEach(function (r) { if (TS_MAP[r[1]] && tsBetter_(r, best[r[1]])) best[r[1]] = r; });
+    Object.keys(best).forEach(function (code) {
+      var r = best[code], i = rows[tsNorm_(p.n) + '|' + tsSq_(TS_MAP[code][0])];
+      if (i === undefined) return;                                       // no such row on the Trackers
+      var done = tsP_(r[2]), due = tsDue_(code, done), cur = T[i][4];
+      if (cur instanceof Array) {
+        if (tsN_(due) > tsN_(cur)) out.train.push({ row: i + 1, ref: r[0], done: done, due: due, old: cur, who: p.n, what: TS_MAP[code][0] });
+        else out.log.push({ ref: r[0], status: 'current', new_due: tsIso_(cur) });
+      } else if (cur === '' || cur === null) out.train.push({ row: i + 1, ref: r[0], done: done, due: due, old: null, who: p.n, what: TS_MAP[code][0] });
+      else out.log.push({ ref: r[0], status: 'check', detail: 'The Trackers cell has words instead of a date.' });
+    });
+  });
+  var hd = H[0].map(function (h) { return String(h || '').replace(/\s*-\s*Tab \d+/, '').trim(); });
+  feed.docs.forEach(function (d) {
+    var q = d.ikey.split('|'), who = q[1], label = (/\(([^)]*)\)\s*$/.exec(q[2]) || [])[1] || '', c = -1, r = -1, nd = tsP_(d.new_due);
+    for (var j = 4; j < hd.length && c < 0; j++) if (hd[j].indexOf('Reminder') < 0 && (hd[j].toLowerCase() === q[2] || (label && hd[j].toLowerCase() === q[2].replace(/\s*\([^)]*\)\s*$/, '')))) c = j;
+    for (var x = 1; x < H.length && r < 0; x++) if (tsNorm_(H[x][2] + ' ' + H[x][1]) === who) r = x;
+    var bad = function (t) { out.log.push({ ref: d.ref, status: 'check', detail: t, new_due: d.new_due }); };
+    if (c < 0 || r < 0) return bad('This item was not found on the Trackers.');
+    var v = H[r][c], eom = /Fire Extinguisher|Vehicle Insp/.test(hd[c]);
+    if (v instanceof Array || v === '' || v === null) {
+      var set = eom ? [nd[0], nd[1], 1] : nd;                           // these two show the month, with day 1
+      if (v instanceof Array && tsN_(set) <= tsN_(v)) return out.log.push({ ref: d.ref, status: 'current', new_due: d.new_due });
+      return out.docs.push({ row: r + 1, col: c + 1, ref: d.ref, set: set, old: v instanceof Array ? v : null, due: nd, who: who, what: hd[c] });
+    }
+    var s = String(v), od = d.old_due ? tsP_(d.old_due) : null;
+    if (s.indexOf(tsUS_(nd)) >= 0) return out.log.push({ ref: d.ref, status: 'current', new_due: d.new_due });
+    var hits = od ? s.split(tsUS_(od)).length - 1 : 0;
+    if (hits !== 1) return bad('This Trackers cell holds several dates. Please change this one by hand.');
+    out.docs.push({ row: r + 1, col: c + 1, ref: d.ref, text: s.replace(tsUS_(od), tsUS_(nd)), old: od, due: nd, who: who, what: hd[c] });
+  });
+  return out;
+}
+function tsCall_(fn, body) {
+  body.p_key = TS_KEY;
+  var r = UrlFetchApp.fetch(TS_URL + fn, { method: 'post', contentType: 'application/json', headers: { apikey: TS_PUB }, payload: JSON.stringify(body), muteHttpExceptions: true });
+  if (r.getResponseCode() >= 300) throw new Error(fn + ' ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200));
+  return JSON.parse(r.getContentText() || 'null');
+}
+function tsRead_(sh, tz) {
+  return sh.getDataRange().getValues().map(function (w) { return w.map(function (v) { return v instanceof Date ? tsP_(Utilities.formatDate(v, tz, 'yyyy-MM-dd')) : v; }); });
+}
+function tsRun_(live) {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
+  try {
+    var ss = SpreadsheetApp.openById(TS_BOOK), tz = ss.getSpreadsheetTimeZone(), ts = ss.getSheetByName('Training Tracker'), rs = ss.getSheetByName('FP & Staff Renewing Documents');
+    var T = tsRead_(ts, tz), H = tsRead_(rs, tz);
+    if (T[0][2] !== 'Training Name' || T[0][4] !== 'Next Due Date') throw new Error('The Training Tracker columns moved.');
+    var plan = tsPlan_(tsCall_('tracker_feed', {}), T, H), n = plan.train.length + plan.docs.length;
+    plan.train.forEach(function (x) { Logger.log((live ? 'Set ' : 'Would set ') + x.who + ' | ' + x.what + ' | row ' + x.row + ' | ' + (x.old ? tsUS_(x.old) : 'blank') + ' to ' + tsUS_(x.due) + ' (done ' + tsUS_(x.done) + ')'); });
+    plan.docs.forEach(function (x) { Logger.log((live ? 'Set ' : 'Would set ') + x.who + ' | ' + x.what + ' | row ' + x.row + ' | ' + (x.old ? tsUS_(x.old) : 'blank') + ' to ' + (x.text || tsUS_(x.set))); });
+    plan.log.filter(function (x) { return x.status === 'check'; }).forEach(function (x) { Logger.log('Needs a person: ' + x.ref + ' ' + x.detail); });
+    Logger.log((live ? 'Changed ' : 'Would change ') + n + '. Already current: ' + plan.log.filter(function (x) { return x.status === 'current'; }).length);
+    if (!live) return;
+    if (n > 60) throw new Error('More than 60 changes at once, so nothing was changed.');
+    var D = function (a) { return Utilities.parseDate(tsIso_(a), tz, 'yyyy-MM-dd'); }, log = plan.log;
+    plan.train.forEach(function (x) {
+      if (tsNorm_(ts.getRange(x.row, 1).getValue()) !== tsNorm_(x.who) || tsSq_(ts.getRange(x.row, 3).getValue()) !== tsSq_(x.what)) return;   // someone moved the rows; the next run catches it
+      ts.getRange(x.row, 5).setValue(D(x.due));
+      var c = ts.getRange(x.row, 4); if (!c.getFormula()) c.setValue(D(x.done));
+      log.push({ ref: x.ref, status: 'updated', old_due: x.old ? tsIso_(x.old) : null, new_due: tsIso_(x.due) });
+    });
+    plan.docs.forEach(function (x) {
+      if (tsNorm_(rs.getRange(x.row, 3).getValue() + ' ' + rs.getRange(x.row, 2).getValue()) !== x.who) return;
+      rs.getRange(x.row, x.col).setValue(x.text || D(x.set));
+      log.push({ ref: x.ref, status: 'updated', old_due: x.old ? tsIso_(x.old) : null, new_due: tsIso_(x.due) });
+    });
+    SpreadsheetApp.flush();
+    tsCall_('tracker_ack', { p_rows: log, p_problem: null });
+  } catch (e) {
+    Logger.log('Stopped: ' + e.message);
+    if (live) try { tsCall_('tracker_ack', { p_rows: [], p_problem: e.message }); } catch (e2) { }
+    throw e;
+  } finally { lock.releaseLock(); }
+}
+/** Shows what would change. Changes nothing. */
+function trackerPreview() { tsRun_(false); }
+/** The real update. */
+function trackerSync() { tsRun_(true); }
+/** Run once: every 15 minutes. */
+function installTrackerSync() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'trackerSync') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('trackerSync').timeBased().everyMinutes(15).create();
+  Logger.log('The Trackers now update from the portal every 15 minutes.');
+}
