@@ -18,6 +18,9 @@ const BOARD = "https://portal.benevolenthouse.org/admin/?applicants=1";
 const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.org", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 const esc = (x: unknown) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
+// Action star (Ms. Orr, December 18, 2026; restored December 21): a STAFF email that needs someone to act starts with a star and "ACTION NEEDED:".
+// "(Haddie)" is added when the email goes to both Ms. Orr and Haddie but the job is Haddie's. Never on a family email or an awareness copy. Keep this when updating.
+const STAR = "\u2B50 ACTION NEEDED: ", STAR_H = "\u2B50 ACTION NEEDED (Haddie): ";
 const STAGE: Record<string, string> = { inquiry: "Inquiry", application: "Application and documents", walkthrough: "Initial walk-through", training: "Training", homestudy: "Home study", final: "Final walk-through" };
 
 async function logMail(sb: any, msg: any, res: Response, src: string, ref: string, priv: boolean) {
@@ -194,7 +197,7 @@ async function bgcAlert(sb: any, key: string, a: any, r: any) {
     P(`<b>${esc(a.home_label)}</b> sent the <b>${esc(title)}</b>. The background checks can be submitted now${names.length ? " for:" : "."}`) + li +
     P("Each person's information prints on its own page. Once they are submitted, open the family on the Applicants page, click <b>Checks submitted</b>, and add the date and the copy of the submission, so the reminders stop.") +
     btn(BOARD, "Open Applicants") + P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
-  const msg: any = { from: FROM, to: [CEO, CMS], subject: `Background checks ready to run: ${a.home_label}`, html, text: `${a.home_label} sent the ${title}. The background checks can be submitted now${names.length ? " for: " + names.join(", ") : ""}.\n\n${BOARD}` };
+  const msg: any = { from: FROM, to: [CEO, CMS], subject: STAR + `Background checks ready to run: ${a.home_label}`, html, text: `${a.home_label} sent the ${title}. The background checks can be submitted now${names.length ? " for: " + names.join(", ") : ""}.\n\n${BOARD}` };
   const res = await sendMail(sb, key, msg, "applicant-bgc-ready", "applicant:" + a.id + ":" + r.item);
   if (res.ok) await sb.from("applicant_items").update({ bgc_alerted_at: new Date().toISOString() }).eq("applicant_id", a.id).eq("item", r.item);
   return res.ok;
@@ -374,7 +377,7 @@ Deno.serve(async (req) => {
       const link = "https://portal.benevolenthouse.org/admin/?renewals=" + r.id;
       const html = frame("Document to review", hi + P(`<b>${esc(r.home_label)}</b> uploaded a renewed document: <b>${esc(r.item)}</b>${r.old_due ? ` (due ${esc(longDate(r.old_due))})` : ""}.`) +
         P("Please open it, confirm the new date, and mark it on file. If something is wrong, send it back and the family will be told what to fix.") + btn(link, "Review this document"));
-      const res = await sendMail(sb, key, { from: FROM, to: [CMS], cc: [CEO], subject: `\u2B50 ACTION NEEDED (Haddie): Document to review: ${r.home_label}, ${r.item}`, html, text: `${r.home_label} uploaded: ${r.item}. ${link}` }, "document-sent", "doc-sent:" + r.id);
+      const res = await sendMail(sb, key, { from: FROM, to: [CMS], cc: [CEO], subject: STAR_H + `Document to review: ${r.home_label}, ${r.item}`, html, text: `${r.home_label} uploaded: ${r.item}. ${link}` }, "document-sent", "doc-sent:" + r.id);
       return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
     }
     const { data: isStaff } = await me.rpc("ap_staff");
@@ -406,7 +409,7 @@ Deno.serve(async (req) => {
       const html = frame("Child care", P("Good " + (chicagoHour() < 12 ? "morning" : "afternoon") + ",") +
         P(`<b>${esc(r.home_label)}</b> sent ${what} for ${esc(kids)}${r.sscc ? " (" + esc(r.sscc) + ")" : ""}, with ${(r.files || []).length} ${(r.files || []).length === 1 ? "document" : "documents"}.`) +
         P("Please review the documents and submit the CCMS request, then update its status on the Staff Dashboard so the family can see it.") + btn("https://portal.benevolenthouse.org/admin/?childcare=1", "Open Child Care requests"));
-      const msg: any = { from: FROM, to: [CMS, CEO], subject: `Child care request: ${r.home_label}`, html, text: `${r.home_label} sent ${what} for ${kids}. https://portal.benevolenthouse.org/admin/?childcare=1` };
+      const msg: any = { from: FROM, to: [CMS, CEO], subject: STAR_H + `Child care request: ${r.home_label}`, html, text: `${r.home_label} sent ${what} for ${kids}. https://portal.benevolenthouse.org/admin/?childcare=1` };
       const res = await sendMail(sb, key, msg, "childcare-request", "childcare:" + r.id);
       return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
     }
@@ -611,7 +614,7 @@ Deno.serve(async (req) => {
       if (waits.length && dow >= 1 && dow <= 5) {
         const li = waits.map((w) => `<li style="margin:0 0 6px 0">${esc(w.what)} <span style="color:#8A817A">(${bizDays(w.since)} business ${bizDays(w.since) === 1 ? "day" : "days"})</span></li>`).join("");
         const html = frame("Waiting for review", `<p style="margin:0 0 16px 0">Good morning, Ms. Mashburn,</p><p style="margin:0 0 12px 0">These are waiting for your review in the portal:</p><ul style="margin:0 0 16px 0;padding-left:20px">${li}</ul>${btn(BOARD, "Open Applicants")}<p style="margin:0">Items waiting more than 3 business days are shared with Ms. Orr.</p>`);
-        await sendMail(sb, key, { from: FROM, to: [CMS], subject: `${waits.length} ${waits.length === 1 ? "item is" : "items are"} waiting for your review`, html, text: waits.map((w) => w.what).join("\n") + "\n" + BOARD }, "review-digest", "digest");
+        await sendMail(sb, key, { from: FROM, to: [CMS], subject: STAR + `${waits.length} ${waits.length === 1 ? "item is" : "items are"} waiting for your review`, html, text: waits.map((w) => w.what).join("\n") + "\n" + BOARD }, "review-digest", "digest");
       }
       if (bgLate.length) extra.push(`<p style="margin:0 0 8px 0"><b>Background checks not yet submitted (2 or more business days):</b></p><ul style="margin:0 0 16px 0;padding-left:20px">${bgLate.map((w) => `<li>${esc(w.what)} (${bizDays(w.since)} business days)</li>`).join("")}</ul>`);
       const late = waits.filter((w) => bizDays(w.since) > 3 && !bgLate.includes(w));
@@ -643,7 +646,7 @@ Deno.serve(async (req) => {
     const days = (t: string) => Math.floor((Date.now() - new Date(t).getTime()) / 86400000);
     const items = list.map((r: any) => `<li style="margin:0 0 8px 0"><b>${esc(r.home_label)}</b>: ${esc(STAGE[r.stage])}, no progress in ${days(r.last_activity)} days</li>`).join("");
     const html = frame("Applicants", `<p style="margin:0 0 16px 0">Good morning, Ms. Orr,</p>${list.length ? `<p style="margin:0 0 12px 0">${list.length === 1 ? "One application has" : list.length + " applications have"} had no progress in 14 days or more:</p><ul style="margin:0 0 16px 0;padding-left:20px">${items}</ul>` : ""}${tl.length ? `<p style="margin:0 0 12px 0">Timeline updates today:</p><ul style="margin:0 0 16px 0;padding-left:20px">${tl.join("")}</ul>` : ""}${extra.join("")}${btn(BOARD, "Open Applicants")}<p style="margin:0">You hear about each stalled family once per stall. Any new activity resets it.</p>`);
-    const msg: any = { from: FROM, to: [CEO], subject: list.length ? `${list.length} stalled ${list.length === 1 ? "application" : "applications"}${tl.length || extra.length ? " and other updates" : ""}` : "Benevolent House portal: your morning update", html, text: list.map((r: any) => `${r.home_label}: ${STAGE[r.stage]}, ${days(r.last_activity)} days`).join("\n") + "\n\n" + BOARD };
+    const msg: any = { from: FROM, to: [CEO], subject: list.length ? STAR + `${list.length} stalled ${list.length === 1 ? "application" : "applications"}${tl.length || extra.length ? " and other updates" : ""}` : "Benevolent House portal: your morning update", html, text: list.map((r: any) => `${r.home_label}: ${STAGE[r.stage]}, ${days(r.last_activity)} days`).join("\n") + "\n\n" + BOARD };
     const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
     await logMail(sb, msg, res, "applicant-stalled", "stalled", false);
     if (!res.ok) return json({ error: "send failed" }, 502);

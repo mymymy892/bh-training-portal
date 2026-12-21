@@ -1,3 +1,5 @@
+// STOP (Dec 21, 2026): the live function is newer than this saved copy. Live has the action star rule (STAR_PLAIN, starSubject).
+// Make changes on the live code in Supabase. Never deploy this file over it, or the star is lost.
 // Benevolent House: time off emails. A staff request or cancellation emails Ms. Orr and Mr. Orr;
 // an approval or denial emails the staff member. The caller must be able to see the request under the
 // normal database rules (her own request, or leadership). Logged in Sent Emails.

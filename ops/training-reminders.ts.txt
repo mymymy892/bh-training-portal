@@ -1,3 +1,5 @@
+// STOP (Dec 21, 2026): the live function is newer than this saved copy. Live has the action star rule (STAR_PLAIN, starSubject).
+// Make changes on the live code in Supabase. Never deploy this file over it, or the star is lost.
 // Benevolent House daily training reminders (source; build.py inlines catalog.js and reminders-core.js into index.ts).
 // Runs from a schedule inside Supabase each morning and early afternoon. A log table makes sure nothing is
 // sent twice; a reminder that failed is tried again on the next run.

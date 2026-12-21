@@ -1,3 +1,5 @@
+// STOP (Dec 21, 2026): the live function is newer than this saved copy. Live has the action star rule (STAR_PLAIN, starSubject).
+// Make changes on the live code in Supabase. Never deploy this file over it, or the star is lost.
 // Benevolent House: one sender for the automated emails (visit links, reminders, progress notes, check-ins).
 // Sends through the portal's email service from notify.benevolenthouse.org, so links open directly
 // (the Gmail connector rewrote every link through a google.com redirect page).

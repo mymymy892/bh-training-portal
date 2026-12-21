@@ -1,3 +1,5 @@
+// STOP (Dec 21, 2026): the live function is newer than this saved copy. Live has the action star rule (STAR_PLAIN, starSubject).
+// Make changes on the live code in Supabase. Never deploy this file over it, or the star is lost.
 // Benevolent House: send a logged email again from the Staff Dashboard's Sent Emails tab (Dec 8, 2026).
 // The signed-in staff member may change the To and CC addresses first (add one, or take out a wrong one).
 // Only emails that person can see in the tab can be resent (the database rules decide that).

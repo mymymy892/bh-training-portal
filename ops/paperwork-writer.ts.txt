@@ -1,3 +1,5 @@
+// STOP (Dec 21, 2026): the live function is newer than this saved copy. Live has the action star rule (STAR_PLAIN, starSubject).
+// Make changes on the live code in Supabase. Never deploy this file over it, or the star is lost.
 // Benevolent House Paperwork: the scheduled writer's door, and the email notices.
 //   Writer actions need the header x-pw-key. The database keeps only the key's fingerprint. The writer sees only documents that are
 //   waiting, and can only draft unstarted answers, hand in a document for approval, and mark approved documents as filed.
