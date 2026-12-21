@@ -184,6 +184,21 @@ function inviteMail(v: any, a: any, reminder: boolean) {
   const text = `${hello(v.name)}\n\n${lines.map((l) => l.replace(/<[^>]+>/g, "")).join("\n\n")}\n\nIt takes ${time}: ${link}\n\nIf you have any questions, call us at (214) 774-4871.\n\nThank you,\nBenevolent House`;
   return { subject, html, text };
 }
+// Dec 20, 2026 (Ms. Orr): a background check consent was sent; Ms. Orr and Haddie run the checks right away (applicants-v8.sql)
+async function bgcAlert(sb: any, key: string, a: any, r: any) {
+  const P = (t: string, s = "margin:0 0 16px 0") => `<p style="${s}">${t}</p>`;
+  const title = r.item === "hmbgc" ? "Background checks for others in the home" : "Background check consent";
+  const names = [...new Set((r.signers || []).map((s: any) => String(s.for || s.name || "").trim()).filter(Boolean))] as string[];
+  const li = names.length ? `<ul style="margin:0 0 16px 0;padding-left:20px">${names.map((n) => `<li style="margin:0 0 4px 0">${esc(n)}</li>`).join("")}</ul>` : "";
+  const html = frame("Background checks", P(esc(hello("Ms. Orr and Ms. Mashburn"))) +
+    P(`<b>${esc(a.home_label)}</b> sent the <b>${esc(title)}</b>. The background checks can be requested now${names.length ? " for:" : "."}`) + li +
+    P("Each person's information prints on its own page. Open the family on the Applicants page, then click <b>Checks requested</b> once they are submitted, so the reminders stop.") +
+    btn(BOARD, "Open Applicants") + P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
+  const msg: any = { from: FROM, to: [CEO, CMS], subject: `Background checks ready to run: ${a.home_label}`, html, text: `${a.home_label} sent the ${title}. The background checks can be requested now${names.length ? " for: " + names.join(", ") : ""}.\n\n${BOARD}` };
+  const res = await sendMail(sb, key, msg, "applicant-bgc-ready", "applicant:" + a.id + ":" + r.item);
+  if (res.ok) await sb.from("applicant_items").update({ bgc_alerted_at: new Date().toISOString() }).eq("applicant_id", a.id).eq("item", r.item);
+  return res.ok;
+}
 async function sendMail(sb: any, key: string, msg: any, src: string, ref: string) {
   const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
   await logMail(sb, msg, res, src, ref, false);
@@ -255,6 +270,20 @@ Deno.serve(async (req) => {
     }
     await sb.from("applicants").update(upd).eq("id", a.id);
     return json({ sent: true });
+  }
+
+  if (mode === "bgc_ready") {
+    const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
+    const { data: u } = await me.auth.getUser(tok);
+    const caller = String(u?.user?.email || "").toLowerCase();
+    if (!caller) return json({ error: "Please sign in again." }, 401);
+    const { data: a } = await sb.from("applicants").select("*").or(`email.eq.${caller},email2.eq.${caller}`).maybeSingle();
+    const item = String(b.item || "");
+    if (!a || !["bgc", "hmbgc"].includes(item)) return json({ skipped: true });
+    const { data: r } = await sb.from("applicant_items").select("item,status,signers,bgc_alerted_at,bgc_requested_at").eq("applicant_id", a.id).eq("item", item).maybeSingle();
+    if (!r || r.status !== "submitted" || r.bgc_alerted_at || r.bgc_requested_at) return json({ skipped: true });
+    return json({ sent: await bgcAlert(sb, key, a, r) });
   }
 
   if (mode === "invite" || mode === "cosign") {
@@ -525,12 +554,23 @@ Deno.serve(async (req) => {
       const bizDays = (t: string) => { let n = 0; const d = new Date(t); const end = new Date(); while (d < end) { d.setDate(d.getDate() + 1); if (d <= end && d.getDay() % 6 !== 0) n++; } return n; };
       const { data: apps } = await sb.from("applicants").select("id,home_label,stage").in("stage", Object.keys(STAGE));
       const ids = (apps || []).map((x: any) => x.id); const lab: Record<string, string> = {}; (apps || []).forEach((x: any) => lab[x.id] = x.home_label);
-      const waits: { what: string; since: string }[] = [];
+      const waits: { what: string; since: string }[] = []; const bgLate: { what: string; since: string }[] = [];
       if (ids.length) {
         const { data: its } = await sb.from("applicant_items").select("applicant_id,item,submitted_at").eq("status", "submitted").in("applicant_id", ids);
         for (const r of its || []) if (!String(r.item).startsWith("lead_")) waits.push({ what: `${lab[r.applicant_id]}: ${r.item.replace(/^up_/, "").replace(/_/g, " ")}`, since: r.submitted_at });
         const { data: vs } = await sb.from("applicant_visits").select("applicant_id,kind,updated_at").eq("status", "family").in("applicant_id", ids);
         for (const r of vs || []) waits.push({ what: `${lab[r.applicant_id]}: ${r.kind === "final" ? "final walk-through" : "walk-through"} times to confirm`, since: r.updated_at });
+      }
+      // Dec 20, 2026 (Ms. Orr): background checks not yet requested. A missed alert goes out now; after one business day the
+      // item is in Haddie's morning email, and after two it is shared with Ms. Orr.
+      if (ids.length) {
+        const { data: bg } = await sb.from("applicant_items").select("applicant_id,item,status,signers,bgc_alerted_at").in("item", ["bgc", "hmbgc"]).in("status", ["submitted", "approved"]).is("bgc_requested_at", null).in("applicant_id", ids);
+        for (const r of bg || []) {
+          if (!r.bgc_alerted_at) { const { data: a } = await sb.from("applicants").select("*").eq("id", r.applicant_id).maybeSingle(); if (a) await bgcAlert(sb, key, a, r); continue; }
+          if (bizDays(r.bgc_alerted_at) < 1) continue;
+          const w = { what: `${lab[r.applicant_id]}: background checks to request (${r.item === "hmbgc" ? "others in the home" : "caregivers"})`, since: r.bgc_alerted_at };
+          waits.push(w); if (bizDays(r.bgc_alerted_at) >= 2) bgLate.push(w);
+        }
       }
       const { data: ccs } = await sb.from("childcare_requests").select("home_label,submitted_at").eq("status", "submitted");
       for (const r of ccs || []) waits.push({ what: `${r.home_label}: child care request`, since: r.submitted_at });
@@ -540,7 +580,8 @@ Deno.serve(async (req) => {
         const html = frame("Waiting for review", `<p style="margin:0 0 16px 0">Good morning, Ms. Mashburn,</p><p style="margin:0 0 12px 0">These are waiting for your review in the portal:</p><ul style="margin:0 0 16px 0;padding-left:20px">${li}</ul>${btn(BOARD, "Open Applicants")}<p style="margin:0">Items waiting more than 3 business days are shared with Ms. Orr.</p>`);
         await sendMail(sb, key, { from: FROM, to: [CMS], subject: `${waits.length} ${waits.length === 1 ? "item is" : "items are"} waiting for your review`, html, text: waits.map((w) => w.what).join("\n") + "\n" + BOARD }, "review-digest", "digest");
       }
-      const late = waits.filter((w) => bizDays(w.since) > 3);
+      if (bgLate.length) extra.push(`<p style="margin:0 0 8px 0"><b>Background checks not yet requested (2 or more business days):</b></p><ul style="margin:0 0 16px 0;padding-left:20px">${bgLate.map((w) => `<li>${esc(w.what)} (${bizDays(w.since)} business days)</li>`).join("")}</ul>`);
+      const late = waits.filter((w) => bizDays(w.since) > 3 && !bgLate.includes(w));
       if (late.length) extra.push(`<p style="margin:0 0 8px 0"><b>Waiting more than 3 business days for review:</b></p><ul style="margin:0 0 16px 0;padding-left:20px">${late.map((w) => `<li>${esc(w.what)} (${bizDays(w.since)} business days)</li>`).join("")}</ul>`);
       const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
       const { data: hs } = await sb.from("help_requests").select("name,email,home_label,message").eq("status", "open").gt("created_at", since);

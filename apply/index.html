@@ -526,7 +526,7 @@ async function sendSigned(){if(BUSY||PREVIEW)return;clearTimeout(SAVET);const it
   const{data,error}=await sb().rpc("ap_submit",{p_item:it.key,p_data:Object.assign(publicOnly(o),{signed_ua:navigator.userAgent.slice(0,160)}),p_files:[path].concat(extra),p_signers:sg,p_final:true,p_partial:partial});
   if(error)throw new Error(error.message);ROWS[it.key]=data;DIRTY=false;if(REC.stage==="inquiry")REC.stage="application";
   if(partial){const j=await callMail({mode:"cosign",item:it.key,title:it.title});toast(j.sent?`Signed and saved. We emailed ${first(LATER[0].name)} to add their signature.`:`Signed and saved. Let ${first(LATER[0].name)} know to sign in and add their signature.`)}
-  else toast(S.length?"Signed and sent. Thank you!":"Sent. Thank you!");location.hash=""}
+  else{toast(S.length?"Signed and sent. Thank you!":"Sent. Thank you!");if(it.key==="bgc"||it.key==="hmbgc")callMail({mode:"bgc_ready",item:it.key}).catch(()=>{})}location.hash=""}
  catch(x){er.textContent="That did not save: "+(x.message||x)+". Please try again.";b.disabled=false;b.textContent=S.length?"Sign and send":"Send to Benevolent House"}finally{BUSY=false}}
 
 /* ---------- uploads ---------- */
