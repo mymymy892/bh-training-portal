@@ -191,10 +191,10 @@ async function bgcAlert(sb: any, key: string, a: any, r: any) {
   const names = [...new Set((r.signers || []).map((s: any) => String(s.for || s.name || "").trim()).filter(Boolean))] as string[];
   const li = names.length ? `<ul style="margin:0 0 16px 0;padding-left:20px">${names.map((n) => `<li style="margin:0 0 4px 0">${esc(n)}</li>`).join("")}</ul>` : "";
   const html = frame("Background checks", P(esc(hello("Ms. Orr and Ms. Mashburn"))) +
-    P(`<b>${esc(a.home_label)}</b> sent the <b>${esc(title)}</b>. The background checks can be requested now${names.length ? " for:" : "."}`) + li +
-    P("Each person's information prints on its own page. Open the family on the Applicants page, then click <b>Checks requested</b> once they are submitted, so the reminders stop.") +
+    P(`<b>${esc(a.home_label)}</b> sent the <b>${esc(title)}</b>. The background checks can be submitted now${names.length ? " for:" : "."}`) + li +
+    P("Each person's information prints on its own page. Once they are submitted, open the family on the Applicants page, click <b>Checks submitted</b>, and add the date and the copy of the submission, so the reminders stop.") +
     btn(BOARD, "Open Applicants") + P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
-  const msg: any = { from: FROM, to: [CEO, CMS], subject: `Background checks ready to run: ${a.home_label}`, html, text: `${a.home_label} sent the ${title}. The background checks can be requested now${names.length ? " for: " + names.join(", ") : ""}.\n\n${BOARD}` };
+  const msg: any = { from: FROM, to: [CEO, CMS], subject: `Background checks ready to run: ${a.home_label}`, html, text: `${a.home_label} sent the ${title}. The background checks can be submitted now${names.length ? " for: " + names.join(", ") : ""}.\n\n${BOARD}` };
   const res = await sendMail(sb, key, msg, "applicant-bgc-ready", "applicant:" + a.id + ":" + r.item);
   if (res.ok) await sb.from("applicant_items").update({ bgc_alerted_at: new Date().toISOString() }).eq("applicant_id", a.id).eq("item", r.item);
   return res.ok;
@@ -599,7 +599,7 @@ Deno.serve(async (req) => {
         for (const r of bg || []) {
           if (!r.bgc_alerted_at) { const { data: a } = await sb.from("applicants").select("*").eq("id", r.applicant_id).maybeSingle(); if (a) await bgcAlert(sb, key, a, r); continue; }
           if (bizDays(r.bgc_alerted_at) < 1) continue;
-          const w = { what: `${lab[r.applicant_id]}: background checks to request (${r.item === "hmbgc" ? "others in the home" : "caregivers"})`, since: r.bgc_alerted_at };
+          const w = { what: `${lab[r.applicant_id]}: background checks to submit (${r.item === "hmbgc" ? "others in the home" : "caregivers"})`, since: r.bgc_alerted_at };
           waits.push(w); if (bizDays(r.bgc_alerted_at) >= 2) bgLate.push(w);
         }
       }
@@ -613,7 +613,7 @@ Deno.serve(async (req) => {
         const html = frame("Waiting for review", `<p style="margin:0 0 16px 0">Good morning, Ms. Mashburn,</p><p style="margin:0 0 12px 0">These are waiting for your review in the portal:</p><ul style="margin:0 0 16px 0;padding-left:20px">${li}</ul>${btn(BOARD, "Open Applicants")}<p style="margin:0">Items waiting more than 3 business days are shared with Ms. Orr.</p>`);
         await sendMail(sb, key, { from: FROM, to: [CMS], subject: `${waits.length} ${waits.length === 1 ? "item is" : "items are"} waiting for your review`, html, text: waits.map((w) => w.what).join("\n") + "\n" + BOARD }, "review-digest", "digest");
       }
-      if (bgLate.length) extra.push(`<p style="margin:0 0 8px 0"><b>Background checks not yet requested (2 or more business days):</b></p><ul style="margin:0 0 16px 0;padding-left:20px">${bgLate.map((w) => `<li>${esc(w.what)} (${bizDays(w.since)} business days)</li>`).join("")}</ul>`);
+      if (bgLate.length) extra.push(`<p style="margin:0 0 8px 0"><b>Background checks not yet submitted (2 or more business days):</b></p><ul style="margin:0 0 16px 0;padding-left:20px">${bgLate.map((w) => `<li>${esc(w.what)} (${bizDays(w.since)} business days)</li>`).join("")}</ul>`);
       const late = waits.filter((w) => bizDays(w.since) > 3 && !bgLate.includes(w));
       if (late.length) extra.push(`<p style="margin:0 0 8px 0"><b>Waiting more than 3 business days for review:</b></p><ul style="margin:0 0 16px 0;padding-left:20px">${late.map((w) => `<li>${esc(w.what)} (${bizDays(w.since)} business days)</li>`).join("")}</ul>`);
       const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();

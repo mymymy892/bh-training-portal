@@ -234,17 +234,27 @@ Deno.serve(async (req) => {
       const ids = [...new Set((it || []).filter((x: any) => (x.files || []).length).map((x: any) => x.applicant_id))];
       const { data: ap, error: aE } = ids.length ? await sb.from("applicants").select("id,home_label,name1,name2,stage").in("id", ids) : { data: [], error: null }; if (aE) throw aE;
       const A = new Map((ap || []).map((x: any) => [x.id, x]));
-      return json({ today: ymd(), file: (it || []).filter((x: any) => (x.files || []).length && A.get(x.applicant_id) && !["withdrawn", "denied"].includes((A.get(x.applicant_id) as any).stage)).map((x: any) => ({ ...x, family: A.get(x.applicant_id) })) });
+      // Dec 21, 2026: the printed copy of each background check submission, saved under Background checks
+      const { data: bq } = await sb.from("applicant_items").select("applicant_id,item,bgc_req_files,bgc_requested_at,bgc_requested_on").not("bgc_requested_at", "is", null).is("bgc_req_filed_at", null);
+      const bq2 = (bq || []).filter((x: any) => (x.bgc_req_files || []).length);
+      const more = bq2.map((x: any) => x.applicant_id).filter((x: string) => !A.has(x));
+      if (more.length) { const { data: ap2 } = await sb.from("applicants").select("id,home_label,name1,name2,stage").in("id", [...new Set(more)]); (ap2 || []).forEach((x: any) => A.set(x.id, x)); }
+      const submissions = bq2.filter((x: any) => A.get(x.applicant_id)).map((x: any) => ({ part: "submission", applicant_id: x.applicant_id, item: x.item, files: x.bgc_req_files, reviewed_at: x.bgc_requested_at, submitted_on: x.bgc_requested_on, family: A.get(x.applicant_id) }));
+      return json({ today: ymd(), submissions, file: (it || []).filter((x: any) => (x.files || []).length && A.get(x.applicant_id) && !["withdrawn", "denied"].includes((A.get(x.applicant_id) as any).stage)).map((x: any) => ({ ...x, family: A.get(x.applicant_id) })) });
     }
     if (a === "ap_file" || a === "ap_filed") {
-      const { data: r } = await sb.from("applicant_items").select("files,status,reviewed_at,filed_at").eq("applicant_id", String(b.applicant_id || "")).eq("item", String(b.item || "")).maybeSingle();
+      const sub = b.part === "submission";
+      const { data: r0 } = await sb.from("applicant_items").select("files,status,reviewed_at,filed_at,bgc_req_files,bgc_requested_at,bgc_req_filed_at").eq("applicant_id", String(b.applicant_id || "")).eq("item", String(b.item || "")).maybeSingle();
+      const r: any = r0 && (sub ? { files: r0.bgc_req_files, status: r0.bgc_requested_at ? "approved" : "", reviewed_at: r0.bgc_requested_at, filed_at: r0.bgc_req_filed_at } : r0);
       if (!r || r.status !== "approved" || r.filed_at || String(r.reviewed_at) !== String(b.reviewed_at || "")) return json({ error: "That item is not waiting to be saved." }, 409);
       if (a === "ap_file") {
         const path = String(b.path || ""); if (!(r.files || []).includes(path)) return json({ error: "not allowed" }, 403);
         const { data, error } = await sb.storage.from("applicants").download(path); if (error || !data) return json({ error: "could not open" }, 404);
         return json({ path, type: data.type, content: b64(new Uint8Array(await data.arrayBuffer())) });
       }
-      const { error } = await sb.from("applicant_items").update({ filed_at: new Date().toISOString(), filed_where: String(b.where || "").slice(0, 500) }).eq("applicant_id", String(b.applicant_id)).eq("item", String(b.item)).eq("status", "approved").is("filed_at", null);
+      const { error } = sub
+        ? await sb.from("applicant_items").update({ bgc_req_filed_at: new Date().toISOString() }).eq("applicant_id", String(b.applicant_id)).eq("item", String(b.item)).eq("bgc_requested_at", String(b.reviewed_at)).is("bgc_req_filed_at", null)
+        : await sb.from("applicant_items").update({ filed_at: new Date().toISOString(), filed_where: String(b.where || "").slice(0, 500) }).eq("applicant_id", String(b.applicant_id)).eq("item", String(b.item)).eq("status", "approved").is("filed_at", null);
       return error ? json({ error: error.message }, 409) : json({ saved: true });
     }
     const id = Number(b.id), { data: w } = await sb.from("paperwork").select("*").eq("id", id || 0).maybeSingle();
