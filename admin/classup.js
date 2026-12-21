@@ -13,7 +13,7 @@ const KINDS={Initial:"Newly verified",Active:"Returned to active",Inactive:"Went
 const back90=d=>{const x=D(d);x.setDate(x.getDate()-90);return x.toLocaleDateString("en-CA")};
 const today=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Chicago"});
 const keyOf=t=>t.paperwork_id?"w"+t.paperwork_id:"r"+t.id;
-window.classLoad=async function(){TODO=null;REPS=[];if(!can("manage_families"))return;
+window.classLoad=async function(){TODO=null;REPS=[];if(!area("paperwork"))return;
  try{const[a,b]=await Promise.all([c().rpc("class_todo"),c().from("class_reports").select("*").order("event_date",{ascending:false}).range(0,4999)]);if(a.error||b.error)throw(a.error||b.error);TODO=a.data||[];REPS=b.data||[]}catch(e){console.warn("class_todo",e.message)}};
 /* what one closing, transfer or addendum still needs; used by the Paperwork page */
 window.classNeeds=w=>(TODO||[]).find(t=>t.paperwork_id===w.id)||null;
@@ -42,7 +42,7 @@ window.classWire=function(done,isDirty){const get=k=>(TODO||[]).find(t=>keyOf(t)
   box.querySelector("button").onclick=async()=>{const n=$("#cun_"+k).value.trim(),e=document.querySelector(`[data-cuerr="${k}"]`);if(n.length<10){e.textContent="Add a short reason.";return}const{error}=t.paperwork_id?await c().rpc("pw_ccr_skip",{p_id:t.paperwork_id,p_note:n}):await c().rpc("class_skip",{p_id:t.id,p_note:n});if(error){e.textContent=error.message;return}toast("Saved: no CLASS update needed");await done()}});
  document.querySelectorAll("[data-curep]").forEach(b=>b.onclick=()=>openRep(b.dataset.curep))};
 /* the family's page: every report on file for this home, what is still needed, and a way to add one */
-window.classFamily=async function(x,box){if(!box||!can("manage_families"))return;await window.classLoad();if(!box.isConnected)return;
+window.classFamily=async function(x,box){if(!box||!area("paperwork"))return;await window.classLoad();if(!box.isConnected)return;
  if(TODO===null){box.innerHTML=`<div class="card" role="status">Home verification reports could not load. Refresh the page to try again.</div>`;return}
  const need=TODO.filter(t=>t.home===x.home),have=REPS.filter(r=>r.home_label===x.home&&r.path),skipped=REPS.filter(r=>r.home_label===x.home&&r.skip_at);
  if((x.standing==="Applicant"||x.standing==="Withdrawn")&&!need.length&&!have.length){box.innerHTML="";return}

@@ -45,7 +45,7 @@ function checks(){const H=homesList(),out=[];
 const whyOf=x=>(WHY||[]).find(r=>(r.emails||[]).some(e=>(x.emails||[]).includes(e)));
 const whyCell=x=>{const r=whyOf(x);return r&&r.reason?`${esc(r.reason)}${r.by_name?`<br><span class="small muted">${esc(r.by_name)}</span>`:""}`:r&&r.asked?`<span class="muted">Not recorded (marked before a reason was required)</span> <a href="#" class="small" data-gwhy="${esc(x.home)}">Add one</a>`:`<span class="muted">Not recorded (before the portal)</span>`};
 const noWhy=()=>homesList().filter(x=>homeKind(x)==="Inactive"&&(r=>r&&r.asked&&!r.reason)(whyOf(x)));
-function list(){const R=match();if(!R)return "";const homes=pick[0]==="home",edit=!homes&&can("manage_families");
+function list(){const R=match();if(!R)return "";const homes=pick[0]==="home",edit=!homes&&area("children","edit");
  const why=homes&&["Inactive","NoWhy"].includes(pick[1])&&WHY;const kidsIn=h=>(KIDS||[]).filter(p=>p.home_label===h).length;
  const head=`<div id="glList"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><h3 style="margin:0" id="glHead" tabindex="-1">${esc(title())} (${R.length})</h3><button type="button" class="btn ghost sm" id="glClose">Close list</button>${homes&&pick[1]==="AdoptActive"&&adopting().length>adoptingActive().length?`<button type="button" class="btn ghost sm" data-gl="${esc(JSON.stringify(["home","Adopt",""]))}">Also show ${adopting().length-adoptingActive().length} adoption motivated homes that are not active</button>`:""}${homes&&pick[1]==="Adopt"?`<button type="button" class="btn ghost sm" data-gl="${esc(JSON.stringify(["home","AdoptActive",""]))}">Show active homes only</button>`:""}</div>`;
  if(!R.length)return head+`<p class="muted">None right now.</p></div>`;
@@ -115,7 +115,7 @@ function wirePop(el){if(!window.matchMedia||!matchMedia("(hover:hover)").matches
 document.addEventListener("keydown",e=>{if(e.key==="Escape")hidePop()});
 window.addEventListener("scroll",()=>{const d=document.getElementById("glPop");if(d&&!d.hidden&&popB)place(popB,d)},{passive:true});
 
-window.renderGlance=async function(){const my=++seq;pick=null;KIDS=null;WHY=null;bad=false;loading=can("manage_families");draw();if(!loading)return;
+window.renderGlance=async function(){const my=++seq;pick=null;KIDS=null;WHY=null;bad=false;loading=area("children");draw();if(!loading)return;
  const wy=BHC.client().rpc("inactive_reasons").then(r=>r.error?null:r.data,()=>null);
  const{data,error}=await BHC.client().from("placements").select("id,child_name,home_label,placement_date,placement_type,sscc,service_level,t3c").is("discharge_date",null).order("id").range(0,999);
  const w=await wy;

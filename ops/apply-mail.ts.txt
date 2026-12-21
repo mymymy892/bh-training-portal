@@ -291,7 +291,7 @@ Deno.serve(async (req) => {
   if (mode === "welcome") {
     const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
-    const { data: ok } = await me.rpc("ap_staff");
+    const { data: ok } = await me.rpc("can_area", { p_level: "edit", p_areas: ["applicants"] });
     let id = String(b.id || "");
     let greeting = String(b.greeting || "").trim().slice(0, 120);
     if (ok !== true) {
@@ -412,7 +412,7 @@ Deno.serve(async (req) => {
     const { data: u } = await me.auth.getUser(tok);
     const caller = String(u?.user?.email || "").toLowerCase();
     if (!caller) return json({ error: "Please sign in again." }, 401);
-    const { data: isStaff } = await me.rpc("ap_staff");
+    const { data: isStaff } = await me.rpc("can_area", { p_level: "edit", p_areas: ["applicants"] });
     if (mode === "cosign") {
       const { data: a } = await sb.from("applicants").select("*").or(`email.eq.${caller},email2.eq.${caller}`).maybeSingle();
       if (!a || !a.email2) return json({ error: "There is no second caregiver email on file." }, 400);
@@ -464,7 +464,7 @@ Deno.serve(async (req) => {
     // staff returned an item: tell the family what to change
     const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
-    const { data: isStaff } = await me.rpc("ap_staff");
+    const { data: isStaff } = await me.rpc("can_area", { p_level: "edit", p_areas: ["applicants"] });
     if (isStaff !== true) return json({ error: "Not allowed." }, 403);
     const { data: a } = await sb.from("applicants").select("*").eq("id", String(b.id || "")).maybeSingle();
     if (!a) return json({ error: "Applicant not found." }, 404);
@@ -497,7 +497,7 @@ Deno.serve(async (req) => {
       const res = await sendMail(sb, key, { from: FROM, to: [CMS], cc: [CEO], subject: STAR_H + `Document to review: ${r.home_label}, ${r.item}`, html, text: `${r.home_label} uploaded: ${r.item}. ${link}` }, "document-sent", "doc-sent:" + r.id);
       return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
     }
-    const { data: isStaff } = await me.rpc("ap_staff");
+    const { data: isStaff } = await me.rpc("can_area", { p_level: "edit", p_areas: ["renewals"] });
     if (isStaff !== true || r.status !== "returned") return json({ error: "Not allowed." }, 403);
     const { data: fam } = await sb.from("approved_people").select("email").eq("home_label", r.home_label).eq("active", true).eq("access", "caregiver");
     const to = (fam || []).map((x: any) => x.email).filter(Boolean);
@@ -530,7 +530,7 @@ Deno.serve(async (req) => {
       const res = await sendMail(sb, key, msg, "childcare-request", "childcare:" + r.id);
       return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
     }
-    const { data: isStaff } = await me.rpc("ap_staff");
+    const { data: isStaff } = await me.rpc("can_area", { p_level: "edit", p_areas: ["requests"] });
     if (isStaff !== true) return json({ error: "Not allowed." }, 403);
     const { data: fam } = await sb.from("approved_people").select("email").eq("home_label", r.home_label).eq("active", true).eq("access", "caregiver");
     const to = (fam || []).map((x: any) => x.email).filter(Boolean);
@@ -554,7 +554,7 @@ Deno.serve(async (req) => {
     const { data: u } = await me.auth.getUser(tok);
     const caller = String(u?.user?.email || "").toLowerCase();
     if (!caller) return json({ error: "Please sign in again." }, 401);
-    const { data: isStaff } = await me.rpc("ap_staff");
+    const { data: isStaff } = await me.rpc("can_area", { p_level: "edit", p_areas: [mode === "visit" ? "applicants" : "requests"] });
     const P = (t: string, s = "margin:0 0 16px 0") => `<p style="${s}">${t}</p>`;
     const sign = P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`;
     if (mode === "help_reply") {

@@ -68,7 +68,7 @@ const addD=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return d.toLocaleDateSt
 const openOnes=()=>ROWS.filter(w=>state(w).some(o=>o.k!=="ccr"));/* Dec 20, 2026 (Ms. Orr): a missing CLASS date alone does not keep a document open; it waits in the CLASS dates card */
 const pill=o=>`<span class="pill ${o.late||o.bad?"over":"due"}">${esc(o.t)}${o.due?`: ${o.late?Math.abs(days(o.due,ymd()))+" "+(days(o.due,ymd())===1?"day":"days")+" late":o.today?"due today":"due "+esc(fmtS(o.due))}`:""}</span>`;
 
-async function load(sync){if(!can("manage_families"))return;
+async function load(sync){if(!area("paperwork"))return;
  if(sync){const s=await c().rpc("pw_sync");if(s.error)console.warn("pw_sync",s.error.message)}
  const[a,b,f]=await Promise.all([c().from("paperwork").select("*").order("event_date",{ascending:false}).range(0,4999),c().from("placements").select("*").range(0,4999),c().from("family_profiles").select("*")]);const pf=await c().from("paperwork_files").select("*").is("removed_at",null).order("added_at").range(0,4999);FILES=pf.data||[];c().from("paperwork_settings").select("notices_on").eq("id",1).maybeSingle().then(r=>{NOTICES=!!(r.data&&r.data.notices_on);const n=$("#ntState");if(n)n.textContent=NOTICES?"On":"Off";const b=$("#ntGo");if(b)b.textContent=NOTICES?"Turn off":"Turn on"});
  if(a.error)throw a.error;if(b.error)throw b.error;ROWS=a.data||[];PLS=b.data||[];FAM=f.data||[];

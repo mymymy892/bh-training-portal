@@ -79,7 +79,7 @@ function trainDue(x){return x.people.map(a=>{const mails=[a.email].concat(APPROV
   if(!main)return{name,none:true,L:[]};const m=latestBy(main.id);const L=[];let ok=0;
   catFor(main).forEach(k=>{const r=m[k.code];if(!r&&!(k.req&&window.BH_FOR(k,typeOf(main))))return;const s=statusOf(k,r);if(s.k==="ok"){ok++;return}if(["over","due","none"].includes(s.k)){const d=dueOf(k,r);L.push({t:k.title,k:s.k,s:s.t,d:d?window.BH_REMIND.ymd(d):""})}});
   const o={over:0,due:1,none:2};L.sort((p,q)=>o[p.k]-o[q.k]||p.d.localeCompare(q.d));return{name,ok,L}})}
-window.familyDue=async function(x,box){if(!box||!can("manage_families"))return;
+window.familyDue=async function(x,box){if(!box||!area("renewals"))return;
  const wrap=b=>`<div class="card"><h2 style="margin-top:0">What is due</h2>${b}</div>`;box.innerHTML=wrap(`<p class="muted">Loading…</p>`);
  const[d,s]=await Promise.all([c().from("home_doc_dates").select("*").eq("home_key",hkey(x.home)).order("pos").order("due"),c().from("family_docs_sync").select("synced_at").maybeSingle(),loadUp(hkey(x.home))]);DOCS=d.data||[];SYNC=s.data&&s.data.synced_at;
  if(!box.isConnected)return;

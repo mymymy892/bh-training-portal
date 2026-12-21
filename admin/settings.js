@@ -5,9 +5,18 @@ const c=()=>BHC.client();
 const SW=[["view_training","View training records","Everyone's trainings, hours and certificates, including leadership's."],
  ["record_trainings","Record and verify trainings","Enter live trainings, verify certificates and send paper copies."],
  ["print_records","Print training logs and certificates","For binders and inspections."],
- ["manage_families","Manage families","Families, applicants, renewals, certificates, children, placements, paperwork, child care, help requests, family time away and level authorizations. All or nothing for now."],
  ["onboarding","Staff onboarding","New hire checklists and personnel files. Never pay or offer letters."]];
-const NAME=Object.fromEntries(SW.map(s=>[s[0],s[1]]));
+/* the seven areas that used to be one switch, "Manage families" */
+const AR=[["families","Families","Contact details, statuses, preferences, certificates and the Family File. Changing includes adding people to the portal."],
+ ["applicants","Applicants","Families applying: their forms, documents and background check papers, which include Social Security cards and IDs."],
+ ["renewals","Renewals","Each home's documents, due dates and uploads."],
+ ["children","Children and placements","Child files, placements, service plans, medical dates and belongings inventories."],
+ ["paperwork","Paperwork","Closing, transfer and discharge summaries, 72-hour plans, addendums and CLASS updates."],
+ ["requests","Family requests","Child care, help requests and time away."],
+ ["levels","Level of care authorizations","The approved level and dates for each child."]];
+const LV={none:"No access",view:"View only",edit:"View and change"};
+const lvOf=(p,a)=>{p=p||[];return p.includes("manage_families")||p.includes(a+":edit")?"edit":p.includes(a+":view")?"view":"none"};
+const NAME=Object.assign(Object.fromEntries(SW.map(s=>[s[0],s[1]])),{manage_families:"every family area (view and change)"},...AR.map(([k,t])=>({[k+":view"]:t+" (view only)",[k+":edit"]:t+" (view and change)"})));
 const nameOf=a=>a.full_name||a.email;
 let D=null;
 async function load(){const v=q=>q.error?null:q.data;
@@ -24,7 +33,9 @@ function line(r){const who=esc(r.actor_name||"System"),p=`<b>${esc(r.person||"")
  if(r.op==="delete")return `${who} removed ${p} from the list.`;
  const o=r.old_perms||[],n=r.new_perms||[],on=n.filter(x=>!o.includes(x)),off=o.filter(x=>!n.includes(x)),a=[];
  if(r.old_access!==r.new_access)a.push(`changed ${p} from ${esc(r.old_access)} to ${esc(r.new_access)}`);
- if(on.length)a.push(`turned on ${esc(list(on).join(", "))} for ${p}`);if(off.length)a.push(`turned off ${esc(list(off).join(", "))} for ${p}`);
+ const ar=AR.filter(([k])=>lvOf(o,k)!==lvOf(n,k)),plain=x=>x!=="manage_families"&&!x.includes(":"),on1=on.filter(plain),off1=off.filter(plain);
+ if(on1.length)a.push(`turned on ${esc(list(on1).join(", "))} for ${p}`);if(off1.length)a.push(`turned off ${esc(list(off1).join(", "))} for ${p}`);
+ if(ar.length)a.push(`set ${ar.map(([k,t])=>`${esc(t)} to "${LV[lvOf(n,k)].toLowerCase()}"`).join(", ")} for ${p}`);
  if(r.old_active!==r.new_active)a.push(`turned portal access ${r.new_active==="true"?"on":"off"} for ${p}`);
  return `${who} ${a.join(", and ")||"updated "+p}.`}
 window.renderSettings=async function(){if(!LEAD()){renderToday();return}
@@ -38,6 +49,8 @@ function draw(){const staff=APPROVED.filter(a=>a.access==="staff"&&a.active).sor
  <h1>Settings</h1><p class="lead">Who can do what in the portal, and how it is set up. Only Ms. Orr and Mr. Orr can open this page.</p>
  <div class="card"><h2 style="margin-top:0">Staff access</h2><p class="small muted" style="margin-top:0">Click a switch to turn it on or off. A change takes effect the next time the person opens or refreshes a page.</p>
  ${staff.length?`<div class="tscroll" tabindex="0" role="group" aria-label="Staff access chart"><table class="setT"><thead><tr><th scope="col">What they can do</th>${staff.map(a=>`<th scope="col">${esc(nameOf(a))}</th>`).join("")}</tr></thead><tbody>${SW.map(([k,t,d])=>`<tr><td><b>${esc(t)}</b><br><span class="small muted">${esc(d)}</span></td>${staff.map(a=>`<td><button type="button" class="sw" role="switch" aria-checked="${has(a,k)}" aria-label="${esc(t)} for ${esc(nameOf(a))}" data-sw="${esc(a.email)}|${k}"></button><span>${has(a,k)?"On":"Off"}</span></td>`).join("")}</tr>`).join("")}
+ <tr><td colspan="${staff.length+1}" style="padding-top:20px"><b style="color:var(--brown-dk)">Families and children</b><br><span class="small muted">Choose no access, view only, or view and change for each area.</span></td></tr>
+ ${AR.map(([k,t,d])=>`<tr><td><b>${esc(t)}</b><br><span class="small muted">${esc(d)}</span></td>${staff.map(a=>{const v=lvOf(a.permissions,k);return `<td><select data-ar="${esc(a.email)}|${k}" aria-label="${esc(t)} for ${esc(nameOf(a))}" style="min-width:152px;font-size:.86rem;padding:8px 4px;${v==="none"?"":"font-weight:600;color:var(--green-dk);"}">${Object.entries(LV).map(([q,w])=>`<option value="${q}" ${q===v?"selected":""}>${w}</option>`).join("")}</select></td>`}).join("")}</tr>`).join("")}
  <tr><td><b>Check their view</b><br><span class="small muted">Read only. Nothing you click there is saved.</span></td>${staff.map(a=>{const id=idOf(a);return `<td>${id?`<a class="btn ghost sm" href="./?as=${encodeURIComponent(id)}" target="_blank" rel="noopener" aria-label="Open what ${esc(nameOf(a))} sees">Open</a>`:`<span class="small muted">Not signed in yet</span>`}</td>`}).join("")}</tr>
  <tr><td><b>Name, email, portal access</b></td>${staff.map(a=>`<td><button class="btn ghost sm" data-sedit="${esc(a.email)}" aria-label="Edit ${esc(nameOf(a))}">Edit</button></td>`).join("")}</tr></tbody></table></div>`:`<p>No staff yet.</p>`}
  ${staff.some(a=>!(a.permissions||[]).length)?`<p class="small" style="margin:10px 0 0">With every switch off, a person sees only their own portal page (now: ${staff.filter(a=>!(a.permissions||[]).length).map(a=>esc(nameOf(a))).join(", ")}).</p>`:""}
@@ -54,8 +67,11 @@ function draw(){const staff=APPROVED.filter(a=>a.access==="staff"&&a.active).sor
  wireNav();
  const again=async m=>{toast(m);const y=scrollY;await load();draw();window.scrollTo(0,y)};
  document.querySelectorAll("[data-sw]").forEach(b=>b.onclick=async()=>{const[e,k]=b.dataset.sw.split("|"),a=APPROVED.find(z=>z.email===e),on=b.getAttribute("aria-checked")!=="true";
-  const extra=k==="manage_families"&&on?" This opens children's and families' records.":"";if(!confirm(`Turn ${on?"on":"off"} "${NAME[k]}" for ${nameOf(a)}?${extra}`))return;
+  if(!confirm(`Turn ${on?"on":"off"} "${NAME[k]}" for ${nameOf(a)}?`))return;
   b.disabled=true;const{error}=await c().rpc("settings_perm",{p_email:e,p_perm:k,p_on:on});if(error){b.disabled=false;toast("Could not save: "+error.message);return}await again(`${NAME[k]} is ${on?"on":"off"} for ${nameOf(a)}`)});
+ document.querySelectorAll("[data-ar]").forEach(b=>b.onchange=async()=>{const[e,k]=b.dataset.ar.split("|"),a=APPROVED.find(z=>z.email===e),was=lvOf(a.permissions,k),v=b.value,t=AR.find(x=>x[0]===k)[1];
+  if(!confirm(`${t} for ${nameOf(a)}: change from "${LV[was]}" to "${LV[v]}"?`)){b.value=was;return}
+  b.disabled=true;const{error}=await c().rpc("settings_area",{p_email:e,p_area:k,p_level:v});if(error){b.disabled=false;b.value=was;toast("Could not save: "+error.message);return}await again(`${t} for ${nameOf(a)}: ${LV[v].toLowerCase()}`)});
  document.querySelectorAll("[data-sedit]").forEach(b=>b.onclick=()=>editPerson(APPROVED.find(a=>a.email===b.dataset.sedit)));
  $("#setPw")&&($("#setPw").onclick=async e=>{const on=!D.pw.notices_on;if(!confirm(on?"Turn on paperwork emails? Anything open now goes out at the next run, 7:40 AM or 3:40 PM.":"Turn off paperwork emails? Staff will not be told when a document is due."))return;e.target.disabled=true;const{error}=await c().rpc("pw_notices_set",{p_on:on});if(error){e.target.disabled=false;toast("Could not save: "+error.message);return}await again("Paperwork emails are "+(on?"on":"off"))});
  document.querySelectorAll("[data-stext]").forEach(b=>b.onclick=async()=>{const[k,id]=b.dataset.stext.split("|"),v=$("#"+id).value.trim();if(!v&&!confirm("Save this as blank? Nothing will be shown in those emails."))return;b.disabled=true;const{error}=await c().rpc("settings_text",{p_key:k,p_value:v});if(error){b.disabled=false;toast("Could not save: "+error.message);return}await again("Saved")});

@@ -17,7 +17,7 @@ async function fetchAll(){const since=new Date(Date.now()-8*864e5).toISOString()
    out.push({k:"t",ref:"c:"+x.id,at:x.created_at,home:homeName(p),who:p?(p.full_name||p.email):"A caregiver",email:p?p.email||"":"",what:ttl(x),on:x.completed_at,code:x.course_code,by:x.source==="live"||x.source==="upload"})})}));
   jobs.push(c().from("legacy_training").select("id,person_name,home_label,course_code,course_title,completed_on,added_at").eq("voided",false).eq("source","staff entry").gte("added_at",since).limit(1000).then(r=>{if(r.error)throw r.error;(r.data||[]).forEach(x=>{const p=PEOPLE.find(z=>nm(z.full_name||"")===nm(x.person_name));
    out.push({k:"t",ref:"l:"+x.id,at:x.added_at,home:p?homeName(p):x.home_label||"Benevolent House staff",who:x.person_name,email:p?p.email||"":"",what:ttl(x),on:x.completed_on+"T12:00:00",code:x.course_code,by:true})})}))}
- if(can("manage_families"))jobs.push(c().from("doc_uploads").select("id,home_label,home_key,item,status,submitted_at,reviewed_at,reviewed_name,new_due").neq("status","replaced").or(`status.eq.submitted,submitted_at.gte.${since},reviewed_at.gte.${since}`).limit(1000).then(r=>{if(r.error)throw r.error;(r.data||[]).forEach(x=>out.push({k:"d",ref:"d:"+x.id,at:x.submitted_at,home:x.home_label||x.home_key,what:x.item,st:x.status,rev:x.reviewed_at,revBy:x.reviewed_name,due:x.new_due}))}));
+ if(area("families"))jobs.push(c().from("doc_uploads").select("id,home_label,home_key,item,status,submitted_at,reviewed_at,reviewed_name,new_due").neq("status","replaced").or(`status.eq.submitted,submitted_at.gte.${since},reviewed_at.gte.${since}`).limit(1000).then(r=>{if(r.error)throw r.error;(r.data||[]).forEach(x=>out.push({k:"d",ref:"d:"+x.id,at:x.submitted_at,home:x.home_label||x.home_key,what:x.item,st:x.status,rev:x.reviewed_at,revBy:x.reviewed_name,due:x.new_due}))}));
  const done=await Promise.allSettled(jobs);const bad=done.find(x=>x.status==="rejected");if(bad)ERR=(bad.reason&&bad.reason.message)||"unknown";
  const[l,s]=await Promise.all([out.length?c().from("tracker_log").select("ref,status,detail,new_due").in("ref",out.map(x=>x.ref).slice(0,400)):{data:[]},c().rpc("tracker_status")]);
  LOGS={};((l&&l.data)||[]).forEach(x=>LOGS[x.ref]=x);RUN=s&&s.data||null;
@@ -68,7 +68,7 @@ function draw(){const el=document.getElementById("finished");if(!el)return;const
  const fa=document.getElementById("fnAll");if(fa)fa.onclick=()=>{all=true;draw();const d=el.querySelectorAll(".fn-d>summary")[MAX];d&&d.focus()};
  el.querySelectorAll("[data-fnh]").forEach(a=>a.onclick=e=>{e.preventDefault();const x=homesList().find(z=>z.home===a.dataset.fnh);if(x)homeHistory(x)});
  el.querySelectorAll("[data-fnrev]").forEach(b=>b.onclick=()=>window.renderRenewals("rev"))}
-window.renderFinished=async function(){const my=++seq;clearTimeout(timer);const el=document.getElementById("finished");if(!el)return;if(!can("view_training")&&!can("manage_families")){el.innerHTML="";return}
+window.renderFinished=async function(){const my=++seq;clearTimeout(timer);const el=document.getElementById("finished");if(!el)return;if(!can("view_training")&&!anyArea()){el.innerHTML="";return}
  draw();let r;try{r=await fetchAll()}catch(e){r=[];ERR=e.message}
  if(my!==seq)return;ROWS=r;draw();
  /* a dashboard left open stays current */

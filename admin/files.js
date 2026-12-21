@@ -108,7 +108,7 @@ const css=`<style>.ff h2{margin-top:0}.ff-head{display:flex;justify-content:spac
 .ff-pick{background:var(--amber-bg);border-radius:10px;padding:10px 14px;margin:8px 0}.ff-pick label{margin-top:0}</style>`;
 
 /* ---------- Children ---------- */
-window.renderChildren=async function(){if(!can("manage_families")){$("#view").innerHTML=nav("children")+`<div class="card">The Children tab is for staff who manage families.</div>`;wireNav();return}$("#view").innerHTML=nav("children")+`<div class="card">Loading…</div>`;wireNav();
+window.renderChildren=async function(){if(!area("children")){$("#view").innerHTML=nav("children")+`<div class="card">You do not have access to the Children tab.</div>`;wireNav();return}$("#view").innerHTML=nav("children")+`<div class="card">Loading…</div>`;wireNav();
  try{await loadBase(true)}catch(e){$("#view").innerHTML=nav("children")+`<div class="card">Could not load: ${esc(e.message||e)}</div>`;wireNav();return}draw()};
 function draw(){const all=children();const inC=all.filter(x=>x.inCare),gap=all.filter(x=>x.driveOnly&&x.activeFolder),out=all.filter(x=>!x.inCare&&!(x.driveOnly&&x.activeFolder));const q=norm(cQ);
  let rows=q?all.filter(x=>norm(x.name+" "+first(x.name)+" "+(x.cur?x.cur.home_label:"")).includes(q)):(cTab==="in"?inC:out);
@@ -149,7 +149,7 @@ async function openChild(key){const ch=children().find(x=>x.key===key);if(!ch)re
  document.querySelectorAll("[data-pw]").forEach(a=>a.onclick=e=>{e.preventDefault();window.renderPaperwork(+a.dataset.pw)})}
 
 /* ---------- Family File, shown on each family's page ---------- */
-window.familyFile=async function(x,box){if(!box||!can("manage_families"))return;box.innerHTML=css+`<div class="card ff"><h2>Family File</h2><p class="muted">Loading…</p></div>`;
+window.familyFile=async function(x,box){if(!box||!area("families"))return;box.innerHTML=css+`<div class="card ff"><h2>Family File</h2><p class="muted">Loading…</p></div>`;
  try{await loadBase()}catch(e){box.innerHTML=`<div class="card ff"><h2 style="margin-top:0">Family File</h2><p class="small" style="color:var(--red)">Could not load (${esc(e.message||e)}).</p></div>`;return}
  const f=homeFolder(x);const uid="h"+Date.now();const docs=PW.filter(w=>w.home_label===x.home&&["closing","transfer","addendum"].includes(w.kind)).sort((a,b)=>String(b.event_date).localeCompare(String(a.event_date)));
  let files=[],ferr="";if(f&&!f.ambiguous){try{files=(await itemsFor(f.id)).filter(z=>!z.is_folder)}catch(e){ferr=e.message||String(e)}}
