@@ -358,6 +358,37 @@ Deno.serve(async (req) => {
     return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
   }
 
+  // Dec 21, 2026 (Ms. Orr): renewed documents uploaded in the portal (doc-uploads-v1.sql)
+  // mode "doc_sent": tells Ms. Mashburn and Ms. Orr. mode "doc_returned": tells the family what to send again.
+  if (mode === "doc_sent" || mode === "doc_returned") {
+    const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
+    const { data: u } = await me.auth.getUser(tok);
+    if (!u?.user?.id) return json({ error: "Please sign in again." }, 401);
+    const { data: r } = await sb.from("doc_uploads").select("*").eq("id", Number(b.id || 0)).maybeSingle();
+    if (!r) return json({ error: "Document not found." }, 404);
+    const P = (t: string, s = "margin:0 0 16px 0") => `<p style="${s}">${t}</p>`;
+    const hi = P("Good " + (chicagoHour() < 12 ? "morning" : "afternoon") + ",");
+    if (mode === "doc_sent") {
+      if (r.submitted_by !== u.user.id || r.status !== "submitted") return json({ error: "Not allowed." }, 403);
+      const link = "https://portal.benevolenthouse.org/admin/?renewals=" + r.id;
+      const html = frame("Document to review", hi + P(`<b>${esc(r.home_label)}</b> uploaded a renewed document: <b>${esc(r.item)}</b>${r.old_due ? ` (due ${esc(longDate(r.old_due))})` : ""}.`) +
+        P("Please open it, confirm the new date, and mark it on file. If something is wrong, send it back and the family will be told what to fix.") + btn(link, "Review this document"));
+      const res = await sendMail(sb, key, { from: FROM, to: [CMS], cc: [CEO], subject: `\u2B50 ACTION NEEDED (Haddie): Document to review: ${r.home_label}, ${r.item}`, html, text: `${r.home_label} uploaded: ${r.item}. ${link}` }, "document-sent", "doc-sent:" + r.id);
+      return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
+    }
+    const { data: isStaff } = await me.rpc("ap_staff");
+    if (isStaff !== true || r.status !== "returned") return json({ error: "Not allowed." }, 403);
+    const { data: fam } = await sb.from("approved_people").select("email").eq("home_label", r.home_label).eq("active", true).eq("access", "caregiver");
+    const to = (fam || []).map((x: any) => x.email).filter(Boolean);
+    if (!to.length) return json({ error: "No caregiver email on file for this home." }, 400);
+    const html = frame("One document needs a change", hi + P(`Thank you for sending your <b>${esc(r.item)}</b>. We need one more thing before we can put it on file:`) + P(`<b>${esc(r.reason || "")}</b>`) +
+      P("Please open your documents and upload it again.") + btn("https://portal.benevolenthouse.org/documents/", "Open my documents") + P("Questions? Call us at (214) 774-4871.") +
+      P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
+    const res = await sendMail(sb, key, { from: FROM, to, cc: [CMS, CEO], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: "\u{1F3E1} One document needs a change: " + r.item, html, text: `We need one more thing for your ${r.item}: ${r.reason}\n\nPlease upload it again: https://portal.benevolenthouse.org/documents/\n\nThank you,\nBenevolent House` }, "document-returned", "doc-returned:" + r.id);
+    return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
+  }
+
   if (mode === "childcare" || mode === "childcare_update") {
     const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
@@ -574,6 +605,8 @@ Deno.serve(async (req) => {
       }
       const { data: ccs } = await sb.from("childcare_requests").select("home_label,submitted_at").eq("status", "submitted");
       for (const r of ccs || []) waits.push({ what: `${r.home_label}: child care request`, since: r.submitted_at });
+      const { data: dus } = await sb.from("doc_uploads").select("home_label,item,submitted_at").eq("status", "submitted");
+      for (const r of dus || []) waits.push({ what: `${r.home_label}: ${r.item}, uploaded document`, since: r.submitted_at });
       waits.sort((x, y) => x.since.localeCompare(y.since));
       if (waits.length && dow >= 1 && dow <= 5) {
         const li = waits.map((w) => `<li style="margin:0 0 6px 0">${esc(w.what)} <span style="color:#8A817A">(${bizDays(w.since)} business ${bizDays(w.since) === 1 ? "day" : "days"})</span></li>`).join("");

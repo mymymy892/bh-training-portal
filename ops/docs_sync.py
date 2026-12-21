@@ -55,7 +55,7 @@ for r in grid[1:]:
         for d, label, bad in cells:
             item, rawitem = (f'{what} ({label})', f'{raw} ({label})') if label else (what, raw)
             row = {'staff': True, 'home_key': engine.norm(home.split('-')[0]), 'home': home, 'item': reminders.pretty(item), 'due': None, 'note': None,
-                   'reminded_on': None, 'uploaded_on': ups.get((engine.norm(home), engine.norm(who), rawitem.lower())), 'awaiting': False, 'pos': i}
+                   'reminded_on': None, 'uploaded_on': ups.get((engine.norm(home), engine.norm(who), rawitem.lower())), 'awaiting': False, 'pos': i, 'reminders': [], 'reminders_past': []}
             if d == 'nn': row.update(state='not_needed', note=bad)
             elif d == 'missing': row.update(state='missing')
             elif bad or not d: row.update(state='unreadable', note=bad)
@@ -63,7 +63,8 @@ for r in grid[1:]:
                 if eom: d = d.replace(day=calendar.monthrange(d.year, d.month)[1])
                 near = [z for z in sent if z >= d - datetime.timedelta(days=75)]
                 k = reminders.key(home, who, rawitem, d)
-                row.update(state='dated', due=d.isoformat(), reminded_on=max(near).isoformat() if near else None, awaiting=k in done)
+                row.update(state='dated', due=d.isoformat(), reminded_on=max(near).isoformat() if near else None, awaiting=k in done, reminders=sorted({z.isoformat() for z in near}))
+            if len(cells) == 1: row['reminders_past'] = sorted({z.isoformat() for z in sent} - set(row['reminders']))   # sent before the last renewal
             base = f"{engine.norm(home)}|{engine.norm(who)}|{rawitem.lower()}|{row['due'] or row['state']}"; k2, n = base, 2
             while k2 in used: k2 = f'{base}|{n}'; n += 1
             used.add(k2); row['rkey'] = k2; staff.append(row)

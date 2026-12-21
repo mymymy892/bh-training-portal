@@ -145,7 +145,8 @@ const longD=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"long",
 async function boot(){if(!window.BHC||!BHC.available()){app.innerHTML=`<div class="card">The portal could not load. Please refresh the page.</div>`;return}
  const s=await BHC.session();if(!s)return signInView();const h=await sb().rpc("my_home");HOME=h.data;const f=await sb().rpc("fam_folder");FOLDER=f.data;
  if(!HOME){app.innerHTML=`<div class="card"><h1>My documents</h1><p>This page opens once your home is verified. Applicants keep their documents up to date in their application.</p><p><a class="btn ghost" href="/apply/">Open my application</a></p></div>`;return}
- await load();draw()}
+ try{await load()}catch(e){app.innerHTML=`<div class="card">Your documents could not load. Please refresh the page, or call us at ${OFFICE}.</div>`;return}draw();goTo()}
+window.addEventListener("hashchange",()=>goTo());
 function signInView(msg){app.innerHTML=`<div class="card" style="max-width:520px;margin:30px auto"><h1>Welcome to Benevolent House</h1><p>Sign in with the email address you gave us. We will email you a 6-digit code, so there is no password to remember.</p>
  <label class="lab" for="em" style="font-weight:700">Email</label><input type="email" id="em" autocomplete="email"><div class="err" id="er">${msg||""}</div><button class="btn" id="go">Email me a code</button><p class="fine" style="margin:14px 0 0">By signing in, you agree to our <a href="/terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Notice</a>.</p></div>`;
  $("#go").onclick=async()=>{const e=$("#em").value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){$("#er").textContent="Please enter your email address.";return}
@@ -155,18 +156,44 @@ function codeView(e){app.innerHTML=`<div class="card" style="max-width:520px;mar
  $("#cd").focus();$("#go").onclick=async()=>{$("#go").disabled=true;try{await BHC.verify(e,$("#cd").value);location.reload()}catch(x){$("#go").disabled=false;$("#er").textContent="That code did not work. Please try again."}}}
 
 
-async function load(){const r=await sb().from("home_expirations").select("*").eq("home_label",HOME).is("renewed_by",null).order("expires_on");ROWS=r.data||[]}
-function draw(){const today=new Date().toISOString().slice(0,10),soon=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
- let h=`<h1>My documents</h1><p class="muted" style="margin-top:0">The documents that expire, such as CPR cards, auto insurance and pet vaccinations. We remind you 30 days before each one expires. Upload the new copy here when you renew.</p>`;
- h+=ROWS.length?ROWS.map(r=>{const st=r.expires_on<today?["ret","Expired"]:r.expires_on<=soon?["sub","Renew soon"]:["ok","Current"];return `<div class="req"><div class="top2"><b>${esc(r.label)}</b><span class="pill ${st[0]}">${st[1]}</span></div><div class="small muted">${r.expires_on<today?"Expired":"Expires"} ${esc(longD(r.expires_on))}</div>
+let DOCS=[],MINE={};
+async function load(){const[r,f,m]=await Promise.all([sb().from("home_expirations").select("*").eq("home_label",HOME).is("renewed_by",null).order("expires_on"),sb().from("family_docs").select("item,due,received_on,h,ikey").order("due").order("item"),sb().rpc("doc_mine")]);
+ if(f.error)throw f.error;ROWS=r.data||[];DOCS=f.data||[];MINE=Object.fromEntries((m.data||[]).map(x=>[x.ikey,x]))}
+const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Chicago"}).format(new Date()),in30=()=>new Date(Date.now()+30*864e5).toISOString().slice(0,10);
+const okFile=f=>/^(application\/pdf|image\/(jpeg|png|heic|heif|webp))$/.test(f.type)||/\.(pdf|jpe?g|png|heic|heif|webp)$/i.test(f.name);
+const TYPES={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",heic:"image/heic",heif:"image/heif",webp:"image/webp"};
+async function sendFile(f,tag){const ext=(f.name.split(".").pop()||"").toLowerCase().replace(/[^a-z0-9]/g,"");const e2=TYPES[ext]?ext:"jpg";const p=`${FOLDER}/${tag}-${Date.now()}-${Math.random().toString(36).slice(2,7)}.${e2}`;const up=await sb().storage.from("family-docs").upload(p,f,{contentType:f.type||TYPES[e2]});if(up.error)throw up.error;return p}
+function card(r){const u=MINE[r.ikey]&&MINE[r.ikey].old_due===r.due?MINE[r.ikey]:null;const t=today();
+ const st=u&&u.status==="returned"?["ret","Please send again"]:u&&u.status==="accepted"?["ok","On file"]:u||r.received_on?["sub","Received"]:r.due<t?["ret","Past due"]:r.due<=in30()?["sub","Due soon"]:["ok","Current"];
+ const sub=u&&u.status==="accepted"?`Renewed through ${esc(longD(u.new_due))}.`:u&&u.status==="submitted"?`Sent ${esc(longD(u.at.slice(0,10)))}. Benevolent House will review it.`:u&&u.status==="returned"?`<b>${esc(u.reason||"")}</b>`:r.received_on?"We have it. Benevolent House will update your file.":`${r.due<t?"Was due":"Due"} ${esc(longD(r.due))}`;
+ const done=(u&&u.status!=="returned")||r.received_on;
+ return `<div class="req" id="u_${esc(r.h)}"><div class="top2"><b>${esc(r.item)}</b><span class="pill ${st[0]}">${st[1]}</span></div><div class="small muted">${sub}</div>
+ <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--green-dk);font-weight:700">${done?"Send a different copy":"Upload this document"}</summary><div style="margin-top:10px"><label for="f_${r.h}" style="font-weight:700">Photo or PDF of the new document</label><input type="file" id="f_${r.h}" multiple accept="application/pdf,image/jpeg,image/png"><p class="small muted" style="margin:4px 0 10px">A clear photo is fine. If it has two sides, choose both photos.</p>
+ <label for="d_${r.h}" style="font-weight:700">New expiration date, if it shows one (optional)</label><input type="date" id="d_${r.h}" min="${t}"></div>
+ <div class="err" id="er_${r.h}" role="alert"></div><div class="actions"><button class="btn sm" data-send="${esc(r.h)}">Send to Benevolent House</button></div></details></div>`}
+function draw(){const t=today(),soon=in30();const lim=new Date(Date.now()+60*864e5).toISOString().slice(0,10);
+ const near=DOCS.filter(r=>r.due<=lim||(MINE[r.ikey]&&MINE[r.ikey].old_due===r.due)),later=DOCS.filter(r=>!near.includes(r));
+ let h=`<h1>My documents</h1><p class="muted" style="margin-top:0">The documents Benevolent House keeps on file for your home and when each one is due. Upload a photo or PDF of the new copy when you renew.</p>`;
+ h+=near.length?`<h2>Due in the next 60 days</h2>${near.map(card).join("")}`:DOCS.length?`<p>Nothing is due in the next 60 days.</p>`:"";
+ if(later.length)h+=`<details id="later" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700">Everything else on file (${later.length})</summary>${later.map(card).join("")}</details>`;
+ if(ROWS.length)h+=`<h2>Other documents</h2>`+ROWS.map(r=>{const st=r.expires_on<t?["ret","Expired"]:r.expires_on<=soon?["sub","Renew soon"]:["ok","Current"];return `<div class="req"><div class="top2"><b>${esc(r.label)}</b><span class="pill ${st[0]}">${st[1]}</span></div><div class="small muted">${r.expires_on<t?"Expired":"Expires"} ${esc(longD(r.expires_on))}</div>
   <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--green-dk);font-weight:700">Upload my renewal</summary><div class="g2" style="margin-top:10px"><div><label>New expiration date</label><input type="date" class="nd" data-id="${r.id}"></div><div><label>The new document</label><input type="file" class="nf" data-id="${r.id}" accept="application/pdf,image/jpeg,image/png"></div></div>
-  <div class="err" id="er_${r.id}"></div><div class="actions"><button class="btn sm" data-rn="${r.id}">Save</button></div></details></div>`}).join(""):`<p class="muted">Nothing to track yet. Your case manager adds documents here when your home is verified.</p>`;
- h+=`<p class="small muted" style="margin-top:16px">Your trainings renew on your <a href="/">Trainings page</a>. Questions? Call us at ${OFFICE}.</p>`;app.innerHTML=h;
+  <div class="err" id="er_${r.id}"></div><div class="actions"><button class="btn sm" data-rn="${r.id}">Save</button></div></details></div>`}).join("");
+ if(!DOCS.length&&!ROWS.length)h+=`<p class="muted">Nothing to track yet. Your case manager adds documents here when your home is verified.</p>`;
+ h+=`<p class="small muted" style="margin-top:16px">Your trainings renew on your <a href="/">Trainings page</a>. If a date looks wrong, or you have questions, call us at ${OFFICE}.</p>`;app.innerHTML=h;
+ $$("[data-send]").forEach(b=>b.onclick=async()=>{if(BUSY)return;const k=b.dataset.send,er=$("#er_"+k),fs=[...$("#f_"+k).files],d=$("#d_"+k).value||null;er.textContent="";
+  if(!fs.length)return er.textContent="Choose a photo or PDF first.";if(fs.length>6)return er.textContent="Please choose 6 files or fewer.";const bad=fs.find(f=>!okFile(f)),big=fs.find(f=>f.size>15*1024*1024);if(bad)return er.textContent="Please use a photo or a PDF.";if(big)return er.textContent=`"${big.name}" is larger than 15 MB.`;if(d&&d<today())return er.textContent="That date has already passed. Please check it.";
+  BUSY=true;b.disabled=true;b.textContent="Sending…";
+  try{const ps=[];for(const f of fs)ps.push(await sendFile(f,"doc"));const{data:id,error}=await sb().rpc("doc_send",{p_h:k,p_files:ps,p_names:fs.map(f=>f.name.slice(0,120)),p_new_due:d,p_note:null});if(error)throw error;
+   try{const s=await BHC.session();await fetch("https://vlnkonohruekslfoazzx.supabase.co/functions/v1/apply-mail",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+s.access_token},body:JSON.stringify({mode:"doc_sent",id})})}catch(e){/* it still shows on the staff list */}
+   await load();draw();toast("Sent. Thank you!")}
+  catch(x){er.textContent=(x.message||"It could not be sent. Please try again.");b.disabled=false;b.textContent="Send to Benevolent House"}finally{BUSY=false}});
  $$("[data-rn]").forEach(b=>b.onclick=async()=>{if(BUSY)return;const id=b.dataset.rn,er=$("#er_"+id);er.textContent="";const d=$(`.nd[data-id="${id}"]`).value,f=$(`.nf[data-id="${id}"]`).files[0];
   if(!d)return er.textContent="Enter the new expiration date.";if(!f)return er.textContent="Choose the new document.";if(f.size>15*1024*1024)return er.textContent="That file is larger than 15 MB.";
-  BUSY=true;b.disabled=true;b.textContent="Saving…";try{const ext=(f.name.split(".").pop()||"pdf").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"pdf";const p=`${FOLDER}/renewal-${id}-${Date.now()}.${ext}`;
-   const up=await sb().storage.from("family-docs").upload(p,f,{contentType:f.type});if(up.error)throw up.error;const{error}=await sb().rpc("exp_renew",{p_id:+id,p_expires:d,p_file:p});if(error)throw error;await load();draw();toast("Saved. Thank you!")}
+  BUSY=true;b.disabled=true;b.textContent="Saving…";try{const p=await sendFile(f,"renewal-"+id);const{error}=await sb().rpc("exp_renew",{p_id:+id,p_expires:d,p_file:p});if(error)throw error;await load();draw();toast("Saved. Thank you!")}
   catch(x){er.textContent=(x.message||x)+".";b.disabled=false;b.textContent="Save"}finally{BUSY=false}})}
+/* a reminder email or the home page opens this page at one item: /documents/#u=<code> */
+function goTo(){const k=(location.hash.match(/u=([0-9a-f]{32})/)||[])[1];if(!k)return;const el=document.getElementById("u_"+k);if(!el)return;const l=el.closest("#later");if(l)l.open=true;const d=el.querySelector("details");if(d)d.open=true;el.scrollIntoView({block:"center"})}
 boot();
 </script>
 </body>
