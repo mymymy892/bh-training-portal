@@ -1,5 +1,5 @@
 /** Benevolent House: portal to Trackers (Ms. Orr, December 21, 2026).
- * Lives in the "BH Reminder Stamp" Apps Script project of the Benevolent House Google account, in its own file.
+ * Lives in the "BH Trackers Updater" Apps Script project of the Benevolent House Google account, apart from "BH Reminder Stamp".
  * Every 15 minutes: a finished training or a document put on file in the portal moves its due date in the Trackers.
  * It only moves a date later, never earlier, never adds or removes rows, and leaves anything it cannot read for a person.
  * The script makes its own private key and keeps it in its own settings. The portal stores only a fingerprint of it. */

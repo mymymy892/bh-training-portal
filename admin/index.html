@@ -284,6 +284,7 @@ document.addEventListener("keydown",e=>{if(e.target.id==="navFind"&&e.key==="Ent
 <script src="placements.js?v=20261221q" defer></script>
 <script src="paperwork.js?v=20261221b" defer></script>
 <script src="files.js?v=20261221" defer></script>
+<script src="finished.js" defer></script>
 <script src="glance.js" defer></script>
 <script src="activity.js?v=20261221d" defer></script>
 <script src="../onboard/ob-items.js?v=20261221" defer></script>
@@ -749,10 +750,11 @@ function renderToday(){const H=homesList();const by=k=>H.filter(h=>h.standing===
  const d=new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
  let h=nav("today")+`<h1>Today</h1><p class="lead">${esc(d)}.</p>
  ${(()=>{const cs=tr&&isIssuer()?pending2759():[];if(!cs.length)return"";const nm=cs.map(r=>{const x=PEOPLE.find(q=>q.id===r.user_id);return esc(x?(x.full_name||x.email):"a caregiver")});return `<div class="card" id="mySign" style="border:2px solid #b45309;background:#fff7ed"><h2 style="margin-top:0">Your signature is needed</h2><p style="margin:0 0 .75em">${cs.length===1?"1 Form 2759 is":cs.length+" Form 2759s are"} signed by the caregiver and waiting for you to sign the certificate part ("Issued by"): <b>${nm.join(", ")}</b>.</p><button class="btn" id="mySignGo">Sign Form 2759${cs.length===1?"":"s"} now</button></div>`})()}
+ <div id="finished"></div>
  <div id="glance"></div>
  <div class="stats">${tr?stat("s-over",over.length,"People with a past-due training","over"):""}${stat("s-six",six.length,"Homes inactive 6 months or more","Inactive")}</div>
  <div class="card" id="attnCard"><h2 style="margin-top:0">Needs attention</h2>${items.length?`<ul class="attn">${items.map((i,n)=>[i,n]).sort((a,b)=>(b[0].c==="r")-(a[0].c==="r")||a[1]-b[1]).map(([i])=>`<li${i.c==="r"?' data-red="1"':""}><span class="dot ${i.c}" aria-hidden="true"></span><div>${attnTag(i.k)}${i.h}</div></li>`).join("")}</ul>`:`<p class="muted" style="margin:0">Nothing needs attention right now.</p>`}</div>`;
- $("#view").innerHTML=h;wireNav();if(window.renderGlance)window.renderGlance();
+ $("#view").innerHTML=h;wireNav();if(window.renderFinished)window.renderFinished();if(window.renderGlance)window.renderGlance();
  if(can("manage_families"))BHC.client().from("time_away").select("id,start_at,kind,status").eq("status","pending").then(({data})=>{const L=data||[];if(!L.length)return;const now=Date.now();
   const soon=L.filter(x=>{const d=(new Date(x.start_at)-now)/864e5;return d>=0&&d<=3}).length,late=L.filter(x=>new Date(x.start_at)<now&&x.kind!=="emergency").length;
   const card=document.querySelector("#attnCard ul.attn")||(()=>{const c=document.getElementById("attnCard");if(!c)return null;const m=c.querySelector("p.muted");if(m)m.remove();const u=document.createElement("ul");u.className="attn";c.appendChild(u);return u})();if(!card)return;
