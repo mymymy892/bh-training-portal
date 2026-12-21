@@ -8,7 +8,11 @@
 // The daily run also emails Ms. Mashburn what is waiting for review (weekdays), tells Ms. Orr what waited over 3 business days and any new help requests, and sends renewal reminders 30 days ahead.
 // mode "stalled": run daily by the scheduler (it sends the x-cron-token header from public.ap_cron). Tells Ms. Orr (only her) about applications with no progress in 14 days,
 //   once per stall; any new activity resets it. The same run sends one reminder for any link that has waited 5 days.
+// mode "agency_request" (Dec 21, 2026): staff ask a family's prior agency for its records, or for a transfer. Ms. Orr is copied by this
+//   function every time, reminders included, so no one can leave her off. Others can be added. The family's release goes along as one page
+//   with no Social Security or driver's license numbers. These emails cannot be resent from Sent Emails, where the copies can be changed.
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 
 const FROM = "Benevolent House <welcome@notify.benevolenthouse.org>";
 const CEO = "torr@benevolenthouse.org", COO = "corr@benevolenthouse.org", CMS = "hmashburn@benevolenthouse.org";
@@ -28,8 +32,8 @@ async function logMail(sb: any, msg: any, res: Response, src: string, ref: strin
     let rid: string | null = null, err: string | null = null;
     try { const t = await res.clone().text(); try { rid = JSON.parse(t).id || null; } catch (_) { /* none */ } if (!res.ok) err = t; } catch (_) { /* unreadable */ }
     const base: any = { source: src, ref, to_addr: msg.to, cc_addr: msg.cc || [], subject: String(msg.subject).slice(0, 300),
-      resend_id: rid, status: res.ok ? "sent" : "failed", error: res.ok ? null : (err || "").slice(0, 300), attachments: 0 };
-    const full = { ...base, html: msg.html, private: priv, no_resend: null, att_names: [], payload: { from: msg.from, reply_to: msg.reply_to, bcc: msg.bcc || [], text: msg.text } };
+      resend_id: rid, status: res.ok ? "sent" : "failed", error: res.ok ? null : (err || "").slice(0, 300), attachments: (msg.att_names || []).length };
+    const full = { ...base, html: msg.html, private: priv, no_resend: msg.lock_resend ? "attachment" : null, att_names: msg.att_names || [], payload: { from: msg.from, reply_to: msg.reply_to, bcc: msg.bcc || [], text: msg.text } };
     const { error } = await sb.from("mail_log").insert(full);
     if (error) await sb.from("mail_log").insert(base);
   } catch (_) { /* logging never stops an email */ }
@@ -190,7 +194,7 @@ function inviteMail(v: any, a: any, reminder: boolean) {
 // Dec 20, 2026 (Ms. Orr): a background check consent was sent; Ms. Orr and Haddie run the checks right away (applicants-v8.sql)
 async function bgcAlert(sb: any, key: string, a: any, r: any) {
   const P = (t: string, s = "margin:0 0 16px 0") => `<p style="${s}">${t}</p>`;
-  const title = r.item === "hmbgc" ? "Background checks for others in the home" : "Background check consent";
+  const title = r.item === "hmbgc" ? "Background checks for household members and regular visitors" : "Background check consent and release of information";
   const names = [...new Set((r.signers || []).map((s: any) => String(s.for || s.name || "").trim()).filter(Boolean))] as string[];
   const li = names.length ? `<ul style="margin:0 0 16px 0;padding-left:20px">${names.map((n) => `<li style="margin:0 0 4px 0">${esc(n)}</li>`).join("")}</ul>` : "";
   const html = frame("Background checks", P(esc(hello("Ms. Orr and Ms. Mashburn"))) +
@@ -207,6 +211,52 @@ async function sendMail(sb: any, key: string, msg: any, src: string, ref: string
   await logMail(sb, msg, res, src, ref, false);
   return res;
 }
+
+// ---------- records requests to a family's prior agency ----------
+const STAFF_TITLE: Record<string, string> = { [CMS]: "Case Manager Supervisor", [CEO]: "Chief Executive Director", [COO]: "Chief Operating Officer" };
+function agencyMail(o: { transfer: boolean; agency: string; contact: string; family: string; address: string; sender: string; title: string; release: boolean; sentOn?: string }) {
+  const P = (t: string, st = "margin:0 0 16px 0") => `<p style="${st}">${t}</p>`;
+  const reminder = !!o.sentOn;
+  const recs = ["Home screening and related documents", "Supervisory visits and evaluations from the past year", "Deficiencies and their resolutions from the past year, including anything pending", "The most current fire and health inspections",
+    o.transfer ? "Transfer summary" : "Closing summary, if the home was closed", "Compliance, development or corrective action plans from the past two years"].concat(o.transfer ? ["Any current or potential service limitation"] : []);
+  // 749.931 replaced 749.2475 on August 10, 2026
+  const cite = o.transfer ? "Under 26 TAC 749.931 and Texas Human Resources Code 42.0536," : "If your agency verified this home, 26 TAC 749.931 and Texas Human Resources Code 42.0535 apply, and";
+  const plural = / and /.test(o.family);
+  const intro = reminder
+    ? `This is a follow-up to the ${o.transfer ? "transfer" : "records"} request we sent on ${esc(o.sentOn)} for <b>${esc(o.family)}</b>. We have not received the records yet and would appreciate your help.`
+    : o.transfer
+      ? `<b>${esc(o.family)}</b> would like to transfer their foster home from ${esc(o.agency)} to Benevolent House. Please accept this email as our written request for the transfer and for a copy of their records.`
+      : `<b>${esc(o.family)}</b> ${plural ? "have" : "has"} applied with Benevolent House and listed ${esc(o.agency)} as an agency they worked with before. We are requesting their background information for our home screening.`;
+  const subject = (reminder ? "Reminder: " : "") + (o.transfer ? "Foster home transfer request" : "Request for foster home background information") + ": " + o.family;
+  const after = [`${cite} records are due by the 10th day after you receive ${reminder ? "our" : "this"} request. If something is still pending, please send what you have now and the rest when it is complete.`]
+    .concat(o.release ? ["The family's signed release of information is attached."] : [], ["You can reply to this email with the records, fax them to (214) 651-7323, or call us at (214) 774-4871 with any questions."]);
+  const hi = hello(o.contact || o.agency);
+  const html = frame(o.transfer ? "Transfer request" : "Records request", P(esc(hi)) + P(intro) + (o.address ? P(`<b>Family address:</b> ${esc(o.address)}`) : "") + P("Please send the following, as they apply:", "margin:0 0 8px 0") +
+    `<ul style="margin:0 0 16px 0;padding-left:20px">${recs.map((x) => `<li style="margin:0 0 6px 0">${esc(x)}</li>`).join("")}</ul>` + after.map((x) => P(esc(x))).join("") +
+    P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0"><b style="color:#7A4A28">${esc(o.sender)}</b><br>${o.title ? esc(o.title) + "<br>" : ""}Benevolent House</p>`);
+  const text = [hi, intro.replace(/<[^>]+>/g, ""), o.address ? "Family address: " + o.address : "", "Please send the following, as they apply:\n" + recs.map((x) => "- " + x).join("\n"), ...after, "Thank you,\n" + o.sender + (o.title ? "\n" + o.title : "") + "\nBenevolent House"].filter(Boolean).join("\n\n");
+  return { subject, html, text };
+}
+// One page, made from the consent the family already signed. It has no private numbers and says plainly how it was signed.
+async function releasePdf(family: string, address: string, signers: any[]) {
+  const doc = await PDFDocument.create(); doc.setTitle("Release of Information"); doc.setAuthor("Benevolent House"); doc.setCreator("Benevolent House"); doc.setProducer("Benevolent House");
+  const F = await doc.embedFont(StandardFonts.Helvetica), B = await doc.embedFont(StandardFonts.HelveticaBold), T = await doc.embedFont(StandardFonts.TimesRomanBold);
+  const pg = doc.addPage([612, 792]), brown = rgb(.48, .29, .16), ink = rgb(.17, .14, .13), grey = rgb(.42, .37, .35); let y = 724;
+  const clean = (t: string, f: any) => { let out = ""; for (const ch of String(t).normalize("NFC")) { try { f.encodeText(ch); out += ch; } catch (_) { const pl = ch.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); try { f.encodeText(pl); out += pl; } catch (_) { out += "?"; } } } return out; };
+  const line = (t: string, f: any, size: number, color: any, gap = 6, x = 60) => { let cur = ""; const w = 612 - 60 - x; const put = (l: string) => { pg.drawText(l, { x, y, size, font: f, color }); y -= size * 1.42; };
+    for (const wd of clean(t, f).split(/\s+/)) { const n = cur ? cur + " " + wd : wd; if (f.widthOfTextAtSize(n, size) > w && cur) { put(cur); cur = wd; } else cur = n; } if (cur) put(cur); y -= gap; };
+  line("Benevolent House", T, 20, brown, 0); line("PO Box 2518, Red Oak, TX 75154  |  (214) 774-4871  |  Fax (214) 651-7323", F, 9, grey, 4);
+  pg.drawLine({ start: { x: 60, y }, end: { x: 552, y }, thickness: 1.5, color: rgb(.79, .64, .15) }); y -= 30;
+  line("Release of Information", B, 16, ink, 10); line("Family: " + family, B, 11, ink, 2); if (address) line("Address: " + address, F, 11, ink, 12); else y -= 10;
+  line("By signing the Background Check Consent, Release of Information and Family Violence Disclosure, each person named below allowed Benevolent House to request and receive:", F, 11, ink, 6);
+  for (const t of ["Records from law enforcement agencies about any response to the addresses where they have lived in the last two years.", "Records from any other child-placing agency or state agency that has studied, trained, verified or denied their home.", "Information from the references, employers and physicians listed in their application."]) { pg.drawCircle({ x: 68, y: y + 3.5, size: 1.8, color: ink }); line(t, F, 11, ink, 4, 80); }
+  y -= 4; line("This information is used only to evaluate the home for foster care or adoption. It is kept confidential and shared only as Texas law allows.", F, 11, ink, 16);
+  for (const s of signers) { line(String(s.name || ""), B, 12, ink, 0); line("Signed electronically" + (s.at ? " on " + new Date(s.at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric", year: "numeric" }) : ""), F, 10, grey, 8); pg.drawLine({ start: { x: 60, y: y + 4 }, end: { x: 320, y: y + 4 }, thickness: .6, color: grey }); y -= 12; }
+  line("The signed original is on file with Benevolent House.", F, 9.5, grey);
+  return doc.saveAsBase64();
+}
+async function naItems(sb: any, id: string): Promise<string[]> { try { const { data } = await sb.rpc("ap_na_items", { p_id: id }); return Array.isArray(data) ? data : []; } catch (_) { return []; } }
+const okAddr = (x: string) => /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]{2,}$/.test(x);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -272,6 +322,73 @@ Deno.serve(async (req) => {
       }
     }
     await sb.from("applicants").update(upd).eq("id", a.id);
+    return json({ sent: true });
+  }
+
+  if (mode === "agency_request") {
+    const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
+    const { data: ok } = await me.rpc("ap_staff");
+    if (ok !== true) return json({ error: "Only Benevolent House staff can send this." }, 403);
+    const { data: u } = await me.auth.getUser(tok); const caller = String(u?.user?.email || "").toLowerCase();
+    const { data: ag } = await sb.from("applicant_agencies").select("*").eq("id", Number(b.agency_id) || 0).maybeSingle();
+    if (!ag) return json({ error: "Agency not found." }, 404);
+    const { data: a } = await sb.from("applicants").select("*").eq("id", ag.applicant_id).maybeSingle();
+    if (!a || !Object.keys(STAGE).includes(a.stage)) return json({ error: "This application is not open." }, 409);
+    if (!ag.contact_email || !okAddr(ag.contact_email)) return json({ error: "Add the agency's email first." }, 400);
+    const kind = b.kind === "transfer" ? "transfer" : "background", transfer = kind === "transfer";
+    const { data: prior } = await sb.from("applicant_agency_requests").select("*").eq("agency_id", ag.id).eq("kind", kind).maybeSingle();
+    const reminder = b.reminder === true, today = todayChicago();
+    if (reminder && !prior) return json({ error: "Send the request first." }, 409);
+    if (reminder && prior.received_on) return json({ error: "These records are already marked received." }, 409);
+    if (reminder && b.preview !== true && prior.reminded_at && new Date(prior.reminded_at).toLocaleDateString("en-CA", { timeZone: "America/Chicago" }) === today) return json({ error: "A reminder already went out today." }, 409);
+    // the contact was corrected after the first email: the new address gets the full request, not a reminder
+    const moved = !!prior && !prior.received_on && !(prior.sent_to || []).includes(ag.contact_email);
+    if (reminder && moved) return json({ error: "The contact email changed. Send the request to the new address instead." }, 409);
+    if (!reminder && prior && !moved) return json({ error: "This request was already sent. Use Send a reminder." }, 409);
+    // the family's release has to be signed before anyone outside Benevolent House is contacted
+    const { data: its } = await sb.from("applicant_items").select("item,status,signers,data,files").eq("applicant_id", a.id).in("item", ["application", "bgc"]);
+    const bg = (its || []).find((x: any) => x.item === "bgc"), M: any = ((its || []).find((x: any) => x.item === "application") || {}).data || {};
+    const sent = bg && ["submitted", "approved"].includes(bg.status), signed = sent && Array.isArray(bg.signers) ? bg.signers.filter((x: any) => x && x.name) : [];
+    // the release goes along only when every caregiver signed it here; a family from Binti needs its signed copy on file instead
+    const need = M.hhSecond ? (M.hhSecond === "Yes" ? 2 : 1) : a.name2 ? 2 : 1;
+    const signers = new Set(signed.map((x: any) => String(x.role || x.name))).size >= need ? signed : [];
+    if (!sent || (!signers.length && !((bg.data || {}).carried_over && (bg.files || []).length))) return json({ error: "Every caregiver needs to sign the background check consent and release first. This can be sent once they have. If they signed in Binti, attach that copy with Done in Binti." }, 409);
+    const extra = [...new Set((Array.isArray(b.cc) ? b.cc : []).map((x: any) => String(x || "").trim().toLowerCase()).filter(Boolean))] as string[];
+    const bad = extra.filter((x) => !okAddr(x)); if (bad.length) return json({ error: "Please check this address: " + bad.join(", ") }, 400);
+    if (extra.length > 15) return json({ error: "Please copy 15 people or fewer." }, 400);
+    const { data: who } = await sb.from("approved_people").select("full_name").eq("email", caller).limit(1);
+    const family = couple(a), address = M.hhStreet ? [M.hhStreet, M.hhCity, "TX " + (M.hhZip || "")].filter(Boolean).join(", ").trim() : "";
+    const m = agencyMail({ transfer, agency: ag.name, contact: ag.contact_name || "", family, address, sender: (who && who[0] && who[0].full_name) || "Benevolent House", title: STAFF_TITLE[caller] || "", release: signers.length > 0, sentOn: reminder ? longDate(new Date(prior.sent_at).toLocaleDateString("en-CA", { timeZone: "America/Chicago" })) : undefined });
+    const cc = [CEO, ...extra.filter((x) => x !== CEO && x !== ag.contact_email)];   // Ms. Orr is always first and never optional
+    const attName = signers.length ? "Release of Information.pdf" : "", content = signers.length ? await releasePdf(family, address, signers) : "";
+    if (b.preview === true) return json({ subject: m.subject, html: m.html, to: ag.contact_email, cc, attachment: attName, pdf: content });
+    if (transfer && !reminder && b.told !== true) return json({ error: "Check the box that the family has told their current agency." }, 400);
+    const msg: any = { from: "Benevolent House <welcome@notify.benevolenthouse.org>", to: [ag.contact_email], cc, bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: m.subject, html: m.html, text: m.text };
+    if (content) msg.attachments = [{ filename: attName, content }];
+    // hold the request first, so two clicks can never send two emails
+    let rowId = prior ? prior.id : null;
+    const name = (who && who[0] && who[0].full_name) || caller;
+    const back = moved ? { sent_to: prior.sent_to, sent_at: prior.sent_at, got_request_on: prior.got_request_on, sent_name: prior.sent_name, reminders: prior.reminders, reminded_at: prior.reminded_at } : null;
+    if (moved) {
+      const { data: hit } = await sb.from("applicant_agency_requests").update({ sent_to: [ag.contact_email, ...cc], sent_at: new Date().toISOString(), got_request_on: today, sent_name: name, reminders: 0, reminded_at: null }).eq("id", prior.id).eq("sent_at", prior.sent_at).select("id");
+      if (!hit || !hit.length) return json({ error: "This request was already sent." }, 409);
+    } else if (!reminder) {
+      const { data: row, error } = await sb.from("applicant_agency_requests").insert({ agency_id: ag.id, applicant_id: a.id, kind, sent_name: name, sent_to: [ag.contact_email, ...cc], got_request_on: today }).select("id").single();
+      if (error) return json({ error: "This request was already sent." }, 409); rowId = row.id;
+    }
+    if (reminder) {   // claim this reminder first, so two clicks send one email
+      let q = sb.from("applicant_agency_requests").update({ reminders: (prior.reminders || 0) + 1, reminded_at: new Date().toISOString() }).eq("id", rowId).eq("reminders", prior.reminders || 0);
+      const { data: hit } = await q.select("id"); if (!hit || !hit.length) return json({ error: "A reminder already went out today." }, 409);
+    }
+    const undo = async () => { if (reminder) await sb.from("applicant_agency_requests").update({ reminders: prior.reminders || 0, reminded_at: prior.reminded_at || null }).eq("id", rowId); else if (back) await sb.from("applicant_agency_requests").update(back).eq("id", rowId); else await sb.from("applicant_agency_requests").delete().eq("id", rowId); };
+    let res: Response;
+    // the key makes the mail service ignore a repeat of the same email on the same day, even if its first answer was lost
+    const idem = ["agency", ag.id, kind, reminder ? "r" + (prior.reminders || 0) : "first", ag.contact_email, today].join("-").slice(0, 250);
+    try { res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", "Idempotency-Key": idem }, body: JSON.stringify(msg) }); }
+    catch (_) { await undo(); return json({ error: "The email could not be sent. Please try again." }, 502); }
+    await logMail(sb, { ...msg, attachments: undefined, att_names: attName ? [attName] : [], lock_resend: true }, res, "agency-request", "applicant:" + a.id, false);
+    if (!res.ok) { await undo(); return json({ error: "The email could not be sent. Please try again." }, 502); }
     return json({ sent: true });
   }
 
@@ -491,6 +608,8 @@ Deno.serve(async (req) => {
       for (const v of wait || []) {
         const { data: a } = await sb.from("applicants").select("*").eq("id", v.applicant_id).maybeSingle();
         if (!a || !Object.keys(STAGE).includes(a.stage)) continue;
+        const itemOf = ({ household: "household_q", adult_child: "adult_q" } as Record<string, string>)[v.kind];
+        if (itemOf && (await naItems(sb, a.id)).includes(itemOf)) continue;   // staff marked this not applicable
         const m = inviteMail(v, a, true);
         const res = await sendMail(sb, key, { from: FROM, to: [v.email], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: m.subject, html: m.html, text: m.text }, "applicant-reminder", "applicant:" + a.id);
         if (res.ok) { reminded++; await sb.from("applicant_invites").update({ reminded_at: new Date().toISOString() }).eq("id", v.id); }
@@ -562,8 +681,11 @@ Deno.serve(async (req) => {
 
         const { data: its } = await sb.from("applicant_items").select("item,status,data").eq("applicant_id", a.id).in("item", ["application", "household_today", "hmbgc"]);
         const M: any = {}; for (const r of its || []) if (r.item !== "hmbgc") Object.assign(M, r.data || {});
-        const ppl = (M.hhOthersGate === "Yes" && Array.isArray(M.hhMembers) ? M.hhMembers : []).concat(M.hhVisitorsGate === "Yes" && Array.isArray(M.hhVisitors) ? M.hhVisitors : []).filter((r: any) => r && r.name && r.dob && r.relation !== "Foster child");
+        const ppl = (M.hhOthersGate === "Yes" && Array.isArray(M.hhMembers) ? M.hhMembers : []).concat(M.hhVisitorsGate === "Yes" && Array.isArray(M.hhVisitors) ? M.hhVisitors.filter(Boolean).map((x: any) => ({ ...x, visitor: true })) : []).filter((r: any) => r && r.name && r.dob && r.relation !== "Foster child");
+        const { data: nap } = await sb.from("applicant_na").select("person,was").eq("applicant_id", a.id).eq("item", "hmbgc").is("undone_at", null);
+        const skip = new Set((nap || []).map((x: any) => String(x.person).trim().toLowerCase() + "|" + x.was));
         for (const r of ppl) for (const m of [14, 18]) {
+          if (skip.has(String(r.name).trim().toLowerCase() + "|" + (r.visitor ? "visitor|" : "member|") + r.dob)) continue;   // staff marked this person not applicable
           const bd = String(Number(String(r.dob).slice(0, 4)) + m) + String(r.dob).slice(4, 10);
           if (bd < today || bd > horizon) continue;
           const { error: fe } = await sb.from("applicant_birthday_flags").insert({ applicant_id: a.id, person: String(r.name).trim(), milestone: m, birthday: bd });
@@ -589,9 +711,11 @@ Deno.serve(async (req) => {
       const { data: apps } = await sb.from("applicants").select("id,home_label,stage").in("stage", Object.keys(STAGE));
       const ids = (apps || []).map((x: any) => x.id); const lab: Record<string, string> = {}; (apps || []).forEach((x: any) => lab[x.id] = x.home_label);
       const waits: { what: string; since: string }[] = []; const bgLate: { what: string; since: string }[] = [];
+      const NA: Record<string, string[]> = {}; const agLate: { what: string; since: string }[] = [];
+      for (const id of ids) { NA[id] = await naItems(sb, id); }
       if (ids.length) {
         const { data: its } = await sb.from("applicant_items").select("applicant_id,item,submitted_at").eq("status", "submitted").in("applicant_id", ids);
-        for (const r of its || []) if (!String(r.item).startsWith("lead_")) waits.push({ what: `${lab[r.applicant_id]}: ${r.item.replace(/^up_/, "").replace(/_/g, " ")}`, since: r.submitted_at });
+        for (const r of its || []) if (!String(r.item).startsWith("lead_") && !NA[r.applicant_id].includes(r.item)) waits.push({ what: `${lab[r.applicant_id]}: ${r.item.replace(/^up_/, "").replace(/_/g, " ")}`, since: r.submitted_at });
         const { data: vs } = await sb.from("applicant_visits").select("applicant_id,kind,updated_at").eq("status", "family").in("applicant_id", ids);
         for (const r of vs || []) waits.push({ what: `${lab[r.applicant_id]}: ${r.kind === "final" ? "final walk-through" : "walk-through"} times to confirm`, since: r.updated_at });
       }
@@ -599,12 +723,20 @@ Deno.serve(async (req) => {
       // item is in Haddie's morning email, and after two it is shared with Ms. Orr.
       if (ids.length) {
         const { data: bg } = await sb.from("applicant_items").select("applicant_id,item,status,signers,bgc_alerted_at").in("item", ["bgc", "hmbgc"]).in("status", ["submitted", "approved"]).is("bgc_requested_at", null).in("applicant_id", ids);
-        for (const r of bg || []) {
+        for (const r of (bg || []).filter((x: any) => !NA[x.applicant_id].includes(x.item))) {
           if (!r.bgc_alerted_at) { const { data: a } = await sb.from("applicants").select("*").eq("id", r.applicant_id).maybeSingle(); if (a) await bgcAlert(sb, key, a, r); continue; }
           if (bizDays(r.bgc_alerted_at) < 1) continue;
-          const w = { what: `${lab[r.applicant_id]}: background checks to submit (${r.item === "hmbgc" ? "others in the home" : "caregivers"})`, since: r.bgc_alerted_at };
+          const w = { what: `${lab[r.applicant_id]}: background checks to submit (${r.item === "hmbgc" ? "household members and visitors" : "caregivers"})`, since: r.bgc_alerted_at };
           waits.push(w); if (bizDays(r.bgc_alerted_at) >= 2) bgLate.push(w);
         }
+      }
+      // Dec 21, 2026: a prior agency's records are due by the 10th day after it receives our request
+      if (ids.length) {
+        const { data: rq } = await sb.from("applicant_agency_requests").select("applicant_id,agency_id,got_request_on").is("received_on", null).in("applicant_id", ids);
+        const { data: ags } = (rq || []).length ? await sb.from("applicant_agencies").select("id,name").in("id", rq!.map((x: any) => x.agency_id)) : { data: [] };
+        for (const r of rq || []) { const due = addDays(r.got_request_on, 10); if (due >= todayChicago()) continue;
+          const w = { what: `${lab[r.applicant_id]}: records from ${((ags || []).find((x: any) => x.id === r.agency_id) || { name: "the prior agency" }).name} were due ${longDate(due)} (send a reminder)`, since: due + "T12:00:00Z" };
+          waits.push(w); agLate.push(w); }
       }
       const { data: ccs } = await sb.from("childcare_requests").select("home_label,submitted_at").eq("status", "submitted");
       for (const r of ccs || []) waits.push({ what: `${r.home_label}: child care request`, since: r.submitted_at });
@@ -620,7 +752,8 @@ Deno.serve(async (req) => {
         await sendMail(sb, key, { from: FROM, to: [CMS], subject: STAR + `${waits.length} ${waits.length === 1 ? "item is" : "items are"} waiting for your review`, html, text: waits.map((w) => w.what).join("\n") + "\n" + BOARD }, "review-digest", "digest");
       }
       if (bgLate.length) extra.push(`<p style="margin:0 0 8px 0"><b>Background checks not yet submitted (2 or more business days):</b></p><ul style="margin:0 0 16px 0;padding-left:20px">${bgLate.map((w) => `<li>${esc(w.what)} (${bizDays(w.since)} business days)</li>`).join("")}</ul>`);
-      const late = waits.filter((w) => bizDays(w.since) > 3 && !bgLate.includes(w));
+      if (agLate.length) extra.push(`<p style="margin:0 0 8px 0"><b>Prior agency records past due:</b></p><ul style="margin:0 0 16px 0;padding-left:20px">${agLate.map((w) => `<li>${esc(w.what)}</li>`).join("")}</ul>`);
+      const late = waits.filter((w) => bizDays(w.since) > 3 && !bgLate.includes(w) && !agLate.includes(w));
       if (late.length) extra.push(`<p style="margin:0 0 8px 0"><b>Waiting more than 3 business days for review:</b></p><ul style="margin:0 0 16px 0;padding-left:20px">${late.map((w) => `<li>${esc(w.what)} (${bizDays(w.since)} business days)</li>`).join("")}</ul>`);
       const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
       const { data: hs } = await sb.from("help_requests").select("name,email,home_label,message").eq("status", "open").gt("created_at", since);
@@ -629,7 +762,7 @@ Deno.serve(async (req) => {
       const soon = addDays(todayChicago(), 30);
       const { data: ex } = await sb.from("home_expirations").select("*").is("renewed_by", null).is("reminded_at", null).lte("expires_on", soon).limit(100);
       const byFam: Record<string, any[]> = {};
-      for (const e of ex || []) { const k = e.home_label ? "h:" + e.home_label : "a:" + e.applicant_id; (byFam[k] = byFam[k] || []).push(e); }
+      for (const e of ex || []) { if (e.applicant_id && !e.home_label && (await naItems(sb, e.applicant_id)).includes(e.item)) continue; const k = e.home_label ? "h:" + e.home_label : "a:" + e.applicant_id; (byFam[k] = byFam[k] || []).push(e); }
       for (const k of Object.keys(byFam)) {
         let to: string[] = [], hiName = "", link = "https://portal.benevolenthouse.org/documents/";
         if (k.startsWith("h:")) { const { data: ppl } = await sb.from("approved_people").select("email").eq("home_label", k.slice(2)).eq("active", true).eq("access", "caregiver"); to = (ppl || []).map((x: any) => x.email); hiName = k.slice(2); }

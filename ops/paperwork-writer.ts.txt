@@ -242,9 +242,26 @@ Deno.serve(async (req) => {
       const more = bq2.map((x: any) => x.applicant_id).filter((x: string) => !A.has(x));
       if (more.length) { const { data: ap2 } = await sb.from("applicants").select("id,home_label,name1,name2,stage").in("id", [...new Set(more)]); (ap2 || []).forEach((x: any) => A.set(x.id, x)); }
       const submissions = bq2.filter((x: any) => A.get(x.applicant_id)).map((x: any) => ({ part: "submission", applicant_id: x.applicant_id, item: x.item, files: x.bgc_req_files, reviewed_at: x.bgc_requested_at, submitted_on: x.bgc_requested_on, family: A.get(x.applicant_id) }));
-      return json({ today: ymd(), submissions, file: (it || []).filter((x: any) => (x.files || []).length && A.get(x.applicant_id) && !["withdrawn", "denied"].includes((A.get(x.applicant_id) as any).stage)).map((x: any) => ({ ...x, family: A.get(x.applicant_id) })) });
+      // Dec 21, 2026: staff documents (kinship assessment, prior agency records, other), each with the subfolder it belongs in
+      const { data: dq } = await sb.from("applicant_docs").select("id,applicant_id,kind,title,received_on,files,uploaded_at").is("filed_at", null).is("removed_at", null).order("id").limit(50);
+      const dm = [...new Set((dq || []).map((x: any) => x.applicant_id).filter((x: string) => !A.has(x)))];
+      if (dm.length) { const { data: ap3 } = await sb.from("applicants").select("id,home_label,name1,name2,stage").in("id", dm); (ap3 || []).forEach((x: any) => A.set(x.id, x)); }
+      const SUB: Record<string, string> = { kinship: "Kinship assessment", agency: "Prior agency records", other: "Other documents" };
+      const documents = (dq || []).filter((x: any) => A.get(x.applicant_id)).map((x: any) => ({ part: "document", applicant_id: x.applicant_id, item: String(x.id), files: x.files, reviewed_at: x.uploaded_at, subfolder: SUB[x.kind], title: x.title, received_on: x.received_on, family: A.get(x.applicant_id) }));
+      return json({ today: ymd(), submissions, documents, file: (it || []).filter((x: any) => (x.files || []).length && A.get(x.applicant_id) && !["withdrawn", "denied"].includes((A.get(x.applicant_id) as any).stage)).map((x: any) => ({ ...x, family: A.get(x.applicant_id) })) });
     }
     if (a === "ap_file" || a === "ap_filed") {
+      if (b.part === "document") {
+        const { data: d } = await sb.from("applicant_docs").select("id,files,uploaded_at,filed_at,removed_at").eq("id", Number(b.item) || 0).eq("applicant_id", String(b.applicant_id || "")).maybeSingle();
+        if (!d || d.filed_at || d.removed_at || String(d.uploaded_at) !== String(b.reviewed_at || "")) return json({ error: "That document is not waiting to be saved." }, 409);
+        if (a === "ap_file") {
+          const path = String(b.path || ""); if (!(d.files || []).includes(path)) return json({ error: "not allowed" }, 403);
+          const { data, error } = await sb.storage.from("applicants").download(path); if (error || !data) return json({ error: "could not open" }, 404);
+          return json({ path, type: data.type, content: b64(new Uint8Array(await data.arrayBuffer())) });
+        }
+        const { error } = await sb.from("applicant_docs").update({ filed_at: new Date().toISOString(), filed_where: String(b.where || "").slice(0, 500) }).eq("id", d.id).is("filed_at", null);
+        return error ? json({ error: error.message }, 409) : json({ saved: true });
+      }
       const sub = b.part === "submission";
       const { data: r0 } = await sb.from("applicant_items").select("files,status,reviewed_at,filed_at,bgc_req_files,bgc_requested_at,bgc_req_filed_at").eq("applicant_id", String(b.applicant_id || "")).eq("item", String(b.item || "")).maybeSingle();
       const r: any = r0 && (sub ? { files: r0.bgc_req_files, status: r0.bgc_requested_at ? "approved" : "", reviewed_at: r0.bgc_requested_at, filed_at: r0.bgc_req_filed_at } : r0);

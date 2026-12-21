@@ -146,7 +146,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
 <script src="/help.js" defer></script>
-<script src="ap-items.js?v=20261221b"></script>
+<script src="ap-items.js?v=20261221c"></script>
 <script src="ap-q.js"></script>
 <script src="/resources.js"></script>
 <script src="/guide.js?v=20261220"></script>
@@ -155,7 +155,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const {ITEMS,STAGES,DOCS,AGREEMENTS,esc,OFFICE}=AP;
 const app=$("#app");
 const AS=(new URLSearchParams(location.search).get("as")||"").trim();let PREVIEW=false;
-let ME=null,REC=null,ROWS={},INV=[],VIS={},EXPS=[],CUR=null,SIGS={},FILES=[],BUSY=false,DIRTY=false,SAVET=null;
+let ME=null,REC=null,NAF=[],ROWS={},INV=[],VIS={},EXPS=[],CUR=null,SIGS={},FILES=[],BUSY=false,DIRTY=false,SAVET=null;
 const sb=()=>BHC.client();
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),3400)}
 const fmtD=s=>{if(!s)return "";const p=String(s).slice(0,10).split("-");return p.length===3?p[1]+"/"+p[2]+"/"+p[0]:s};
@@ -170,10 +170,12 @@ function ageOn(dob){if(!dob)return null;const d=new Date(dob+"T12:00:00"),n=new 
 function ctx(){const M=merged();const v=k=>M[k];
  const second=M.hhSecond?M.hhSecond==="Yes":!!REC.name2;
  const names=[M.cg1Name||REC.name1,second?(M.cg2Name||REC.name2||"Second caregiver"):null].filter(Boolean);
- const hm=(Array.isArray(M.hhMembers)&&M.hhOthersGate==="Yes"?M.hhMembers:[]).concat(Array.isArray(M.hhVisitors)&&M.hhVisitorsGate==="Yes"?M.hhVisitors:[]).filter(r=>r&&r.name&&r.relation!=="Foster child"&&(ageSoon(r.dob)==null||ageSoon(r.dob)>=14)).map(r=>({name:r.name,dob:r.dob,minor:ageSoon(r.dob)!=null&&ageSoon(r.dob)<18}));
+ const hm=(Array.isArray(M.hhMembers)&&M.hhOthersGate==="Yes"?M.hhMembers:[]).concat(Array.isArray(M.hhVisitors)&&M.hhVisitorsGate==="Yes"?M.hhVisitors.map(x=>x&&Object.assign({},x,{visitor:true})):[]).filter(r=>r&&r.name&&r.relation!=="Foster child"&&(ageSoon(r.dob)==null||ageSoon(r.dob)>=14)).map((r,i)=>({name:r.name,dob:r.dob,was:(r.visitor?"visitor|":"member|")+(r.dob||""),n:i+1,visitor:!!r.visitor,minor:ageSoon(r.dob)!=null&&ageSoon(r.dob)<18}))
+  .filter(m=>!NAF.some(x=>x.item==="hmbgc"&&low(x.person)===low(m.name)&&x.was===m.was));   /* staff marked this person not applicable; n keeps everyone else's saved answers in place */
  return {rec:REC,M,v,second,names,hm}}
 const first=n=>String(n||"").trim().split(/\s+/)[0]||"";
-function famItems(){const A=ctx();return AP.familyItems(A)}
+function famItems(){const A=ctx();return AP.familyItems(A).filter(i=>!NAF.some(x=>x.item===i.key&&!x.person))}
+function low(s){return String(s||"").trim().toLowerCase()}
 const MYROLE=()=>!ME||!REC?null:ME.email===REC.email?"Caregiver 1":ME.email===REC.email2?"Caregiver 2":null;
 function signedRoles(k){const r=ROWS[k];return r&&r.status==="signing"?(r.signers||[]).map(x=>x.role):[]}
 function awaitsMe(k){const r=ROWS[k];const me=MYROLE();return !!(r&&r.status==="signing"&&me&&!signedRoles(k).includes(me))}
@@ -248,6 +250,7 @@ async function load(){
  REC=rec;PREVIEW=!!AS&&rec.email!==ME.email&&rec.email2!==ME.email;
  const{data:rows}=await sb().from("applicant_items").select("*").eq("applicant_id",REC.id);ROWS={};(rows||[]).forEach(r=>ROWS[r.item]=r);
  await loadInv();await loadVis();
+ try{const{data:na}=await sb().rpc("ap_my_na",{p_id:PREVIEW?REC.id:null});NAF=na||[]}catch(e){NAF=[]}
  if(!PREVIEW){try{const{data:ls}=await sb().rpc("ap_my_lead_status");(ls||[]).forEach(x=>ROWS[x.item]={item:x.item,status:x.status,data:{},files:[]})}catch(e){}}
  if(PREVIEW)$("#pv").innerHTML=`<div class="preview"><div class="wrap"><b>Preview:</b> this is what ${esc(REC.home_label)} sees. Nothing can be signed or sent from here.</div></div>`;
  route()}
@@ -416,7 +419,7 @@ function resSummary(box){const now=new Date(),cur=now.getFullYear()*12+now.getMo
  return {ok,html,rows}}
 function onEdit(){DIRTY=true;applyShow();totals();liveLists();if(CUR&&CUR.kind==="form"&&!PREVIEW){clearTimeout(SAVET);SAVET=setTimeout(()=>saveDraft(false),5000)}}
 
-function people(sec,A){if(sec.who==="cg"){const nm=CUR&&CUR.key==="application"&&A.names.length<2?A.names.concat([REC.name2||"Second caregiver"]):A.names;return nm.map((n,i)=>({P:"cg"+(i+1),title:n,i}))}if(sec.who==="hm")return A.hm.map((m,i)=>({P:"hm"+(i+1),title:m.name,i,m}));return [{P:"",title:"",i:0}]}
+function people(sec,A){if(sec.who==="cg"){const nm=CUR&&CUR.key==="application"&&A.names.length<2?A.names.concat([REC.name2||"Second caregiver"]):A.names;return nm.map((n,i)=>({P:"cg"+(i+1),title:n,i}))}if(sec.who==="hm")return A.hm.map((m,i)=>({P:"hm"+m.n,title:m.name,i,m}));return [{P:"",title:"",i:0}]}
 function renderSection(it,sec,si,A,D,ro){let h="";people(sec,A).forEach(pp=>{
   h+=`<section class="sec" ${pp.P==="cg2"?'data-p="cg2"':""}>${sec.t?`<h2>${esc(sec.t)}</h2>`:""}${pp.title&&sec.who!=="hh"?`<span class="who">${sec.who==="hm"?"":"For "}${esc(pp.title)}</span>`:""}${sec.intro?`<p class="intro">${esc(sec.intro)}</p>`:""}`;
   let buf=[];const flush=()=>{if(!buf.length)return;for(let i=0;i<buf.length;i++){const a=buf[i],b=buf[i+1];if(isShort(a[0])&&b&&isShort(b[0])){h+=`<div class="row"><div>${b?fieldHtml(a[0],a[1],a[2],ro):""}</div><div>${fieldHtml(b[0],b[1],b[2],ro)}</div></div>`;i++}else h+=fieldHtml(a[0],a[1],a[2],ro)}buf=[]};
@@ -425,7 +428,7 @@ function renderSection(it,sec,si,A,D,ro){let h="";people(sec,A).forEach(pp=>{
    if(v==null&&sec.who==="cg"&&f[0]==="Name")v=A.names[pp.i];
    if(!v&&it.key==="bgc"&&(f[0]==="Cell"||f[0]==="Email")){const ap=(ROWS.application&&ROWS.application.data)||{};v=ap[k]||(f[0]==="Cell"?(pp.i===0?REC.phone:null):(pp.i===0?REC.email:REC.email2))}
    if(v==null&&it.key==="agreements"){if(f[0]==="agEmail")v=REC.email;if(f[0]==="agText")v=A.M.cg1Cell||REC.phone}
-   if(v==null&&f[0]==="hhCounty"&&REC.county!=="Other")v=REC.county;if(v==null&&f[0]==="Address"&&(it.key==="bgc"||it.key==="hmbgc")){const M=A.M||{};const ad=[M.hhStreet,M.hhCity,[M.hhState||"TX",M.hhZip].filter(Boolean).join(" ")].filter(Boolean).join(", ");if(M.hhStreet)v=ad}
+   if(v==null&&f[0]==="hhCounty"&&REC.county!=="Other")v=REC.county;if(v==null&&f[0]==="Address"&&(it.key==="bgc"||it.key==="hmbgc")){const M=A.M||{};const ad=[M.hhStreet,M.hhCity,[M.hhState||"TX",M.hhZip].filter(Boolean).join(" ")].filter(Boolean).join(", ");if(M.hhStreet&&!(pp.m&&pp.m.visitor))v=ad}
    const show=f[5]&&f[5].show?(sec.who==="hh"||/^hh/.test(f[5].show)?f[5].show:pp.P+f[5].show):"";buf.push([f,k,{v,show,P:pp.P}])});
   flush();h+=`</section>`});return h}
 const isShort=f=>["text","tel","email","date","number","money","select","ssn","digits"].includes(f[2])&&f[1].length<52&&!(f[5]&&(f[5].help||f[5].show));
