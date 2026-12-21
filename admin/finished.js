@@ -4,7 +4,7 @@
 (function(){
 "use strict";
 let ROWS=null,LOGS={},RUN=null,ERR="",tab="",seq=0,timer=null;
-const c=()=>BHC.client();const ttl=x=>{const k=CAT.find(z=>z.code===x.course_code);return k?k.title:x.course_title||x.course_code};
+const c=()=>BHC.client();const ttl=x=>{const i=(window.CERT_INFO||{})[x.course_code];if(i&&i.head&&!/^(TST|T3C)/.test(x.course_code))return i.head;const k=CAT.find(z=>z.code===x.course_code);return k?k.title:x.course_title||x.course_code};
 const day=v=>window.BH_REMIND.ymd(new Date(v));
 const back=n=>{const[a,b,d]=day(Date.now()).split("-").map(Number);return new Date(Date.UTC(a,b-1,d-n,12)).toISOString().slice(0,10)};
 const time=v=>new Date(v).toLocaleTimeString("en-US",{timeZone:"America/Chicago",hour:"numeric",minute:"2-digit"});
