@@ -25,7 +25,7 @@ async function loadBase(force){
   c().from("paperwork").select("id,kind,home_label,placement_id,event_date,status,approved_at").neq("status","cancelled"),
   c().from("drive_sync_runs").select("finished_at").not("finished_at","is",null).order("finished_at",{ascending:false}).limit(1)]);
  if(p.error)throw p.error;PLS=p.data||[];TOPS=t.error?[]:(t.data||[]);LINKS=l.error?[]:(l.data||[]);PW=w.error?[]:(w.data||[]);LAST=r.data&&r.data[0]?r.data[0].finished_at:null}
-const CHILD_ROOTS=["active_clients","discharged_clients"],HOME_ROOTS=["homes_active","homes_inactive","homes_closed"];
+const CHILD_ROOTS=["active_clients","discharged_clients"],HOME_ROOTS=["homes_prospective","homes_active","homes_inactive","homes_closed"];
 /* a name in either order ("Lee, Salem" or "Salem Lee") gives the same key */
 const nkey=n=>String(n||"").toLowerCase().replace(/&/g," ").split(/[^a-z0-9']+/).map(w=>w.replace(/'/g,"")).filter(Boolean).sort().join(" ");
 /* one entry per child, built from placements; a child placed twice keeps one record, even if one entry lacks a birth date */
@@ -46,7 +46,7 @@ const words=s=>String(s||"").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 const hasRun=(ws,target)=>{for(let i=0;i<ws.length;i++){let acc="";for(let k=i;k<ws.length;k++){acc+=ws[k];if(acc===target)return true;if(acc.length>=target.length)break}}return false};
 function homeFolder(x){const ln=LINKS.find(l=>l.kind==="home"&&l.subject===x.home);if(ln)return Object.assign({},TOPS.find(t=>t.id===ln.top_id)||{id:ln.top_id,top_title:x.home,root:"homes_active"},{confirmed:true});
  const lw=words(x.home);const people=(x.people||[]).map(a=>words(a.full_name));const lasts=people.map(w=>w[w.length-1]).filter(Boolean),firsts=people.map(w=>w[0]).filter(Boolean);
- const want=x.standing==="Inactive"?"homes_inactive":(x.standing==="Closed"||x.standing==="Withdrawn")?"homes_closed":"homes_active";
+ const want=x.standing==="Applicant"?"homes_prospective":x.standing==="Inactive"?"homes_inactive":(x.standing==="Closed"||x.standing==="Withdrawn")?"homes_closed":"homes_active";
  const scored=TOPS.filter(t=>HOME_ROOTS.includes(t.root)).map(t=>{const sur=norm(String(t.top_title).split(",")[0]);let s=0;
   if(sur&&(hasRun(lw,sur)||lasts.includes(sur)))s+=10;else return null;
   const tw=words(t.top_title);firsts.forEach(f=>{if(f&&tw.includes(f))s+=3});if(t.root===want)s+=2;return{t,s}}).filter(Boolean).sort((a,b)=>b.s-a.s);
@@ -92,7 +92,7 @@ const synced=()=>LAST?`Updated from Google Drive ${esc(new Date(LAST).toLocaleSt
 const howto=`Documents open in Google Drive, where you edit them as always. Something saved today shows here after the next update; use Open the Drive folder to see it now.`;
 const DRIVETIP="Opens in Google Drive. If Drive asks, sign in to the Benevolent House Drive account.";
 function pickerHtml(kind,subject,roots,cands,uid){const opts=(cands&&cands.length?cands:TOPS.filter(t=>roots.includes(t.root))).slice().sort((a,b)=>String(a.top_title).localeCompare(String(b.top_title)));
- const lab={active_clients:"Active Clients",discharged_clients:"Discharged Clients",homes_active:"Active homes",homes_inactive:"Inactive homes",homes_closed:"Closed homes"};
+ const lab={active_clients:"Active Clients",discharged_clients:"Discharged Clients",homes_prospective:"Prospective homes",homes_active:"Active homes",homes_inactive:"Inactive homes",homes_closed:"Closed homes"};
  return`<div class="ff-pick noprint"><label for="ffp${uid}">${cands&&cands.length?"More than one Drive folder could be this "+(kind==="home"?"family's":"child's")+". Choose the right one.":"Choose this "+(kind==="home"?"family's":"child's")+" Drive folder"}</label><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="ffp${uid}" style="flex:1 1 260px;max-width:460px"><option value="">Choose a folder</option>${opts.map(t=>`<option value="${esc(t.id)}">${esc(t.top_title)} (${esc(lab[t.root]||"")})</option>`).join("")}</select><button class="btn sm" id="ffs${uid}">Use this folder</button></div></div>`}
 function wirePicker(kind,subject,uid,after){const b=$("#ffs"+uid);if(!b)return;b.onclick=async()=>{const v=$("#ffp"+uid).value;if(!v){toast("Choose a folder first");return}b.disabled=true;
  const{error}=await c().from("drive_links").upsert({kind,subject,top_id:v,set_at:new Date().toISOString()},{onConflict:"kind,subject"});b.disabled=false;if(error){toast(error.message);return}

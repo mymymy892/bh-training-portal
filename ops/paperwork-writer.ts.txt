@@ -213,6 +213,25 @@ Deno.serve(async (req) => {
     if (a === "cn_open") { const { data, error } = await sb.from("case_notes").select("visit_id,draft,child,home,visit_date,report,decision,change_kind,decision_note,decided_at,decided_name,posted_at").is("done_at", null).order("posted_at"); return error ? json({ error: error.message }, 500) : json({ open: data || [] }); }
     if (a === "cn_done") { if (!Number.isInteger(Number(b.draft)) || !b.visit_id) return json({ error: "visit_id and draft are required" }, 400);
       const { data, error } = await sb.from("case_notes").update({ done_at: new Date().toISOString(), done_how: String(b.how || "").slice(0, 200) }).eq("visit_id", String(b.visit_id)).lte("draft", Number(b.draft)).is("done_at", null).select("draft"); return error ? json({ error: error.message }, 500) : json({ saved: true, closed: (data || []).length }); }
+    // Dec 20, 2026 (Ms. Orr): approved applicant documents are saved to the family's Drive folder (drive-v2.sql)
+    if (a === "ap_queue") {
+      const { data: it, error: iE } = await all(() => sb.from("applicant_items").select("applicant_id,item,files,reviewed_at,reviewed_name,submitted_at").eq("status", "approved").is("filed_at", null).order("applicant_id").order("item")); if (iE) throw iE;
+      const ids = [...new Set((it || []).filter((x: any) => (x.files || []).length).map((x: any) => x.applicant_id))];
+      const { data: ap, error: aE } = ids.length ? await sb.from("applicants").select("id,home_label,name1,name2,stage").in("id", ids) : { data: [], error: null }; if (aE) throw aE;
+      const A = new Map((ap || []).map((x: any) => [x.id, x]));
+      return json({ today: ymd(), file: (it || []).filter((x: any) => (x.files || []).length && A.get(x.applicant_id) && !["withdrawn", "denied"].includes((A.get(x.applicant_id) as any).stage)).map((x: any) => ({ ...x, family: A.get(x.applicant_id) })) });
+    }
+    if (a === "ap_file" || a === "ap_filed") {
+      const { data: r } = await sb.from("applicant_items").select("files,status,reviewed_at,filed_at").eq("applicant_id", String(b.applicant_id || "")).eq("item", String(b.item || "")).maybeSingle();
+      if (!r || r.status !== "approved" || r.filed_at || String(r.reviewed_at) !== String(b.reviewed_at || "")) return json({ error: "That item is not waiting to be saved." }, 409);
+      if (a === "ap_file") {
+        const path = String(b.path || ""); if (!(r.files || []).includes(path)) return json({ error: "not allowed" }, 403);
+        const { data, error } = await sb.storage.from("applicants").download(path); if (error || !data) return json({ error: "could not open" }, 404);
+        return json({ path, type: data.type, content: b64(new Uint8Array(await data.arrayBuffer())) });
+      }
+      const { error } = await sb.from("applicant_items").update({ filed_at: new Date().toISOString(), filed_where: String(b.where || "").slice(0, 500) }).eq("applicant_id", String(b.applicant_id)).eq("item", String(b.item)).eq("status", "approved").is("filed_at", null);
+      return error ? json({ error: error.message }, 409) : json({ saved: true });
+    }
     const id = Number(b.id), { data: w } = await sb.from("paperwork").select("*").eq("id", id || 0).maybeSingle();
     const open = w && !w.flag_at && ((w.rebuild_at && ["submitted", "approved"].includes(w.status)) || w.status === "needs_info" || (w.status === "writing" && !w.file_path) || (["approved", "on_file"].includes(w.status) && !w.filed_at));
     if (!open) return json({ error: "That document is not waiting for the writer." }, 404);
