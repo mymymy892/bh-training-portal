@@ -259,6 +259,21 @@ Deno.serve(async (req) => {
         : await sb.from("applicant_items").update({ filed_at: new Date().toISOString(), filed_where: String(b.where || "").slice(0, 500) }).eq("applicant_id", String(b.applicant_id)).eq("item", String(b.item)).eq("status", "approved").is("filed_at", null);
       return error ? json({ error: error.message }, 409) : json({ saved: true });
     }
+    // Dec 21, 2026 (Ms. Orr): home verification reports (Agency Home Report) are saved to the family's Drive folder (class-updates-v2.sql)
+    if (a === "class_queue") {
+      const { data: cr, error } = await sb.from("class_reports").select("id,home_label,kind,event_date,class_on,path,name,up_name,up_at").not("path", "is", null).is("filed_at", null).order("up_at").limit(20); if (error) throw error;
+      const { data: ln } = await sb.from("drive_links").select("subject,top_id").eq("kind", "home"); const L = new Map((ln || []).map((x: any) => [x.subject, x.top_id]));
+      const hs = [...new Set((cr || []).map((x: any) => x.home_label))], { data: pp } = hs.length ? await sb.from("approved_people").select("home_label,full_name").eq("access", "caregiver").in("home_label", hs) : { data: [] };
+      return json({ today: ymd(), file: (cr || []).map((x: any) => ({ ...x, folder_id: L.get(x.home_label) || null, caregivers: (pp || []).filter((p: any) => p.home_label === x.home_label).map((p: any) => p.full_name) })) });
+    }
+    if (a === "class_file" || a === "class_filed") {
+      const { data: r } = await sb.from("class_reports").select("id,path,filed_at").eq("id", Number(b.id) || 0).maybeSingle();
+      if (!r || !r.path || r.filed_at || r.path !== String(b.path || "")) return json({ error: "That report is not waiting to be saved." }, 409);
+      if (a === "class_file") { const { data, error } = await sb.storage.from("paperwork").download(r.path); if (error || !data) return json({ error: "could not open" }, 404);
+        return json({ path: r.path, type: data.type, content: b64(new Uint8Array(await data.arrayBuffer())) }); }
+      const { data: ok, error } = await sb.from("class_reports").update({ filed_at: new Date().toISOString(), filed_where: String(b.where || "").slice(0, 500) }).eq("id", r.id).eq("path", r.path).is("filed_at", null).select("id");
+      return error || !(ok || []).length ? json({ error: error ? error.message : "That report changed. It will come back on the next run." }, 409) : json({ saved: true });
+    }
     const id = Number(b.id), { data: w } = await sb.from("paperwork").select("*").eq("id", id || 0).maybeSingle();
     const open = w && !w.flag_at && ((w.rebuild_at && ["submitted", "approved"].includes(w.status)) || w.status === "needs_info" || (w.status === "writing" && !w.file_path) || (["approved", "on_file"].includes(w.status) && !w.filed_at));
     if (!open) return json({ error: "That document is not waiting for the writer." }, 404);
