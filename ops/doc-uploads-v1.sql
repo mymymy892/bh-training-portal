@@ -96,7 +96,8 @@ end $$;
 -- what the family sees about its own uploads
 create or replace function public.doc_mine() returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object('ikey', x.ikey, 'old_due', x.old_due, 'status', x.status, 'new_due', x.new_due, 'at', x.submitted_at, 'reason', x.reason)), '[]'::jsonb)
-  from (select distinct on (ikey) * from public.doc_uploads where home_key = public.my_home_key() and status <> 'replaced' order by ikey, id desc) x $$;
+  from (select distinct on (ikey) * from public.doc_uploads where home_key = public.my_home_key() and status <> 'replaced'
+    and not (status = 'accepted' and old_due is not null and new_due is not null and date_trunc('month', new_due) <= date_trunc('month', old_due)) order by ikey, id desc) x $$;
 -- staff add a document the family sent another way (text, email, in person); it goes on file right away
 create or replace function public.doc_add(p_ikey text, p_files text[], p_names text[], p_new_due date, p_note text) returns bigint language plpgsql security definer set search_path = public as $$
 declare d public.home_doc_dates; nid bigint; hl text;
@@ -143,7 +144,8 @@ end $$;
 -- codes only (no names), so the reminder emails stop asking for an item the family already sent
 create or replace function public.doc_upload_marks() returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_object_agg(md5(ikey||'|'||old_due::text), (submitted_at at time zone 'America/Chicago')::date), '{}'::jsonb)
-  from (select ikey, old_due, max(submitted_at) submitted_at from public.doc_uploads where old_due is not null and status in ('submitted','accepted') group by 1,2) x $$;
+  from (select ikey, old_due, max(submitted_at) submitted_at from public.doc_uploads where old_due is not null and status in ('submitted','accepted')
+    and (status = 'submitted' or new_due is null or date_trunc('month', new_due) > date_trunc('month', old_due)) group by 1,2) x $$;
 
 revoke execute on function public.doc_me(), public.doc_files_ok(text[],text), public.doc_due_ok(date), public.doc_send(text,text[],text[],date,text), public.doc_mine(), public.doc_add(text,text[],text[],date,text),
   public.doc_review(bigint,boolean,date,text), public.doc_note(text,text,text,text[],text[]), public.doc_note_end(bigint) from public, anon;
