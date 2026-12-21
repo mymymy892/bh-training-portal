@@ -604,7 +604,7 @@ function certHtml(r,p){const cc=CAT.find(x=>x.code===r.course_code)||{};let I=(w
  /* who signs: Haddie for Universal Human Trafficking, Christopher for everything else; Ms. Orr signs when the trainee is that signer */
  const TORR={n:"Tanya J. Orr",t:"Certified Trainer/LCPAA/Chief Executive Director",k:"sig_torr"};let S=(r.course_code==="HT"||r.course_code==="TST-Q")?{n:"Haddie Mashburn",t:"Certified Trainer/LCPAA/Case Manager Supervisor",k:"sig_haddie"}:{n:"Christopher R. Orr",t:I.sigTitle||"Certified Trainer/LCPAA/Chief Operating Officer",k:"sig_corr"};
  if((S.k==="sig_corr"&&isCOrr(p.full_name))||(S.k==="sig_haddie"&&isName(p.full_name,/^haddie( [a-z]\.?)? mashburn$/)))S=TORR;const sName=S.n,sTitle=S.t,sImg=SIGS[S.k]||"";
- const online=/^online/.test(I.kind);const d=new Date(r.completed_at);const ds=d.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
+ const d=new Date(r.completed_at);const ds=d.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
  const cols=(I.cols||[]).filter(c=>c[1]&&c[1].length);
  return `<div class="cert"><div class="ct-frame"><img src="../bh-logo.png" alt="" class="ct-wm"><div class="ct-in">
  <img src="../bh-logo.png" alt="" class="ct-logo"><div class="ct-org">BENEVOLENT HOUSE</div><div class="ct-tag">Licensed Child-Placing Agency &bull; Red Oak, Texas</div>
@@ -612,7 +612,7 @@ function certHtml(r,p){const cc=CAT.find(x=>x.code===r.course_code)||{};let I=(w
  <div class="ct-name">${esc(p.full_name)}</div><div class="ct-lab">${staffish?"Staff member":/^Contracted/.test((ap&&ap.caregiver_type)||p.caregiver_type||"")?"Contracted provider"+((ap&&ap.home_label)||p.home_label?" · "+esc((ap&&ap.home_label)||p.home_label):""):"Caregiver name"}</div>
  <div class="ct-has">has successfully completed ${esc(certHrs(r.hours))} of ${esc(I.kind)}</div>
  <div class="ct-head">${esc(I.head)}</div>${I.sub?`<div class="ct-sub">${esc(I.sub)}</div>`:""}${I.by?`<div class="ct-by">${esc(I.by)}</div>`:""}
- <div class="ct-on">${online?"completed on":"delivered on"} <b>${esc(ds)}</b></div>
+ <div class="ct-on">completed on <b>${esc(ds)}</b></div>
  <div class="ct-mid">${cols.length?`<div class="ct-cc">CONTENT COVERED</div><div class="ct-cols n${cols.length}">${cols.map(c=>`<div>${c[0]?`<h5>${esc(c[0])}</h5>`:`<h5>&nbsp;</h5>`}<ul>${c[1].map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`).join("")}</div>`:""}
  ${r.score!=null?`<div class="ct-kc"><span>Final Knowledge Check: <b>completed and passed</b></span><span>Score is recorded on the copy filed with Benevolent House.</span></div>`:""}</div>
  <div class="ct-bot"><div class="ct-addr">504 SH-342<br>Red Oak, TX 75154</div>${certSeal(d)}<div class="ct-sig">${sImg?`<img src="${esc(sImg)}" alt="">`:`<div class="ct-blank"></div>`}<b></b><strong>${esc(sName)}</strong><span>${esc(sTitle)}</span></div></div>

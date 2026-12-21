@@ -350,7 +350,7 @@ window.CERT_INFO={
 },
 "SP": {
 "head": "Suicide Prevention and Screening",
-"sub": "Ask Directly",
+"sub": "",
 "kind": "in-service training in",
 "cols": [
 ["Recognizing risk", ["Warning signs, including the three that need action right away", "Risk factors and protective factors", "Younger children's words"]],
@@ -384,7 +384,7 @@ window.CERT_INFO={
 },
 "CC": {
 "head": "Cultural Competence",
-"sub": "Walk in Their Shoes",
+"sub": "",
 "kind": "in-service training in",
 "cols": [
 ["Foundations", ["What culture is, above and below the surface", "Awareness, sensitivity and competence (Benevolent House policy)", "Honest self-assessment of assumptions and comfort zones"]],
@@ -396,7 +396,7 @@ window.CERT_INFO={
 },
 "CYB": {
 "head": "Cybersecurity Awareness",
-"sub": "Safe Online, Together",
+"sub": "",
 "kind": "in-service training in",
 "cols": [
 ["Normal life online", ["Phones and social media as part of normalcy (DFPS policy 6481)", "House rules, privacy settings and age-appropriate oversight", "A child's private messages under Benevolent House policy"]],
@@ -433,7 +433,7 @@ window.CERT_INFO={
 },
 "DOC": {
 "head": "Documentation and STAR Health",
-"sub": "If It Isn't Written Down",
+"sub": "",
 "kind": "pre-service training in",
 "cols": [
 ["Documentation", ["Writing factual notes and incident notes", "Monthly Caregiver Progress Note, medication log, inventory and allowance ledger", "Confidentiality, photos and social media"]],
@@ -443,7 +443,7 @@ window.CERT_INFO={
 },
 "EDP": {
 "head": "Emergency Preparedness and Water Safety",
-"sub": "Ready Before It Happens",
+"sub": "",
 "kind": "in-service training in",
 "cols": [
 ["The plan", ["Written disaster and emergency plan (26 TAC 749.1009)", "Children who need extra help", "Calling 911, the Hotline and Benevolent House (749.503, 749.509)"]],
@@ -500,7 +500,7 @@ window.CERT_INFO={
 },
 "SIS": {
 "head": "Safe Infant Sleep",
-"sub": "Every Sleep, Every Time",
+"sub": "",
 "kind": "pre-service training in",
 "cols": [
 ["Safe sleep basics", ["Why safe sleep matters for babies in care", "The ABCs: alone, on their back, in a crib", "No co-sleeping on any surface (26 TAC 749.1405)"]],
@@ -511,7 +511,7 @@ window.CERT_INFO={
 },
 "ORI": {
 "head": "Benevolent House Orientation",
-"sub": "Welcome to the Team",
+"sub": "",
 "kind": "pre-service orientation in",
 "cols": [
 ["The agency", ["Mission, values, services and programs", "Organization, roles and who to call", "Treatment model (TST-FC) and the children we serve"]],
@@ -727,7 +727,7 @@ window.CERT_INFO={
 },
 "DFPS-TS": {
 "head": "Transportation Safety",
-"sub": "Every Ride, Every Time",
+"sub": "",
 "kind": "pre-service training in",
 "cols": [
 ["The right seat", ["Safe and reliable transportation (26 TAC 749.1017)", "Texas car seat and seat belt law", "Rear-facing, harness, booster and seat belt stages"]],
@@ -738,7 +738,7 @@ window.CERT_INFO={
 },
 "DFPS-IC": {
 "head": "Infection Control and Communicable Disease",
-"sub": "Stop the Spread",
+"sub": "",
 "kind": "pre-service training in",
 "cols": [
 ["Preventing the spread", ["How communicable diseases spread (26 TAC 749.803, 749.823)", "Handwashing and hand sanitizer", "Cleaning, sanitizing and disinfecting"]],
@@ -749,7 +749,7 @@ window.CERT_INFO={
 },
 "DFPS-SB": {
 "head": "Shaken Baby, SIDS and Early Brain Development",
-"sub": "Gentle Hands, Growing Brains",
+"sub": "",
 "kind": "pre-service training in",
 "cols": [
 ["Brain development", ["How a baby's brain grows; serve and return", "Stress, trauma and a caring adult", "Milestones and Early Childhood Intervention"]],
