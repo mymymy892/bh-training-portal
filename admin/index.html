@@ -199,6 +199,7 @@ td.num,.stat b{font-variant-numeric:tabular-nums}
 .st{display:inline-flex;align-items:center;gap:6px;background:none!important;padding:0;font-weight:600;margin-right:10px}
 .st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 .st-Inactive::before{background:#C98A1B}
+.st-hold{color:#B23A3A}.st-hold::before{border-radius:1px}
 td.num .small{white-space:normal;display:inline-block;max-width:16ch}
 .pillbtn{text-decoration:underline dotted;text-underline-offset:3px}
 .legend{font-size:.85rem;color:var(--muted);margin:8px 0}.legend summary{cursor:pointer;color:var(--green-dk)}
@@ -279,11 +280,11 @@ document.addEventListener("keydown",e=>{if(e.target.id==="navFind"&&e.key==="Ent
 <script src="news.js" defer></script>
 <script src="mail.js" defer></script>
 <script src="library.js" defer></script>
-<script src="placements.js" defer></script>
+<script src="placements.js?v=20261221" defer></script>
 <script src="paperwork.js?v=20261221" defer></script>
 <script src="files.js?v=20261221" defer></script>
 <script src="glance.js" defer></script>
-<script src="activity.js?v=20261221" defer></script>
+<script src="activity.js?v=20261221b" defer></script>
 <script src="../onboard/ob-items.js" defer></script>
 <script src="onboarding.js" defer></script>
 <script src="../apply/ap-items.js" defer></script>
@@ -514,6 +515,28 @@ async function saveGroup(ppl){const c=CAT.find(x=>x.code===$("#gc").value),d=$("
  const res=`<div class="card" style="border-left:5px solid ${bad.length?"var(--red)":"var(--green)"}"><h2 style="margin-top:0">${esc(c.title)} on ${esc(fmtShort(d+"T12:00:00"))}</h2>${L("Saved for "+ok.length+(ok.length===1?" person":" people"),ok)}${L("Already on file for that date, not entered again",skip)}${L("Could not save. Try these again",bad)}</div>`;
  if(bad.length){$("#gres").innerHTML=res;toast("Some records did not save");return}
  GSEL=new Set();GQ="";renderGroup();$("#gres").innerHTML=res;$("#gres").scrollIntoView({behavior:"smooth",block:"center"});toast(ok.length?"Saved":"Nothing new to save")}
+/* ---------- "No new placements": staff only, kept in its own table. Families have no access to it. Only leadership turns it on or off. ---------- */
+let HOLDS=null;async function loadHolds(){HOLDS=null;if(!can("manage_families")&&!LEAD())return;try{const{data,error}=await BHC.client().from("placement_holds").select("*").order("id",{ascending:false});if(!error)HOLDS=data||[]}catch(e){}}
+const holdKey=h=>String(h||"").split(",")[0].split("-")[0].toLowerCase().replace(/[^a-z]/g,"");
+/* if a home was renamed after it was marked, match on the last name so the marker is never lost */
+function holdsOf(home){const L=HOLDS||[];const known=new Set(APPROVED.map(a=>a.home_label));return L.filter(h=>h.home_label===home||(!known.has(h.home_label)&&holdKey(h.home_label)===holdKey(home)))}
+const holdOf=home=>holdsOf(home).find(h=>!h.ended_at)||null;
+window.placementHold=home=>holdOf(home);window.placementHoldsLoaded=()=>HOLDS!==null;
+const holdPill=home=>holdOf(home)?`<span class="st st-hold">No new placements</span>`:"";window.holdPill=holdPill;
+function holdCard(x){const all=holdsOf(x.home),h=all.find(z=>!z.ended_at),old=all.filter(z=>z.ended_at),lead=LEAD();if(HOLDS===null)return can("manage_families")?`<div class="card" role="status" style="border-left:4px solid var(--amber)">The placement marker for this home could not load. Reload the page before placing a child here.</div>`:"";
+ const hist=old.length?`<details class="legend"><summary>Earlier markers (${old.length})</summary>${old.map(z=>`<p style="margin:6px 0 0">${esc(fmtYmd(z.since))} to ${esc(fmtYmd(ymdLocal(z.ended_at)))}. ${esc(z.reason)} Turned off by ${esc(z.ended_name||"leadership")}.${z.ended_note?" "+esc(z.ended_note):""}</p>`).join("")}</details>`:"";
+ if(h)return `<div class="card" style="border-left:5px solid var(--red)"><h2 style="margin-top:0">No new placements</h2><p style="margin:0 0 6px;white-space:pre-line">${esc(h.reason)}</p><p class="small muted" style="margin:0">Since ${esc(fmtYmd(h.since))}, marked by ${esc(h.created_name||"leadership")}. Only Benevolent House staff see this. Children already in the home are not affected.</p>${lead?`<div class="noprint" style="margin-top:10px"><button class="btn ghost sm" id="hold_off">Allow placements again</button><div id="hold_form"></div></div>`:`<p class="small muted" style="margin:6px 0 0">Ms. Orr or Mr. Orr can turn this off.</p>`}${hist}</div>`;
+ if(x.standing==="Withdrawn"||x.standing==="Closed"||(!lead&&!old.length))return "";
+ return `<div class="noprint" style="margin:0 0 14px">${lead?`<button class="btn ghost sm" id="hold_on">Mark as no new placements</button><div id="hold_form"></div>`:""}${hist}</div>`}
+const ymdLocal=t=>new Date(t).toLocaleDateString("en-CA",{timeZone:"America/Chicago"});
+function wireHold(x){const on=$("#hold_on"),off=$("#hold_off"),box=$("#hold_form");if(!box)return;
+ const again=async m=>{await loadHolds();toast(m);const y=homesList().find(z=>z.home===x.home);if(y)homeHistory(y)};
+ const run=async(fn,args,m)=>{const b=$("#hold_save"),e=$("#hold_err");b.disabled=true;const{error}=await BHC.client().rpc(fn,args);if(error){b.disabled=false;e.textContent="Could not save: "+error.message;return}await again(m)};
+ if(on)on.onclick=()=>{on.style.display="none";box.innerHTML=`<div class="card form"><h3 style="margin-top:0">Mark as no new placements</h3><label for="hold_r">Reason</label><textarea id="hold_r" rows="3" maxlength="1000"></textarea><label for="hold_d">Since</label><input type="date" id="hold_d" value="${todayYmd()}" max="${todayYmd()}"><p class="small muted">Only Benevolent House staff will see this. The family's status does not change.</p><p id="hold_err" role="alert" style="color:var(--red)"></p><button class="btn sm" id="hold_save">Save</button> <button class="btn ghost sm" id="hold_x">Cancel</button></div>`;
+  $("#hold_r").focus();$("#hold_x").onclick=()=>{box.innerHTML="";on.style.display=""};
+  $("#hold_save").onclick=()=>{const v=$("#hold_r").value.trim();if(v.length<3){$("#hold_err").textContent="Add the reason.";return}run("hold_set",{p_home:x.home,p_reason:v,p_since:$("#hold_d").value||null},"Marked as no new placements")}};
+ if(off)off.onclick=()=>{off.style.display="none";const h=holdOf(x.home);box.innerHTML=`<div class="form"><label for="hold_n">What changed? (optional)</label><textarea id="hold_n" rows="2" maxlength="1000"></textarea><p id="hold_err" role="alert" style="color:var(--red)"></p><button class="btn sm" id="hold_save">Allow placements again</button> <button class="btn ghost sm" id="hold_x">Cancel</button></div>`;
+  $("#hold_x").onclick=()=>{box.innerHTML="";off.style.display=""};$("#hold_save").onclick=()=>run("hold_end",{p_id:h.id,p_note:$("#hold_n").value},"Placements are allowed again")}}
 /* ---------- Family Profile: address, phones, emergency contact and every email for each home ---------- */
 let FP={};async function loadFP(){try{const{data,error}=await BHC.client().from("family_profiles").select("*");if(!error)FP=Object.fromEntries((data||[]).map(r=>[r.home_label,r]))}catch(e){}}
 const signedInEmail=e=>{e=(e||"").toLowerCase();return PEOPLE.some(p=>!p.legacy&&(p.email||"").toLowerCase()===e)};
@@ -785,7 +808,7 @@ function renderHomes(){const H=homesList();const groups={Active:H.filter(h=>h.st
  const q=hSearch.trim().toLowerCase();const searching=!!q;
  let base=searching?H.filter(x=>(x.home+" "+x.people.map(a=>(a.full_name||"")+" "+a.email).join(" ")).toLowerCase().includes(q)):hMatch?groups.Active.concat(hMatch.inact?groups.Inactive:[]):(groups[hTab]||[]);
  if(hAdopt)base=base.filter(x=>x.adopt);if(hKin)base=base.filter(x=>x.kin);
- let rows=base,near=[],noPref=0;if(hMatch&&!searching){noPref=base.filter(x=>!x.prefs).length;rows=base.filter(x=>x.prefs&&prefMiss(x.prefs,hMatch).length===0);near=base.filter(x=>x.prefs&&prefMiss(x.prefs,hMatch).length===1)}
+ let rows=base,near=[],held=[],noPref=0;if(hMatch&&!searching){noPref=base.filter(x=>!x.prefs).length;rows=base.filter(x=>x.prefs&&prefMiss(x.prefs,hMatch).length===0);near=base.filter(x=>x.prefs&&prefMiss(x.prefs,hMatch).length===1);held=rows.concat(near).filter(x=>holdOf(x.home));rows=rows.filter(x=>!holdOf(x.home));near=near.filter(x=>!holdOf(x.home))}
  const m=hMatch||{};const sel=(v,c)=>v===c?"selected":"";
  let h=nav("homes")+`<h1>Families</h1><p class="lead">Every family and where it is in the process. Open a family for its details and its Family File. Both caregivers in a home move together, and every change is kept with the date and who made it.</p>${sixMonthAlert()}
  <div class="toolbar noprint"><input id="hq" type="search" placeholder="Search families or names" value="${esc(hSearch)}" aria-label="Search families">${edit?`<button class="btn sm" id="hadd">Add a family</button>`:""}<button class="btn ${hMatchOpen||hMatch?"":"ghost"} sm" id="hmatch" aria-expanded="${hMatchOpen||!!hMatch}">Match a referral</button></div>
@@ -801,11 +824,12 @@ function renderHomes(){const H=homesList();const groups={Active:H.filter(h=>h.st
   const time=x.standing==="Inactive"&&sp?`<div class="${sp.six?"span-red":sp.level==="amber"?"span-amber":""}">Inactive ${esc(spanTxt(sp))}</div><div class="small muted">${sp.six?(x.paused?"Kept inactive. Review again on "+esc(fmtYmd(x.review))+".":"Reached 6 months on "+esc(fmtYmd(sp.sixDate))+". Consider closing."):"Since "+esc(fmtYmd(x.since))+". Reaches 6 months on "+esc(fmtYmd(sp.sixDate))+"."}</div>`:`<div class="small">Since ${esc(fmtYmd(x.since))}</div>${sp?`<div class="small muted">${esc(spanTxt(sp))}</div>`:""}`;
   const miss=hMatch&&!searching?prefMiss(x.prefs,hMatch):[];
   return `<article class="hcard s-${esc(x.standing)} ${red?"red flash":""}"><div><h3><a href="#" data-hhist="${esc(x.home)}" class="hname">${esc(x.home)}</a></h3><div class="small">${x.people.map(a=>`<a href="#" data-pname="${esc(a.email)}" data-pn="${esc(a.full_name||"")}" title="Open training record">${esc(a.full_name||a.email)}</a>`).join(" and ")}</div>${x.initial?`<div class="small muted">With BH since ${esc(fmtYmd(x.initial))}</div>`:""}${x.prefs?`<div class="small muted">Prefers: ${esc(prefSummary(x.prefs))}</div>`:""}${miss.length===1&&x.prefs?`<div class="small" style="color:var(--brown-dk)">Close match. ${esc(miss[0])}.</div>`:""}${x.mixed?`<div class="small" style="color:var(--brown-dk)">The caregivers' statuses or dates differ. Saving a status once will match them.</div>`:""}</div>
-  <div>${stPill(x.standing)}${x.kin?" "+kinPill:""}${x.adopt?" "+adoptPill:""}${x.matched?` <span class="small"><b>Matched adoption only</b></span>`:""}${time}</div>
+  <div>${stPill(x.standing)} ${holdPill(x.home)}${x.kin?" "+kinPill:""}${x.adopt?" "+adoptPill:""}${x.matched?` <span class="small"><b>Matched adoption only</b></span>`:""}${time}</div>
   <div class="acts noprint">${edit?`<button class="btn sm" data-hchange="${esc(x.home)}">Change status</button>`:""}${edit&&red?`<button class="btn ghost sm" data-hkeep="${esc(x.home)}">Keep inactive for now</button>`:""}<button class="btn ghost sm" data-hhist="${esc(x.home)}">Details</button></div></article>`};
  if(!rows.length&&!near.length)h+=`<div class="card muted">${searching?"No homes match that search.":hMatch?"No homes match this referral.":(hAdopt||hKin)&&(groups[hTab]||[]).length?"No "+[hAdopt?"adoption motivated":"",hKin?"kinship":""].filter(Boolean).join(" and ")+" homes in this group.":"No homes here right now."}</div>`;
  h+=`<div class="hlist">${rows.map(card).join("")}</div>`;
  if(near.length)h+=`<h2>Near matches</h2><p class="small muted" style="margin-top:0">These homes miss on one detail. A conversation with the family may still make them a fit.</p><div class="hlist">${near.map(card).join("")}</div>`;
+ if(held.length)h+=`<h2>Not taking new placements</h2><p class="small muted" style="margin-top:0">These homes fit the referral, but they are marked as no new placements. Open the home to see why.</p><div class="hlist">${held.map(card).join("")}</div>`;
  if(hTab==="Inactive"&&!searching&&!hMatch)h+=`<p class="small muted">Inactive homes do not receive training reminders. Every Monday, the staff training list email also lists the inactive homes and how long each has been inactive, and a home is flagged the day it reaches 6 months.</p>`;
  $("#view").innerHTML=h;wireNav();wireAlert();
  document.querySelectorAll("[data-htab]").forEach(b=>b.onclick=()=>{hTab=b.dataset.htab;renderHomes()});$("#hadopt").onchange=e=>{hAdopt=e.target.checked;renderHomes()};$("#hkin").onchange=e=>{hKin=e.target.checked;renderHomes()};
@@ -926,8 +950,9 @@ async function homeHistory(x){$("#view").innerHTML=nav("homes")+`<div class="car
     ${recs.length?`<div class="tscroll"><table class="hometable"><thead><tr><th>Training</th><th>Completed</th><th>Hours</th></tr></thead><tbody>${recs.map(r=>`<tr><td data-l="Training">${esc(r.course_title||r.course_code)}</td><td class="num" data-l="Completed">${esc(fmtYmd(String(r.completed_at).slice(0,10)))}</td><td class="num" data-l="Hours">${esc(r.hours==null?"":String(r.hours))}</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted small" style="margin:0">No trainings recorded yet.</p>`}
     ${main?`<p class="noprint" style="margin:6px 0 0"><button class="btn ghost sm" data-openp="${esc(main.id)}">Open full training record</button></p>`:""}</div>`}).join("");
   return `<div class="card"><h2 style="margin-top:0">Trainings and portal activity</h2><p class="small muted" style="margin-top:0">Every training on file for each person in this home, newest first, and when they were last in the portal.</p>${blocks}</div>`})();
- $("#view").innerHTML=nav("homes")+`<h1>${esc(x.home)}</h1><p class="lead">${stPill(x.standing)}${x.kin?" "+kinPill:""}${x.adopt?" "+adoptPill:""}${x.since?" since "+esc(fmtYmd(x.since)):""}${x.span?" ("+esc(spanTxt(x.span).replace("Started today","today"))+")":""}. ${x.people.map(a=>esc(a.full_name||a.email)).join(" and ")}.</p>
+ $("#view").innerHTML=nav("homes")+`<h1>${esc(x.home)}</h1><p class="lead">${stPill(x.standing)} ${holdPill(x.home)}${x.kin?" "+kinPill:""}${x.adopt?" "+adoptPill:""}${x.since?" since "+esc(fmtYmd(x.since)):""}${x.span?" ("+esc(spanTxt(x.span).replace("Started today","today"))+")":""}. ${x.people.map(a=>esc(a.full_name||a.email)).join(" and ")}.</p>
  <p class="noprint">${edit?`<button class="btn sm" id="dchange">Change status</button> ${x.standing==="Inactive"?`<button class="btn ghost sm" id="dreason">Add the reason it is inactive</button> `:""}<button class="btn ghost sm" id="dedit">Edit dates and preferences</button> <button class="btn ghost sm" id="dfam">Edit family profile</button> `:""}<button class="btn ghost sm" id="hback">Back to Families</button></p>
+ ${holdCard(x)}
  ${familyCard(x)}
  <div id="famDue"></div>
  <div id="famFile"></div>
@@ -946,7 +971,7 @@ async function homeHistory(x){$("#view").innerHTML=nav("homes")+`<div class="car
  if(can("manage_families")&&window.homePlacements)window.homePlacements(x.home,$("#homePl"));
  if(window.familyDue)window.familyDue(x,$("#famDue"));
  if(window.familyFile)window.familyFile(x,$("#famFile"));
- $("#hback").onclick=renderHomes;$("#hback2").onclick=renderHomes;$("#dchange")&&($("#dchange").onclick=()=>changeHome(x));$("#dreason")&&($("#dreason").onclick=()=>addReason(x));$("#dedit")&&($("#dedit").onclick=()=>editDetails(x));$("#dfam")&&($("#dfam").onclick=()=>editFamily(x));
+ wireHold(x);$("#hback").onclick=renderHomes;$("#hback2").onclick=renderHomes;$("#dchange")&&($("#dchange").onclick=()=>changeHome(x));$("#dreason")&&($("#dreason").onclick=()=>addReason(x));$("#dedit")&&($("#dedit").onclick=()=>editDetails(x));$("#dfam")&&($("#dfam").onclick=()=>editFamily(x));
  $("#pe_save")&&($("#pe_save").onclick=async()=>{const d=$("#pe_d").value;if(!d||d>t){toast("Enter a date, today or earlier");return}const b=$("#pe_save");b.disabled=true;
   const{error}=await BHC.client().from("home_events").insert({home_label:x.home,on_date:d,event:$("#pe_e").value,note:$("#pe_n").value.trim()||null});b.disabled=false;if(error){toast("Could not save: "+error.message);return}BHC.log("home_event_add",x.home);toast("Added");homeHistory(x)});
  document.querySelectorAll("[data-delev]").forEach(a=>a.onclick=async e=>{e.preventDefault();if(!confirmRemove("ev:"+a.dataset.delev))return;const{error}=await BHC.client().from("home_events").delete().eq("id",a.dataset.delev);if(error){toast("Could not remove: "+error.message);return}toast("Removed");homeHistory(x)})}
@@ -1140,7 +1165,7 @@ async function start(u){
  $("#who").textContent=PREVIEW?(ME.full_name||ME.email)+" (preview)":(p.full_name||p._email);$("#hdrOut").classList.remove("hidden");$("#hdrOut").onclick=async()=>{if(window.paperworkFlush)await window.paperworkFlush();await BHC.signOut();location.reload()};
  if(!(can("view_training")||can("manage_families"))){$("#view").innerHTML=`<div class="card"><h1>This page is for Benevolent House staff</h1><p>You are signed in as ${esc(p.full_name||p._email)}. Your own trainings and certificates are on the <a href="../">portal home</a>.</p><p><button class="btn ghost sm" id="so">Sign out</button></p></div>`;$("#so").onclick=async()=>{await BHC.signOut();location.reload()};return}
  idle();try{BHC.visit()}catch(e){}$("#view").innerHTML=`<div class="card">Loading…</div>`;
- try{await Promise.all([can("view_training")?load():Promise.resolve(),loadApproved(),loadFP(),loadQuestions(),loadAcks()])}catch(e){$("#view").innerHTML=`<div class="card">Could not load records: ${esc(e.message||e)}</div>`;return}
+ try{await Promise.all([can("view_training")?load():Promise.resolve(),loadApproved(),loadFP(),loadHolds(),loadQuestions(),loadAcks()])}catch(e){$("#view").innerHTML=`<div class="card">Could not load records: ${esc(e.message||e)}</div>`;return}
  try{await window.loadNews()}catch(e){}BHC.log("open_admin","");startBeats();const an=$("#actNotice");if(an)an.hidden=false;const pw=+(new URLSearchParams(location.search).get("paperwork")||0);if(pw&&can("manage_families")&&window.renderPaperwork){history.replaceState(null,"",location.pathname);window.renderPaperwork(pw);return}if(can("manage_families")&&window.loadApCount)try{await window.loadApCount()}catch(e){}if(can("manage_families")&&window.loadCcCount)try{await window.loadCcCount()}catch(e){}if(can("manage_families")&&window.loadHelpCount)try{await window.loadHelpCount()}catch(e){}if(can("manage_families")&&window.loadRnCount)try{await window.loadRnCount()}catch(e){}if(new URLSearchParams(location.search).get("vcerts")&&can("manage_families")&&window.renderVCerts){history.replaceState(null,"",location.pathname);window.renderVCerts();return}if(new URLSearchParams(location.search).get("help")&&can("manage_families")&&window.renderHelp){history.replaceState(null,"",location.pathname);window.renderHelp();return}{const rn=+(new URLSearchParams(location.search).get("renewals")||0);if(rn&&can("manage_families")&&window.openRenewal){history.replaceState(null,"",location.pathname);window.openRenewal(rn);return}}if(new URLSearchParams(location.search).get("childcare")&&can("manage_families")&&window.renderChildcare){history.replaceState(null,"",location.pathname);window.renderChildcare();return}if(new URLSearchParams(location.search).get("applicants")&&can("manage_families")&&window.renderApplicants){history.replaceState(null,"",location.pathname);window.renderApplicants();return}const pl=+(new URLSearchParams(location.search).get("placement")||0);if(pl&&can("manage_families")&&window.openPlacement){history.replaceState(null,"",location.pathname);window.openPlacement(pl);return}renderToday()}
 
 (async function(){

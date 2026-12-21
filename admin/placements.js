@@ -23,6 +23,8 @@ const APP=()=>typeof APPROVED!=="undefined"?APPROVED:[];
 const homesActive=()=>[...new Set(APP().filter(a=>a.access==="caregiver"&&a.active&&a.home_label&&(a.standing||"Active")==="Active").map(a=>a.home_label))];
 /* homes a child can be placed in: verified homes in Active standing (a home being edited stays in the list) */
 const allHomes=()=>[...new Set(APP().filter(a=>a.access==="caregiver"&&a.active&&a.home_label&&!a.alias_of&&(a.standing||"Active")==="Active"&&a.caregiver_type!=="Contracted Provider").map(a=>a.home_label).concat(editing&&editing.home_label?[editing.home_label]:[]))].sort();
+/* staff-only "No new placements" marker, loaded by the dashboard */
+const holdFor=h=>window.placementHold?window.placementHold(h):null;
 const homeInfo=h=>{const r=APP().filter(a=>a.home_label===h);const iv=r.map(a=>a.initial_verified).filter(Boolean).sort()[0];return{verified:iv,standing:(r[0]||{}).standing}};
 const itemsOf=id=>{const m={};ITEMS.filter(i=>i.placement_id===id).forEach(i=>m[i.item]=i);return m};
 const nameOf=id=>{const p=(typeof PEOPLE!=="undefined"?PEOPLE:[]).find(x=>x.id===id);return p?p.full_name:"staff"};
@@ -119,7 +121,7 @@ function draw(){
  ${FILT.sort==="home"?withKids.map(h=>{const hi=homeInfo(h);return `<tr class="homeh"><td colspan="6">${esc(h)} <span class="small muted" style="font-weight:400">· ${byHome[h].length} ${byHome[h].length===1?"child":"children"}${hi.verified?" · licensed "+esc(dshort(hi.verified))+" ("+esc(span(hi.verified))+")":" · licensed date not on file"}</span></td></tr>`+byHome[h].sort((a,b)=>a.placement_date<b.placement_date?1:-1).map(row).join("")}).join(""):open.slice().sort(FILT.sort==="newest"?(a,b)=>a.placement_date<b.placement_date?1:-1:FILT.sort==="longest"?(a,b)=>a.placement_date>b.placement_date?1:-1:(a,b)=>(b.child_dob||"")<(a.child_dob||"")?-1:1).map(p=>row(p).replace('<br><span class="small muted">',`<br><span class="small muted">${esc(p.home_label)} · `)).join("")}${open.length?"":`<tr><td colspan="6" class="muted">No children match these filters.</td></tr>`}
  </tbody></table></div>
  <h2>Open homes (no children placed)</h2>
- <div class="card small">${openHomes.length?openHomes.map(h=>{const hi=homeInfo(h);return `<div style="padding:4px 0"><b>${esc(h)}</b> <span class="muted">${hi.verified?"licensed "+esc(dshort(hi.verified))+" ("+esc(span(hi.verified))+")":"licensed date not on file"}</span></div>`}).join(""):"Every active home has a child placed."}</div>
+ <div class="card small">${openHomes.length?openHomes.map(h=>{const hi=homeInfo(h);return `<div style="padding:4px 0"><b>${esc(h)}</b> ${window.holdPill?window.holdPill(h):""}<span class="muted">${hi.verified?"licensed "+esc(dshort(hi.verified))+" ("+esc(span(hi.verified))+")":"licensed date not on file"}</span></div>`}).join(""):"Every active home has a child placed."}</div>
  <p class="small muted">Recently discharged: ${PLS.filter(p=>p.discharge_date).sort((a,b)=>a.discharge_date<b.discharge_date?1:-1).slice(0,5).map(p=>esc(p.child_name)+" ("+esc(dshort(p.discharge_date))+", "+daysBetween(p.placement_date,p.discharge_date)+" days in placement)").join("; ")||"none yet"}</p>
  <div id="plDetail"></div>`;
  wireNav();
@@ -395,7 +397,7 @@ function drawForm(){
   <div><label for="f_county">County (sets the region)</label><input id="f_county" value="${v("county")}"></div>
   <div><label for="f_sex">Sex</label><select id="f_sex"><option value=""></option>${["F","M"].map(s=>`<option ${p.sex===s?"selected":""}>${s}</option>`).join("")}</select></div></div>
  <h3>Placement</h3><div class="pgrid">
-  <div><label for="f_home">Foster home <span class="req">(required)</span></label><select id="f_home"><option value="">Choose a home</option>${allHomes().map(h=>`<option ${p.home_label===h?"selected":""}>${esc(h)}</option>`).join("")}</select></div>
+  <div><label for="f_home">Foster home <span class="req">(required)</span></label><select id="f_home"><option value="">Choose a home</option>${allHomes().map(h=>`<option value="${esc(h)}" ${p.home_label===h?"selected":""}>${esc(h)}${holdFor(h)?" (no new placements)":""}</option>`).join("")}</select><div id="f_hold" role="alert"></div></div>
   <div><label for="f_pd">Placement date <span class="req">(required)</span></label><input id="f_pd" type="date" value="${v("placement_date")}"></div>
   <div><label for="f_type">Placement type</label><select id="f_type"><option value=""></option>${["Foster","Kinship","Adoptive"].map(s=>`<option ${p.placement_type===s?"selected":""}>${s}</option>`).join("")}</select></div>
   <div><label for="f_sscc">SSCC</label><select id="f_sscc"><option value=""></option>${SSCCS.map(s=>`<option ${p.sscc===s?"selected":""}>${s}</option>`).join("")}</select></div>
@@ -422,6 +424,9 @@ function drawForm(){
  wireNav();
  const rem=()=>{$("#remBox").style.display=$("#f_new").checked?"":"none"};$("#f_new").onchange=rem;$("#f_sub").onchange=rem;rem();
  const psy=()=>{$("#psyBox").style.display=$("#f_psy").checked?"":"none"};$("#f_psy").onchange=psy;psy();
+ const newHome=()=>{const h=$("#f_home").value;return h&&h!==(editing&&editing.home_label)?h:""};
+ const showHold=()=>{const n=newHome(),h=n&&holdFor(n);$("#f_hold").innerHTML=h?`<div style="border-left:4px solid var(--red);background:#FBEFEF;padding:8px 10px;margin-top:6px"><b>No new placements in this home.</b> ${esc(h.reason)} <span class="small muted">Since ${esc(dshort(h.since))}, marked by ${esc(h.created_name||"leadership")}. Speak with Ms. Orr or Mr. Orr first.</span></div>`:n&&window.placementHoldsLoaded&&!window.placementHoldsLoaded()?`<p class="small" style="margin:6px 0 0">The "No new placements" list could not load. Reload the page to check this home.</p>`:""};
+ $("#f_home").onchange=showHold;showHold();
  $("#f_type").onchange=()=>{if($("#f_type").value==="Kinship")$("#f_kin").checked=true};
  $("#f_cancel").onclick=()=>{mode="list";editing=null;draw()};
  $("#f_save").onclick=async()=>{const e=$("#f_err");e.textContent="";
@@ -437,6 +442,7 @@ function drawForm(){
   const okE=s=>!s||/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(s);if(!okE(q.cw_email)||!okE(q.cw_sup_email)){e.textContent="Check the email addresses (one address in each box).";return}
   const sendW=!editing&&$("#m_w").checked,sendR=!editing&&$("#m_r").checked;
   if(sendR&&!q.cw_email){e.textContent="Add the caseworker's email, or uncheck the records request.";return}
+  {const n=newHome();if(n&&holdFor(n)&&!confirm(`${n} is marked as no new placements. Ms. Orr or Mr. Orr should approve this first. Save this placement anyway?`))return}
   $("#f_save").disabled=true;const{data,error}=await BHC.client().rpc("pl_save",{p:q});$("#f_save").disabled=false;
   if(error){e.textContent="Could not save: "+error.message;return}
   {const x=await BHC.client().rpc("pl_extra",Object.assign({p_id:data},ex));if(x.error)toast("Saved, but the placement type and dates did not save: "+x.error.message)}
