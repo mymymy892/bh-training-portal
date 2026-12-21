@@ -91,7 +91,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid #BFE0CB;border-color:v
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
 <script src="/catalog.js"></script>
-<script src="ob-items.js"></script>
+<script src="ob-items.js?v=20261221"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const {ITEMS,GROUPS,DOCS,esc}=OB;
@@ -198,7 +198,7 @@ function field(f,val){const[k,l,t,req,opts]=f;const v=val==null?"":val;const lab
  if(t==="select")return lab+`<select id="f_${k}"><option value="">Choose…</option>${opts.map(o=>`<option ${o===v?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
  if(t==="radio")return `<label class="${req?"req":""}">${esc(l)}</label><div class="radio">${opts.map((o,n)=>`<label><input type="radio" name="f_${k}" value="${esc(o)}" ${o===v||(!v&&!n)?"checked":""} onchange="ddToggle()"> ${esc(o)}</label>`).join("")}</div>`;
  if(t==="textarea")return lab+`<textarea id="f_${k}">${esc(v)}</textarea>`;
- if(t==="file")return `<label>${esc(l)}</label>`+uploadBox({key:k,multi:true});
+ if(t==="file")return `<label id="lab_${k}">${esc(l)}</label>`+uploadBox({key:k,multi:true});
  const ty=t==="date"?"date":t==="tel"?"tel":"text";const im=t==="ssn"||t==="digits"?'inputmode="numeric" autocomplete="off"':"";
  return lab+`<input type="${ty}" id="f_${k}" value="${esc(v)}" ${im} ${t==="ssn"?'placeholder="XXX-XX-XXXX" maxlength="11"':""}>`}
 function formFields(it,r){const d=(r&&r.data)||{};let h=`<div class="card">`;if(it.private)h+=`<div class="priv">&#128274;<span>Private numbers you enter here (like your Social Security or bank account number) go only into your signed PDF, which only you and Benevolent House leadership can open. They are not stored anywhere else.</span></div>`;
@@ -206,7 +206,7 @@ function formFields(it,r){const d=(r&&r.data)||{};let h=`<div class="card">`;if(
  const F=it.fields;for(let i=0;i<F.length;i++){const a=F[i],b=F[i+1];const short=x=>x&&["text","tel","date","select","digits","ssn"].includes(x[2])&&x[1].length<48;
   if(short(a)&&short(b)){h+=`<div class="row"><div>${field(a,d[a[0]]??pre[a[0]])}</div><div>${field(b,d[b[0]]??pre[b[0]])}</div></div>`;i++}else h+=field(a,d[a[0]]??pre[a[0]])}
  return h+`</div>`}
-function ddToggle(){if(!CUR||CUR.key!=="dd")return;const v=($$('input[name="f_choice"]').find(x=>x.checked)||{}).value||"";const on=/^Direct/.test(v);["bank","acct_type","routing","account"].forEach(k=>{const e=$("#f_"+k);if(e){e.closest("div").style.display="";e.disabled=!on;e.parentElement.style.opacity=on?1:.45}});$$(".drop").forEach(d=>d.style.opacity=on?1:.45)}
+function ddToggle(){if(!CUR||CUR.key!=="dd")return;const v=($$('input[name="f_choice"]').find(x=>x.checked)||{}).value||"";const on=/^Direct/.test(v);["bank","acct_type","routing","account"].forEach(k=>{const e=$("#f_"+k);if(e){e.closest("div").style.display="";e.disabled=!on;e.parentElement.style.opacity=on?1:.45}});$$(".drop").forEach(d=>d.style.opacity=on?1:.45);const lp=$("#lab_proof");if(lp)lp.classList.toggle("req",on)}
 
 function cprFields(r){const d=(r&&r.data)||{};return `<div class="card"><div class="row"><div><label for="c_date" class="req">Date of your CPR and First Aid class</label><input type="date" id="c_date" value="${esc(d.date||"")}"></div><div><label for="c_exp">Expiration date on the card</label><input type="date" id="c_exp" value="${esc(d.expires||"")}"></div></div>
  <p class="small" style="margin-top:12px">Need a class instead? <button class="btn sm ghost" onclick="askCprOb(this)">Schedule with Benevolent House</button>${d.requested&&!d.date?` <span class="muted">You asked on ${esc(fmtD(d.requested))}. We will contact you with a class date.</span>`:""}</p></div>`}
@@ -236,7 +236,7 @@ const PRIVATE_KEYS=["ssn","routing","account","dl_number","health"];
 const KEEP_IF_PRIVATE=["legal_name","choice","c1_name","c1_rel","c1_phone","c2_name","c2_rel","c2_phone"];
 function publicOnly(o,it){const p={};Object.keys(o).forEach(k=>{if(PRIVATE_KEYS.includes(k))return;if(it&&it.private&&!KEEP_IF_PRIVATE.includes(k))return;p[k]=o[k]});return p}
 function validate(it,o){if(it.key==="bgc"){const s=(o.ssn||"").replace(/\D/g,"");if(s.length!==9)return "Please enter your 9-digit Social Security number.";if(o.out_of_state==="Yes"&&!o.out_states)return "Please list the states you lived in."}
- if(it.key==="dd"&&/^Direct/.test(o.choice||"")){if(!o.bank||!o.acct_type)return "Please enter your bank and account type.";if(!/^\d{9}$/.test((o.routing||"").replace(/\D/g,"")))return "A routing number has 9 digits.";if((o.account||"").replace(/\D/g,"").length<4)return "Please enter your account number.";if(!FILES.some(x=>x.k==="proof")&&!(ROWS.dd&&ROWS.dd.files.length>1))return "Please add a voided check or bank letter."}
+ if(it.key==="dd"&&/^Direct/.test(o.choice||"")){if(!o.bank||!o.acct_type)return "Please enter your bank and account type.";if(!/^\d{9}$/.test((o.routing||"").replace(/\D/g,"")))return "A routing number has 9 digits.";if((o.account||"").replace(/\D/g,"").length<4)return "Please enter your account number.";if(!FILES.some(x=>x.k==="proof")&&!(ROWS.dd&&ROWS.dd.files.length>1))return "Please upload a voided check, or your bank's direct deposit form or letter."}
  if(it.key==="w4"){if(!o.first||!o.last||!o.address||!o.city)return "Please complete Step 1.";if((o.ssn||"").replace(/\D/g,"").length!==9)return "Please enter your 9-digit Social Security number.";if(!o.filing)return "Please choose your filing status in Step 1(c)."}
  return ""}
 

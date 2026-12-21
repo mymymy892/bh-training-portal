@@ -86,7 +86,7 @@ function welcomeHtml(t){return t.split(/\n\n/).map(p=>"<p>"+esc(p).replace(/\n/g
 
 function drawHire(email){const h=HIRES.find(x=>x.email===email);if(!h){OPEN=null;return drawList()}const rows=ITEMS_BY[email]||{};const s=stats(h);
  const row=i=>{const r=rows[i.key];const st=r?r.status:"todo";const lab={approved:"Approved",submitted:"Waiting for review",returned:"Sent back"}[st]||(i.grp==="lead"?"Not recorded":"Not started");
-  const files=r&&r.files&&r.files.length?r.files.map((f,n)=>`<button class="btn ghost sm" data-f="${esc(f)}">${n?"File "+(n+1):"Open"}</button>`).join(" "):"";
+  const files=r&&r.files&&r.files.length?r.files.map((f,n)=>`<button class="btn ghost sm" data-f="${esc(f)}">${i.key==="dd"&&n?"Voided check or bank letter"+(n>1?" "+n:""):n?"File "+(n+1):"Open"}</button>`).join(" "):"";
   const pub=r&&r.data?Object.entries(r.data).filter(([k,v])=>v&&!["signed_ua","authdoc"].includes(k)&&typeof v!=="object").map(([k,v])=>`${esc(k.replace(/_/g," "))}: <b>${esc(v)}</b>`).join(" · "):"";
   return `<tr><td><b>${esc(i.title)}</b>${i.optional?' <span class="small muted">(if required)</span>':""}<br><span class="small muted">${esc(OB.basisLabel(i))}${i.basisText?": "+esc(i.basisText):""}</span>${pub?`<br><span class="small">${pub}</span>`:""}${r&&r.signed_name?`<br><span class="small">Signed by ${esc(r.signed_name)} on ${esc(fmt(r.signed_at))}</span>`:""}${r&&r.review_note&&st==="returned"?`<br><span class="small" style="color:var(--red)">Note: ${esc(r.review_note)}</span>`:""}</td>
   <td><span class="pill ${st==="submitted"?"over":""}">${lab}</span>${r&&r.reviewed_at&&st!=="submitted"?`<br><span class="small muted">${esc(fmt(r.reviewed_at))}</span>`:""}</td>
