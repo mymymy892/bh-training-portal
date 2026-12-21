@@ -146,7 +146,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
 <script src="/help.js" defer></script>
-<script src="ap-items.js?v=20261221"></script>
+<script src="ap-items.js?v=20261221b"></script>
 <script src="ap-q.js"></script>
 <script src="/resources.js"></script>
 <script src="/guide.js?v=20261220"></script>
@@ -420,9 +420,10 @@ function people(sec,A){if(sec.who==="cg"){const nm=CUR&&CUR.key==="application"&
 function renderSection(it,sec,si,A,D,ro){let h="";people(sec,A).forEach(pp=>{
   h+=`<section class="sec" ${pp.P==="cg2"?'data-p="cg2"':""}>${sec.t?`<h2>${esc(sec.t)}</h2>`:""}${pp.title&&sec.who!=="hh"?`<span class="who">${sec.who==="hm"?"":"For "}${esc(pp.title)}</span>`:""}${sec.intro?`<p class="intro">${esc(sec.intro)}</p>`:""}`;
   let buf=[];const flush=()=>{if(!buf.length)return;for(let i=0;i<buf.length;i++){const a=buf[i],b=buf[i+1];if(isShort(a[0])&&b&&isShort(b[0])){h+=`<div class="row"><div>${b?fieldHtml(a[0],a[1],a[2],ro):""}</div><div>${fieldHtml(b[0],b[1],b[2],ro)}</div></div>`;i++}else h+=fieldHtml(a[0],a[1],a[2],ro)}buf=[]};
-  sec.f.forEach(f=>{const k=sec.who==="hh"?f[0]:pp.P+f[0];let v=D[k];
+  sec.f.forEach(f=>{const k=sec.who==="hh"?f[0]:pp.P+f[0];let v=D[k];if(f[5]&&f[5].adultReq&&pp.m&&!pp.m.minor){f=f.slice();f[3]=1}
    if(sec.who==="hm"){if(D[pp.P+"Name"]!==pp.m.name)v=null;if(f[0]==="Name")v=pp.m.name;if(f[0]==="DOB")v=pp.m.dob}
    if(v==null&&sec.who==="cg"&&f[0]==="Name")v=A.names[pp.i];
+   if(!v&&it.key==="bgc"&&(f[0]==="Cell"||f[0]==="Email")){const ap=(ROWS.application&&ROWS.application.data)||{};v=ap[k]||(f[0]==="Cell"?(pp.i===0?REC.phone:null):(pp.i===0?REC.email:REC.email2))}
    if(v==null&&it.key==="agreements"){if(f[0]==="agEmail")v=REC.email;if(f[0]==="agText")v=A.M.cg1Cell||REC.phone}
    if(v==null&&f[0]==="hhCounty"&&REC.county!=="Other")v=REC.county;if(v==null&&f[0]==="Address"&&(it.key==="bgc"||it.key==="hmbgc")){const M=A.M||{};const ad=[M.hhStreet,M.hhCity,[M.hhState||"TX",M.hhZip].filter(Boolean).join(" ")].filter(Boolean).join(", ");if(M.hhStreet)v=ad}
    const show=f[5]&&f[5].show?(sec.who==="hh"||/^hh/.test(f[5].show)?f[5].show:pp.P+f[5].show):"";buf.push([f,k,{v,show,P:pp.P}])});
