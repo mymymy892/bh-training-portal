@@ -128,7 +128,7 @@ function days(){
 
 function log(){
  if(!can("manage_families")){$("#awayBody").innerHTML=`<div class="card">You need the Manage families permission to log requests.</div>`;return}
- const homes=[...new Set((typeof APPROVED!=="undefined"?APPROVED:[]).filter(a=>a.home_label&&a.access==="caregiver").map(a=>a.home_label))].sort();
+ const homes=[...new Set((typeof APPROVED!=="undefined"?APPROVED:[]).filter(a=>a.home_label&&a.access==="caregiver"&&a.caregiver_type!=="Contracted Provider").map(a=>a.home_label))].sort();
  $("#awayBody").innerHTML=`<div class="card"><p style="margin-top:0">Use this when a family sends the paper form or calls, so every arrangement lives in the portal.</p>
  <div class="frow"><div><label for="lh">Home</label><select id="lh"><option value="">Choose a home</option>${homes.map(h=>`<option>${esc(h)}</option>`).join("")}</select></div>
  <div><label for="ls">Came in by</label><select id="ls"><option value="paper">Paper form</option><option value="phone">Phone</option></select></div>

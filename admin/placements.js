@@ -20,7 +20,8 @@ function span(from,to){const a=D(from),b=to?D(to):new Date();if(!a)return"";let 
  const y=Math.floor(m/12);m%=12;const parts=[];if(y)parts.push(y+" yr");if(m)parts.push(m+" mo");if(!y)parts.push(d+" d");return parts.join(" ")||"0 d"}
 function ageTxt(dob){if(!dob)return"";const b=D(dob),n=new Date();let m=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth();if(n.getDate()<b.getDate())m--;return m<24?m+" mo":Math.floor(m/12)+" yr"}
 const APP=()=>typeof APPROVED!=="undefined"?APPROVED:[];
-const homesActive=()=>[...new Set(APP().filter(a=>a.access==="caregiver"&&a.active&&a.home_label&&(a.standing||"Active")==="Active").map(a=>a.home_label))];
+/* Dec 21, 2026 (Ms. Orr): contracted providers (for example a therapist who takes trainings here) are not homes */
+const homesActive=()=>[...new Set(APP().filter(a=>a.access==="caregiver"&&a.active&&a.home_label&&!a.alias_of&&a.caregiver_type!=="Contracted Provider"&&(a.standing||"Active")==="Active").map(a=>a.home_label))];
 /* homes a child can be placed in: verified homes in Active standing (a home being edited stays in the list) */
 const allHomes=()=>[...new Set(APP().filter(a=>a.access==="caregiver"&&a.active&&a.home_label&&!a.alias_of&&(a.standing||"Active")==="Active"&&a.caregiver_type!=="Contracted Provider").map(a=>a.home_label).concat(editing&&editing.home_label?[editing.home_label]:[]))].sort();
 /* staff-only "No new placements" marker, loaded by the dashboard */
