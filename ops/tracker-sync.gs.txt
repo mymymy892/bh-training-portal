@@ -2,10 +2,9 @@
  * Lives in the "BH Reminder Stamp" Apps Script project of the Benevolent House Google account, in its own file.
  * Every 15 minutes: a finished training or a document put on file in the portal moves its due date in the Trackers.
  * It only moves a date later, never earlier, never adds or removes rows, and leaves anything it cannot read for a person.
- * The real key is only in the script, never in this file. */
+ * The script makes its own private key and keeps it in its own settings. The portal stores only a fingerprint of it. */
 var TS_URL = 'https://vlnkonohruekslfoazzx.supabase.co/rest/v1/rpc/';
 var TS_PUB = 'sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk';
-var TS_KEY = 'PASTE_KEY';
 var TS_BOOK = '1gdGlYjsRZthL2pXJBdGFh2D_Mp_3kobF0AYnJq4ZCWw';
 // portal course: [training name on the Trackers, months until due again, days before the due date it counts as a renewal]
 var TS_MAP = {
@@ -77,8 +76,17 @@ function tsPlan_(feed, T, H) {
   });
   return out;
 }
+function tsKey_() {
+  var p = PropertiesService.getScriptProperties(), k = p.getProperty('tracker_key');
+  if (!k) { k = 'ts_' + (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); p.setProperty('tracker_key', k); }
+  return k;
+}
+/** Run once: makes the key and shows its fingerprint, which goes in tracker_sync.key_hash in the portal database. */
+function trackerFingerprint() {
+  Logger.log('Fingerprint ' + Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, tsKey_()).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''));
+}
 function tsCall_(fn, body) {
-  body.p_key = TS_KEY;
+  body.p_key = tsKey_();
   var r = UrlFetchApp.fetch(TS_URL + fn, { method: 'post', contentType: 'application/json', headers: { apikey: TS_PUB }, payload: JSON.stringify(body), muteHttpExceptions: true });
   if (r.getResponseCode() >= 300) throw new Error(fn + ' ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200));
   return JSON.parse(r.getContentText() || 'null');
