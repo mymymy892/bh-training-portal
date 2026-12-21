@@ -280,11 +280,12 @@ document.addEventListener("keydown",e=>{if(e.target.id==="navFind"&&e.key==="Ent
 <script src="news.js" defer></script>
 <script src="mail.js" defer></script>
 <script src="library.js" defer></script>
+<script src="classup.js?v=20261221" defer></script>
 <script src="placements.js?v=20261221" defer></script>
-<script src="paperwork.js?v=20261221" defer></script>
+<script src="paperwork.js?v=20261221b" defer></script>
 <script src="files.js?v=20261221" defer></script>
 <script src="glance.js" defer></script>
-<script src="activity.js?v=20261221b" defer></script>
+<script src="activity.js?v=20261221c" defer></script>
 <script src="../onboard/ob-items.js" defer></script>
 <script src="onboarding.js" defer></script>
 <script src="../apply/ap-items.js" defer></script>
@@ -955,6 +956,7 @@ async function homeHistory(x){$("#view").innerHTML=nav("homes")+`<div class="car
  ${holdCard(x)}
  ${familyCard(x)}
  <div id="famDue"></div>
+ <div id="famClass"></div>
  <div id="famFile"></div>
  ${histErr?`<div class="card" role="status" style="border-left:4px solid var(--amber)"><b>The status history for this home could not load</b> (${esc(histErr)}). Trainings and portal activity below are complete.</div>`:""}
  <div class="grid2"><div class="card"><h2 style="margin-top:0">Verification</h2><p style="margin:0 0 6px"><b>${withBH}</b></p>
@@ -969,7 +971,7 @@ async function homeHistory(x){$("#view").innerHTML=nav("homes")+`<div class="car
  <p><button class="btn ghost sm" id="hback2">Back to Families</button></p>`;wireNav();
  document.querySelectorAll("[data-openp]").forEach(b=>b.onclick=()=>renderPerson(b.dataset.openp));
  if(can("manage_families")&&window.homePlacements)window.homePlacements(x.home,$("#homePl"));
- if(window.familyDue)window.familyDue(x,$("#famDue"));
+ if(window.familyDue)window.familyDue(x,$("#famDue"));if(window.classFamily)window.classFamily(x,$("#famClass"));
  if(window.familyFile)window.familyFile(x,$("#famFile"));
  wireHold(x);$("#hback").onclick=renderHomes;$("#hback2").onclick=renderHomes;$("#dchange")&&($("#dchange").onclick=()=>changeHome(x));$("#dreason")&&($("#dreason").onclick=()=>addReason(x));$("#dedit")&&($("#dedit").onclick=()=>editDetails(x));$("#dfam")&&($("#dfam").onclick=()=>editFamily(x));
  $("#pe_save")&&($("#pe_save").onclick=async()=>{const d=$("#pe_d").value;if(!d||d>t){toast("Enter a date, today or earlier");return}const b=$("#pe_save");b.disabled=true;

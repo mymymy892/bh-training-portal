@@ -610,6 +610,9 @@ Deno.serve(async (req) => {
       for (const r of ccs || []) waits.push({ what: `${r.home_label}: child care request`, since: r.submitted_at });
       const { data: dus } = await sb.from("doc_uploads").select("home_label,item,submitted_at").eq("status", "submitted");
       for (const r of dus || []) waits.push({ what: `${r.home_label}: ${r.item}, uploaded document`, since: r.submitted_at });
+      // Dec 21, 2026: a CLASS update still missing its date or its home verification report (older items that only need a date are left to the Paperwork page)
+      const { data: cus } = await sb.rpc("class_todo");
+      for (const r of cus || []) if (r.need_report || !r.paperwork_id) waits.push({ what: `${r.home}: CLASS update still needs the ${[r.need_date ? "date" : "", r.need_report ? "home verification report" : ""].filter(Boolean).join(" and the ")} (Paperwork page)`, since: String(r.since) });
       waits.sort((x, y) => x.since.localeCompare(y.since));
       if (waits.length && dow >= 1 && dow <= 5) {
         const li = waits.map((w) => `<li style="margin:0 0 6px 0">${esc(w.what)} <span style="color:#8A817A">(${bizDays(w.since)} business ${bizDays(w.since) === 1 ? "day" : "days"})</span></li>`).join("");
