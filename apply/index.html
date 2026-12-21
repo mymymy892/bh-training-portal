@@ -424,7 +424,7 @@ function renderSection(it,sec,si,A,D,ro){let h="";people(sec,A).forEach(pp=>{
    if(sec.who==="hm"){if(D[pp.P+"Name"]!==pp.m.name)v=null;if(f[0]==="Name")v=pp.m.name;if(f[0]==="DOB")v=pp.m.dob}
    if(v==null&&sec.who==="cg"&&f[0]==="Name")v=A.names[pp.i];
    if(v==null&&it.key==="agreements"){if(f[0]==="agEmail")v=REC.email;if(f[0]==="agText")v=A.M.cg1Cell||REC.phone}
-   if(v==null&&f[0]==="hhCounty"&&REC.county!=="Other")v=REC.county;
+   if(v==null&&f[0]==="hhCounty"&&REC.county!=="Other")v=REC.county;if(v==null&&f[0]==="Address"&&(it.key==="bgc"||it.key==="hmbgc")){const M=A.M||{};const ad=[M.hhStreet,M.hhCity,[M.hhState||"TX",M.hhZip].filter(Boolean).join(" ")].filter(Boolean).join(", ");if(M.hhStreet)v=ad}
    const show=f[5]&&f[5].show?(sec.who==="hh"||/^hh/.test(f[5].show)?f[5].show:pp.P+f[5].show):"";buf.push([f,k,{v,show,P:pp.P}])});
   flush();h+=`</section>`});return h}
 const isShort=f=>["text","tel","email","date","number","money","select","ssn","digits"].includes(f[2])&&f[1].length<52&&!(f[5]&&(f[5].help||f[5].show));
@@ -578,7 +578,10 @@ async function buildPdf(it,o,signed,at,A){const{PDFDocument,StandardFonts,rgb}=a
  newPage();wrap(title.toUpperCase(),B,14.5,W-2*M).forEach(l=>{pg.drawText(l,{x:M,y,size:14.5,font:B,color:brown});y-=18});y-=1;para(`${REC.home_label}  |  Applicant record`,{size:9.5,color:muted,after:10});
  if(it.doc)blocks(DOCS[it.doc](A));
  const priv=[];
- (it.sections||[]).forEach(sec=>{people(sec,A).forEach(pp=>{const rows=[];sec.f.forEach(f=>{if(f[2]==="file"||f[2]==="info")return;const k=sec.who==="hh"?f[0]:pp.P+f[0];const v=o[k];if(AP.PRIVATE_FIELD(k)){if(v)priv.push([(pp.title?first(pp.title)+": ":"")+f[1],v]);return}const s=showVal(f,v);if(s!=null)rows.push([f[1],s])});
+ /* Dec 20, 2026 (Ms. Orr): background check forms print each person on their own page, the way each request is entered */
+ if(it.perPerson){people(it.sections[0],A).forEach((p0,pi)=>{if(pi>0)newPage();const pv=[];(it.sections||[]).forEach(sec=>{const pp=people(sec,A)[pi];if(!pp)return;const rows=[];sec.f.forEach(f=>{if(f[2]==="file"||f[2]==="info")return;const k=pp.P+f[0];const v=o[k];if(AP.PRIVATE_FIELD(k)){if(v)pv.push([f[1],v]);return}const s=showVal(f,v);if(s!=null)rows.push([f[1],s])});
+  if(rows.length){head((sec.t||"Information provided")+(pp.title?": "+pp.title:""));rows.forEach(([l,v])=>kv(l,v))}});if(pv.length){head("Confidential"+(p0.title?": "+p0.title:""));pv.forEach(([l,v])=>kv(l,v))}})}
+ else (it.sections||[]).forEach(sec=>{people(sec,A).forEach(pp=>{const rows=[];sec.f.forEach(f=>{if(f[2]==="file"||f[2]==="info")return;const k=sec.who==="hh"?f[0]:pp.P+f[0];const v=o[k];if(AP.PRIVATE_FIELD(k)){if(v)priv.push([(pp.title?first(pp.title)+": ":"")+f[1],v]);return}const s=showVal(f,v);if(s!=null)rows.push([f[1],s])});
   if(rows.length){head((sec.t||"Information provided")+(pp.title&&sec.who!=="hh"?": "+pp.title:""));rows.forEach(([l,v])=>kv(l,v))}})});
  if(it.agree)AGREEMENTS.forEach(a=>{head(a.t);blocks(a.html(A));para(o[a.k]?"Read and agreed by each caregiver signing below.":"Not agreed.",{font:I,size:9,color:muted,after:6})});
  if(it.key==="finance"){const inc=(o.hhIncome||[]).reduce((s,r)=>s+num(r.amount),0),ex=Object.keys(o).filter(k=>/^ex/.test(k)).reduce((s,k)=>s+num(o[k]),0);head("Monthly totals");kv("Income",money(inc));kv("Expenses",money(ex));kv("Left each month",money(inc-ex))}
