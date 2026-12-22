@@ -224,6 +224,7 @@ header.top{border-bottom:1px solid var(--line)}
 <footer class="wrap" id="siteFoot" hidden>Benevolent House · Training records are kept by Benevolent House for licensing and T3C credentialing. Questions: call your case manager or the Benevolent House office at (214) 774-4871.</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="catalog.js"></script>
+<script src="home-people.js?v=20261221"></script>
 <script src="resources.js"></script>
 <script src="guide.js?v=20261220"></script>
 <script>
@@ -570,7 +571,7 @@ function renderHome(){
   h+=homeTabs("t")+`<div class="next" id="nextBox"><h2>Your next steps</h2>${items.length?`${dueI.length?`<h3>Due now or soon</h3><ol>${dueI.map(x=>row(x,n++)).join("")}</ol>`:""}${reqI.length?`<h3>Required, not completed yet</h3><ol>${reqI.map(x=>row(x,n++)).join("")}</ol>`:""}${items.length>3?`<p style="margin:8px 0 0"><button class="btn ghost sm" id="moreBtn" onclick="const b=document.getElementById('nextBox');b.classList.toggle('open');this.textContent=b.classList.contains('open')?'Show fewer':'Show ${items.length-3} more'">Show ${items.length-3} more</button></p>`:""}`:`<p style="margin:0"><b>You are all caught up.</b> Nothing is coming due right now.</p>`}</div>`}
  /* Dec 17, 2026 (Ms. Orr): the home's documents (insurance, pet vaccinations, licenses, inspections) beside the trainings.
     Copied each night from the Benevolent House Trackers, the same dates the reminder emails use. Caregivers only. */
- if(S.user&&S.user.cloud&&BH_GROUP(S.user.role)==="caregiver")h+=docsCard();
+ if(S.user&&S.user.cloud&&BH_GROUP(S.user.role)==="caregiver"){h+=docsCard();if(!window.__pv)h+=`<div id="hpBox"></div>`}
  const signedIn=!!(S.user&&S.user.cloud);
  {const f=document.getElementById("siteFoot");if(f)f.hidden=!(signedIn||window.__pv)}
  if(!signedIn&&!window.__pv){h+=`<div class="card" style="margin-top:16px"><h3 style="margin-top:0">For Benevolent House families and staff</h3><p>This portal is for verified Benevolent House caregivers, staff and contracted providers. Sign in above with the email address Benevolent House has on file, and your trainings and due dates will appear here.</p><p style="margin-bottom:6px"><b>Interested in fostering, adopting or kinship care?</b></p><p><a class="btn" id="applyBtn" href="/apply/" style="display:inline-block;text-decoration:none;line-height:normal;box-sizing:border-box;padding:12px 20px;text-align:center;white-space:nowrap">Become a Benevolent House Family</a> <span class="small" style="margin-left:8px">or call (214) 774-4871</span></p></div>`;$("#view-home").innerHTML=h;show("home");if($("#bhsHost"))BHSignIn($("#bhsHost"),adoptUser,{profile:window.__bhNeedProfile||null,prefill:S.user&&!S.user.cloud?S.user:null,message:S.user&&!S.user.cloud?"Your trainings are saved on this device. Sign in once with your email so they are kept for good, on any phone or computer.":""});return}
@@ -596,7 +597,7 @@ function renderHome(){
  /* Dec 20, 2026 (Ms. Orr): Time off moved off the top of the page, so it is not the first thing staff see. A quiet link at the bottom instead. */
  if(S.user&&S.user.cloud&&!window.__pv&&["staff","leadership"].includes(S.user.access))h+=`<p class="small muted" style="margin:14px 0 0">Need to request time off? <a href="timeoff/">You can do that here</a>.</p>`;
  if(window.__pv)h=`<div class="pvbar">Viewing as ${esc(S.user.name)} (${esc(S.user.role||"Caregiver")}). This is their view. Nothing here can be changed.</div>`+h;
- $("#view-home").innerHTML=h;show("home");if(window.__pv){$$("#view-home button:not(#moreBtn)").forEach(b=>{b.disabled=true;b.onclick=null;b.removeAttribute("onclick")});$("#homeBtn").disabled=true;return}if($("#bhsHost"))BHSignIn($("#bhsHost"),adoptUser,{profile:window.__bhNeedProfile||null,prefill:S.user&&!S.user.cloud?S.user:null,message:S.user&&!S.user.cloud?"Your trainings are saved on this device. Sign in once with your email so they are kept for good, on any phone or computer.":""})}
+ $("#view-home").innerHTML=h;if(window.homePeople)window.homePeople($("#hpBox"));show("home");if(window.__pv){$$("#view-home button:not(#moreBtn)").forEach(b=>{b.disabled=true;b.onclick=null;b.removeAttribute("onclick")});$("#homeBtn").disabled=true;return}if($("#bhsHost"))BHSignIn($("#bhsHost"),adoptUser,{profile:window.__bhNeedProfile||null,prefill:S.user&&!S.user.cloud?S.user:null,message:S.user&&!S.user.cloud?"Your trainings are saved on this device. Sign in once with your email so they are kept for good, on any phone or computer.":""})}
 function docsCard(){
  const D=window.__docs;
  if(D===undefined){window.__docs=null;if(window.BHC&&BHC.available()&&!window.__pv){Promise.all([BHC.client().from("family_docs").select("item,due,received_on,h,ikey").order("due").order("item"),BHC.client().from("family_docs_sync").select("synced_at").maybeSingle(),BHC.client().rpc("doc_mine")]).then(([a,b,m])=>{const M=Object.fromEntries((m.data||[]).map(x=>[x.ikey,x]));window.__docs=a.error?{err:true}:{rows:(a.data||[]).map(r=>{const u=M[r.ikey];return u&&u.old_due===r.due?Object.assign(r,{up:u}):r}),at:b.data&&b.data.synced_at};renderHome()}).catch(()=>{window.__docs={err:true};renderHome()})}return ""}
@@ -612,7 +613,7 @@ function docsCard(){
 function signIn(){const n=$("#uName").value.trim(),e=$("#uEmail").value.trim(),hm=$("#uHome").value.trim(),r=$("#uRole").value;
  if(!n||!e||!hm){toast("Please fill in your name, email, and home or role");return}if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){toast("Please enter a valid email address");return}
  S.user={name:n,email:e,home:hm,role:r};saveStore(S);renderHome()}
-async function signOut(){if(S.user&&S.user.cloud&&window.BHC){await BHC.signOut();S={done:{},progress:{}};renderHome();return}S.user=null;saveStore(S);renderHome()}
+async function signOut(){if(window.homePeopleReset)window.homePeopleReset();if(S.user&&S.user.cloud&&window.BHC){await BHC.signOut();S={done:{},progress:{}};renderHome();return}S.user=null;saveStore(S);renderHome()}
 function fmtUS(iso){const d=new Date(iso);return (d.getMonth()+1+"").padStart(2,"0")+"/"+(d.getDate()+"").padStart(2,"0")+"/"+d.getFullYear()}
 /* same rule as the Staff Dashboard: a date Benevolent House entered stands when the caregiver goes through the course again online; for yearly trainings the online run counts once it is inside the due-soon window */
 function keepNew(code,iso,o,cur){const on=x=>x.source==="portal";if(on(o)===on(cur))return new Date(iso)>new Date(cur.iso);const cc=(window.CATALOG||[]).find(x=>x.code===code);const staffNew=!on(o);if(!cc||!(+cc.renew>0))return staffNew;const st=staffNew?iso:cur.iso,ol=staffNew?cur.iso:iso;const d=new Date(st);d.setMonth(d.getMonth()+(+cc.renew));const win=(window.BH_WINDOW?window.BH_WINDOW(cc):90)*864e5;const review=new Date(ol)<d.getTime()-win;return review?staffNew:new Date(iso)>new Date(cur.iso)}

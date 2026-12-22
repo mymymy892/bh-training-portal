@@ -1,0 +1,50 @@
+/* Dec 21, 2026 (Ms. Orr): "People in your home and approved helpers" on a verified family's portal home page.
+   The family adds a person and emails them the background check form, or fills it out with them. They see where it stands, never the answers. */
+(function(){
+let el=null,ROWS,OPEN=false,seq=0;
+const $q=s=>el.querySelector(s),all=s=>[...el.querySelectorAll(s)];
+const h=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const day=d=>d?new Date(String(d).length===10?d+"T12:00:00":d).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}):"";
+const first=n=>String(n||"").trim().split(/\s+/)[0];
+const ROLES=[["Frequent visitor","Comes on a regular schedule, visits three or more times in 30 days, or stays more than seven days in a row"],["Babysitter","Cares for a child for 12 hours or less"],["Respite care provider","Planned care for more than 72 hours"],["Backup caregiver","Steps in when you cannot be there"],["Household member","Lives in your home, or is moving in"]];
+const age=d=>{const b=new Date(d+"T12:00:00"),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;return a};
+const say=m=>window.toast?window.toast(m):0;
+async function mail(body){try{const s=await BHC.session();const r=await fetch("https://vlnkonohruekslfoazzx.supabase.co/functions/v1/apply-mail",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+s.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok&&!j.error)j.error="Please try again.";return j}catch(e){return{error:"Please check your connection and try again."}}}
+function state(r){if(r.cleared_on)return["ok","Approved","Since "+day(r.cleared_on)];if(r.denied)return["due","Not approved","Please call your case manager."];if(!r.needs_form)return["ok","On your list","No background check form is needed under 14."];
+ if(r.submitted)return["soon","Not approved yet","Waiting for the background check results."];if(r.status==="completed")return["soon","Not approved yet","Form signed. Benevolent House will submit the background check."];
+ if(r.expired)return["due","Not approved yet","The link expired. Please send it again."];if(r.status==="opened")return["soon","Not approved yet",r.sent_at?`${first(r.name)} opened the form and has not finished.`:"The form is not finished."];
+ if(r.sent_at)return["soon","Not approved yet","Form emailed "+day(r.sent_at)+"."];return["due","Not approved yet","The background check form is needed."]}
+function row(r){const[t,l,s]=state(r),need=r.needs_form&&r.status!=="completed"&&!r.cleared_on&&!r.denied;
+ return `<li style="padding:12px 0;border-top:1px solid var(--line,#e6e0d6);display:block"><b>${h(r.name)}</b> <span class="small">${h(r.role)}${r.relation?", "+h(r.relation):""}</span><br><span class="status s-${t}" style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><i aria-hidden="true" style="width:9px;height:9px;border-radius:50%;background:${{ok:"#2E7D4F",soon:"#C99400",due:"#B23A3A"}[t]}"></i><b>${l}</b><span>${h(s)}</span></span>
+ ${need?`<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">${r.adult?`<button type="button" class="btn sm" data-mail="${r.id}">${r.sent_at?"Send it again":`Email ${h(first(r.name))} the form`}</button>`:""}<button type="button" class="btn ghost sm" data-here="${r.id}">${r.adult?"Fill it out together":"Fill out their form"}</button></div><div data-box="${r.id}"></div>`:""}
+ <div style="margin-top:6px"><a href="#" class="small" data-end="${r.id}">Remove from our list</a></div><div data-ebox="${r.id}"></div></li>`}
+function form(){return `<div style="background:var(--cream,#FBF7F2);border:1px solid var(--line,#e6e0d6);border-radius:12px;padding:14px 16px;margin-top:12px"><h3 style="margin-top:0">Add a person</h3>
+ <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:700;margin-bottom:4px">What best describes them?</legend>${ROLES.map(([r,d])=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-weight:400"><input type="radio" name="hpr" value="${r}" style="width:20px;height:20px;flex:none;margin-top:2px"><span><b>${r}</b><br><span class="small">${d}</span></span></label>`).join("")}</fieldset>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 16px;margin-top:8px">
+ ${[["name","Full legal name","text"],["dob","Date of birth","date"],["relation","Relationship to you","text"],["often","How often they will visit, stay or help","text"],["starts_on","When this starts, if it has not yet","date"],["email","Their email, so we can send them the form","email"],["phone","Their phone","text"]].map(([k,l,t])=>`<div><label for="hp_${k}" style="font-weight:700">${l}</label><input type="${t}" id="hp_${k}" autocomplete="off" style="width:100%;padding:.7rem .8rem;border:2px solid var(--line,#e6e0d6);border-radius:10px;font:inherit;background:#fff"></div>`).join("")}</div>
+ <p class="small" style="margin:10px 0 0">Do not add a child Benevolent House placed with you.</p><div role="alert" id="hp_err" style="color:var(--red,#B23A3A);font-weight:700;margin-top:8px"></div>
+ <p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="hp_save">Add this person</button><button type="button" class="btn ghost sm" id="hp_x">Cancel</button></p></div>`}
+function draw(){if(!el)return;if(!Array.isArray(ROWS)){el.innerHTML="";return}
+ el.innerHTML=`<div class="next" id="peopleBox"><h2>People in your home and approved helpers</h2><p class="small" style="margin-top:0">Add anyone 14 or older who visits often, anyone who will help with your placement(s), and anyone who is moving in. Please tell us at least 30 days ahead. <b>No one new begins until this page says Approved.</b></p>
+ ${ROWS.length?`<ul style="list-style:none;padding:0;margin:0">${ROWS.map(row).join("")}</ul>`:`<p style="margin:0 0 8px">No one is listed here yet. Someone we already approved may not show yet, so ask your case manager before you add them again.</p>`}
+ ${OPEN?form():`<p style="margin:12px 0 0"><button type="button" class="btn sm" id="hp_add">Add a person</button></p>`}</div>`;wire()}
+async function load(){const my=++seq;const{data,error}=await BHC.client().rpc("hp_my");if(my!==seq)return;ROWS=error?null:data;draw()}
+function wire(){const by=id=>ROWS.find(r=>r.id===id);
+ if($q("#hp_add"))$q("#hp_add").onclick=()=>{OPEN=true;draw();$q("input[name=hpr]").focus()};if($q("#hp_x"))$q("#hp_x").onclick=()=>{OPEN=false;draw()};
+ if($q("#hp_save"))$q("#hp_save").onclick=async()=>{const er=$q("#hp_err"),b=$q("#hp_save"),v=k=>$q("#hp_"+k).value.trim(),ro=($q("input[name=hpr]:checked")||{}).value;er.textContent="";
+  if(!ro)return er.textContent="Choose what best describes them.";if(v("name").split(/\s+/).length<2)return er.textContent="Enter their full legal name.";if(!v("dob"))return er.textContent="Enter their date of birth.";if(!v("relation"))return er.textContent="Tell us their relationship to you.";
+  const adult=age(v("dob"))>=18;b.disabled=true;b.textContent="Saving…";const p={role:ro};["name","dob","relation","often","starts_on","email","phone"].forEach(k=>p[k]=v(k));
+  const{data,error}=await BHC.client().rpc("hp_add",{p});if(error){b.disabled=false;b.textContent="Add this person";return er.textContent=error.message}
+  if(ro==="Household member")mail({mode:"hp_new",id:data});let m="Added.";if(adult&&p.email){const j=await mail({mode:"hp_send",id:data});m=j.sent?`Added, and we emailed ${first(p.name)} the form.`:"Added, but the email did not send: "+(j.error||"")}
+  else if(age(p.dob)>=14)m="Added. Next, complete their background check form.";OPEN=false;await load();say(m)};
+ all("[data-mail]").forEach(b=>b.onclick=()=>{const r=by(b.dataset.mail),box=$q(`[data-box="${r.id}"]`);if(box.innerHTML){box.innerHTML="";return}
+  box.innerHTML=`<label for="hpm_${r.id}" style="display:block;font-weight:700;margin-top:8px">${h(first(r.name))}'s email</label><input type="email" id="hpm_${r.id}" value="${h(r.email||"")}" autocomplete="off" style="max-width:340px"><div role="alert" style="color:var(--red,#B23A3A);font-weight:700" class="e"></div><p style="margin:8px 0 0"><button type="button" class="btn sm go">Send</button></p>`;
+  const i=box.querySelector("input"),g=box.querySelector(".go"),e=box.querySelector(".e");i.focus();g.onclick=async()=>{e.textContent="";g.disabled=true;g.textContent="Sending…";const no=t=>{e.textContent=t;g.disabled=false;g.textContent="Send"};
+   const a=await BHC.client().rpc("hp_email",{p_id:r.id,p_email:i.value.trim()});if(a.error)return no(a.error.message);const j=await mail({mode:"hp_send",id:r.id});if(!j.sent)return no(j.error||"Please try again.");await load();say("Sent to "+first(r.name)+".")}});
+ all("[data-here]").forEach(b=>b.onclick=async()=>{b.disabled=true;const{data,error}=await BHC.client().rpc("hp_link",{p_id:b.dataset.here});if(error){b.disabled=false;return say(error.message)}location.href="/apply/respond.html?p=1&t="+data});
+ all("[data-end]").forEach(a=>a.onclick=e=>{e.preventDefault();const r=by(a.dataset.end),box=$q(`[data-ebox="${r.id}"]`);if(box.innerHTML){box.innerHTML="";return}
+  box.innerHTML=`<p class="small" style="margin:6px 0">Remove ${h(r.name)}? They would need to be added and approved again to come back.</p><button type="button" class="btn ghost sm">Yes, remove</button>`;box.querySelector("button").onclick=async x=>{x.target.disabled=true;const{error}=await BHC.client().rpc("hp_end",{p_id:r.id,p_why:"Removed by the family"});if(error){x.target.disabled=false;return say(error.message)}await load();say("Removed.")}})}
+/* the page redraws often; the same card is put back each time, so nothing typed is lost */
+window.homePeople=function(box){if(!box)return;if(!el){el=document.createElement("div");box.replaceWith(el);load().catch(()=>{});return}box.replaceWith(el)};
+window.homePeopleReset=function(){el=null;ROWS=undefined;OPEN=false;seq++};
+})();
