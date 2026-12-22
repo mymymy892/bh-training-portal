@@ -194,7 +194,7 @@ function inviteMail(v: any, a: any, reminder: boolean) {
 // Dec 20, 2026 (Ms. Orr): a background check consent was sent; Ms. Orr and Haddie run the checks right away (applicants-v8.sql)
 async function bgcAlert(sb: any, key: string, a: any, r: any) {
   const P = (t: string, s = "margin:0 0 16px 0") => `<p style="${s}">${t}</p>`;
-  const title = r.item === "hmbgc" ? "Background checks for household members and regular visitors" : "Background check consent and release of information";
+  const title = r.item === "hmbgc" ? "Background checks for household members and frequent visitors" : "Background check consent and release of information";
   const names = [...new Set((r.signers || []).map((s: any) => String(s.for || s.name || "").trim()).filter(Boolean))] as string[];
   const li = names.length ? `<ul style="margin:0 0 16px 0;padding-left:20px">${names.map((n) => `<li style="margin:0 0 4px 0">${esc(n)}</li>`).join("")}</ul>` : "";
   const html = frame("Background checks", P(esc(hello("Ms. Orr and Ms. Mashburn"))) +
