@@ -121,6 +121,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="/bh-cloud.js"></script>
 <script src="/help.js" defer></script>
 <script src="ap-q.js"></script>
+<script src="ap-items.js?v=20261221j"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -134,7 +135,7 @@ async function boot(){
  if(!/^[0-9a-f]{48}$/.test(T))return dead();
  let r;try{r=await BHC.client().rpc("ap_invite_open",{p_token:T})}catch(e){r={error:e}}
  if(r.error||!r.data)return dead();INV=r.data;
- if(INV.done)return done(true);
+ if(INV.done)return done(true);if(INV.kind==="bgc_person")return bgcForm();
  QD=APQ[INV.kind==="adult_child"?"adult_child":INV.kind];const c={who:[INV.name1,INV.name2].filter(Boolean).join(" and "),two:!!INV.name2,care:care(INV.interest),esc};
  const saved=(()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){return {}}})();
  const pre=Object.assign({refName:INV.name,acName:INV.name,hmName:INV.name,refYears:INV.years||"",acRelation:INV.kind==="adult_child"?INV.relation||"":"",hmRelation:INV.relation||""},saved);
@@ -149,6 +150,38 @@ async function boot(){
  app.querySelectorAll("input,select,textarea").forEach(e=>{e.addEventListener("input",edit);e.addEventListener("change",edit)});
  const cv=$(".sigbox canvas");if(cv)sigInit(cv);if($("#sgc"))$("#sgc").onclick=e=>{e.preventDefault();if(SIG){SIG.x.clearRect(0,0,SIG.cv.width,SIG.cv.height);SIG.ink=0}};
  $("#send").onclick=send}
+/* Dec 21, 2026 (Ms. Orr): a person's own background check form. Nothing is saved on this device, because it asks for private numbers. */
+function bgcForm(){const who=[INV.name1,INV.name2].filter(Boolean).join(" and "),role=({"Household member":"someone who lives in their home","Frequent visitor":"a frequent visitor to their home","Babysitter":"a babysitter","Respite care provider":"a respite care provider","Backup caregiver":"a backup caregiver"})[INV.relation]||"a frequent visitor to their home";
+ const src=AP.ITEMS.find(i=>i.key==="hmbgc").sections[0].f,op=k=>src.find(f=>f[0]===k)[4],YN=["Yes","No"];
+ const S=[["About you",[["Name","Full legal name","text",1],["OtherNames","Other names you have used, or None","text",1],["DOB","Date of birth","date",1],["Cell","Phone number","tel",1],["Email","Email address","email",1,null,{help:"The state emails your fingerprinting instructions here, so use one you check."}],
+   ["Sex","Sex (as shown on your ID)","select",1,op("Sex")],["Race","Race (the Texas fingerprint system requires it)","select",1,op("Race")],["Hispanic","Hispanic or Latino","select",1,YN]]],
+  ["Your ID numbers",[["Ssn","Social Security number (if you have one)","ssn",0],["Dlnum","Driver's license or state ID number (if you have one)","text",0]]],
+  ["Where you have lived",[["Address","Current address (street, city, state and ZIP)","text",1],["TxCities","Other Texas cities you have lived in, or None","text",1],["OutOfState","Have you lived in another state in the last 5 years?","radio",1,YN],["OutStates","Which cities and states, and about when?","text",1,null,{show:"OutOfState=Yes"}]]],
+  ["Your history",[["CriminalGate","Have you ever been arrested, charged with, or convicted of an offense?","radio",1,YN,{help:"Please include charges that were dismissed or ended in deferred adjudication. You do not need to list a record that a court has expunged."}],["CriminalExplain","Please explain what happened, when, and the outcome","textarea",1,null,{show:"CriminalGate=Yes"}]]]];
+ const pre={Name:INV.name};
+ let h=`<h1>${esc(greet())}, ${esc(INV.name.split(" ")[0])}</h1><p class="muted" style="margin-top:0">Background check form for Benevolent House · about 5 minutes</p><div class="card doc">
+  <p class="lede">${esc(who)} ${INV.name2?"have":"has"} applied with Benevolent House to become ${care(INV.interest)} and listed you as ${role}. This form gives Benevolent House your permission to request a background check.</p>
+  <p>If you are 18 or older, the checks are:</p><ul><li>Texas criminal history and DFPS abuse and neglect history</li><li>An FBI fingerprint check</li><li>The abuse and neglect registry of any other state where you lived in the last five years</li></ul>
+  <p>The information is used only to evaluate this home and is kept confidential. <b>${esc(who)} will not see your answers.</b></p><p class="small muted">Please finish in one sitting. To protect your private numbers, nothing is saved on this device.</p></div>
+  <div class="notice"><b>Under 18?</b> Please stop here. A parent signs for anyone under 18, and the family can fill out your form in their portal.</div>`;
+ S.forEach(([t,F])=>{h+=`<section class="sec"><h2>${esc(t)}</h2>${t==="Your ID numbers"?`<div class="priv">&#128274;<span>These numbers go only into your signed form, which only Benevolent House staff can open.</span></div>`:""}${F.map(f=>fieldHtml(f,pre[f[0]])).join("")}</section>`});
+ h+=`<div class="sign"><h2 style="margin-top:0">Sign</h2><p>I give Benevolent House permission to request my criminal history and abuse and neglect history and to receive the results. The information I gave is true and complete.</p><div class="sigp">
+  <label class="chk"><input type="checkbox" id="sg_ok"> <span>I agree to sign electronically, and I intend my electronic signature below to be my legal signature.</span></label>
+  <div class="fld"><label for="sg_nm" class="req">Type your full legal name</label><input type="text" id="sg_nm" autocomplete="name"></div>
+  <div class="fld"><div class="lab">Draw your signature</div><div class="sigbox"><canvas aria-label="Signature pad"></canvas><div class="sigline"></div><div class="hint">Sign with your finger, mouse or stylus</div></div><p class="small"><a href="#" id="sgc">Clear</a> · ${esc(new Date().toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}))}</p></div></div>
+  <div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Sign and send</button></div></div>
+  <p class="fine" style="margin-top:20px">Questions? Call Benevolent House at <a href="tel:+12147744871">(214) 774-4871</a>. <a href="/privacy.html" target="_blank" rel="noopener">Privacy Notice</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms of Use</a></p>`;
+ app.innerHTML=h;applyShow();app.querySelectorAll("input,select,textarea").forEach(e=>{e.addEventListener("input",applyShow);e.addEventListener("change",applyShow)});
+ const sn=$("#f_Ssn");sn.setAttribute("inputmode","numeric");sn.setAttribute("autocomplete","off");sn.maxLength=11;$("#f_Dlnum").setAttribute("autocomplete","off");
+ sigInit($(".sigbox canvas"));$("#sgc").onclick=e=>{e.preventDefault();SIG.x.clearRect(0,0,SIG.cv.width,SIG.cv.height);SIG.ink=0};$("#send").onclick=sendBgc}
+async function sendBgc(){if(BUSY)return;const er=$("#er");er.textContent="";$$(".miss").forEach(e=>e.classList.remove("miss"));const fields={},miss=[];
+ $$(".fld[data-k]").forEach(fl=>{if(fl.hidden)return;const v=valOf(fl),k=fl.dataset.k;fields[k]=v;if((fl.dataset.req==="1"&&!v)||(k==="Ssn"&&v&&v.replace(/\D/g,"").length!==9)){fl.classList.add("miss");miss.push(fl)}});
+ if(miss.length){er.textContent=`Please ${miss.length===1?"complete the highlighted question":"complete the "+miss.length+" highlighted questions"}.`;miss[0].scrollIntoView({behavior:"smooth",block:"center"});return}
+ if(!$("#sg_ok").checked){er.textContent="Please check the box to agree.";return}const nm=$("#sg_nm").value.trim();if(nm.length<3){er.textContent="Please type your full legal name.";$("#sg_nm").focus();return}
+ const png=SIG&&SIG.ink>=6?sigPng():null;if(!png){er.textContent="Please draw your signature in the box.";return}
+ BUSY=true;const b=$("#send");b.disabled=true;b.textContent="Sending…";
+ try{const r=await fetch("https://vlnkonohruekslfoazzx.supabase.co/functions/v1/apply-mail",{method:"POST",headers:{"Content-Type":"application/json",apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({mode:"bgc_submit",token:T,fields,agree:true,signed:nm,png})});const j=await r.json().catch(()=>({}));if(!j.sent)throw new Error(j.error||"That did not send. Please try again.");done(false)}
+ catch(x){er.textContent=/fetch|network|load failed/i.test(x.message)?"That did not send. Please check your connection and try again.":x.message;b.disabled=false;b.textContent="Sign and send"}finally{BUSY=false}}
 function dead(){app.innerHTML=`<div class="card thanks"><h1>This link is not active</h1><p>It may have expired or already been used. If you need help, please call Benevolent House at <a href="tel:+12147744871">(214) 774-4871</a>.</p></div>`}
 function done(already){app.innerHTML=`<div class="card thanks"><div class="big">&#10003;</div><h1>Thank you!</h1><p>${already?"Your answers were already sent to Benevolent House.":"Your answers were sent to Benevolent House."} We appreciate you taking the time to help.</p><p class="muted">You can close this page.</p></div>`;window.scrollTo(0,0)}
 function fieldHtml(f,v){const[k,l,t,req,opts,x]=f;const X=x||{};const id="f_"+k;const lab=`<label for="${id}" class="${req?"req":""}">${esc(l)}</label>`;const help=X.help?`<div class="help">${esc(X.help)}</div>`:"";let inner;

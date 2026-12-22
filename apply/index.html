@@ -146,7 +146,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
 <script src="/help.js" defer></script>
-<script src="ap-items.js?v=20261221i"></script>
+<script src="ap-items.js?v=20261221j"></script>
 <script src="ap-q.js"></script>
 <script src="/resources.js"></script>
 <script src="/guide.js?v=20261220"></script>
@@ -170,9 +170,18 @@ function ageOn(dob){if(!dob)return null;const d=new Date(dob+"T12:00:00"),n=new 
 function ctx(){const M=merged();const v=k=>M[k];
  const second=M.hhSecond?M.hhSecond==="Yes":!!REC.name2;
  const names=[M.cg1Name||REC.name1,second?(M.cg2Name||REC.name2||"Second caregiver"):null].filter(Boolean);
- const hm=(Array.isArray(M.hhMembers)&&M.hhOthersGate==="Yes"?M.hhMembers:[]).concat(Array.isArray(M.hhVisitors)&&M.hhVisitorsGate==="Yes"?M.hhVisitors.map(x=>x&&Object.assign({},x,{visitor:true})):[]).filter(r=>r&&r.name&&r.relation!=="Foster child"&&(ageSoon(r.dob)==null||ageSoon(r.dob)>=14)).map((r,i)=>({name:r.name,dob:r.dob,was:(r.visitor?"visitor|":"member|")+(r.dob||""),n:i+1,visitor:!!r.visitor,minor:ageSoon(r.dob)!=null&&ageSoon(r.dob)<18}))
+ const hm=(Array.isArray(M.hhMembers)&&M.hhOthersGate==="Yes"?M.hhMembers:[]).concat(Array.isArray(M.hhVisitors)&&M.hhVisitorsGate==="Yes"?M.hhVisitors.map(x=>x&&Object.assign({},x,{visitor:true})):[]).filter(r=>r&&r.name&&r.relation!=="Foster child"&&(ageSoon(r.dob)==null||ageSoon(r.dob)>=14)).map((r,i)=>({name:r.name,dob:r.dob,was:(r.visitor?"visitor|":"member|")+(r.dob||""),n:i+1,visitor:!!r.visitor,email:r.email||"",role:r.role||"",adult:ageOn(r.dob)==null||ageOn(r.dob)>=18,minor:ageSoon(r.dob)!=null&&ageSoon(r.dob)<18}))
   .filter(m=>!NAF.some(x=>x.item==="hmbgc"&&low(x.person)===low(m.name)&&x.was===m.was));   /* staff marked this person not applicable; n keeps everyone else's saved answers in place */
- return {rec:REC,M,v,second,names,hm}}
+ /* Dec 21, 2026: people who were emailed their own form are not on the family's copy of it */
+ const hmForm=hm.filter(m=>!INV.some(x=>x.kind==="bgc_person"&&low(x.name)===low(m.name)));
+ return {rec:REC,M,v,second,names,hm,hmForm}}
+const bgLink=m=>INV.find(x=>x.kind==="bgc_person"&&low(x.name)===low(m.name));
+/* where the household background check form stands once some people have their own link */
+function bgState(){const r=ROWS.hmbgc,A=ctx(),st=r?r.status:"todo",L=A.hm.map(bgLink).filter(Boolean);if(st==="approved")return st;const wait=L.some(v=>v.status!=="completed");
+ if(!L.length&&st!=="submitted")return st;
+ if(L.length&&!A.hmForm.length)return wait?"waiting":st==="returned"?st:"submitted";
+ if(st!=="submitted")return st;const D=r.data||{},on=Object.keys(D).filter(k=>/^hm\d+Name$/.test(k)).map(k=>low(D[k]));
+ if(D.by_link||(on.length&&A.hmForm.some(m=>!on.includes(low(m.name)))))return "draft";return wait?"waiting":st}
 const first=n=>String(n||"").trim().split(/\s+/)[0]||"";
 function famItems(){const A=ctx();return AP.familyItems(A).filter(i=>!NAF.some(x=>x.item===i.key&&!x.person))}
 function low(s){return String(s||"").trim().toLowerCase()}
@@ -184,7 +193,7 @@ function invState(it){const A=ctx();if(it.sub==="reference"){const R=invFor("ref
   if(c("family")>=1&&c("community")>=2)return "approved";return R.length?"waiting":"todo"}
  const P=it.sub==="household"?AP.hhPeople(A):AP.adultKids(A);const V=invFor(it.sub);const has=p=>V.find(v=>v.name.toLowerCase()===p.name.toLowerCase());
  if(P.length&&P.every(p=>has(p)&&has(p).status==="completed"))return "approved";return P.some(has)?"waiting":"todo"}
-function stOf(k){const it=ITEMS.find(i=>i.key===k);if(it&&it.kind==="invites")return ROWS[k]&&ROWS[k].status==="approved"?"approved":invState(it);if(it&&it.kind==="visit"){const v=VIS[it.visit];return !v||v.status==="cancelled"?"todo":v.status==="confirmed"?"approved":v.status==="staff"?"visit_reply":"waiting"}const r=ROWS[k];if(k==="esign"&&r&&["submitted","approved"].includes(r.status)&&REC&&ctx().second&&(r.signers||[]).length<2)return "returned";return r?r.status:"todo"}
+function stOf(k){const it=ITEMS.find(i=>i.key===k);if(it&&it.kind==="invites")return ROWS[k]&&ROWS[k].status==="approved"?"approved":invState(it);if(it&&it.kind==="visit"){const v=VIS[it.visit];return !v||v.status==="cancelled"?"todo":v.status==="confirmed"?"approved":v.status==="staff"?"visit_reply":"waiting"}if(k==="hmbgc")return bgState();const r=ROWS[k];if(k==="esign"&&r&&["submitted","approved"].includes(r.status)&&REC&&ctx().second&&(r.signers||[]).length<2)return "returned";return r?r.status:"todo"}
 function locked(it){if(PREVIEW)return false;return it.stage==="final"&&AP.stageIndex(REC.stage)<AP.stageIndex("final")}
 function pill(it){if(locked(it))return `<span class="pill lock">Opens at your final walk-through</span>`;const s=stOf(it.key);
  const m={approved:["ok",it.kind==="invites"?"Complete":it.kind==="visit"?"Scheduled "+whenShort((VIS[it.visit]||{}).confirmed_at):"Approved"],submitted:["sub","Sent, being reviewed"],returned:["ret","Needs a change"],draft:["dr","Started"],waiting:["sub",it.kind==="visit"?"Waiting for Benevolent House":"Waiting on others"],visit_reply:["ret","Pick a time"],signing:awaitsMe(it.key)?["ret","Needs your signature"]:["sub","Waiting for a second signature"]}[s]||["todo",it.kind==="upload"?"To upload":"To do"];
@@ -216,7 +225,7 @@ function startView(){const C=["Collin","Dallas","Denton","Ellis","Fannin","Grays
  <div id="sAdopt" hidden style="background:#F7F3EC;border-left:4px solid #5b3a1e;border-radius:8px;padding:12px 14px;margin-top:10px;line-height:1.5"><b>A note about adoption.</b> Most children in Texas who are waiting for an adoptive family are school age, are brothers and sisters who need to stay together, or have medical, developmental or emotional needs that will last a lifetime. Very young children are rarely waiting to be adopted. Each child's caseworker and support team choose the family that best meets that child's needs. Benevolent House shares your home study with them, but neither we nor any agency can promise a particular age, gender or background. Families who are open to older children, sibling groups and children with special needs are usually chosen sooner, and they make a lasting difference for children who have waited the longest.</div>
  <label class="lab" for="ss" style="font-weight:700">How did you hear about us? <span class="fine">(optional)</span></label><input type="text" id="ss">
  <div class="err" id="er" style="margin-top:10px"></div><button class="btn" id="go" style="margin-top:12px">Start my application</button>
- <p class="fine" style="margin:14px 0 0">Questions first? Call us at ${OFFICE}. We answer 24 hours a day.</p></div>`;
+ <p class="fine" style="margin:14px 0 0">Questions first? Call us at ${OFFICE}. We're here to help.</p></div>`;
  $("#s2c").onchange=()=>{$("#s2w").hidden=!$("#s2c").checked};$("#sc").onchange=()=>{$("#scow").hidden=$("#sc").value!=="Other"};$("#si").onchange=()=>{$("#sAdopt").hidden=!/adoption/i.test($("#si").value)};
  const guess=()=>{const g=$("#sg");if(g.dataset.t)return;const l=x=>(x.trim().split(/\s+/).slice(-1)[0]||"");const a=l($("#s1").value),b=$("#s2c").checked?l($("#s2").value):"";g.value=a&&b&&a===b?`Mr. and Mrs. ${a}`:""};
  $("#s1").oninput=guess;$("#s2").oninput=guess;$("#sg").oninput=()=>$("#sg").dataset.t=1;
@@ -279,7 +288,7 @@ function home(){CUR=null;$$('.tnav a').forEach(a=>a.classList.toggle('on',a.id==
  h+=`<div class="grid">
  <div class="tile"><div class="ph" style="background-image:url(/covers/tst-8.jpg)"></div><div class="bd"><h3>My trainings</h3><p>Your pre-service trainings are on your trainings page. Each caregiver completes their own.</p><a class="go" href="/">Go to my trainings &rarr;</a></div></div>
  <div class="tile"><div class="ph" style="background-image:url(/apply/forms/paperwork.jpg)"></div><div class="bd"><h3>Forms and documents</h3><div class="bar"><span style="width:${fam.length?Math.round(done/fam.length*100):0}%"></span></div><p>${done} of ${fam.length} sent to Benevolent House</p><a class="go" href="#checklist">See my checklist &rarr;</a></div></div>
- <div class="tile"><div class="bd"><div class="ic">${svg("phone")}</div><h3>Questions?</h3><p>Call Benevolent House at <a href="tel:+12147744871"><b>${OFFICE}</b></a>. The line is answered 24 hours a day, and we are happy to help with any step.</p></div></div></div>
+ <div class="tile"><div class="bd"><div class="ic">${svg("phone")}</div><h3>Questions?</h3><p>Call Benevolent House at <a href="tel:+12147744871"><b>${OFFICE}</b></a>. We are happy to help with any step.</p></div></div></div>
  <h2 id="checklist">My checklist</h2><p class="muted" style="margin-top:0">Follow your checklist from the top, or work ahead whenever you like. The button at the top of the page always shows your next step. Your answers save as you go, so you can stop and finish later on any phone or computer.</p>`;
  STAGES.slice(1,6).forEach(([sk,st,sd],gi)=>{const L=fam.filter(i=>i.stage===sk);if(!L.length&&sk!=="training")return;
   const allOk=L.length&&L.every(i=>["approved"].includes(stOf(i.key)));
@@ -374,21 +383,24 @@ function openItem(it){if(it.kind==="invites")return invPage(it);if(it.kind==="vi
  /* Dec 19, 2026: a short note from Benevolent House for this family only (for example, something their Binti file was missing) */
  if(r&&r.data&&r.data.bh_note&&st!=="approved")h+=`<div style="background:#F7F3EC;border-left:4px solid #5b3a1e;border-radius:8px;padding:12px 14px;margin:0 0 14px;line-height:1.5"><b>A note from Benevolent House:</b> ${esc(r.data.bh_note)}</div>`;
  if(st==="returned"&&it.key==="esign"&&!r.review_note)h+=`<div class="retbox"><b>Both caregivers need to sign this consent.</b> Please sign it again together.</div>`;
- if(st==="submitted")h+=`<div class="okbox">${r.data&&r.data.not_applicable?(it.key==="up_education"?"You told us a caregiver did not finish high school. Benevolent House will contact you to set up the test.":"You told us this does not apply to your home."):"You sent this on "+esc(longD(r.submitted_at))+"."} Benevolent House is reviewing it. If something changes, you can update it and send it again.</div>`;
+ if(st==="submitted"&&it.key==="hmbgc"&&!(r&&r.submitted_at&&!(r.data||{}).by_link))h+=`<div class="okbox"><b>Everything for this step is in.</b> Benevolent House is reviewing it.</div>`;
+ else if(st==="submitted")h+=`<div class="okbox">${r.data&&r.data.not_applicable?(it.key==="up_education"?"You told us a caregiver did not finish high school. Benevolent House will contact you to set up the test.":"You told us this does not apply to your home."):"You sent this on "+esc(longD(r.submitted_at))+"."} Benevolent House is reviewing it. If something changes, you can update it and send it again.</div>`;
  if(st==="approved")h+=`<div class="okbox"><b>Approved.</b> Nothing more to do here.</div>`;
  if(st==="signing"){const sr=(r.signers||[]).map(x=>x.name).join(" and ");h+=awaitsMe(it.key)?`<div class="notice"><b>${esc(sr)} signed this on ${esc(longD(r.submitted_at))}.</b> Please review the answers below, then add your signature at the bottom. It goes to Benevolent House once you have both signed.</div>`:`<div class="okbox"><b>You signed this on ${esc(longD(r.submitted_at))}.</b> It is waiting for the other caregiver to sign from their own sign-in. It goes to Benevolent House once you have both signed. <a href="#" id="nudge">Email them a reminder</a></div>`}
- if(st==="draft")h+=`<div class="notice">You started this on ${esc(longD(r.updated_at))}. Pick up where you left off.</div>`;
+ if(st==="draft"&&r&&r.updated_at)h+=`<div class="notice">You started this on ${esc(longD(r.updated_at))}. Pick up where you left off.</div>`;
  if(r&&r.files&&r.files.length)h+=`<p class="small"><b>${it.kind==="upload"?"Your files":st==="signing"?"Signed so far":"Your signed copy"}:</b> ${r.files.map((f,n)=>`<a href="#" class="ofile" data-p="${esc(f)}">${it.kind==="upload"?"file "+(n+1):n?"attachment "+n:"open the signed PDF"}</a>`).join(" · ")}</p>`;
  if(it.doc)h+=`<div class="card doc">${DOCS[it.doc](A)}</div>`;
+ const own=it.key==="hmbgc",allOwn=own&&A.hm.length>0&&!A.hmForm.length;if(own)h+=bgPeople(A,ro,r);
  if(it.kind==="upload"){h+=`<div class="card doc"><p>${it.help||""}</p>${ro?"":uploadBox(it.key,true)}${it.exp?expBox(it,A,ro):""}</div>`;
   if(!ro)h+=`<div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Send to Benevolent House</button>${NA[it.key]?`<button class="btn ghost" id="na">${NA[it.key][0]}</button>`:""}</div>`}
- if(it.kind==="form"||it.kind==="sign"){
+ if((it.kind==="form"||it.kind==="sign")&&!allOwn){
+  if(own&&A.hmForm.length&&!ro)h+=`<h2>Fill out the form here for ${esc(andList(A.hmForm.map(m=>first(m.name))))}</h2>`;
   if(it.private&&!ro)h+=`<div class="priv">&#128274;<span>Private numbers you enter here go only into your signed PDF, which only your household and Benevolent House can open.</span></div>`;
   (it.sections||[]).forEach((sec,si)=>{h+=renderSection(it,sec,si,A,D,ro)});
   if(it.agree)h+=AGREEMENTS.map(a=>`<div class="agree"><h3>${esc(a.t)}</h3><div class="doc">${a.html(A)}</div><label class="ok"><input type="checkbox" id="ag_${a.k}" ${D[a.k]?"checked":""} ${ro?"disabled":""}> I have read this section and I agree.</label></div>`).join("");
   if(it.key==="finance")h+=`<div class="total"><span>Monthly income</span><span id="tIn">$0</span></div><div class="total"><span>Monthly expenses</span><span id="tEx">$0</span></div><div class="total" id="tNetRow"><span>Left each month</span><span id="tNet">$0</span></div>`;
   if(!ro)h+=signArea(it,A)}
- app.innerHTML=h;window.scrollTo(0,0);
+ app.innerHTML=h;window.scrollTo(0,0);if(own)wireBg(it,A);
  $$(".ofile").forEach(a=>a.onclick=e=>{e.preventDefault();openFile(a.dataset.p)});
  $$(".drop").forEach(wireDrop);$$(".sigbox canvas").forEach(sigInit);
  app.querySelectorAll("input,select,textarea").forEach(e=>{e.addEventListener("input",onEdit);e.addEventListener("change",onEdit)});
@@ -399,6 +411,20 @@ function openItem(it){if(it.kind==="invites")return invPage(it);if(it.kind==="vi
  if($("#nudge"))$("#nudge").onclick=async e=>{e.preventDefault();const j=await callMail({mode:"cosign",item:it.key,title:it.title});toast(j.sent?"Reminder sent.":"Not sent: "+(j.error||"please try again"))};
  if(st==="signing")signedRoles(it.key).forEach(role=>hidePriv(role==="Caregiver 1"?"cg1":"cg2",true));
  $$(".later input").forEach(c=>c.onchange=()=>{const pad=c.closest(".sigp");pad.querySelectorAll(".chk,.fld").forEach(e=>e.hidden=c.checked);hidePriv(c.dataset.p,c.checked);$("#send").textContent=$$(".later input:checked").length?"Sign and save":"Sign and send"})}
+const andList=L=>L.length<3?L.join(" and "):L.slice(0,-1).join(", ")+" and "+L.at(-1);
+/* Dec 21, 2026 (Ms. Orr): each person who is 18 or older can be emailed their own background check form. The family sees where it stands, never the answers. */
+function bgPeople(A,ro,r){if(!A.hm.length)return "";const D=(r&&r.data)||{},sentF=r&&["submitted","approved"].includes(r.status)?Object.keys(D).filter(k=>/^hm\d+Name$/.test(k)).map(k=>low(D[k])):[];
+ return `<h2>Each person's form</h2><p class="muted" style="margin:0 0 6px">We can email each person who is 18 or older their own form to fill out and sign. You will see when it is done, but not their answers. Or fill it out together here.</p>`+A.hm.map((m,i)=>{const v=bgLink(m),what=m.visitor?(m.role||"Frequent visitor"):"Household member";
+  if(v)return invRow(Object.assign({},v,{relation:what,years:""}));
+  if(sentF.includes(low(m.name)))return `<div class="inv"><div class="who2"><b>${esc(m.name)}</b><span>${esc(what)}</span></div><span class="pill ok">&#10003; On the form you sent</span></div>`;
+  return `<div class="inv" style="display:block"><div class="who2"><b>${esc(m.name)}</b><span>${esc(what)}</span></div>${ro?`<span class="pill todo">Not started</span>`:m.adult?`<div class="addf" style="margin:10px 0 0"><label for="bge${i}">${esc(first(m.name))}'s email</label><input type="email" id="bge${i}" autocomplete="off" value="${esc(m.email)}"><div class="err" role="alert"></div><div class="actions" style="margin-top:8px"><button type="button" class="btn sm" data-bgl="${i}">Email ${esc(first(m.name))} the form</button></div></div>`:`<p class="small" style="margin:6px 0 0">Under 18, so a parent fills out this form below and signs.</p>`}</div>`}).join("")}
+function wireBg(it,A){const again=async()=>{await loadInv();openItem(it)},keep=async()=>{if(DIRTY)await saveDraft(false)};
+ $$("[data-bgl]").forEach(b=>b.onclick=async()=>{const m=A.hm[+b.dataset.bgl],box=b.closest(".addf"),er=box.querySelector(".err"),em=box.querySelector("input").value.trim();er.textContent="";
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return er.textContent="Please enter a valid email address.";if(!(await esignOk()))return;const t=b.textContent;b.disabled=true;b.textContent="Sending…";await keep();
+  const r=await sb().rpc("ap_bgc_invite",{p_person:m.name,p_email:em});if(r.error){b.disabled=false;b.textContent=t;return er.textContent=r.error.message}
+  const j=await callMail({mode:"invite",id:r.data});await again();toast(j.sent?`Sent to ${first(m.name)}.`:`Saved, but the email did not send: ${j.error||""} Use Send now to try again.`)});
+ $$(".inv [data-send]").forEach(a=>a.onclick=async e=>{e.preventDefault();a.textContent="Sending…";await keep();const j=await callMail({mode:"invite",id:a.dataset.send});await again();toast(j.sent?"Sent.":"Not sent: "+(j.error||"please try again"))});
+ $$(".inv [data-rm]").forEach(a=>a.onclick=async e=>{e.preventDefault();if(!window.confirm("Turn off this link? You can then use a different email or fill out the form together here."))return;await keep();const r=await sb().rpc("ap_invite_cancel",{p_id:a.dataset.rm});if(r.error)return toast(r.error.message);await again();toast("The link is off.")})}
 function hidePriv(P,on){$$(".fld").forEach(fl=>{const k=fl.dataset.k||"";if(k.startsWith(P)&&AP.PRIVATE_FIELD(k)){fl.hidden=on;fl.dataset.privhide=on?"1":""}})}
 async function callMail(body){try{const ses=await BHC.session();const res=await fetch("https://vlnkonohruekslfoazzx.supabase.co/functions/v1/apply-mail",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify(body)});const j=await res.json().catch(()=>({}));if(!res.ok&&!j.error)j.error="error "+res.status;return j}catch(e){return {error:"please try again"}}}
 function leaveItem(){if(DIRTY&&CUR&&CUR.kind==="form"&&!PREVIEW)saveDraft(false);location.hash=""}
@@ -419,7 +445,7 @@ function resSummary(box){const now=new Date(),cur=now.getFullYear()*12+now.getMo
  return {ok,html,rows}}
 function onEdit(){DIRTY=true;applyShow();totals();liveLists();if(CUR&&CUR.kind==="form"&&!PREVIEW){clearTimeout(SAVET);SAVET=setTimeout(()=>saveDraft(false),5000)}}
 
-function people(sec,A){if(sec.who==="cg"){const nm=CUR&&CUR.key==="application"&&A.names.length<2?A.names.concat([REC.name2||"Second caregiver"]):A.names;return nm.map((n,i)=>({P:"cg"+(i+1),title:n,i}))}if(sec.who==="hm")return A.hm.map((m,i)=>({P:"hm"+m.n,title:m.name,i,m}));return [{P:"",title:"",i:0}]}
+function people(sec,A){if(sec.who==="cg"){const nm=CUR&&CUR.key==="application"&&A.names.length<2?A.names.concat([REC.name2||"Second caregiver"]):A.names;return nm.map((n,i)=>({P:"cg"+(i+1),title:n,i}))}if(sec.who==="hm")return A.hmForm.map((m,i)=>({P:"hm"+m.n,title:m.name,i,m}));return [{P:"",title:"",i:0}]}
 function renderSection(it,sec,si,A,D,ro){let h="";people(sec,A).forEach(pp=>{
   h+=`<section class="sec" ${pp.P==="cg2"?'data-p="cg2"':""}>${sec.t?`<h2>${esc(sec.t)}</h2>`:""}${pp.title&&sec.who!=="hh"?`<span class="who">${sec.who==="hm"?"":"For "}${esc(pp.title)}</span>`:""}${sec.intro?`<p class="intro">${esc(sec.intro)}</p>`:""}`;
   let buf=[];const flush=()=>{if(!buf.length)return;for(let i=0;i<buf.length;i++){const a=buf[i],b=buf[i+1];if(isShort(a[0])&&b&&isShort(b[0])){h+=`<div class="row"><div>${b?fieldHtml(a[0],a[1],a[2],ro):""}</div><div>${fieldHtml(b[0],b[1],b[2],ro)}</div></div>`;i++}else h+=fieldHtml(a[0],a[1],a[2],ro)}buf=[]};
@@ -491,7 +517,7 @@ async function saveDraft(say){if(!CUR||CUR.kind!=="form"||PREVIEW||BUSY)return;c
 
 /* ---------- signatures ---------- */
 function signers(it,A){if(it.sign==="cg"){const nm=it.key==="application"&&A.names.length<2?A.names.concat([REC.name2||"Second caregiver"]):A.names;return nm.map((n,i)=>({id:"s"+i,name:n,role:i?"Caregiver 2":"Caregiver 1"}))}if(it.sign==="cg1")return [{id:"s0",name:A.names[0],role:"Caregiver 1"}];
- if(it.sign==="hm")return A.hm.map((m,i)=>({id:"s"+i,name:m.name,role:m.minor?"Parent signing for "+m.name:"Household member",minor:m.minor}));return []}
+ if(it.sign==="hm")return A.hmForm.map((m,i)=>({id:"s"+i,name:m.name,role:m.minor?"Parent signing for "+m.name:"Household member",minor:m.minor}));return []}
 function canLater(it,S){return it.sign==="cg"&&S.length===2&&!!REC.email2&&!!MYROLE()&&ROWS[it.key]?.status!=="signing"}
 function signArea(it,A){const all=signers(it,A);const done=signedRoles(it.key);const S=all.filter(s=>!done.includes(s.role));const later=canLater(it,all);const today=new Date().toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
  if(!S.length)return `<div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Send to Benevolent House</button>${it.kind==="form"?`<button class="btn ghost" id="draft">Save and finish later</button>`:""}</div>`;
@@ -680,7 +706,7 @@ const AP_RES={tab:"For applicants",intro:"The forms, rules and policies you need
   {t:"Foster Care Ombudsman poster (Spanish)",u:"https://www.hhs.texas.gov/sites/default/files/documents/about-hhs/your-rights/office-ombudsman/ombudsman-fostercarefacilityflyer-es.pdf"},
   {t:"Rights of Children and Youth in Foster Care",u:"https://dfps.texas.gov/Child_Protection/Foster_Care/documents/Rights-of-Children-and-Youth-in-Foster-Care-Brochure.pdf"}]},
  {h:"Help lines",body:"<b>Texas Abuse Hotline:</b> 1-800-252-5400, any time. <b>Foster Care Ombudsman:</b> 1-844-286-0769. In an emergency, call 911."},
- {h:"Contact us",body:"Call Benevolent House at <a href=\"tel:+12147744871\">(214) 774-4871</a>. The line is answered 24 hours a day. Office hours are Monday through Friday, 9 AM to 4 PM."}]};
+ {h:"Contact us",body:"Call Benevolent House at <a href=\"tel:+12147744871\">(214) 774-4871</a>. Office hours are Monday through Friday, 9 AM to 4 PM."}]};
 const AP_FAQ={tab:"Questions and answers",intro:"The questions families ask us most while they apply.",sections:[
  {h:"How long does it take to become verified?",feature:true,body:"Most families finish in about <b>3 months</b>, and we ask every family to finish within 3 months. Here is why it matters: trainings, CPR, insurance cards and pet vaccinations all have expiration dates. When an application stretches toward a year, those things start expiring, and you would be renewing them the moment your home is verified. Finishing within 3 months keeps everything current and gets you ready for a child sooner."},
  {h:"What if we need more time?",body:"Life happens, and we understand. Your home page shows your target date. At 3 months we check in with you. At 5 months we send a reminder that applications close at 6 months. If an application has not been finished by 6 months, it is closed, and you are always welcome to apply again. If something big comes up, such as a move, a new baby or an illness, call us at (214) 774-4871 before your target date, and we can talk about a short extension."},
@@ -698,7 +724,7 @@ const AP_FAQ={tab:"Questions and answers",intro:"The questions families ask us m
   "Current vaccination records for your dogs and cats",
   "Your floor plan sketch with the exits marked"],stepsTitle:"Have these in place:",after:"Your checklist asks you to upload your floor plan and home photos before the walk-through, so we can help you spot anything ahead of time."},
  {h:"Who can apply?",body:"Adults 18 or older, whether single, married or partnered, renting or owning their home. A spouse or partner who lives in the home applies too. Each caregiver needs a background check, pre-service training and CPR and First Aid."},
- {h:"Who needs a background check?",body:"Each caregiver, and everyone 14 or older who lives in your home or is a frequent visitor. The portal asks for each person's information when you list them in your application."},
+ {h:"Who needs a background check?",body:"Each caregiver, and everyone 14 or older who lives in your home or is a frequent visitor. Once you list them in your application, we can email each person who is 18 or older their own form, or you can fill it out together. A parent signs for anyone under 18."},
  {h:"How does fingerprinting work?",body:"Everyone 18 and older is fingerprinted. You do not need to call anyone: after Benevolent House submits the background checks, the state emails each person instructions to schedule fingerprinting online, at a location, day and time that works for them. That is why we ask for each adult's email address. Watch for that email, and check your spam folder."},
  {h:"Who fills out a questionnaire?",body:"Everyone age 3 and older who lives in your home, and each of your adult children who live elsewhere. You send each person a link from your checklist, or fill one out together with a younger child. You can see when each one is finished."},
  {h:"How do references work?",body:"You need at least 1 family reference and 2 community references, and you may add up to 2 family and 5 community references. Enter each person's name and email in your checklist and press Send. We send them a short form, and you can see when each one is finished. Their answers are confidential."},
