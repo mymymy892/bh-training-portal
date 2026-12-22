@@ -146,7 +146,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
 <script src="/help.js" defer></script>
-<script src="ap-items.js?v=20261221j"></script>
+<script src="ap-items.js?v=20261221k"></script>
 <script src="ap-q.js"></script>
 <script src="/resources.js"></script>
 <script src="/guide.js?v=20261220"></script>
@@ -175,6 +175,8 @@ function ctx(){const M=merged();const v=k=>M[k];
  /* Dec 21, 2026: people who were emailed their own form are not on the family's copy of it */
  const hmForm=hm.filter(m=>!INV.some(x=>x.kind==="bgc_person"&&low(x.name)===low(m.name)));
  return {rec:REC,M,v,second,names,hm,hmForm}}
+/* Dec 21, 2026 (Ms. Orr): the ID and Social Security card already uploaded for this person, so sending the form again does not ask twice */
+const bgOld=k=>{const r=ROWS.hmbgc,P=(/^hm\d+/.exec(k)||[""])[0],m=ctx().hmForm.find(x=>"hm"+x.n===P);return r&&m&&low((r.data||{})[P+"Name"])===low(m.name)?(r.files||[]).filter(f=>f.includes("/hmbgc-"+k+"-")):[]};
 const bgLink=m=>INV.find(x=>x.kind==="bgc_person"&&low(x.name)===low(m.name));
 /* where the household background check form stands once some people have their own link */
 function bgState(){const r=ROWS.hmbgc,A=ctx(),st=r?r.status:"todo",L=A.hm.map(bgLink).filter(Boolean);if(st==="approved")return st;const wait=L.some(v=>v.status!=="completed");
@@ -418,7 +420,7 @@ function bgPeople(A,ro,r){if(!A.hm.length)return "";const D=(r&&r.data)||{},sent
   if(v)return invRow(Object.assign({},v,{relation:what,years:""}));
   if(sentF.includes(low(m.name)))return `<div class="inv"><div class="who2"><b>${esc(m.name)}</b><span>${esc(what)}</span></div><span class="pill ok">&#10003; On the form you sent</span></div>`;
   return `<div class="inv" style="display:block"><div class="who2"><b>${esc(m.name)}</b><span>${esc(what)}</span></div>${ro?`<span class="pill todo">Not started</span>`:m.adult?`<div class="addf" style="margin:10px 0 0"><label for="bge${i}">${esc(first(m.name))}'s email</label><input type="email" id="bge${i}" autocomplete="off" value="${esc(m.email)}"><div class="err" role="alert"></div><div class="actions" style="margin-top:8px"><button type="button" class="btn sm" data-bgl="${i}">Email ${esc(first(m.name))} the form</button></div></div>`:`<p class="small" style="margin:6px 0 0">Under 18, so a parent fills out this form below and signs.</p>`}</div>`}).join("")}
-function wireBg(it,A){const again=async()=>{await loadInv();openItem(it)},keep=async()=>{if(DIRTY)await saveDraft(false)};
+function wireBg(it,A){const again=async()=>{const F=FILES;await loadInv();openItem(it);FILES=F.filter(x=>$(`.fld[data-k="${x.k}"]`));drawFiles();if(FILES.length)DIRTY=true},keep=async()=>{if(DIRTY)await saveDraft(false)};
  $$("[data-bgl]").forEach(b=>b.onclick=async()=>{const m=A.hm[+b.dataset.bgl],box=b.closest(".addf"),er=box.querySelector(".err"),em=box.querySelector("input").value.trim();er.textContent="";
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return er.textContent="Please enter a valid email address.";if(!(await esignOk()))return;const t=b.textContent;b.disabled=true;b.textContent="Sending…";await keep();
   const r=await sb().rpc("ap_bgc_invite",{p_person:m.name,p_email:em});if(r.error){b.disabled=false;b.textContent=t;return er.textContent=r.error.message}
@@ -468,7 +470,7 @@ function fieldHtml(f,k,o,ro){const[,l,t,req,opts,x]=f;const X=x||{};const v=o.v;
  else if(t==="list")inner=`<div class="lab ${req?"req":""}">${esc(l)}</div>${help}<div class="lst" id="${id}" data-k="${k}" data-min="${X.min||1}" ${X.residence?'data-res="1"':""}>${(Array.isArray(v)&&v.length?v:[{}]).map(rw=>listRow(X.cols,rw,ro)).join("")}</div>${ro?"":`<button type="button" class="btn sm ghost addrow" onclick="addRow('${k}')">+ Add another</button>`}${X.residence?`<div class="total" id="res_${id}" style="display:block;font-weight:400"></div>`:""}`;
  else if(t==="money")inner=lab+help+`<div class="money"><input type="text" inputmode="decimal" id="${id}" value="${esc(v==null?"":v)}" ${dis} data-money="1"></div>`;
  else if(t==="info")inner=`<div style="background:#F7F3EC;border-left:4px solid var(--brown-dk,#5b3a1e);border-radius:8px;padding:12px 14px;line-height:1.5">${X.help||""}</div>`;
- else if(t==="file")inner=`<div class="lab ${req?"req":""}">${esc(l)}</div>`+(ro?"":uploadBox(k,true));
+ else if(t==="file")inner=`<div class="lab ${req?"req":""}">${esc(l)}</div>`+(CUR&&CUR.key==="hmbgc"&&bgOld(k).length?`<p class="small" style="margin:0 0 6px">&#10003; Already uploaded. Choose a file only to replace it.</p>`:"")+(ro?"":uploadBox(k,true));
  else{const ty={tel:"tel",email:"email",date:"date",number:"number"}[t]||"text";const im=t==="ssn"||t==="digits"?'inputmode="numeric" autocomplete="off"':"";
   inner=lab+help+`<input type="${ty}" id="${id}" value="${t==="ssn"||t==="digits"?"":esc(v==null?"":v)}" ${im} ${t==="ssn"?'placeholder="XXX-XX-XXXX" maxlength="11"':""} ${dis}>`}
  return `<div class="fld" data-k="${k}" data-t="${t}" data-req="${req?1:0}" data-label="${esc(l)}" ${o.show?`data-show="${esc(o.show)}"`:""}>${inner}</div>`}
@@ -500,7 +502,7 @@ function validate(it,o){$$(".miss").forEach(e=>e.classList.remove("miss"));const
   if(t==="list"){const L=fl.querySelector(".lst");const min=+(L.dataset.min||1);const rows=v||[];const CX={};colsOf(L.dataset.k).forEach(cc=>{if(cc[4])CX[cc[0]]=cc[4]});const optional=(c,r)=>{const x=CX[c];if(!x)return false;if(x.opt)return true;if(x.optIf){const[k2,v2]=x.optIf.split("=");return (r[k2]||"")===v2}return false};
    bad=rows.length<min||rows.some(r=>Object.entries(r).some(([c,x])=>!x&&c!=="age"&&!optional(c,r)&&!(c==="email"&&L.dataset.k!=="hhAdultKids")&&!(c==="to"&&L.dataset.res)&&!(c==="other"&&r.relation!=="Other")));
    if(!bad&&L.dataset.res&&!resSummary(L).ok){bad=true;fl.classList.add("miss");miss.push(fl);fl.dataset.resbad="1";return}}
-  else if(t==="checks")bad=!v.length;else if(t==="file")bad=!FILES.some(f=>f.k===fl.dataset.k)&&!(ROWS[it.key]&&ROWS[it.key].files.length>1);else bad=!v;
+  else if(t==="checks")bad=!v.length;else if(t==="file")bad=!FILES.some(f=>f.k===fl.dataset.k)&&!(it.key==="hmbgc"?bgOld(fl.dataset.k).length:ROWS[it.key]&&ROWS[it.key].files.length>1);else bad=!v;
   if(t==="ssn"&&v&&v.replace(/\D/g,"").length!==9){bad=true}
   if(fl.dataset.k.endsWith("routing")&&v&&!/^\d{9}$/.test(v.replace(/\D/g,"")))bad=true;
   if(bad){fl.classList.add("miss");miss.push(fl)}});
@@ -551,7 +553,9 @@ async function sendSigned(){if(BUSY||PREVIEW)return;clearTimeout(SAVET);const it
  BUSY=true;const b=$("#send");b.disabled=true;b.textContent="Saving your signed copy…";
  try{const at=new Date();const pdf=await buildPdf(it,o,signed,at,A);
   const path=`${REC.id}/${it.key}-${at.getTime()}.pdf`;const up=await sb().storage.from("applicants").upload(path,new Blob([pdf],{type:"application/pdf"}),{contentType:"application/pdf"});if(up.error)throw new Error(up.error.message);
-  let extra=await uploadAll(it.key);if(!extra.length&&ROWS[it.key]&&(ROWS[it.key].files||[]).length>1&&(it.sections||[]).some(sc=>sc.f.some(f=>f[2]==="file")))extra=ROWS[it.key].files.slice(1);
+  if(it.key==="hmbgc")FILES=FILES.filter(x=>{const e=$(`.fld[data-k="${x.k}"]`);return e&&!gone(e)});
+  let extra=await uploadAll(it.key);if(it.key==="hmbgc")$$('.fld[data-t="file"]').forEach(e=>{const k=e.dataset.k;if(!gone(e)&&!FILES.some(x=>x.k===k))extra=extra.concat(bgOld(k))});
+  else if(!extra.length&&ROWS[it.key]&&(ROWS[it.key].files||[]).length>1&&(it.sections||[]).some(sc=>sc.f.some(f=>f[2]==="file")))extra=ROWS[it.key].files.slice(1);
   const sg=signed.map(s=>({name:s.name,role:s.role,for:s.for,at:at.toISOString()}));
   const{data,error}=await sb().rpc("ap_submit",{p_item:it.key,p_data:Object.assign(publicOnly(o),{signed_ua:navigator.userAgent.slice(0,160)}),p_files:[path].concat(extra),p_signers:sg,p_final:true,p_partial:partial});
   if(error)throw new Error(error.message);ROWS[it.key]=data;DIRTY=false;if(REC.stage==="inquiry")REC.stage="application";
@@ -565,7 +569,7 @@ function wireDrop(d){const inp=d.querySelector("input");d.onclick=()=>inp.click(
  d.ondragover=e=>{e.preventDefault();d.classList.add("on")};d.ondragleave=()=>d.classList.remove("on");d.ondrop=e=>{e.preventDefault();d.classList.remove("on");addFiles(d.dataset.k,e.dataTransfer.files)};inp.onchange=()=>addFiles(d.dataset.k,inp.files)}
 function addFiles(k,list){[...list].forEach(f=>{if(f.size>15*1024*1024){toast(f.name+" is larger than 15 MB");return}if(!/^(application\/pdf|image\/jpeg|image\/png|image\/heic|image\/heif|image\/webp)$/.test(f.type)&&!/\.(heic|heif)$/i.test(f.name)){toast(f.name+" must be a PDF, JPG or PNG. On an iPhone, take a screenshot of the photo and upload that.");return}FILES.push({k,f})});drawFiles();DIRTY=true}
 function drawFiles(){$$(".flist").forEach(ul=>{const k=ul.id.slice(3);ul.innerHTML=FILES.filter(x=>x.k===k).map(x=>`<li>&#128206; ${esc(x.f.name)} <span class="small muted">${(x.f.size/1024/1024).toFixed(1)} MB</span> <a href="#" data-rm="${FILES.indexOf(x)}">Remove</a></li>`).join("")});
- $$("[data-rm]").forEach(a=>a.onclick=e=>{e.preventDefault();FILES.splice(+a.dataset.rm,1);drawFiles()})}
+ $$(".flist [data-rm]").forEach(a=>a.onclick=e=>{e.preventDefault();FILES.splice(+a.dataset.rm,1);drawFiles()})}
 async function uploadAll(prefix){const out=[];for(const x of FILES){const ext=(x.f.name.split(".").pop()||"pdf").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"pdf";const path=`${REC.id}/${prefix}-${x.k}-${Date.now()}-${out.length+1}.${ext}`;
  const{error}=await sb().storage.from("applicants").upload(path,x.f,{contentType:x.f.type||(/\.heif$/i.test(x.f.name)?"image/heif":/\.heic$/i.test(x.f.name)?"image/heic":"application/octet-stream"),upsert:false});if(error)throw new Error("Upload failed: "+error.message);out.push(path)}return out}
 async function sendUpload(){if(BUSY||PREVIEW)return;const it=CUR,er=$("#er");er.textContent="";if(!FILES.length){er.textContent="Please choose a file first.";return}
