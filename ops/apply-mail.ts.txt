@@ -186,7 +186,7 @@ function inviteMail(v: any, a: any, reminder: boolean) {
     const role = ({ "Household member": "someone who lives in their home", "Frequent visitor": "a frequent visitor to their home", "Babysitter": "a babysitter", "Respite care provider": "a respite care provider", "Backup caregiver": "a backup caregiver" } as Record<string, string>)[v.relation] || "a frequent visitor to their home";
     subject = `${reminder ? "Reminder: " : ""}Your background check form for ${who}`;
     lines = [`${esc(who)} ${plural} applied with Benevolent House to become ${careWord(a)} and listed you as ${role}. A background check is part of that, and this form gives Benevolent House your permission to request it.`,
-      `The form asks for your legal name, date of birth, Social Security number, driver's license or state ID number, and any arrest history. Please have your ID with you. Your answers go only to Benevolent House, and the applicants do not see them.`,
+      `The form asks for your legal name, date of birth, Social Security number, driver's license or state ID number, and any arrest history. You will also take a photo of your license or ID and your Social Security card, so please have both with you. Your answers go only to Benevolent House, and the applicants do not see them.`,
       `After we submit your background check, the state will email you instructions to schedule your fingerprinting, so please watch for that email.`];
   } else {
     kicker = "Household questionnaire"; label = "Complete my questionnaire"; time = "about 10 minutes";
@@ -269,7 +269,7 @@ async function personAlert(sb: any, key: string, a: any, v: any) {
   const P = (t: string, s = "margin:0 0 16px 0") => `<p style="${s}">${t}</p>`;
   const html = frame("Background checks", P(esc(hello("Ms. Orr and Ms. Mashburn"))) +
     P(`<b>${esc(v.name)}</b> (${esc(String(v.relation || "").toLowerCase())}) signed their background check form for <b>${esc(a.home_label)}</b>. The background check can be submitted now.`) +
-    P("Open the family on the Applicants page to see the signed form. Once the check is submitted, click <b>Checks submitted</b> by their name and add the date and the copy of the submission, so the reminders stop.") +
+    P("Open the family on the Applicants page to see the signed form and the copies of their ID and Social Security card. Once the check is submitted, click <b>Checks submitted</b> by their name and add the date and the copy of the submission, so the reminders stop.") +
     btn(BOARD, "Open Applicants") + P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
   const msg: any = { from: FROM, to: [CEO, CMS], subject: STAR + `Background check ready to run: ${v.name}, ${a.home_label}`, html, text: `${v.name} signed their background check form for ${a.home_label}. The background check can be submitted now.\n\n${BOARD}` };
   const res = await sendMail(sb, key, msg, "applicant-bgc-ready", "applicant:" + a.id + ":person");
@@ -306,7 +306,7 @@ const CONSENT = ["Everyone 18 and older who lives in the home, is a frequent vis
 const CONSENT_SIGN = "I give Benevolent House permission to request my criminal history and abuse and neglect history and to receive the results. The information I gave is true and complete. I agree to sign electronically, and I intend my electronic signature below to be my legal signature.";
 // field, label printed on the form, required, longest answer
 const BGC_F: [string, string, boolean, number][] = [["Name", "Full legal name", true, 120], ["OtherNames", "Other names used", true, 300], ["DOB", "Date of birth", true, 10], ["Cell", "Phone number", true, 30], ["Email", "Email address", true, 120], ["Sex", "Sex", true, 20], ["Race", "Race", true, 60], ["Hispanic", "Hispanic or Latino", true, 5],
-  ["Address", "Current address", true, 300], ["TxCities", "Other Texas cities lived in", true, 500], ["OutOfState", "Lived in another state in the last 5 years", true, 5], ["OutStates", "Cities and states, and when", false, 800], ["CriminalGate", "Ever arrested, charged or convicted of an offense", true, 5], ["CriminalExplain", "Explanation", false, 3000]];
+  ["Address", "Current address", true, 300], ["TxCities", "Other Texas cities lived in", true, 500], ["OutOfState", "Lived in another state in the last 5 years", true, 5], ["OutStates", "Cities and states, and when", false, 800], ["CriminalGate", "Ever arrested, charged or convicted of an offense", true, 5], ["CriminalExplain", "Explanation", false, 3000], ["IdGate", "Has a driver's license or state ID", true, 5], ["SsGate", "Has a Social Security card", true, 5]];
 
 async function naItems(sb: any, id: string): Promise<string[]> { try { const { data } = await sb.rpc("ap_na_items", { p_id: id }); return Array.isArray(data) ? data : []; } catch (_) { return []; } }
 const okAddr = (x: string) => /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]{2,}$/.test(x);
@@ -476,16 +476,31 @@ Deno.serve(async (req) => {
     if (dob > adult) return json({ error: "A parent signs for anyone under 18. Please ask the family to fill out this form in their portal." }, 400);
     if (!okAddr(get("Email"))) return json({ error: "Please check your email address." }, 400);
     const ssn = get("Ssn").replace(/\D/g, ""), dl = get("Dlnum"); if ((ssn && ssn.length !== 9) || dl.length > 60) return json({ error: "Please check your Social Security and license numbers." }, 400);
+    if ((get("IdGate") === "Yes" && !dl) || (get("SsGate") === "Yes" && !ssn)) return json({ error: "Please enter your Social Security and license numbers." }, 400);
+    // a photo (made smaller by the page) or a PDF of each document; the kind is checked from the file itself
+    const docs: { key: string; bytes: Uint8Array; ext: string; type: string }[] = [];
+    for (const [gate, field, key2, what] of [["IdGate", "id_img", "id_file", "license or ID"], ["SsGate", "ss_img", "ss_file", "Social Security card"]]) {
+      if (get(gate) !== "Yes") continue;
+      const raw = String(b[field] || ""), at = raw.indexOf(";base64,"); let by: Uint8Array;
+      try { if (at < 0 || raw.length > 6000000) throw 0; by = Uint8Array.from(atob(raw.slice(at + 8)), (c) => c.charCodeAt(0)); } catch (_) { return json({ error: `Please add the photo of your ${what} again.` }, 400); }
+      const jpg = by[0] === 0xff && by[1] === 0xd8 && by[2] === 0xff, pd = by[0] === 0x25 && by[1] === 0x50 && by[2] === 0x44 && by[3] === 0x46;
+      if (!jpg && !pd) return json({ error: `Please add a photo or PDF of your ${what}.` }, 400);
+      docs.push({ key: key2, bytes: by, ext: jpg ? "jpg" : "pdf", type: jpg ? "image/jpeg" : "application/pdf" });
+    }
     const signed = String(b.signed || "").trim(); if (b.agree !== true || signed.length < 3 || signed.length > 120) return json({ error: "Please check the box and type your full legal name." }, 400);
     let png: Uint8Array; try { const m = String(b.png || "").match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/); if (!m || m[1].length > 400000) throw 0; png = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)); } catch (_) { return json({ error: "Please draw your signature again." }, 400); }
     const rows = BGC_F.filter(([k]) => get(k) && !(k === "OutStates" && get("OutOfState") !== "Yes") && !(k === "CriminalExplain" && get("CriminalGate") !== "Yes")).map(([k, l]) => [l, k === "DOB" ? longDate(dob) : get(k)] as [string, string]);
     const priv: [string, string][] = [["Social Security number", ssn ? ssn.replace(/(\d{3})(\d{2})(\d{4})/, "$1-$2-$3") : "Not provided"], ["Driver's license or state ID number", dl || "Not provided"]];
     let pdf: Uint8Array; try { pdf = await personPdf({ name: get("Name"), relation: v.relation || "Frequent visitor", family: couple(a), rows, priv, signed, png, email: v.email }); } catch (_) { return json({ error: "Your signed copy could not be made. Please draw your signature again, or call (214) 774-4871." }, 400); }
-    const path = `staff/${a.id}/hmbgc-person-${v.id}-${Date.now()}.pdf`;
-    const up = await sb.storage.from("applicants").upload(path, new Blob([pdf], { type: "application/pdf" }), { contentType: "application/pdf" });
-    if (up.error) return json({ error: "That did not save. Please try again." }, 502);
-    const { error: de } = await sb.rpc("ap_bgc_done", { p_token: tk, p_path: path, p_data: { signed_name: signed, signed_at: new Date().toISOString() } });
-    if (de) { await sb.storage.from("applicants").remove([path]); return json({ error: /already sent|no longer active/.test(de.message || "") ? de.message : "That did not save. Please try again." }, 409); }
+    const base = `staff/${a.id}/hmbgc-person-${v.id}-${Date.now()}`, path = base + ".pdf", saved: string[] = [], extra: Record<string, string> = {};
+    for (const d of [{ key: "", bytes: pdf, ext: "pdf", type: "application/pdf" }, ...docs]) {
+      const p = d.key ? `${base}-${d.key === "id_file" ? "license-or-id" : "social-security-card"}.${d.ext}` : path;
+      const up = await sb.storage.from("applicants").upload(p, new Blob([d.bytes], { type: d.type }), { contentType: d.type });
+      if (up.error) { if (saved.length) await sb.storage.from("applicants").remove(saved); return json({ error: "That did not save. Please try again." }, 502); }
+      saved.push(p); if (d.key) extra[d.key] = p;
+    }
+    const { error: de } = await sb.rpc("ap_bgc_done", { p_token: tk, p_path: path, p_data: { signed_name: signed, signed_at: new Date().toISOString(), ...extra } });
+    if (de) { await sb.storage.from("applicants").remove(saved); return json({ error: /already sent|no longer active/.test(de.message || "") ? de.message : "That did not save. Please try again." }, 409); }
     try { await personAlert(sb, key, a, v); } catch (_) { /* the daily run sends it if this one fails */ }
     return json({ sent: true });
   }
