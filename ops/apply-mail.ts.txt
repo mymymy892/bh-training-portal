@@ -2,6 +2,8 @@
 // mode "welcome": sent automatically when staff add an applicant (staff with manage_families or leadership only).
 //   Goes to the applicant's email(s); Mr. Orr is copied; replies go to Ms. Orr and Ms. Mashburn. Logged in Sent Emails.
 // mode "invite": a family (or staff) sends a reference request, household member questionnaire or adult child questionnaire by private link.
+// mode "bgc_submit" (Dec 21, 2026): a household member, frequent visitor or helper signs their own background check consent on a private link.
+//   The numbers go only into the signed PDF in the staff folder. Ms. Orr and Ms. Mashburn are emailed as each one arrives (applicants-v14.sql).
 // mode "cosign": tells the other caregiver that a form is waiting for their signature.
 // mode "childcare": tells Ms. Mashburn and Ms. Orr about a family's child care (CCMS) request. mode "childcare_update": tells the family about a status change.
 // mode "help_reply": staff answer a Need help request by email. mode "visit": walk-through times offered or confirmed, to the other side.
@@ -179,6 +181,13 @@ function inviteMail(v: any, a: any, reminder: boolean) {
     subject = `${reminder ? "Reminder: " : ""}A questionnaire about ${who}`;
     lines = [`${esc(who)} ${plural} applied with Benevolent House to become ${careWord(a)}. Texas asks us to hear from adult children who live outside the home as part of every home study.`,
       `Your honest answers help us get to know your family. What you share is kept confidential: the applicants do not see your answers.`];
+  } else if (v.kind === "bgc_person") {
+    kicker = "Background check"; label = "Complete my form"; time = "about 5 minutes";
+    const role = ({ "Household member": "someone who lives in their home", "Frequent visitor": "a frequent visitor to their home", "Babysitter": "a babysitter", "Respite care provider": "a respite care provider", "Backup caregiver": "a backup caregiver" } as Record<string, string>)[v.relation] || "a frequent visitor to their home";
+    subject = `${reminder ? "Reminder: " : ""}Your background check form for ${who}`;
+    lines = [`${esc(who)} ${plural} applied with Benevolent House to become ${careWord(a)} and listed you as ${role}. A background check is part of that, and this form gives Benevolent House your permission to request it.`,
+      `The form asks for your legal name, date of birth, Social Security number, driver's license or state ID number, and any arrest history. Please have your ID with you. Your answers go only to Benevolent House, and the applicants do not see them.`,
+      `After we submit your background check, the state will email you instructions to schedule your fingerprinting, so please watch for that email.`];
   } else {
     kicker = "Household questionnaire"; label = "Complete my questionnaire"; time = "about 10 minutes";
     subject = `${reminder ? "Reminder: " : ""}Your household questionnaire for Benevolent House`;
@@ -255,6 +264,50 @@ async function releasePdf(family: string, address: string, signers: any[]) {
   line("The signed original is on file with Benevolent House.", F, 9.5, grey);
   return doc.saveAsBase64();
 }
+// ---------- a person's own background check consent, sent from their private link ----------
+async function personAlert(sb: any, key: string, a: any, v: any) {
+  const P = (t: string, s = "margin:0 0 16px 0") => `<p style="${s}">${t}</p>`;
+  const html = frame("Background checks", P(esc(hello("Ms. Orr and Ms. Mashburn"))) +
+    P(`<b>${esc(v.name)}</b> (${esc(String(v.relation || "").toLowerCase())}) signed their background check form for <b>${esc(a.home_label)}</b>. The background check can be submitted now.`) +
+    P("Open the family on the Applicants page to see the signed form. Once the check is submitted, click <b>Checks submitted</b> by their name and add the date and the copy of the submission, so the reminders stop.") +
+    btn(BOARD, "Open Applicants") + P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
+  const msg: any = { from: FROM, to: [CEO, CMS], subject: STAR + `Background check ready to run: ${v.name}, ${a.home_label}`, html, text: `${v.name} signed their background check form for ${a.home_label}. The background check can be submitted now.\n\n${BOARD}` };
+  const res = await sendMail(sb, key, msg, "applicant-bgc-ready", "applicant:" + a.id + ":person");
+  if (res.ok) await sb.from("applicant_invites").update({ bgc_alerted_at: new Date().toISOString() }).eq("id", v.id);
+  return res.ok;
+}
+async function personPdf(o: { name: string; relation: string; family: string; rows: [string, string][]; priv: [string, string][]; signed: string; png: Uint8Array; email: string }) {
+  const doc = await PDFDocument.create(); doc.setTitle("Background Check Consent: " + o.name); doc.setAuthor("Benevolent House"); doc.setCreator("Benevolent House"); doc.setProducer("Benevolent House");
+  const F = await doc.embedFont(StandardFonts.Helvetica), B = await doc.embedFont(StandardFonts.HelveticaBold), T = await doc.embedFont(StandardFonts.TimesRomanBold);
+  const brown = rgb(.48, .29, .16), ink = rgb(.17, .14, .13), grey = rgb(.42, .37, .35); let pg = doc.addPage([612, 792]), y = 740;
+  const need = (h: number) => { if (y - h < 60) { pg = doc.addPage([612, 792]); y = 740; } };
+  const clean = (t: string, f: any) => { let out = ""; for (const ch of String(t).normalize("NFC").replace(/\s+/g, " ")) { try { f.encodeText(ch); out += ch; } catch (_) { const pl = ch.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); try { f.encodeText(pl); out += pl; } catch (_) { out += "?"; } } } return out; };
+  const wrap = (t: string, f: any, size: number, w: number) => { const L: string[] = []; let cur = ""; for (let wd of clean(t, f).split(" ")) { while (f.widthOfTextAtSize(wd, size) > w) { let n = wd.length; while (n > 1 && f.widthOfTextAtSize(wd.slice(0, n), size) > w) n--; if (cur) { L.push(cur); cur = ""; } L.push(wd.slice(0, n)); wd = wd.slice(n); } const n = cur ? cur + " " + wd : wd; if (f.widthOfTextAtSize(n, size) > w && cur) { L.push(cur); cur = wd; } else cur = n; } if (cur) L.push(cur); return L; };
+  const line = (t: string, f: any, size: number, color: any, gap = 6, x = 56) => { for (const l of wrap(t, f, size, 556 - x)) { need(size * 1.4); pg.drawText(l, { x, y, size, font: f, color }); y -= size * 1.4; } y -= gap; };
+  const head = (t: string) => { need(50); y -= 4; line(t.toUpperCase(), B, 10, brown, 0); pg.drawLine({ start: { x: 56, y: y + 7 }, end: { x: 556, y: y + 7 }, thickness: .6, color: rgb(.89, .84, .79) }); y -= 7; };
+  const kv = (l: string, v: string) => { const L = wrap(l, F, 9, 200), V = wrap(v, B, 10, 285); need(Math.max(L.length * 12, V.length * 13.5) + 3); const y0 = y; L.forEach((x, i) => pg.drawText(x, { x: 56, y: y0 - i * 12, size: 9, font: F, color: grey })); let yy = y0; for (const x of V) { if (yy < 60) { pg = doc.addPage([612, 792]); yy = 740; } pg.drawText(x, { x: 271, y: yy, size: 10, font: B, color: ink }); yy -= 13.5; } y = Math.min(yy, y0 - L.length * 12 < 60 ? yy : y0 - L.length * 12); if (yy > y0) y = yy; y -= 3; };
+  line("Benevolent House", T, 20, brown, 0); line("PO Box 2518, Red Oak, TX 75154  |  (214) 774-4871  |  benevolenthouse.org", F, 9, grey, 2);
+  pg.drawLine({ start: { x: 56, y }, end: { x: 556, y }, thickness: 1.5, color: rgb(.79, .64, .15) }); y -= 24;
+  line("Household Member and Frequent Visitor Background Check Consent", B, 14, ink, 6);
+  line(`${o.name}  |  ${o.relation}  |  For the home of ${o.family}`, F, 10, grey, 8);
+  for (const t of CONSENT) line(t, F, 10, ink, 3);
+  head("Information provided"); o.rows.forEach(([l, v]) => kv(l, v));
+  if (o.priv.length) { head("Confidential"); o.priv.forEach(([l, v]) => kv(l, v)); }
+  need(190); head("Acknowledgment and signature"); line(CONSENT_SIGN, F, 10, ink, 4);
+  const im = await doc.embedPng(o.png); const h = Math.min(42, 210 * im.height / im.width); pg.drawImage(im, { x: 56, y: y - h, width: im.width * h / im.height, height: h }); y -= h + 4;
+  pg.drawLine({ start: { x: 56, y }, end: { x: 300, y }, thickness: .8, color: ink }); y -= 12; line(o.signed, F, 10, ink, 4);
+  line(`Signed electronically through a private link sent to ${o.email} on ${new Date().toLocaleString("en-US", { timeZone: "America/Chicago", dateStyle: "long", timeStyle: "short" })} Central Time.`, F, 8.5, grey);
+  const N = doc.getPages(); N.forEach((p, i) => p.drawText(clean(`Background check consent  |  ${o.name}  |  Page ${i + 1} of ${N.length}  |  Confidential`, F), { x: 56, y: 30, size: 8, font: F, color: grey }));
+  return await doc.save();
+}
+// keep these words in step with apply/respond.html
+const CONSENT = ["Everyone 18 and older who lives in the home, is a frequent visitor, or helps care for the children has these checks: Texas criminal history, DFPS abuse and neglect history, an FBI fingerprint check, and the abuse and neglect registry of any other state where they lived in the last five years.",
+  "By signing, I give Benevolent House permission to request these checks and to receive the results. The information is used only to evaluate this home and is kept confidential."];
+const CONSENT_SIGN = "I give Benevolent House permission to request my criminal history and abuse and neglect history and to receive the results. The information I gave is true and complete. I agree to sign electronically, and I intend my electronic signature below to be my legal signature.";
+// field, label printed on the form, required, longest answer
+const BGC_F: [string, string, boolean, number][] = [["Name", "Full legal name", true, 120], ["OtherNames", "Other names used", true, 300], ["DOB", "Date of birth", true, 10], ["Cell", "Phone number", true, 30], ["Email", "Email address", true, 120], ["Sex", "Sex", true, 20], ["Race", "Race", true, 60], ["Hispanic", "Hispanic or Latino", true, 5],
+  ["Address", "Current address", true, 300], ["TxCities", "Other Texas cities lived in", true, 500], ["OutOfState", "Lived in another state in the last 5 years", true, 5], ["OutStates", "Cities and states, and when", false, 800], ["CriminalGate", "Ever arrested, charged or convicted of an offense", true, 5], ["CriminalExplain", "Explanation", false, 3000]];
+
 async function naItems(sb: any, id: string): Promise<string[]> { try { const { data } = await sb.rpc("ap_na_items", { p_id: id }); return Array.isArray(data) ? data : []; } catch (_) { return []; } }
 const okAddr = (x: string) => /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]{2,}$/.test(x);
 
@@ -404,6 +457,37 @@ Deno.serve(async (req) => {
     const { data: r } = await sb.from("applicant_items").select("item,status,signers,bgc_alerted_at,bgc_requested_at").eq("applicant_id", a.id).eq("item", item).maybeSingle();
     if (!r || r.status !== "submitted" || r.bgc_alerted_at || r.bgc_requested_at) return json({ skipped: true });
     return json({ sent: await bgcAlert(sb, key, a, r) });
+  }
+
+  if (mode === "bgc_submit") {
+    const gone = { error: "This link is no longer active. Please call Benevolent House at (214) 774-4871." };
+    const tk = String(b.token || ""); if (!/^[0-9a-f]{48}$/.test(tk)) return json(gone, 400);
+    const { data: v } = await sb.from("applicant_invites").select("*").eq("token", tk).maybeSingle();
+    if (!v || v.kind !== "bgc_person" || v.status === "cancelled" || new Date(v.expires_at) < new Date()) return json(gone, 400);
+    if (v.status === "completed") return json({ error: "This form was already sent. Thank you!" }, 409);
+    const { data: a } = await sb.from("applicants").select("*").eq("id", v.applicant_id).maybeSingle();
+    if (!a || ["withdrawn", "denied"].includes(a.stage)) return json(gone, 400);
+    const f = b.fields && typeof b.fields === "object" ? b.fields : {}; const get = (k: string) => String(f[k] ?? "").trim();
+    for (const [k, l, need, max] of BGC_F) { if (need && !get(k)) return json({ error: `Please answer: ${l}.` }, 400); if (get(k).length > max) return json({ error: `That answer is too long: ${l}.` }, 400); }
+    if (get("OutOfState") === "Yes" && !get("OutStates")) return json({ error: "Please list the other cities and states." }, 400);
+    if (get("CriminalGate") === "Yes" && !get("CriminalExplain")) return json({ error: "Please explain the arrest, charge or conviction." }, 400);
+    const dob = get("DOB"), t = todayChicago(), adult = `${Number(t.slice(0, 4)) - 18}${t.slice(4)}`;
+    if (!/^(19|20)\d\d-\d\d-\d\d$/.test(dob) || isNaN(new Date(dob + "T12:00:00Z").getTime())) return json({ error: "Please check your date of birth." }, 400);
+    if (dob > adult) return json({ error: "A parent signs for anyone under 18. Please ask the family to fill out this form in their portal." }, 400);
+    if (!okAddr(get("Email"))) return json({ error: "Please check your email address." }, 400);
+    const ssn = get("Ssn").replace(/\D/g, ""), dl = get("Dlnum"); if ((ssn && ssn.length !== 9) || dl.length > 60) return json({ error: "Please check your Social Security and license numbers." }, 400);
+    const signed = String(b.signed || "").trim(); if (b.agree !== true || signed.length < 3 || signed.length > 120) return json({ error: "Please check the box and type your full legal name." }, 400);
+    let png: Uint8Array; try { const m = String(b.png || "").match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/); if (!m || m[1].length > 400000) throw 0; png = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)); } catch (_) { return json({ error: "Please draw your signature again." }, 400); }
+    const rows = BGC_F.filter(([k]) => get(k) && !(k === "OutStates" && get("OutOfState") !== "Yes") && !(k === "CriminalExplain" && get("CriminalGate") !== "Yes")).map(([k, l]) => [l, k === "DOB" ? longDate(dob) : get(k)] as [string, string]);
+    const priv: [string, string][] = [["Social Security number", ssn ? ssn.replace(/(\d{3})(\d{2})(\d{4})/, "$1-$2-$3") : "Not provided"], ["Driver's license or state ID number", dl || "Not provided"]];
+    let pdf: Uint8Array; try { pdf = await personPdf({ name: get("Name"), relation: v.relation || "Frequent visitor", family: couple(a), rows, priv, signed, png, email: v.email }); } catch (_) { return json({ error: "Your signed copy could not be made. Please draw your signature again, or call (214) 774-4871." }, 400); }
+    const path = `staff/${a.id}/hmbgc-person-${v.id}-${Date.now()}.pdf`;
+    const up = await sb.storage.from("applicants").upload(path, new Blob([pdf], { type: "application/pdf" }), { contentType: "application/pdf" });
+    if (up.error) return json({ error: "That did not save. Please try again." }, 502);
+    const { error: de } = await sb.rpc("ap_bgc_done", { p_token: tk, p_path: path, p_data: { signed_name: signed, signed_at: new Date().toISOString() } });
+    if (de) { await sb.storage.from("applicants").remove([path]); return json({ error: /already sent|no longer active/.test(de.message || "") ? de.message : "That did not save. Please try again." }, 409); }
+    try { await personAlert(sb, key, a, v); } catch (_) { /* the daily run sends it if this one fails */ }
+    return json({ sent: true });
   }
 
   if (mode === "invite" || mode === "cosign") {
@@ -722,12 +806,20 @@ Deno.serve(async (req) => {
       // Dec 20, 2026 (Ms. Orr): background checks not yet requested. A missed alert goes out now; after one business day the
       // item is in Haddie's morning email, and after two it is shared with Ms. Orr.
       if (ids.length) {
-        const { data: bg } = await sb.from("applicant_items").select("applicant_id,item,status,signers,bgc_alerted_at").in("item", ["bgc", "hmbgc"]).in("status", ["submitted", "approved"]).is("bgc_requested_at", null).in("applicant_id", ids);
-        for (const r of (bg || []).filter((x: any) => !NA[x.applicant_id].includes(x.item))) {
+        const { data: bg } = await sb.from("applicant_items").select("applicant_id,item,status,signers,bgc_alerted_at,data").in("item", ["bgc", "hmbgc"]).in("status", ["submitted", "approved"]).is("bgc_requested_at", null).in("applicant_id", ids);
+        for (const r of (bg || []).filter((x: any) => !NA[x.applicant_id].includes(x.item) && !(x.data && x.data.by_link))) {
           if (!r.bgc_alerted_at) { const { data: a } = await sb.from("applicants").select("*").eq("id", r.applicant_id).maybeSingle(); if (a) await bgcAlert(sb, key, a, r); continue; }
           if (bizDays(r.bgc_alerted_at) < 1) continue;
           const w = { what: `${lab[r.applicant_id]}: background checks to submit (${r.item === "hmbgc" ? "household members and visitors" : "caregivers"})`, since: r.bgc_alerted_at };
           waits.push(w); if (bizDays(r.bgc_alerted_at) >= 2) bgLate.push(w);
+        }
+        // forms people sent from their own private link: the same reminders, one person at a time
+        const { data: bp } = await sb.from("applicant_invites").select("*").eq("kind", "bgc_person").eq("status", "completed").is("bgc_requested_at", null).in("applicant_id", ids);
+        for (const v of bp || []) {
+          if (!v.bgc_alerted_at) { const { data: a } = await sb.from("applicants").select("*").eq("id", v.applicant_id).maybeSingle(); if (a) await personAlert(sb, key, a, v); continue; }
+          if (bizDays(v.bgc_alerted_at) < 1) continue;
+          const w = { what: `${lab[v.applicant_id]}: background check to submit (${v.name})`, since: v.bgc_alerted_at };
+          waits.push(w); if (bizDays(v.bgc_alerted_at) >= 2) bgLate.push(w);
         }
       }
       // Dec 21, 2026: a prior agency's records are due by the 10th day after it receives our request
