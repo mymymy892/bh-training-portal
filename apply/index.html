@@ -381,7 +381,7 @@ function openItem(it){if(it.kind==="invites")return invPage(it);if(it.kind==="vi
  const r=ROWS[it.key];const st=stOf(it.key);const ro=PREVIEW||st==="approved"||st==="submitted"&&false||["verified","withdrawn","denied"].includes(REC.stage)&&st!=="returned";
  const D=Object.assign({},A.M,(r&&r.data)||{});
  let h=`<a href="#" class="back" onclick="leaveItem();return false">&larr; Back to my application</a><h1>${esc(it.title)}</h1>`;
- if(st==="returned"&&r.review_note)h+=`<div class="retbox"><b>Benevolent House asked for a change:</b> ${esc(r.review_note)}</div>`;
+ if(st==="returned"&&r.review_note)h+=`<div class="retbox"><b>Benevolent House asked for a change:</b> <span style="white-space:pre-line">${esc(r.review_note)}</span></div>`;
  /* Dec 19, 2026: a short note from Benevolent House for this family only (for example, something their Binti file was missing) */
  if(r&&r.data&&r.data.bh_note&&st!=="approved")h+=`<div style="background:#F7F3EC;border-left:4px solid #5b3a1e;border-radius:8px;padding:12px 14px;margin:0 0 14px;line-height:1.5"><b>A note from Benevolent House:</b> ${esc(r.data.bh_note)}</div>`;
  if(st==="returned"&&it.key==="esign"&&!r.review_note)h+=`<div class="retbox"><b>Both caregivers need to sign this consent.</b> Please sign it again together.</div>`;

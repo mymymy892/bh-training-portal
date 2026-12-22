@@ -567,11 +567,25 @@ Deno.serve(async (req) => {
     if (isStaff !== true) return json({ error: "Not allowed." }, 403);
     const { data: a } = await sb.from("applicants").select("*").eq("id", String(b.id || "")).maybeSingle();
     if (!a) return json({ error: "Applicant not found." }, 404);
+    // Dec 21, 2026 (Ms. Orr): several items returned together go in one email, each with its own note and button
+    if (Array.isArray(b.items) && b.items.length > 1) {
+      const L = b.items.slice(0, 12).map((x: any) => ({ item: String(x?.item || ""), title: String(x?.title || "An item").slice(0, 120), note: String(x?.note || "").trim().slice(0, 1500) }));
+      const { data: rs } = await sb.from("applicant_items").select("item,status").eq("applicant_id", a.id).in("item", L.map((x: any) => x.item));
+      if (L.some((x: any) => x.note.length < 4 || !(rs || []).some((r: any) => r.item === x.item && r.status === "returned"))) return json({ error: "Each item needs to be returned with a note first." }, 400);
+      const W = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"][L.length];
+      const Pm = (t: string) => `<p style="margin:0 0 16px 0">${t}</p>`;
+      const html = frame("Your application", Pm(esc(familyHello(a))) + Pm(`${W} items in your application need a small change. Everything else you sent is saved.`) +
+        L.map((x: any, i: number) => `<p style="margin:22px 0 8px 0;font-size:17px;color:#7A4A28"><b>${i + 1}. ${esc(x.title)}</b></p>` + x.note.split(/\n\s*\n/).map((t: string) => Pm(esc(t).replace(/\n/g, "<br>"))).join("") + btn(LINK + "#" + encodeURIComponent(x.item), L.length === 2 ? (i ? "Open the second item" : "Open the first item") : `Open item ${i + 1}`)).join("") +
+        Pm("Questions? Call us at (214) 774-4871.") + `<p style="margin:0 0 4px 0">Thank you,</p><p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
+      const text = `${familyHello(a)}\n\n${W} items in your application need a small change. Everything else you sent is saved.\n\n` + L.map((x: any, i: number) => `${i + 1}. ${x.title}\n\n${x.note}\n\n${LINK}#${x.item}`).join("\n\n") + `\n\nQuestions? Call us at (214) 774-4871.\n\nThank you,\nBenevolent House`;
+      const res = await sendMail(sb, key, { from: FROM, to: [a.email, a.email2].filter(Boolean), cc: [CEO, CMS], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: `\u{1F3E1} ${W} items need a change in your application`, html, text }, "applicant-returned", "applicant:" + a.id);
+      return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
+    }
     const title = String(b.title || "An item").slice(0, 120), note = String(b.note || "").slice(0, 1500);
     const P = (t: string, s2 = "margin:0 0 16px 0") => `<p style="${s2}">${t}</p>`;
     const link = LINK + "#" + encodeURIComponent(String(b.item || ""));
     const html = frame("Your application", P(esc(familyHello(a))) + P(`One item in your application needs a small change: <b>${esc(title)}</b>.`) +
-      P(`Here is the note from Benevolent House:<br><i>${esc(note)}</i>`) + btn(link, "Open this item") + P("Everything else you sent is saved. Questions? Call us at (214) 774-4871.") +
+      P(`Here is the note from Benevolent House:<br><i>${esc(note).replace(/\n/g, "<br>")}</i>`) + btn(link, "Open this item") + P("Everything else you sent is saved. Questions? Call us at (214) 774-4871.") +
       P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
     const res = await sendMail(sb, key, { from: FROM, to: [a.email, a.email2].filter(Boolean), cc: [CEO, CMS], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: "\u{1F3E1} One item needs a change: " + title, html, text: `${familyHello(a)}\n\nOne item in your application needs a small change: ${title}.\n\n${note}\n\n${link}\n\nThank you,\nBenevolent House` }, "applicant-returned", "applicant:" + a.id);
     return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
