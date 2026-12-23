@@ -10,6 +10,10 @@
      Keep an allegation worded as an allegation; never turn it into a fact. A safety concern, diagnosis, medicine or history that a source supports is always stated, calmly and accurately. Never leave one out to make the plan read better.
   3. No sources, methods or preparation wording. The child's first name, never "the child". No contractions.
   4. After the draft is built, do the second pass that build.py prints, fix, rebuild and repeat until every line passes. Only then send it.
+EVERY DOCUMENT, Ms. Orr's deep audit (Dec 23, 2026): she is not there to catch things between drafts, so each one must be finished the first time.
+  Admission assessments and addenda are refused for hedging, unfinished wording, gaps, sources, methods or tool wording. A summary prints "Look at" lines instead, because staff answers keep their meaning; fix each one unless it is a true fact about the case.
+  "Not known" stays a true answer to a yes or no question on the admission assessment: never turn it into Yes or No. Next to it, say what Benevolent House does to keep the child safe in that area, and use item a175 for what was asked for and from whom.
+  Every document gets the second pass that build.py prints. The finished Word file is refused if it has highlighting, brackets or fill-in marks.
 KIND: plan72 admission addendum (answers keyed by id in KIND.json); closing transfer discharge are built from the portal's own summary layout."""
 import sys,json,os,re,base64,io,subprocess,datetime,zoneinfo
 from docx import Document
@@ -46,6 +50,7 @@ def check(k,a,kin=False):
     # Ms. Orr, Dec 12, 2026: a finished document never names its sources or how it was prepared
     if re.search(r'(?i)\b(according to (the|our|a) (record|file|home assessment|document|addend|quarterl|visit note|case note|portal)|per the (record|file|home assessment|addendum|portal|visit note|case note)|(records?|the file|the portal|documentation) (shows?|reflects?|indicates?|reviewed)|based on (a |the )?(review of )?(the )?(record|file|portal|documents?)|was (drafted|generated|prepared) (from|using|by))',s): bad.append('names a source or how it was prepared; state the fact plainly')
     if k=='plan72': bad+=plan72_words(a)
+    if k in('admission','addendum'): bad+=words(a,DEEP,('docs','a174','a175','a189'))
     return bad
 P72=[(r"\b(immediate|short[- ]term) goals?\b",'goals wording; Ms. Orr leaves goals out of the 72-hour plan'),
  (r"\b(unknown|not (yet )?known|to be determined|not yet|pending|outstanding|at this time|unclear|undetermined|N/A)\b",'open or unfinished wording; state what is known, or leave it out and list it in your reply'),
@@ -55,16 +60,33 @@ P72=[(r"\b(immediate|short[- ]term) goals?\b",'goals wording; Ms. Orr leaves goa
  (r"\bthe (child|youth|minor)\b(?! (placing|protective|care))",'use the first name'),
  (r"\b\w+n['\u2019]t\b",'contraction'),
  (r"\b(medical|dental|exam\w*|check-?ups?|screening|CANS|assessment|service plan|health steps)\b[^.\n]{0,90}\b(due|no later than|deadline|within (\d+|three|seven|ten|thirty) (business |calendar )?(days?|hours?)|by (\d{1,2}/\d|(January|February|March|April|May|June|July|August|September|October|November|December) \d))",'gives a due date for a medical, dental, CANS or plan item')]
-def plan72_words(a):
+DEEP=[x for x in P72 if 'goals wording' not in x[1] and 'gives a due date' not in x[1] and 'first name' not in x[1]]
+LEFT=re.compile(r"\[[^\]\n]{0,60}(insert|name|date|enter|add|fill|select|choose|tbd|here)[^\]\n]{0,60}\]|\{\{|\bX{3,}\b|\?\?+|<<|\blorem\b",re.I)
+def leftovers(d):
+    '''what must never be in a finished Word file: highlighting, brackets to fill in, question marks left as a note'''
+    bad=[];parts=[d.element.body]+[x._element for sec in d.sections for x in(sec.header,sec.footer)]
+    for el in parts:
+        for r in el.iter(qn('w:r')):
+            t=''.join(x.text or '' for x in r.iter(qn('w:t')));pr=r.find(qn('w:rPr'))
+            if t.strip() and pr is not None:
+                h=pr.find(qn('w:highlight'));sh=pr.find(qn('w:shd'))
+                if (h is not None and h.get(qn('w:val'))!='none') or (sh is not None and (sh.get(qn('w:fill')) or '').upper() in('FFFF00','FFFF99','FFF200')): bad.append('highlighted text: '+t[:60])
+        for q in el.iter(qn('w:p')):
+            m=LEFT.search(''.join(x.text or '' for x in q.iter(qn('w:t'))))
+            if m: bad.append('left to fill in: '+m.group(0)[:60])
+        if any(True for _ in el.iter(qn('w:comment'),qn('w:commentReference'),qn('w:ins'),qn('w:del'))): bad.append('a comment or tracked change')
+    return bad
+def plan72_words(a): return words(a,P72)
+def words(a,rules,skip=('docs',)):
     out=[]
     def walk(i,v):
         if isinstance(v,str):
-            for p,why in P72:
+            for p,why in rules:
                 m=re.search(p,v,re.I)
                 if m: out.append(f'{i}: "{m.group(0)[:70]}": {why}')
         elif isinstance(v,dict): [walk(f'{i} {x}',y) for x,y in v.items()]
         elif isinstance(v,list): [walk(i,y) for y in v]
-    [walk(i,v) for i,v in a.items() if i!='docs'];return out
+    [walk(i,v) for i,v in a.items() if i not in skip and v not in('Not known','N/A')];return out
 AUDIT72="""SECOND PASS, required before you send this 72-hour plan. Open the PDF and check each line against the sources, not against your own draft:
  1. Every name, date, phone number, address, diagnosis, medicine and dose matches the newest record or the case manager's answer. Age is right on the placement date.
  2. Child, caregivers, caseworker, contractor, legal status, level of care and permanency goal are the same everywhere in the plan.
@@ -74,6 +96,16 @@ AUDIT72="""SECOND PASS, required before you send this 72-hour plan. Open the PDF
  6. Only documents that were really read are checked. No other placed child is named except siblings.
  7. Each page looks clean: no split boxes, blank areas or cut-off text.
 Fix, rebuild and repeat until all seven pass. In your final reply say the second pass was done and list anything under "Needs a person"."""
+AUDIT_ALL="""SECOND PASS, required before you send this document. Read the finished PDF from the first page to the last as a Texas licensing investigator who knows nothing about this child or family:
+ 1. Every name, date, age, address, diagnosis, medicine and dose matches the newest record or the staff member's answer, and is the same everywhere.
+ 2. Nothing sounds unfinished: no blank lines, half sentences, bare N/A, unknown, pending, to be determined, at this time, highlighting or notes to self. Every N/A says why.
+ 3. No hedging: appears, seems, possibly, might, probably. State the fact, or leave it out and list it in your reply.
+ 4. Nothing shows how the document was made: no sources, records, portal, template, audit, software or AI.
+ 5. Proactive: every concern, need or risk is stated calmly and has what Benevolent House or the caregivers do about it. No concern was left out or softened to read better.
+ 6. Nothing was invented or promised, and no background check is claimed that is not on file.
+ 7. No other foster child is named in a child's own document unless that child is a sibling: write "another youth in the home".
+ 8. Each page looks clean: no split boxes, empty rows, repeated sentences or cut-off text.
+Fix, rebuild and repeat until all eight pass. In your final reply say the second pass was done and list anything under "Needs a person"."""
 def shade(c,h):
     e=OxmlElement('w:shd');e.set(qn('w:val'),'clear');e.set(qn('w:fill'),h);c._tc.get_or_add_tcPr().append(e)
 def field(p,f):
@@ -197,6 +229,8 @@ def make(k,a,meta,item=None,sig=None,kin=False):
     if item: D.sign(item,sig or {})
     return D.d
 def save(d,out,name):
+    left=leftovers(d)
+    if left: sys.exit('not finished:\n'+'\n'.join(left))
     os.makedirs(out,exist_ok=True);f=f'{out}/{name}.docx';d.save(f)
     subprocess.run(['soffice','--headless','--convert-to','pdf:writer_pdf_Export','--outdir',out,f],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     from pypdf import PdfReader,PdfWriter
@@ -217,4 +251,6 @@ if __name__=='__main__':
     if m=='check': print('\n'.join(bad) or 'OK');sys.exit(bool(bad))
     if bad: sys.exit('\n'.join(bad))
     save(make(k,a,sys.argv[5],w,J.get('signatures') if w else None,kin),sys.argv[4],sys.argv[5])
-    if k=='plan72' and m=='draft': print(AUDIT72)
+    if m=='draft':
+        if k not in W3: print('\n'.join('Look at '+x for x in words(J['item']['doc'],DEEP,('docs','kids','cert'))))
+        print(AUDIT72 if k=='plan72' else AUDIT_ALL)

@@ -142,6 +142,9 @@ def make(P,G=None):
         if e is not None and e.tag==qn('w:p'): Paragraph(e,D.d).paragraph_format.page_break_before=True
     return D.d
 def save(d,out,name):
+    from build import leftovers
+    left=leftovers(d)
+    if left: sys.exit('not finished:\n'+'\n'.join(left))
     os.makedirs(out,exist_ok=True);f=f'{out}/{name}.docx';d.save(f)
     subprocess.run(['soffice','--headless','--convert-to','pdf:writer_pdf_Export','--outdir',out,f],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     from pypdf import PdfReader,PdfWriter
