@@ -1,0 +1,158 @@
+// Benevolent House service plans (ISPs): emails, private signing links, and the scheduled writer's door. December 23, 2026.
+//   Staff (signed in, Paperwork "view and change"): send, ping. Public with a private link: sign_get, sign_do.
+//   Writer (header x-pw-key): queue, get, transcript, prefill, ask, document, signed, filed. "daily" needs no key: it sends what is due once.
+//   Nothing goes to the team until staff choose the people and click Send. Works with ops/service-plans-v1.sql.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+async function logMail(sb: any, source: string, msg: any, res: Response | null, extra: { ok?: boolean; err?: string; ref?: string; private?: boolean } = {}) {
+  try {
+    const ok = res ? res.ok : !!extra.ok;
+    let rid: string | null = null, err: string | null = extra.err || null;
+    if (res) { try { const t = await res.clone().text(); try { rid = JSON.parse(t).id || null; } catch (_) { /* none */ } if (!ok) err = t; } catch (_) { /* body unreadable */ } }
+    const arr = (x: unknown) => (Array.isArray(x) ? x : x ? [x] : []).map((e) => String(e));
+    const atts = Array.isArray(msg.attachments) ? msg.attachments : [];
+    let html = String(msg.html || "");
+    const LINK = /((?:[?&]|&amp;)(?:t|token|sig|key|code|access_token|auth|otp|invite)=)[^"'&\s<]{8,}/g;
+    const hasLink = new RegExp(LINK.source).test(html);
+    if (hasLink) html = html.replace(LINK, "$1private");
+    const base: any = { source, ref: extra.ref || null, to_addr: arr(msg.to), cc_addr: arr(msg.cc), subject: String(msg.subject || "").slice(0, 300),
+      resend_id: rid, status: ok ? "sent" : "failed", error: ok ? null : (err || "").slice(0, 300), attachments: atts.length };
+    const full = { ...base, html, private: !!extra.private, no_resend: hasLink ? "link" : atts.length ? "attachment" : null,
+      att_names: atts.map((a: any) => String(a.filename || "attachment")),
+      payload: { from: msg.from, reply_to: arr(msg.reply_to), bcc: arr(msg.bcc), ...(msg.text && !hasLink ? { text: String(msg.text) } : {}) } };
+    const { error } = await sb.from("mail_log").insert(full);
+    if (error) await sb.from("mail_log").insert(base);
+  } catch (_) { /* logging never stops an email */ }
+}
+const FROM = "Benevolent House <placements@notify.benevolenthouse.org>", PORTAL = "https://portal.benevolenthouse.org/", LEAD = "torr@benevolenthouse.org", CM = "hmashburn@benevolenthouse.org";
+const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.org", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+const esc = (x: unknown) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
+const EMAIL = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/, UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const b64 = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+const un64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const Z = "America/Chicago", ymd = (d = new Date()) => d.toLocaleDateString("en-CA", { timeZone: Z }), hour = () => Number(new Date().toLocaleString("en-US", { timeZone: Z, hour: "numeric", hourCycle: "h23" }));
+const D = (s: string) => new Date(String(s).slice(0, 10) + "T12:00:00Z"), left = (s: string) => Math.round((D(s).getTime() - D(ymd()).getTime()) / 864e5);
+const ord = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+const long = (s: string) => `${D(s).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long" })}, ${D(s).toLocaleDateString("en-US", { timeZone: "UTC", month: "long" })} ${ord(D(s).getUTCDate())}`;
+const flip = (n: string) => { n = String(n || ""); const i = n.indexOf(","); return i < 0 ? n : (n.slice(i + 1).trim() + " " + n.slice(0, i).trim()).trim(); };
+const first = (n: string) => flip(n).split(" ")[0], short = (n: string) => { const f = flip(n).split(" "); return f[0] + (f.length > 1 ? " " + f[f.length - 1][0] + "." : ""); };
+const hello = () => hour() < 12 ? "Good morning" : "Good afternoon";
+const button = (href: string, label: string) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0"><tr><td bgcolor="#226040" style="background-color:#226040;border-radius:8px"><a href="${href}" style="border:2px solid #226040;display:inline-block;padding:14px 26px;font-size:17px;font-weight:bold;color:#ffffff;background-color:#226040;border-radius:8px;text-decoration:none"><span style="color:#ffffff">${esc(label)}</span></a></td></tr></table>`;
+const page = (inner: string) => `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;background-color:#F3EEE7"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F3EEE7"><tr><td align="center" style="padding:22px 10px"><table role="presentation" width="600" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:12px"><tr><td style="padding:22px 24px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#2B2320"><img src="${PORTAL}bh-logo.png" width="52" alt="Benevolent House" style="display:block;margin:0 0 12px">${inner}<p style="margin:18px 0 0">Thank you,<br>Benevolent House<br>(214) 774-4871</p></td></tr></table></td></tr></table></body></html>`;
+async function mail(sb: any, key: string, to: string[], subject: string, inner: string, ref: string, cc: string[] = [], reply = CM) {
+  const msg: any = { from: FROM, to, subject, html: page(inner), reply_to: [reply] }; if (cc.length) msg.cc = cc;
+  let r: Response | null = null; try { r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) }); } catch (_) { /* below */ }
+  await logMail(sb, "service-plan", msg, r, { ref, err: r ? undefined : "no answer from the email service", private: true });
+  return r && r.ok ? "" : ("Not sent" + (r ? " (" + r.status + ")" : ""));
+}
+// claim a notice so it can only go out once; give it back if the email fails
+async function once(sb: any, w: any, k: string, send: () => Promise<string>) {
+  if (w.notified && w.notified[k]) return 0;
+  const { data } = await sb.from("service_plans").update({ notified: { ...(w.notified || {}), [k]: new Date().toISOString() } }).eq("id", w.id).is("notified->>" + k, null).select("notified");
+  if (!data || !data.length) return 0;
+  w.notified = data[0].notified; const bad = await send();
+  if (bad) { const n = { ...w.notified }; delete n[k]; w.notified = n; await sb.from("service_plans").update({ notified: n }).eq("id", w.id); return 0; }
+  return 1;
+}
+const dueLine = (w: any) => { const n = left(w.due_on); return n > 1 ? `The team should have it by <b>${long(w.due_on)}</b>, ${n} days from now.` : n === 1 ? "The team should have it by <b>tomorrow</b>." : n === 0 ? "The team should have it <b>today</b>." : `The team should have had it by <b>${long(w.due_on)}</b>.`; };
+async function notices(sb: any, key: string, only: number | null, daily: boolean) {
+  let q = sb.from("service_plans").select("id,placement_id,kind,meeting_on,due_on,status,rev,notified,submitted_at,tr_state,sent_at").not("status", "in", "(done,cancelled)"); if (only) q = q.eq("id", only);
+  const { data: W } = await q; if (!W || !W.length) return 0;
+  const { data: P } = await sb.from("placements").select("id,child_name,home_label").in("id", W.map((w: any) => w.placement_id)); let n = 0; const day = ymd(), dk = day.replace(/-/g, "");
+  for (const w of W) {
+    const p = (P || []).find((x: any) => x.id === w.placement_id) || {}, kid = short(p.child_name), url = PORTAL + "admin/?plan=" + w.id, t = `service plan for ${esc(kid)}`, ref = "plan:" + w.id;
+    const lead = (k: string, s: string, h: string, b: string) => once(sb, w, k, () => mail(sb, key, [LEAD], s, `<p>${hello()}, Ms. Orr,</p>${h}${button(url, b)}`, ref));
+    const cm = (k: string, s: string, h: string, b: string, cc: string[] = []) => once(sb, w, k, () => mail(sb, key, [CM], s, `<p>${hello()}, Haddie,</p>${h}${button(url, b)}`, ref, cc, LEAD));
+    const again = daily ? "_" + dk : "";
+    if (w.status === "transcript" && (!w.notified?.transcript || daily)) n += await lead("transcript" + (w.notified?.transcript ? again : ""), `Is there a transcript for ${kid}'s service plan?`, `<p>Haddie finished her page for the ${t}. The meeting was ${long(w.meeting_on)}.</p><p>Please upload the transcript, or say there is not one. The plan is written after that. ${dueLine(w)}</p>`, "Answer about the transcript");
+    if (w.status === "review") { const k = "review" + w.rev; n += await lead(w.notified?.[k] && daily ? k + again : k, `Ready to read: ${kid}'s service plan`, `<p>The ${t} is written and ready for you to read. Nothing goes to the team until you approve it and Haddie sends it.</p><p>${dueLine(w)}</p>`, "Read the plan"); }
+    if (w.status === "extra" || w.status === "questions") n += await cm(w.status + w.rev, `A few questions for ${kid}'s service plan`, `<p>${w.status === "extra" ? "There is no transcript for this meeting, so a few more answers are needed" : "A few facts are needed to finish the plan"}. They are at the top of your page for the ${t}.</p><p>${dueLine(w)}</p>`, "Answer the questions");
+    if (w.status === "ready") n += await cm("ready" + w.rev, `Ready to send: ${kid}'s service plan`, `<p>Ms. Orr approved the ${t}. Please choose who should get it, check the email addresses, and send it.</p><p>${dueLine(w)}</p>`, "Send the plan");
+    if (daily && ["open", "extra", "questions", "ready"].includes(w.status) && w.meeting_on < day) { const d = left(w.due_on); if (d <= 2) n += await cm("count_" + dk, `${d < 0 ? "Past due" : d === 0 ? "Due today" : d === 1 ? "Due tomorrow" : "Due in 2 days"}: ${kid}'s service plan has not been sent`, `<p>The ${t} still needs to go to the team. ${dueLine(w)}</p><p>Next step: ${w.status === "ready" ? "choose who gets it and send it" : "finish your page"}.</p>`, "Open the plan", d < 0 ? [LEAD] : []); }
+    if (w.status === "out") {
+      const { data: S } = await sb.from("service_plan_people").select("id,signed_at").eq("plan_id", w.id).not("sent_at", "is", null);
+      if (S && S.length && S.every((x: any) => x.signed_at)) n += await lead("allsigned" + S.length, `Everyone has signed ${kid}'s service plan`, `<p>Everyone on the team has signed the ${t}. When you are ready, one click adds your signature and Haddie's.</p>`, "Add our signatures");
+    }
+  }
+  return n;
+}
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  let b: any = {}; try { b = await req.json(); } catch (_) { /* empty */ }
+  const url = Deno.env.get("SUPABASE_URL")!, key = Deno.env.get("RESEND_API_KEY") || ""; let admin = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!admin) { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); admin = k.default || Object.values(k)[0] as string || ""; } catch (_) { /* none */ } }
+  const sb = createClient(url, admin, { auth: { persistSession: false } }), a = String(b.action || ""), now = () => new Date().toISOString(), store = sb.storage.from("service-plans");
+  try {
+    if (a === "daily") return json({ sent: await notices(sb, key, null, hour() >= 7 && hour() <= 11) });
+    // ---------- the private signing page ----------
+    if (a === "sign_get" || a === "sign_do") {
+      const t = String(b.token || ""); if (!UUID.test(t)) return json({ error: "link" }, 404);
+      const { data: s } = await sb.from("service_plan_people").select("id,plan_id,role,name,signed_name,signed_at,sent_at,opened_at").eq("token", t).maybeSingle(); if (!s || !s.sent_at) return json({ error: "link" }, 404);
+      const { data: w } = await sb.from("service_plans").select("id,placement_id,kind,meeting_on,status,pdf_path,final_pdf,rev,notified").eq("id", s.plan_id).maybeSingle(); if (!w || w.status === "cancelled" || !w.pdf_path) return json({ error: "link" }, 404);
+      if (Date.now() - new Date(s.sent_at).getTime() > 60 * 864e5) return json({ error: "expired" }, 410);
+      if (a === "sign_do") {
+        const n = String(b.name || "").replace(/\s+/g, " ").trim().slice(0, 100); if (n.length < 3 || !/[A-Za-z]{2}/.test(n)) return json({ error: "Please type your full name." }, 400);
+        if (w.status !== "out") return json({ error: "This plan is already finished. Please call (214) 774-4871 if you still need to sign." }, 409);
+        const { data: ok } = await sb.from("service_plan_people").update({ signed_name: n, signed_at: now() }).eq("id", s.id).is("signed_at", null).select("id"); if (!ok || !ok.length) return json({ error: "This plan was already signed with this link." }, 409);
+        try { await notices(sb, key, w.id, false); } catch (_) { /* the signature is saved */ } return json({ signed: true });
+      }
+      if (!s.opened_at) await sb.from("service_plan_people").update({ opened_at: now() }).eq("id", s.id);
+      const { data: p } = await sb.from("placements").select("child_name").eq("id", w.placement_id).maybeSingle(), { data: u } = await store.createSignedUrl(w.pdf_path, 1800);
+      return json({ child: flip(p?.child_name || ""), kind: w.kind, meeting_on: w.meeting_on, role: s.role, name: s.name, signed_name: s.signed_name, signed_at: s.signed_at, open: w.status === "out", url: u?.signedUrl || "" });
+    }
+    // ---------- staff ----------
+    if (a === "ping" || a === "send") {
+      const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""), anon = Deno.env.get("SUPABASE_ANON_KEY") || "sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk";
+      const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
+      const { data: can } = await me.rpc("sp_can", { p_edit: true }); if (can !== true) return json({ error: "not allowed" }, 403);
+      const { data: u } = await me.auth.getUser(tok), uid = u?.user?.id || null, id = Number(b.id); if (!Number.isInteger(id)) return json({ error: "Choose a plan." }, 400);
+      if (a === "ping") return json({ sent: await notices(sb, key, id, false) });
+      const { data: w } = await sb.from("service_plans").select("id,placement_id,cycle,kind,meeting_on,due_on,status,pdf_path").eq("id", id).maybeSingle();
+      if (!w || !["ready", "out"].includes(w.status) || !w.pdf_path) return json({ error: "Ms. Orr has not approved this plan yet, so it cannot be sent." }, 409);
+      const seen = new Set<string>(), L: any[] = [];
+      for (const r of Array.isArray(b.people) ? b.people : []) { const email = String(r?.email || "").trim().toLowerCase(), name = String(r?.name || "").trim().slice(0, 120), role = String(r?.role || "").trim().slice(0, 80);
+        if (!EMAIL.test(email)) return json({ error: "Check the email address for " + (name || "one person") + "." }, 400); if (!name || !role) return json({ error: "Each person needs a name and a role." }, 400);
+        if (seen.has(email)) return json({ error: email + " is listed twice. Each person needs their own email." }, 400); seen.add(email); L.push({ email, name, role }); }
+      if (!L.length) return json({ error: "Choose at least one person." }, 400); if (L.length > 25) return json({ error: "That is more than 25 people. Please check the list." }, 400);
+      const { data: p } = await sb.from("placements").select("child_name").eq("id", w.placement_id).maybeSingle(), child = flip(p?.child_name || ""), note = String(b.note || "").trim().slice(0, 1200), what = w.kind === "initial" ? "initial service plan" : "service plan review"; let ok = 0; const bad: string[] = [];
+      for (const r of L) {
+        let { data: s } = await sb.from("service_plan_people").select("id,token,signed_at").eq("plan_id", id).eq("email", r.email).maybeSingle(); if (s?.signed_at) { bad.push(r.name + " already signed"); continue; }
+        if (s) await sb.from("service_plan_people").update({ name: r.name, role: r.role }).eq("id", s.id); else { const x = await sb.from("service_plan_people").insert({ plan_id: id, ...r, added_by: uid }).select("id,token,signed_at").maybeSingle(); if (x.error) { bad.push(r.name + ": " + x.error.message); continue; } s = x.data; }
+        const e = await mail(sb, key, [r.email], `Please review and sign: ${what} for ${short(p?.child_name || "")}`, `<p>Hello,</p><p>The ${what} for ${esc(child)} from the ${long(w.meeting_on)} meeting is ready. Please read it and sign it.</p>${note ? `<p style="white-space:pre-line">${esc(note)}</p>` : ""}${button(PORTAL + "sign/plan.html?t=" + s!.token, "Read and sign the plan")}<p style="font-size:14px;color:#5A4E46">This link is only for you, so please do not forward it. If something in the plan needs to change, reply to this email before you sign.</p>`, "plan:" + id + ":team");
+        await sb.from("service_plan_people").update(e ? { send_error: e } : { sent_at: now(), send_error: null }).eq("id", s!.id); if (e) bad.push(r.name + ": " + e); else ok++;
+      }
+      if (ok && w.status === "ready") {
+        await sb.from("service_plans").update({ status: "out", sent_at: now(), updated_at: now() }).eq("id", id).eq("status", "ready");
+        const k = "isp" + w.cycle, put = async (f: string, d: string | null, txt: string | null) => { const { data: o } = await sb.from("placement_records").select("rec_date,rec_text").eq("placement_id", w.placement_id).eq("rec_key", k + f).maybeSingle();
+          await sb.from("placement_records_log").insert({ placement_id: w.placement_id, rec_key: k + f, old_date: o?.rec_date || null, old_text: o?.rec_text || null, new_date: d, new_text: txt, changed_by: uid });
+          await sb.from("placement_records").upsert({ placement_id: w.placement_id, rec_key: k + f, rec_date: d, rec_text: txt, source: "portal", entered_at: now(), entered_by: uid }, { onConflict: "placement_id,rec_key" }); };
+        await put("_copy", ymd(), null); await put("_sigs", null, "Pending");
+      }
+      return json({ sent: ok, bad }, ok ? 200 : 502);
+    }
+    // ---------- the scheduled writer ----------
+    const { data: good } = await sb.rpc("pw_key_ok", { p_key: req.headers.get("x-pw-key") || "" }); if (good !== true) return json({ error: "not allowed" }, 403);
+    const id = Number(b.id), one = async () => { const { data } = await sb.from("service_plans").select("*").eq("id", id).maybeSingle(); return data; };
+    if (a === "queue") { const { data: W } = await sb.from("service_plans").select("id,placement_id,cycle,kind,meeting_on,due_on,status,rev,pre_at,filed_at,review_note").not("status", "in", "(cancelled)").order("due_on"), { data: P } = await sb.from("placements").select("id,child_name,home_label").in("id", (W || []).map((w: any) => w.placement_id));
+      const s = (w: any) => ({ id: w.id, rev: w.rev, kind: w.kind, meeting_on: w.meeting_on, due_on: w.due_on, review_note: w.review_note, child: P?.find((p: any) => p.id === w.placement_id)?.child_name, home: P?.find((p: any) => p.id === w.placement_id)?.home_label });
+      return json({ today: ymd(), prefill: (W || []).filter((w: any) => w.status === "open" && !w.pre_at).map(s), write: (W || []).filter((w: any) => w.status === "writing").map(s), sign: (W || []).filter((w: any) => w.status === "signing").map(s), file: (W || []).filter((w: any) => w.status === "done" && !w.filed_at).map(s) }); }
+    const w = await one(); if (!w) return json({ error: "not found" }, 404);
+    if (a === "get") { const { data: p } = await sb.from("placements").select("*").eq("id", w.placement_id).maybeSingle(), { data: H } = await sb.from("placements").select("id,child_name,child_dob,placement_date").eq("home_label", p.home_label).is("discharge_date", null), { data: F } = await sb.from("approved_people").select("full_name,email,caregiver_type").eq("home_label", p.home_label).eq("access", "caregiver").eq("active", true).is("alias_of", null), { data: R } = await sb.from("placement_records").select("rec_key,rec_date,rec_text,note").eq("placement_id", p.id), { data: T } = await sb.from("service_plan_people").select("role,name,signed_name,signed_at").eq("plan_id", id), { data: V } = await sb.from("isp_invites").select("meeting_at,recipients").eq("placement_id", p.id).order("sent_at", { ascending: false }).limit(1);
+      let signatures: any = null; if (w.status === "signing") { const { data: C } = await sb.from("cert_assets").select("*"); signatures = (C || []).filter((c: any) => /^sig_(torr|haddie)$/.test(String(c.key || c.name || c.id))); }
+      delete w.tr_path; return json({ item: w, child: p, children_in_home: H, caregivers: F, records: R, team: T, last_invitation: V?.[0] || null, signatures }); }
+    if (a === "transcript") { const { data: x } = await sb.from("service_plans").select("tr_path,tr_name,tr_state").eq("id", id).maybeSingle(); if (!x?.tr_path) return json({ none: true }); const { data: f, error } = await store.download(x.tr_path); if (error || !f) return json({ error: "transcript not found" }, 404); return json({ name: x.tr_name, content: b64(new Uint8Array(await f.arrayBuffer())) }); }
+    if (a === "prefill") { if (!b.pre || typeof b.pre !== "object" || JSON.stringify(b.pre).length > 120000) return json({ error: "bad pre" }, 400); const { data } = await sb.from("service_plans").update({ pre: b.pre, pre_at: now() }).eq("id", id).in("status", ["open", "transcript", "extra"]).select("id"); return json(data?.length ? { saved: true } : { error: "changed" }, data?.length ? 200 : 409); }
+    if (a === "ask") { const Q = (Array.isArray(b.questions) ? b.questions : []).map((x: any) => String(x).trim().slice(0, 400)).filter(Boolean).slice(0, 5); if (!Q.length) return json({ error: "no questions" }, 400); const { data } = await sb.from("service_plans").update({ asks: Q, status: "questions", rev: w.rev + 1, updated_at: now() }).eq("id", id).eq("rev", Number(b.rev)).eq("status", "writing").select("id"); if (!data?.length) return json({ error: "changed" }, 409); await notices(sb, key, id, false); return json({ asked: Q.length }); }
+    if (a === "document" || a === "signed") {
+      const pdf = un64(String(b.pdf || "")), docx = un64(String(b.docx || "")); if (String.fromCharCode(...pdf.subarray(0, 5)) !== "%PDF-" || docx[0] !== 80) return json({ error: "bad files" }, 400);
+      if (w.rev !== Number(b.rev) || w.status !== (a === "document" ? "writing" : "signing")) return json({ error: "changed" }, 409); if (a === "document" && (!b.plan || !Array.isArray(b.plan.sections))) return json({ error: "plan is required" }, 400);
+      const base = `plans/${id}/${a}-${w.rev}-${Date.now()}`; for (const [n, u, t] of [[".pdf", pdf, "application/pdf"], [".docx", docx, DOCX]] as any) { const { error } = await store.upload(base + n, u, { contentType: t }); if (error) return json({ error: error.message }, 500); }
+      const up = a === "document" ? { plan: b.plan, pdf_path: base + ".pdf", docx_path: base + ".docx", changed: String(b.changed || "").slice(0, 4000), look: String(b.look || "").slice(0, 4000), written_at: now(), status: "review", rev: w.rev + 1, updated_at: now() } : { final_pdf: base + ".pdf", final_docx: base + ".docx", status: "done", rev: w.rev + 1, updated_at: now() };
+      const { data } = await sb.from("service_plans").update(up).eq("id", id).eq("rev", w.rev).select("id"); if (!data?.length) { await store.remove([base + ".pdf", base + ".docx"]); return json({ error: "changed" }, 409); }
+      if (a === "document") await notices(sb, key, id, false); return json({ saved: true }); }
+    if (a === "file") { const out: any = {}; for (const [k, v] of [["pdf", w.final_pdf], ["docx", w.final_docx]] as any) { const { data: f } = await store.download(v || "none"); if (!f) return json({ error: "no file" }, 404); out[k] = b64(new Uint8Array(await f.arrayBuffer())); } return json(out); }
+    if (a === "filed") { await sb.from("service_plans").update({ filed_at: now(), filed_where: String(b.where || "").slice(0, 300) }).eq("id", id).eq("status", "done"); return json({ saved: true }); }
+    return json({ error: "unknown action" }, 400);
+  } catch (e) { return json({ error: String((e as any)?.message || e).slice(0, 300) }, 500); }
+});
