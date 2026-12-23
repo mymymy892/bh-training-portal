@@ -146,7 +146,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
 <script src="/help.js" defer></script>
-<script src="ap-items.js?v=20261222a"></script>
+<script src="ap-items.js?v=20261222c"></script>
 <script src="ap-q.js"></script>
 <script src="/resources.js"></script>
 <script src="/guide.js?v=20261220"></script>
@@ -174,7 +174,7 @@ function ctx(){const M=merged();const v=k=>M[k];
   .filter(m=>!NAF.some(x=>x.item==="hmbgc"&&low(x.person)===low(m.name)&&x.was===m.was));   /* staff marked this person not applicable; n keeps everyone else's saved answers in place */
  /* Dec 21, 2026: people who were emailed their own form are not on the family's copy of it */
  const hmForm=hm.filter(m=>!INV.some(x=>x.kind==="bgc_person"&&low(x.name)===low(m.name)));
- return {rec:REC,M,v,second,names,hm,hmForm}}
+ return {rec:REC,M,v,second,names,hm,hmForm,petSent:!!ROWS.up_pets}}
 /* Dec 21, 2026 (Ms. Orr): the ID and Social Security card already uploaded for this person, so sending the form again does not ask twice */
 const bgOld=k=>{const r=ROWS.hmbgc,P=(/^hm\d+/.exec(k)||[""])[0],m=ctx().hmForm.find(x=>"hm"+x.n===P);return r&&m&&low((r.data||{})[P+"Name"])===low(m.name)?(r.files||[]).filter(f=>f.includes("/hmbgc-"+k+"-")):[]};
 const bgLink=m=>INV.find(x=>x.kind==="bgc_person"&&low(x.name)===low(m.name));
