@@ -250,7 +250,7 @@ function agencyMail(o: { transfer: boolean; agency: string; contact: string; fam
 }
 // One page, made from the consent the family already signed. It has no private numbers and says plainly how it was signed.
 async function releasePdf(family: string, address: string, signers: any[]) {
-  const doc = await PDFDocument.create(); doc.setTitle("Release of Information"); doc.setAuthor("Benevolent House"); doc.setCreator("Benevolent House"); doc.setProducer("Benevolent House");
+  const doc = await PDFDocument.create(); doc.setTitle("Authorization to Release Information"); doc.setAuthor("Benevolent House"); doc.setCreator("Benevolent House"); doc.setProducer("Benevolent House");
   const F = await doc.embedFont(StandardFonts.Helvetica), B = await doc.embedFont(StandardFonts.HelveticaBold), T = await doc.embedFont(StandardFonts.TimesRomanBold);
   const pg = doc.addPage([612, 792]), brown = rgb(.48, .29, .16), ink = rgb(.17, .14, .13), grey = rgb(.42, .37, .35); let y = 724;
   const clean = (t: string, f: any) => { let out = ""; for (const ch of String(t).normalize("NFC")) { try { f.encodeText(ch); out += ch; } catch (_) { const pl = ch.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); try { f.encodeText(pl); out += pl; } catch (_) { out += "?"; } } } return out; };
@@ -258,7 +258,7 @@ async function releasePdf(family: string, address: string, signers: any[]) {
     for (const wd of clean(t, f).split(/\s+/)) { const n = cur ? cur + " " + wd : wd; if (f.widthOfTextAtSize(n, size) > w && cur) { put(cur); cur = wd; } else cur = n; } if (cur) put(cur); y -= gap; };
   line("Benevolent House", T, 20, brown, 0); line("PO Box 2518, Red Oak, TX 75154  |  (214) 774-4871  |  Fax (214) 651-7323", F, 9, grey, 4);
   pg.drawLine({ start: { x: 60, y }, end: { x: 552, y }, thickness: 1.5, color: rgb(.79, .64, .15) }); y -= 30;
-  line("Release of Information", B, 16, ink, 10); line("Family: " + family, B, 11, ink, 2); if (address) line("Address: " + address, F, 11, ink, 12); else y -= 10;
+  line("Authorization to Release Information", B, 16, ink, 10); line("Family: " + family, B, 11, ink, 2); if (address) line("Address: " + address, F, 11, ink, 12); else y -= 10;
   line("By signing the Background Check Consent, Release of Information and Family Violence Disclosure, each person named below allowed Benevolent House to request and receive:", F, 11, ink, 6);
   for (const t of ["Records from law enforcement agencies about any response to the addresses where they have lived in the last two years.", "Records from any other child-placing agency or state agency that has studied, trained, verified or denied their home.", "Information from the references, employers and physicians listed in their application."]) { pg.drawCircle({ x: 68, y: y + 3.5, size: 1.8, color: ink }); line(t, F, 11, ink, 4, 80); }
   y -= 4; line("This information is used only to evaluate the home for foster care or adoption. It is kept confidential and shared only as Texas law allows.", F, 11, ink, 16);
@@ -492,7 +492,7 @@ Deno.serve(async (req) => {
     if (!/^(19|20)\d\d-\d\d-\d\d$/.test(dob) || isNaN(new Date(dob + "T12:00:00Z").getTime())) return json({ error: "Please check your date of birth." }, 400);
     if (dob > adult && !minor) return json({ error: "A parent signs for anyone under 18. Please ask the family to fill out this form in their portal." }, 400);
     if (get("Email") && !okAddr(get("Email"))) return json({ error: "Please check your email address." }, 400);
-    const ssn = get("Ssn").replace(/\D/g, ""), dl = get("Dlnum"); if ((ssn && ssn.length !== 9) || dl.length > 60) return json({ error: "Please check your Social Security and license numbers." }, 400);
+    const ssn = get("Ssn").replace(/\D/g, ""), dl = get("Dlnum"), dst = /^[A-Z]{2}$/.test(get("DLState")) ? get("DLState") : ""; if ((ssn && ssn.length !== 9) || dl.length > 60) return json({ error: "Please check your Social Security and license numbers." }, 400);
     if ((get("IdGate") === "Yes" && !dl) || (get("SsGate") === "Yes" && !ssn)) return json({ error: "Please enter your Social Security and license numbers." }, 400);
     // a photo (made smaller by the page) or a PDF of each document; the kind is checked from the file itself
     const docs: { key: string; bytes: Uint8Array; ext: string; type: string }[] = [];
@@ -507,7 +507,9 @@ Deno.serve(async (req) => {
     const signed = String(b.signed || "").trim(); if (b.agree !== true || signed.length < 3 || signed.length > 120) return json({ error: "Please check the box and type your full legal name." }, 400);
     let png: Uint8Array; try { const m = String(b.png || "").match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/); if (!m || m[1].length > 400000) throw 0; png = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)); } catch (_) { return json({ error: "Please draw your signature again." }, 400); }
     const rows = BGC_F.filter(([k]) => get(k) && !(k === "OutStates" && get("OutOfState") !== "Yes") && !(k === "CriminalExplain" && get("CriminalGate") !== "Yes")).map(([k, l]) => [l, k === "DOB" ? longDate(dob) : get(k)] as [string, string]);
-    const priv: [string, string][] = [["Social Security number", ssn ? ssn.replace(/(\d{3})(\d{2})(\d{4})/, "$1-$2-$3") : "Not provided"], ["Driver's license or state ID number", dl || "Not provided"]];
+    // Dec 22, 2026 (Haddie): the numbers print right after the date of birth, with the license number and its state on one line
+    rows.splice(rows.findIndex(([l]) => l === "Date of birth") + 1, 0, ["Social Security number", ssn ? ssn.replace(/(\d{3})(\d{2})(\d{4})/, "$1-$2-$3") : "Not provided"], ["Driver's license or state ID", dl ? dl + (dst ? " (State: " + dst + ")" : "") : "Not provided"]);
+    const priv: [string, string][] = [];
     let pdf: Uint8Array; try { pdf = await personPdf({ name: get("Name"), relation: v.relation || "Frequent visitor", family: couple(a), rows, priv, signed, png, minor, email: v.sent_at || !v.home ? v.email : "" }); } catch (_) { return json({ error: "Your signed copy could not be made. Please draw your signature again, or call (214) 774-4871." }, 400); }
     const base = v.home ? `staff/home/${v.id}/bgc-person-${Date.now()}` : `staff/${a.id}/hmbgc-person-${v.id}-${Date.now()}`, path = base + ".pdf", saved: string[] = [], extra: Record<string, string> = {};
     for (const d of [{ key: "", bytes: pdf, ext: "pdf", type: "application/pdf" }, ...docs]) {

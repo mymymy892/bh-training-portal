@@ -146,7 +146,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
 <script src="/help.js" defer></script>
-<script src="ap-items.js?v=20261221k"></script>
+<script src="ap-items.js?v=20261222a"></script>
 <script src="ap-q.js"></script>
 <script src="/resources.js"></script>
 <script src="/guide.js?v=20261220"></script>
@@ -298,7 +298,7 @@ function home(){CUR=null;$$('.tnav a').forEach(a=>a.classList.toggle('on',a.id==
   if(sk==="training")h+=`<a class="item" href="/"><div class="ck"></div><div class="it"><b>Pre-service trainings</b><span>Open your trainings page to see each training and complete it online.</span></div><span class="pill todo">Trainings page</span></a>`;
   L.forEach(i=>{const s0=locked(i)?"":stOf(i.key);const s=s0==="waiting"||s0==="signing"?"submitted":s0==="visit_reply"?"returned":s0;h+=`<a class="item ${s}" ${locked(i)?'aria-disabled="true" style="cursor:default;opacity:.6"':`href="#${i.key}"`}><div class="ck">${s==="approved"?"&#10003;":s==="returned"?"!":""}</div><div class="it"><b>${esc(i.title)}</b><span>${esc(i.short)}</span></div>${pill(i)}</a>`});
   h+=`</div>`});
- if(REC.stage!=="verified"&&!closed){const leads=AP.ITEMS.filter(i=>i.kind==="lead");h+=`<div class="grp"><div class="gh"><div class="num">${svg("home")}</div><div class="gt"><b>Steps Benevolent House completes</b><span>You will see each one checked off here.</span></div></div>${leads.map(i=>{const s=stOf(i.key);return `<div class="item ${s==="approved"?"approved":""}"><div class="ck">${s==="approved"?"&#10003;":""}</div><div class="it"><b>${esc(i.title)}</b></div><span class="pill ${s==="approved"?"ok":"todo"}">${s==="approved"?"Done":"Not yet"}</span></div>`}).join("")}</div>`}
+ if(REC.stage!=="verified"&&!closed){const leads=AP.ITEMS.filter(i=>i.kind==="lead"&&!i.staffOnly);h+=`<div class="grp"><div class="gh"><div class="num">${svg("home")}</div><div class="gt"><b>Steps Benevolent House completes</b><span>You will see each one checked off here.</span></div></div>${leads.map(i=>{const s=stOf(i.key);return `<div class="item ${s==="approved"?"approved":""}"><div class="ck">${s==="approved"?"&#10003;":""}</div><div class="it"><b>${esc(i.title)}</b></div><span class="pill ${s==="approved"?"ok":"todo"}">${s==="approved"?"Done":"Not yet"}</span></div>`}).join("")}</div>`}
  if(!["verified","withdrawn","denied"].includes(REC.stage))h+=`<p class="small" style="margin-top:22px">Need a pause, or did something change? <a href="#plans">Update our plans</a></p>`;
  h+=`<p class="fine" style="margin-top:22px">Your information is private. Only your household and Benevolent House staff can see it.</p>`;
  app.innerHTML=h;wireFinish();window.scrollTo(0,0)}
@@ -613,8 +613,12 @@ async function buildPdf(it,o,signed,at,A){const{PDFDocument,StandardFonts,rgb}=a
  if(it.doc)blocks(DOCS[it.doc](A));
  const priv=[];
  /* Dec 20, 2026 (Ms. Orr): background check forms print each person on their own page, the way each request is entered */
- if(it.perPerson){people(it.sections[0],A).forEach((p0,pi)=>{if(pi>0)newPage();const pv=[];(it.sections||[]).forEach(sec=>{const pp=people(sec,A)[pi];if(!pp)return;const rows=[];sec.f.forEach(f=>{if(f[2]==="file"||f[2]==="info")return;const k=pp.P+f[0];const v=o[k];if(AP.PRIVATE_FIELD(k)){if(v)pv.push([f[1],v]);return}const s=showVal(f,v);if(s!=null)rows.push([f[1],s])});
-  if(rows.length){head((sec.t||"Information provided")+(pp.title?": "+pp.title:""));rows.forEach(([l,v])=>kv(l,v))}});if(pv.length){head("Confidential"+(p0.title?": "+p0.title:""));pv.forEach(([l,v])=>kv(l,v))}})}
+ if(it.perPerson){people(it.sections[0],A).forEach((p0,pi)=>{if(pi>0)newPage();(it.sections||[]).forEach(sec=>{const pp=people(sec,A)[pi];if(!pp)return;const rows=[];sec.f.forEach(f=>{if(f[2]==="file"||f[2]==="info")return;const k=pp.P+f[0];const v=o[k];
+   /* Dec 22, 2026 (Haddie): numbers print where they are asked, with the license number and its state on one line */
+   const st=o[pp.P+"DLState"];if(f[0]==="DLState"&&o[pp.P+"Dlnum"])return;/* one caregiver signs later: say where the other numbers are */if(it.key==="bgc"&&!v&&AP.PRIVATE_FIELD(k)){rows.push([f[1],"On the copy "+(first(pp.title||"")||"this person")+" signs"]);return}
+   if(f[0]==="Dlnum"){if(v)rows.push(["Driver's license or state ID",v+(st?" (State: "+st+")":"")]);return}
+   const s=showVal(f,v);if(s!=null)rows.push([f[1],s])});
+  if(rows.length){head((sec.t||"Information provided")+(pp.title?": "+pp.title:""));rows.forEach(([l,v])=>kv(l,v))}})})}
  else (it.sections||[]).forEach(sec=>{people(sec,A).forEach(pp=>{const rows=[];sec.f.forEach(f=>{if(f[2]==="file"||f[2]==="info")return;const k=sec.who==="hh"?f[0]:pp.P+f[0];const v=o[k];if(AP.PRIVATE_FIELD(k)){if(v)priv.push([(pp.title?first(pp.title)+": ":"")+f[1],v]);return}const s=showVal(f,v);if(s!=null)rows.push([f[1],s])});
   if(rows.length){head((sec.t||"Information provided")+(pp.title&&sec.who!=="hh"?": "+pp.title:""));rows.forEach(([l,v])=>kv(l,v))}})});
  if(it.agree)AGREEMENTS.forEach(a=>{head(a.t);blocks(a.html(A));para(o[a.k]?"Read and agreed by each caregiver signing below.":"Not agreed.",{font:I,size:9,color:muted,after:6})});
