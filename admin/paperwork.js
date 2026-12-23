@@ -54,8 +54,10 @@ const DONE=w=>["approved","on_file","cancelled"].includes(w.status);
    null = nothing to wait for; {at} = when to look; {slow:true} = three runs have passed, so stop asking anyone to wait. */
 const FILL0=7,FILL9=20;
 const ctNow=t=>{const d=new Date(t||Date.now());const[h,m]=d.toLocaleTimeString("en-GB",{timeZone:"America/Chicago",hour:"2-digit",minute:"2-digit",hour12:false}).split(":").map(Number);return{day:d.toLocaleDateString("en-CA",{timeZone:"America/Chicago"}),m:h%24*60+m}};
-const filling=w=>{if(w.status!=="needs_info"||w.drafted_at||w.flag_at||w.kind==="admission")return null;
- const n=ctNow(),o=ctNow(w.opened_at),runs=[];for(let h=FILL0;h<=FILL9;h++)runs.push(h*60+12);const gap=days(o.day,n.day);
+const filling=w=>w.status!=="needs_info"||w.drafted_at||w.flag_at||w.kind==="admission"?null:nextRun(w.opened_at);
+/* the same runs write and finalize what the case manager has sent */
+const writingAt=w=>w.status!=="writing"||w.flag_at?null:nextRun(w.submitted_at||w.opened_at);
+const nextRun=from=>{const n=ctNow(),o=ctNow(from),runs=[];for(let h=FILL0;h<=FILL9;h++)runs.push(h*60+12);const gap=days(o.day,n.day);
  const past=runs.filter(x=>x+18<=n.m),missed=gap>0?runs.filter(x=>x>=o.m).length+runs.length*(gap-1)+past.length:past.filter(x=>x>=o.m).length;
  if(missed>=3)return{slow:true};
  const next=runs.find(x=>x+18>n.m&&(gap>0||x>=o.m));if(next==null)return{at:"7:30 AM tomorrow"};
@@ -68,7 +70,7 @@ function state(w){const t=ymd();const out=[];
  else if(waits(w))out.push({k:"wait",t:"Starts from the 72-hour information",due:null});
  else if(w.status==="needs_info"||w.status==="changes"){const fl=filling(w);if(fl&&fl.at)out.push({k:"fill",t:`Not ready yet. Check after ${fl.at}`,due:null});out.push({k:"info",t:w.status==="changes"?(w.review_note?"Changes requested":"Finish and send again"):w.drafted_at&&!w.saved_at?"Filled in from the file. Ready to check":"Information needed",due:w.status==="changes"?(w.final_due||w.info_due):w.info_due})}
  if(w.rebuild_at&&["submitted","approved"].includes(w.status))out.push({k:"rebuild",t:"Updating the PDF and Word copy with saved changes",due:null});
- if(w.status==="writing"&&!w.flag_at)out.push({k:"write",t:POLISH.includes(w.kind)?"Being finalized from the answers and the file":"Being written",due:w.final_due});
+ if(w.status==="writing"&&!w.flag_at){const nr=writingAt(w)||{};out.push({k:"write",t:(POLISH.includes(w.kind)?"Being finalized from the answers and the file":"Being written")+(nr.at?`. Check after ${nr.at}`:nr.slow?". Taking longer than usual":""),due:w.final_due})}
  if(unread(w))out.push({k:"read",t:"Case manager reads and confirms",due:w.final_due});else if(w.status==="submitted")out.push({k:"review",t:"Waiting for approval",due:w.final_due});
  if(w.ccr_due&&!w.ccr_on&&w.status!=="cancelled")out.push({k:"ccr",t:"Enter the date it was updated in CLASS",due:null});else if(w.status!=="cancelled"&&needRep(w))out.push({k:"ccr",t:"Upload the home verification report",due:null});/* Dec 20, 2026 (Ms. Orr): a plain to-do, not a late count */
  if((w.status==="approved"||w.status==="on_file")&&!w.provided_on&&(w.kind==="transfer"||(w.kind==="discharge"&&wantsSend(w))))out.push({k:"give",t:w.kind==="discharge"?"Send a copy to "+((w.data||{}).send_to||"the next caregiver"):"Send to the receiving agency",due:w.final_due});
