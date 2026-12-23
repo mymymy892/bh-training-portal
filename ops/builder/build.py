@@ -13,6 +13,9 @@
 EVERY DOCUMENT, Ms. Orr's deep audit (Dec 23, 2026): she is not there to catch things between drafts, so each one must be finished the first time.
   Admission assessments and addenda are refused for hedging, unfinished wording, gaps, sources, methods or tool wording. A summary prints "Look at" lines instead, because staff answers keep their meaning; fix each one unless it is a true fact about the case.
   "Not known" stays a true answer to a yes or no question on the admission assessment: never turn it into Yes or No. Next to it, say what Benevolent House does to keep the child safe in that area, and use item a175 for what was asked for and from whom.
+  When a required line on the admission assessment has no answer yet, do not write that it was missing or not received (this replaces any older instruction to say so). Write the true, forward
+  sentence instead: "Benevolent House is gathering this information from <the person it was asked of>, and the caregivers watch for and report any concern in this area." Then list it in a175. If nobody has
+  been asked, say so under "Needs a person" in your final reply. Never hold back an admission assessment only because of these lines.
   Every document gets the second pass that build.py prints. The finished Word file is refused if it has highlighting, brackets or fill-in marks.
 KIND: plan72 admission addendum (answers keyed by id in KIND.json); closing transfer discharge are built from the portal's own summary layout."""
 import sys,json,os,re,base64,io,subprocess,datetime,zoneinfo
