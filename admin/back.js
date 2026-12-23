@@ -19,7 +19,7 @@ const R={
  paperwork:()=>window.renderPaperwork(),paper:id=>window.renderPaperwork(id),
  plans:()=>window.renderPlans(),plan:id=>window.renderPlans(id),
  renewals:()=>window.renderRenewals(),vcerts:()=>window.renderVCerts(),childcare:()=>window.renderChildcare(),help:()=>window.renderHelp(),away:()=>window.renderAway(),
- timeoff:()=>window.renderTimeoff(),news:()=>window.renderNews(),mail:()=>window.renderMail(),library:()=>window.renderLibrary(),activity:()=>window.showActivity(),settings:()=>window.renderSettings()};
+ timeoff:()=>window.renderTimeoff(),news:()=>window.renderNews(),mail:()=>window.renderMail(),library:()=>window.renderLibrary(),activity:()=>window.showActivity(),settings:()=>window.renderSettings(),runs:()=>window.renderRuns()};
 const here=()=>location.pathname+location.search;
 const save=()=>{try{sessionStorage.setItem(SK,JSON.stringify(E))}catch(e){}};
 const put=(n,push)=>{E[n.i]=n;if(push)Object.keys(E).forEach(z=>{if(+z>n.i)delete E[z]});save();history[push?"pushState":"replaceState"]({bh:1,i:n.i,u:mine},"",here())};

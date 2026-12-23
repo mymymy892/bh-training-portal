@@ -6,6 +6,9 @@
   isp.py build PLAN.json OUTDIR NAME              Word and PDF with every signature line blank
   isp.py sign  PLAN.json SIGN.json OUTDIR NAME    the same plan with signatures: SIGN.json = {"people":[{"role","name","signed_name","signed_on"}],"agency":[{"name","image","on"}]}
 PLAN.json = {"child","sections":[{"b":banner,"rows":[{"l":label,"v":text} | {"n":green heading,"v":text} | {"g":"GOAL #1"}]}],"people":[{"role","name","expl","date","copy"}]}
+OTHER FOSTER CHILDREN (Ms. Orr, Dec 23, 2026): PLAN.json must also have "others":["First Last", ...], every foster child in the home (children_in_home) who is NOT this child's
+sibling, or [] when there is none. Their names are refused anywhere in the plan: write "another youth in the home" (or "the other youth"). Siblings, caregivers and household members are named as usual.
+Replace the names an older plan used, and keep the sentence true and complete, including supervision and safety between the two youth.
 Text: one paragraph per line; **words** prints bold (used for a short lead-in)."""
 import sys,json,os,re,io,base64,copy,subprocess,datetime
 from docx import Document
@@ -182,6 +185,16 @@ def check(P):
                 one(f"{S['b']} > {g+' ' if g else ''}{r.get('l') or r.get('n') or 'text'}",r['v'])
     for q in P['people']:
         one(q['role']+' > name',q['name']);[one(f"{q['role']} > {PL[k]}",q[k]) for k in('date','copy') if k in q]
+    if not isinstance(P.get('others'),list): bad.append('"others" is missing: list the foster children in the home who are not siblings, or [] if there are none')
+    else:
+        T=[(f"{S['b']} > {r.get('l') or r.get('n') or 'text'}",str(r.get('v') or '')) for S in P['sections'] for r in S['rows']]+[(q['role'],' '.join(str(v or '') for v in q.values())) for q in P['people']]
+        own=set(re.findall(r"[A-Za-z'\-]{3,}",P.get('child') or ''))
+        for o in P['others']:
+            w=[x for x in re.findall(r"[A-Za-z'\-]{3,}",o) if x not in own]
+            for k,v in T:
+                for x in w[:1]:
+                    m=re.search(r'\b'+re.escape(x)+r"(?![a-z])",v)
+                    if m: bad.append(f'{k}: names another foster child ("{v[max(0,m.start()-25):m.end()+15]}"); write "another youth in the home"')
     if not P.get('child'): bad.append("child's full name is missing")
     return bad,look
 if __name__=='__main__':
