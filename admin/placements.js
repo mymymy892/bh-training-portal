@@ -460,7 +460,7 @@ function drawForm(){
   if(q.new_to_care&&!q.removal_date){e.textContent="Add the date the child came into care.";return}
   const ex={p_type:$("#f_type").value,p_isp:$("#f_isp").value||null,p_psych:$("#f_psy").checked?($("#f_psyd").value||null):null,p_cans:+((document.querySelector('input[name="f_cans"]:checked')||{}).value||21)};
   if($("#f_psy").checked&&!ex.p_psych){e.textContent="Add the date the psychological evaluation is due, or uncheck it.";return}
-  const okE=s=>!s||/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(s);if(!okE(q.cw_email)||!okE(q.cw_sup_email)){e.textContent="Check the email addresses (one address in each box).";return}
+  const okE=s=>!s||/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(s);for(const[k,id,who]of [["cw_email","#f_cwe","Caseworker email"],["cw_sup_email","#f_supe","Supervisor email"]]){const b=$(id);b.style.borderColor="";b.removeAttribute("aria-invalid");if(!okE(q[k])){e.textContent=/^[\d\s().+-]+(x\d+)?$/i.test(q[k])?`The "${who}" box has a phone number in it. Put the email address there, or leave it blank.`:`Check the "${who}" box. It needs one full email address, or leave it blank.`;b.style.borderColor="var(--red)";b.setAttribute("aria-invalid","true");b.focus();return}}
   const sendW=!editing&&$("#m_w").checked,sendR=!editing&&$("#m_r").checked;
   if(sendR&&!q.cw_email){e.textContent="Add the caseworker's email, or uncheck the records request.";return}
   {const n=newHome();if(n&&holdFor(n)&&!confirm(`${n} is marked as no new placements. Ms. Orr or Mr. Orr should approve this first. Save this placement anyway?`))return}
