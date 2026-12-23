@@ -37,12 +37,17 @@ def read(f):
         if len(rows[0])==2 and any(x.startswith('Signature') for x in labs):
             g=lambda k:next(('\n'.join(r[1]) for r,l in zip(rows,labs) if l.rstrip(':').lower()==k.rstrip(':').lower() and len(r)>1),'')
             P['people'].append({'role':labs[0],'name':plain(' '.join(rows[0][1])) if len(rows[0])>1 else '','expl':g(PL['expl']),'date':g(PL['date']),'copy':g(PL['copy'])});continue
-        S={'b':labs[0],'rows':[]}
-        for r,l in zip(rows[1:],labs[1:]):
+        ban=not any(rows[0][1:]) and len(rows[0][0])==1 and labs[0].upper()==labs[0] # older plans keep the green heading in a table of its own, so the next table starts with an answer
+        if ban or not P['sections']: S={'b':labs[0],'rows':[]};P['sections'].append(S);rows,labs=rows[1:],labs[1:]
+        else: S=P['sections'][-1]
+        hd=None
+        for r,l in zip(rows,labs):
+            if len(r)>2: # a list of medicines with several columns: one line each, every column named
+                if hd is None or len(hd)!=len(r) or all(x and x[0].startswith('**') for x in r): hd=[plain(' '.join(x)) for x in r];continue
+                S['rows'].append({'l':l,'v':'. '.join(f"{h}: {plain(' '.join(x)).rstrip('.')}" for h,x in list(zip(hd,r))[1:] if x)+'.'});continue
             if len(r)>1: S['rows'].append({'l':l,'v':'\n'.join(r[1])})
             elif re.match(r'GOAL #?\d',l): S['rows'].append({'g':l})
             elif r and r[0]: S['rows'].append({'n':l,'v':'\n'.join(r[0][1:])} if len(l)<130 and r[0][0].startswith('**') and r[0][0].endswith('**') and len(r[0])>1 else {'n':'','v':'\n'.join(r[0])})
-        P['sections'].append(S)
         for r in S['rows']:
             if re.match(r"Child's Full (Legal )?Name",r.get('l') or ''): P['child']=r['v']
         for i,r in enumerate(S['rows']): # older plans keep the child's signature lines inside the last section
@@ -130,16 +135,22 @@ def make(P,G=None):
     for q in P['people']:
         ag=nk(q['role']).startswith('agencycasemanager');sg=[g for g in (G or {}).get('people',[]) if g.get('signed_name') and nk(g['role'])==nk(q['role'])]
         D.person(q,sg,(G or {}).get('agency') if ag else None)
+    b=D.d.element.body;T=b.findall(qn('w:tbl'));n=len(P['people'])
+    if n and P['sections'] and not P['sections'][-1]['rows'] and len(T)>n: # the signature heading stays with the first signature box
+        e=T[-n].getprevious()
+        while e is not None and e.tag==qn('w:p'):
+            from docx.text.paragraph import Paragraph
+            Paragraph(e,D.d).paragraph_format.keep_with_next=True;e=e.getprevious()
     return D.d
 def save(d,out,name):
     os.makedirs(out,exist_ok=True);f=f'{out}/{name}.docx';d.save(f)
     subprocess.run(['soffice','--headless','--convert-to','pdf:writer_pdf_Export','--outdir',out,f],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     from pypdf import PdfReader,PdfWriter
     p=f'{out}/{name}.pdf';w=PdfWriter(clone_from=p);w.metadata=None;w.add_metadata({'/Author':'Benevolent House','/Title':d.core_properties.title,'/Creator':'Benevolent House','/Producer':'Benevolent House'});w.write(p);print(f,p,len(w.pages),'pages')
-MUST=[(r'[\u2013\u2014]','long dash'),(r"\b\w+n['\u2019]t\b",'contraction'),(r'\b(TBD|TODO|lorem|AI|Claude|chatbot|language model|Otter|transcript)\b','placeholder or tool wording'),
+MUST=[(r'[\u2013\u2014]','long dash'),(r"\b\w+n['\u2019]t\b",'contraction'),(r'\b(TBD|TODO|lorem|AI|Claude|chatbot|language model|Otter)\b','placeholder or tool wording'),
  (r'(?i)\b(according to (the|our) (record|file|home assessment|transcript|common application|portal)|per the (record|file|home assessment|common application|portal|transcript)|(the file|the portal|documentation|records) (shows?|reflects?|indicates?))\b','names a source; state the fact plainly'),
  (r'(?i)\b(unknown|to be determined|undetermined|not documented|no information available)\b','open or unfinished wording'),(r'\bMS 74[89]\.\d+','old standard number'),(r'\b\d{3}-\d{2}-\d{4}\b','Social Security number'),(r'(?i)benevolent house child placing agency','agency name is Benevolent House only')]
-LOOK=[(r'(?i)\b(pending|outstanding|at this time|appears? to|seems? to|possibly|probably|might|unclear)\b','hedging or unfinished'),(r'(?i)\bthe (child|youth|minor)\b','use the first name'),(r'Haddie Mashburn (will|is responsible|agrees)','word follow-up as Benevolent House')]
+LOOK=[(r'(?i)\btranscripts?\b','fine for a school transcript; never the meeting transcript'),(r'(?i)\b(pending|outstanding|at this time|appears? to|seems? to|possibly|probably|might|unclear)\b','hedging or unfinished'),(r'(?i)\bthe (child|youth|minor)\b','use the first name'),(r'Haddie Mashburn (will|is responsible|agrees)','word follow-up as Benevolent House')]
 GOAL=['Goal Statement','Target Date','Criteria for Achievement','Planned Interventions','Frequency','Responsible Party','Progress Summary']
 NEED={'Child information':'child.?s information','Placement':'placement information','Prior adoption or guardianship':'prior adoption','Permanency':'permanency','Child history':'child history','Family and genetic history':'genetic history','Strengths':'strengths, interests','Visitation':'visitation','Basic needs':'basic needs','Intellectual and developmental':'intellectual','Education':'education','Emotional, therapeutic and psychological':'emotional','Trafficking questions':'trafficking','Behavior management':'behavior management','Juvenile justice':'juvenile','Pregnant or parenting':'pregnan','Health care':'health care','Medications':'medication','Dental':'dental','Vision':'vision','Hearing':'hearing','Supervision':'supervision','Social and recreational':'recreational','Adulthood, 13 and older':'age 13','High risk behavior':'high risk','Treatment services':'treatment services','Adulthood, 14 and older':'age 14','Support to caregivers':'support services','Respite':'respite','Travel':'travel','Discharge':'discharge','Participation':'participation'}
 def check(P):
