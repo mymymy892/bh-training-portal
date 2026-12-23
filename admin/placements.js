@@ -180,7 +180,7 @@ function detail(){
  <h3>Emails</h3>
  <table class="hometable"><tbody>
  <tr><td>Welcome to the family</td><td>${p.welcome_sent_at?`Sent ${esc(dtime(p.welcome_sent_at))} to ${esc(p.welcome_sent_to)}`:p.welcome_error?`<span class="pill over">Not sent</span> ${esc(p.welcome_error)}`:`<span class="pill due">Not sent</span>`} ${p.discharge_date?"":`<button class="btn ghost sm" data-mail="welcome">${p.welcome_sent_at?"Send again":"Send now"}</button>`}</td></tr>
- <tr><td>Service plan notice and records request to the caseworker</td><td>${p.records_sent_at?`Sent ${esc(dtime(p.records_sent_at))} to ${esc(p.records_sent_to)}`:p.records_error?`<span class="pill over">Not sent</span> ${esc(p.records_error)}`:`<span class="pill due">Not sent</span>`} ${p.discharge_date?"":`<button class="btn ghost sm" data-mail="records">${p.records_sent_at?"Send again":"Send now"}</button>`}</td></tr>
+ <tr><td>Records request to the caseworker<br><span class="small muted">Not the meeting invitation. That one is under Service plans, below.</span></td><td>${p.records_sent_at?`Sent ${esc(dtime(p.records_sent_at))} to ${esc(p.records_sent_to)}`:p.records_error?`<span class="pill over">Not sent</span> ${esc(p.records_error)}`:`<span class="pill due">Not sent</span>`} ${p.discharge_date?"":`<button class="btn ghost sm" data-mail="records">${p.records_sent_at?"Send again":"Send now"}</button>`}</td></tr>
  </tbody></table>
  <h3>Service plans</h3>
  ${spSection(p)}
@@ -401,7 +401,7 @@ function wireInv(p){
 
 async function sendMail(p,kind){
  const who=kind==="welcome"?"the family's email addresses on file":(p.cw_email||"(no caseworker email)")+", with copies to "+[p.cw_sup_email,"Mr. Orr"].filter(Boolean).join(" and ");
- if(!confirm((kind==="welcome"?"Send the welcome email to ":"Send the service plan notice and records request to ")+who+"?"))return;
+ if(!confirm((kind==="welcome"?"Send the welcome email to ":"Send the records request to ")+who+"?"))return;
  try{const ses=await BHC.session();const r=await fetch(MAILFN,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({placement_id:p.id,kind})});const j=await r.json();toast(j.sent?"Sent to "+j.to:"Not sent: "+(j.error||"unknown"))}catch(e){toast("Not sent")}
  renderPlacements()}
 
@@ -439,7 +439,7 @@ function drawForm(){
   <div><label for="f_cwe">Caseworker email</label><input id="f_cwe" type="email" value="${v("cw_email")}"></div>
   <div><label for="f_sup">Caseworker's supervisor</label><input id="f_sup" value="${v("cw_sup_name")}"></div>
   <div><label for="f_supe">Supervisor email</label><input id="f_supe" type="email" value="${v("cw_sup_email")}"></div></div>
- ${editing?"":`<h3>Emails</h3><label class="chk2"><input type="checkbox" id="m_w" checked> Send the welcome email and checklist to the family now (copies to the case manager and Ms. Orr)</label><label class="chk2" style="margin-top:6px"><input type="checkbox" id="m_r" checked> Send the service plan notice and records request to the caseworker now (copies to the supervisor, the case manager, Ms. Orr and Mr. Orr)</label>`}
+ ${editing?"":`<h3>Emails</h3><label class="chk2"><input type="checkbox" id="m_w" checked> Send the welcome email and checklist to the family now (copies to the case manager and Ms. Orr)</label><label class="chk2" style="margin-top:6px"><input type="checkbox" id="m_r" checked> Ask the caseworker for the child's records now (copies to the supervisor, the case manager, Ms. Orr and Mr. Orr)</label><p class="small muted" style="margin:4px 0 0 26px">This is not the service plan meeting invitation. When the meeting is set, open the child under Placements and click <b>Send meeting invitation</b> under Service plans. That is where the date, time and Zoom link go.</p>`}
  <p class="small" id="f_err" style="color:var(--red)"></p>
  <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="f_save">${editing?"Save changes":"Save placement"}</button><button class="btn ghost" id="f_cancel">Cancel</button></p></div>`;
  wireNav();
