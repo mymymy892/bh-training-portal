@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Days Off and Handbook | Benevolent House</title>
+<style>
+:root{--brown:#7B4B2A;--brown-dk:#5E3920;--green:#2E7D4F;--green-dk:#226040;--cream:#FBF7F2;--sand:#F1E8DD;--ink:#2B2320;--muted:#6B5F58;--line:#E3D7C9;--red:#B23A3A;--gold:#C9A227;--serif:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.55}
+a{color:var(--green-dk)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:12px;padding:10px 20px}
+.top img{height:46px}
+.brand{font-weight:700;color:var(--brown);line-height:1.15}.brand small{display:block;color:var(--muted);font-weight:400;font-size:.82rem}
+.top .who{margin-left:auto;font-size:.88rem;color:var(--muted);text-align:right;overflow-wrap:anywhere}
+main{padding:0 0 80px}
+h1,h2,.leaf b,.mon h3{font-family:var(--serif);font-weight:400}
+h2{color:var(--brown-dk);font-size:1.75rem;line-height:1.2;margin:0 0 6px}
+h3{margin:0 0 4px;font-size:1.05rem}
+section{padding-top:46px}
+.sub{color:var(--muted);margin:0 0 18px;max-width:64ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--green);border-radius:10px;padding:.55rem 1.1rem;font:inherit;font-weight:700;background:var(--green);color:#fff;min-height:46px;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--green-dk);border-color:var(--green-dk)}.btn:disabled{opacity:.5}
+.btn.ghost{background:#fff;color:var(--green-dk)}.btn.ghost:hover{background:#EEF6F0}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+
+/* the answer, before anything else */
+.hero{position:relative;color:#fff;background:#4a2f1e center 62%/cover no-repeat;min-height:430px;display:flex;align-items:flex-end}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(35,22,14,.88) 0%,rgba(35,22,14,.74) 42%,rgba(35,22,14,.12) 72%,rgba(35,22,14,0) 100%)}
+.hero .wrap{position:relative;width:100%;padding-top:44px;padding-bottom:40px}
+.hero .in{max-width:560px}
+.hero h1{font-size:clamp(2.2rem,5.4vw,3.6rem);line-height:1.06;margin:0 0 14px;text-wrap:balance}
+.hero p{margin:0 0 8px;font-size:1.12rem;text-wrap:pretty}
+.hero a{color:#fff;white-space:nowrap}
+.hero dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0;font-size:1.1rem}.hero dt{font-weight:700;color:#F0D9A8}.hero dd{margin:0;text-wrap:pretty}
+.hero .on{border-top:1px solid rgba(255,255,255,.4);margin-top:18px;padding-top:14px;font-size:1rem}
+
+/* page links */
+.tabs{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:4px 22px;overflow-x:auto}
+.tabs a{padding:13px 0;text-decoration:none;font-weight:700;color:var(--brown-dk);white-space:nowrap;border-bottom:3px solid transparent}
+.tabs a:hover{border-color:var(--gold)}
+
+/* desk calendar leaves */
+.breaks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px}
+.brk h3{font-family:var(--serif);font-weight:400;font-size:1.4rem;color:var(--brown-dk);margin:0 0 12px}
+.leaves{display:flex;flex-wrap:wrap;gap:12px}
+.leaf{width:104px;background:#fff;border:1px solid #D9CBBA;border-radius:8px;text-align:center;overflow:hidden;box-shadow:0 3px 0 -1px #fff,0 4px 0 -1px #D9CBBA,0 7px 0 -2px #fff,0 8px 0 -2px #D9CBBA}
+.leaf i{display:block;font-style:normal;background:var(--brown);color:#fff;font-size:.86rem;font-weight:700;padding:4px 0}
+.leaf b{display:block;font-size:2.9rem;line-height:1.15;padding-top:2px;font-variant-numeric:lining-nums}
+.leaf span{display:block;font-size:.86rem;color:var(--muted);padding-bottom:6px}
+.leaf em{display:block;font-style:normal;font-size:.82rem;font-weight:700;color:var(--brown-dk);border-top:1px solid var(--line);padding:5px 0}.leaf.half em{background:var(--sand)}
+.leaf.now{border-color:var(--green)}.leaf.now i{background:var(--green)}
+.brk .names{margin:18px 0 0;font-size:.98rem}
+.brk .back{margin:2px 0 0;font-weight:700;color:var(--green-dk)}
+
+/* year at a glance */
+.yrhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:40px 0 14px}
+.yrhead h2{margin:0;flex:1 1 240px}
+.seg{display:inline-flex;border:2px solid var(--green);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:#fff;color:var(--green-dk);font:inherit;font-weight:700;padding:.5rem 1rem;min-height:44px;cursor:pointer}
+.seg button:focus-visible{outline-offset:-5px;outline-color:var(--gold)}
+.seg button[aria-pressed=true]{background:var(--green);color:#fff}
+.year{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:26px;align-items:start}
+.months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 24px}
+.mon h3{font-size:1.1rem;color:var(--brown-dk);margin:0 0 4px}
+.mon table{width:100%;border-collapse:collapse;font-size:.84rem;font-variant-numeric:tabular-nums;table-layout:fixed}
+.mon th{font-weight:400;color:var(--muted);font-size:.76rem;padding:2px 0}
+.mon td{text-align:center;padding:0;height:26px}
+.mon td.we{color:var(--muted)}
+.mon td span{display:inline-block;width:24px;height:24px;line-height:24px;border-radius:50%}
+.mon td.off span{background:var(--brown);color:#fff;font-weight:700}
+.mon td.hf span{background:linear-gradient(90deg,#fff 50%,#DDBFA5 50%);box-shadow:inset 0 0 0 2px var(--brown);font-weight:700}
+.mon td.td span{outline:2px solid var(--green);outline-offset:1px}
+.key{font-size:.88rem;color:var(--muted);margin:0 0 12px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}.key span{width:15px;height:15px;border-radius:50%;background:var(--brown)}.key .k2{background:linear-gradient(90deg,#fff 50%,#DDBFA5 50%);box-shadow:inset 0 0 0 2px var(--brown);margin-left:8px}
+.ylist{list-style:none;margin:0;padding:0}
+.ylist li{display:flex;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:.95rem;line-height:1.35}
+.ylist li:first-child{border-top:0;padding-top:0}
+.ylist b{flex:0 0 92px;color:var(--brown-dk)}
+.ylist .past{color:var(--muted)}.ylist .past b{color:var(--muted);font-weight:400}
+.ylist span{min-width:0;overflow-wrap:anywhere}.ylist .ed{margin-left:auto;flex:none}
+.linkbtn{border:0;background:none;color:var(--green-dk);font:inherit;font-size:.9rem;text-decoration:underline;cursor:pointer;padding:4px}
+.lead{margin-top:26px;border-left:5px solid var(--gold)}
+.lead summary,.chap summary{cursor:pointer}
+.lead summary{font-weight:700;color:var(--brown-dk)}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 16px;margin:14px 0}
+label{font-weight:700;display:block;margin-bottom:4px}
+input,select{width:100%;font:inherit;padding:10px 12px;border:1px solid #A99A8A;border-radius:9px;background:#fff;color:var(--ink);min-height:46px}
+.err{color:var(--red);font-weight:700;margin:8px 0 0}
+
+/* quick answers */
+.qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 34px}
+.qa div{border-top:1px solid var(--line);padding:16px 0}
+.qa h3{color:var(--brown-dk)}.qa p{margin:0 0 4px}.qa a{font-size:.95rem}
+
+/* handbook */
+.find{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}.find input{flex:1 1 260px;width:auto}
+#hits{min-height:1.6em;margin:0 0 8px;color:var(--muted)}
+.chap{background:#fff;border:1px solid var(--line);border-radius:12px;margin:10px 0}
+.chap summary{padding:15px 20px;font-family:var(--serif);font-size:1.18rem;color:var(--brown-dk)}
+.chap[open] summary{border-bottom:1px solid var(--line)}
+.chap .bd{padding:8px 22px 20px;max-width:74ch}
+.chap h3{color:var(--green-dk);margin:22px 0 4px;font-size:1.08rem}
+.chap p{margin:.5rem 0}.chap ul{padding-left:1.2rem;margin:.5rem 0}.chap li{margin:.3rem 0}
+.chap table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.96rem}
+.chap th{background:var(--brown);color:#fff;text-align:left;padding:8px 10px}.chap td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.call{background:var(--sand);border-left:5px solid var(--green);padding:6px 16px;margin:12px 0}
+mark{background:#FFE48A;color:inherit;border-radius:2px}
+.flash{animation:fl 2.2s}@keyframes fl{0%,40%{background:#FFF0B8}100%{background:transparent}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;visibility:hidden;z-index:20}
+.toast.show{visibility:visible}
+.ponly{display:none}
+@media(max-width:860px){.year{grid-template-columns:1fr}}
+@media(max-width:640px){.months{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}.hero{min-height:0;background-size:auto 330px;background-position:73% 0;background-color:#2b1b11}.hero::before{background:linear-gradient(180deg,rgba(35,22,14,.05) 0,rgba(35,22,14,.3) 18%,rgba(35,22,14,.93) 46%)}.hero .wrap{padding-top:104px;padding-bottom:26px}.hero dl{gap:4px 14px;font-size:1.04rem}.leaf{width:92px}.mon td span{width:22px;height:22px;line-height:22px}section{padding-top:36px}.brand small{display:none}.tabs .wrap{gap:4px 15px;font-size:.93rem}.card{padding:18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.flash{animation:none;background:#FFF0B8}}
+@media print{
+ @page{size:letter;margin:.5in}
+ body{background:#fff;font-size:11pt}header,.tabs,.hero,.breaksec,#answers,#book,.noprint,.toast{display:none!important}
+ section{padding:0}.ponly{display:block}.yrhead{margin:0 0 10px}.year{grid-template-columns:1fr 2.4in;gap:.3in}.months{grid-template-columns:repeat(3,1fr);gap:12px 16px}
+ .mon td{height:19px}.mon td span{width:18px;height:18px;line-height:18px}.mon table{font-size:8.5pt}.ylist li{padding:4px 0;font-size:9pt}.ylist b{flex-basis:.85in}.ylist .past,.ylist .past b{color:var(--ink)}
+ .key span,.mon td.hf span,.mon td.off span{print-color-adjust:exact;-webkit-print-color-adjust:exact}.mon td.td span{outline:0}
+}
+</style>
+</head>
+<body>
+<header><div class="top wrap"><img src="/bh-logo.png" alt=""><div class="brand">Benevolent House<small>Days off and handbook</small></div><div class="who" id="who"></div></div></header>
+<main id="app"><div class="wrap"><p style="padding-top:30px">Loading…</p></div></main>
+<div class="toast" id="toast" role="status"></div>
+<script src="/vendor/supabase-2.117.3.js"></script>
+<script src="/bh-cloud.js"></script>
+<script src="holidays.js?v=20261223"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const app=$("#app");
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bold=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),3500)}
+const sb=()=>BHC.client();const box=h=>app.innerHTML=`<div class="wrap"><div class="card" style="margin-top:28px">${h}</div></div>`;
+let ROWS=[],DOC=null,LEAD=false,YEAR=0,PDF="";
+async function boot(){
+ if(!window.BHC||!BHC.available())return box("The portal could not load. Please refresh the page.");
+ const s=await BHC.session();if(!s)return box(`<h2>Days off and handbook</h2><p>Please <a href="/">sign in to the portal</a> first, then come back to this page.</p>`);
+ $("#who").innerHTML=`${esc(s.user.email)}<br><a href="/">Portal home</a>`;
+ try{const[r,d,role]=await Promise.all([HOL.load(sb()),sb().from("staff_docs").select("title,effective,body").eq("key","handbook").maybeSingle(),sb().rpc("bh_is_lead")]);
+  if(d.error)throw d.error;if(role.error)throw role.error;ROWS=r;DOC=d.data;LEAD=role.data===true}
+ catch(x){return box("This page could not load. Check your connection and refresh. If it still will not load, call the office at (214) 774-4871.")}
+ if(!DOC)return box(`<h2>For Benevolent House staff</h2><p>This page is for staff. <a href="/">Go to the portal home</a>.</p>`);
+ const now=HOL.today();YEAR=+now.slice(0,4);
+ draw();BHC.visit&&BHC.visit();
+ pdfLink();const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith("s-"))jump(h);else if(h&&document.getElementById(h))document.getElementById(h).scrollIntoView()}
+async function pdfLink(){try{const{data}=await sb().storage.from("onboarding").list("_docs");const f=(data||[]).filter(x=>x.name.startsWith("handbook")).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")))[0];if(f){PDF="_docs/"+f.name;$("#pdf").hidden=false}}catch(e){}}
+
+const photo=now=>{const m=now.slice(5);return m>="12-01"||m<"01-07"?"christmas":m<"03-01"?"winter":m<"06-01"?"spring":m<"09-15"?"summer":"fall"};
+function hero(){const S=HOL.status(ROWS),now=S.now;let h,l;
+ const cd=S.cur&&S.cur.days.find(d=>d.day===now);const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);const L=[];
+ if(S.cur){const half=cd&&cd.half,r=HOL.says(S.cur,now);h=half?`We ${HOL.noonPassed()?"closed":"close"} at noon today.`:"The office is closed today.";
+  if(r)L.push(["Then","The office "+r+"."]);L.push(["Open again",HOL.long(S.cur.back)]);if(S.next&&S.next.first<=HOL.add(now,21))L.push(["Next",cap(HOL.says(S.next))])}
+ else if(S.next){const n=S.next,days=Math.round((HOL.parse(n.first)-HOL.parse(now))/864e5),hf=n.days[0].half,wd=HOL.long(n.first).split(",")[0];
+  h=days===1?(hf?"We close at noon tomorrow.":"We're off tomorrow."):days<=6?(hf?`We close at noon ${wd}.`:`We're off ${wd}.`):`Next day off: ${esc(HOL.title(n))}.`;
+  L.push(["Schedule","The office "+HOL.says(n)+"."],["Open again",HOL.long(n.back)])}
+ l=L.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join("");
+ return `<div class="hero" style="background-image:url('photos/${photo(now)}.jpg')"><div class="wrap"><div class="in"><h1>${h}</h1><dl>${l}</dl><p class="on">On-call staff answer when the office is closed: <a href="tel:9722681516">(972) 268-1516</a></p></div></div></div>`}
+function leaf(d){const p=HOL.parse(d.day),t=d.day===HOL.today();return `<div class="leaf${t?" now":""}${d.half?" half":""}"><i>${HOL.months[p.getMonth()].slice(0,3)}</i><b>${p.getDate()}</b><span>${t?"Today":p.toLocaleDateString("en-US",{weekday:"long"})}</span><em>${d.half?"Noon close":"Closed"}</em></div>`}
+function brk(g){return `<div class="card brk"><h3>${esc(HOL.title(g))}</h3><div class="leaves">${g.days.map(leaf).join("")}</div><p class="names">${g.days.length>1?"":esc(g.days[0].name)===esc(HOL.title(g))?"":esc(g.days[0].name)}</p><p class="back">Open again ${HOL.long(g.back)}</p></div>`}
+function month(y,m,off){const first=new Date(y,m,1,12).getDay(),n=new Date(y,m+1,0,12).getDate(),now=HOL.today();let c=Array(first).fill("<td></td>");
+ for(let d=1;d<=n;d++){const s=y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),o=off[s];c.push(`<td class="${HOL.weekend(s)?"we ":""}${o?(o.half?"hf ":"off "):""}${s===now?"td":""}"${o?` title="${esc(o.name)}"`:""}><span>${d}</span>${o?`<span class="sr">${o.half?"closes at noon":"closed, "+esc(o.name)}</span>`:""}</td>`)}
+ while(c.length%7)c.push("<td></td>");let r="";for(let i=0;i<c.length;i+=7)r+="<tr>"+c.slice(i,i+7).join("")+"</tr>";
+ return `<div class="mon"><h3>${HOL.months[m]}</h3><table><thead><tr>${["Su","Mo","Tu","We","Th","Fr","Sa"].map(x=>`<th scope="col">${x}</th>`).join("")}</tr></thead><tbody>${r}</tbody></table></div>`}
+function yearHtml(){const y=YEAR,L=HOL.closed(y+"-01-01",y+"-12-31",ROWS),off={};L.forEach(x=>off[x.day]=x);const now=HOL.today();
+ const cy=+now.slice(0,4);const F=L.filter(x=>!x.half).length,N=L.length-F;const opens=ROWS.filter(r=>r.hours==="open"&&String(r.day).startsWith(y));
+ return `<div class="yrhead"><h2>${y} office calendar</h2><div class="seg noprint" role="group" aria-label="Year">${[...new Set([cy-1,cy,cy+1,y])].filter(v=>v>=2026).sort().map(v=>`<button type="button" data-y="${v}" aria-pressed="${v===y}">${v}</button>`).join("")}</div><div class="btnrow noprint"><button type="button" class="btn ghost" id="ics">Add to my calendar</button><button type="button" class="btn ghost" id="prt">Print</button></div></div>
+ <div class="year"><div class="months">${Array.from({length:12},(_,m)=>month(y,m,off)).join("")}</div>
+ <div class="card"><h3>${F} days closed${N?`, ${N} noon ${N===1?"closing":"closings"}`:""}</h3><p class="key"><span class="k1"></span>Closed <span class="k2"></span>Closes at noon</p><ul class="ylist">${L.concat(opens.map(r=>({day:String(r.day).slice(0,10),name:"Open: "+r.label,open:true,extra:true}))).sort((p,q)=>p.day<q.day?-1:1).map(x=>`<li class="${x.day<now?"past":""}"><b>${HOL.short(x.day)}</b><span>${esc(x.name)}${x.half&&x.extra?" (closes at noon)":""}</span>${LEAD&&x.extra&&x.day>=now?`<button type="button" class="linkbtn ed noprint" data-clear="${x.day}" aria-label="Remove the change for ${HOL.short(x.day)}">Remove</button>`:""}</li>`).join("")}</ul></div></div>
+ <p class="ponly" style="font-size:9pt;margin-top:12px">Benevolent House. Holidays that fall on a Saturday are observed the Friday before, and on a Sunday the Monday after. On-call staff: (972) 268-1516.</p>`}
+const slug=s=>"s-"+s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function block(b){return b.k==="p"?`<p>${bold(b.x)}</p>`:b.k==="ul"?`<ul>${b.i.map(x=>`<li>${bold(x)}</li>`).join("")}</ul>`:b.k==="call"?`<div class="call">${b.i.map(x=>`<p>${bold(x)}</p>`).join("")}</div>`:`<div style="overflow-x:auto"><table><thead><tr>${b.r[0].map(x=>`<th scope="col">${esc(x)}</th>`).join("")}</tr></thead><tbody>${b.r.slice(1).map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
+function draw(){const S=HOL.status(ROWS),B=DOC.body,up=S.upcoming.slice(0,2);
+ app.innerHTML=hero()+`<nav class="tabs" aria-label="On this page"><div class="wrap"><a href="#days">Days off</a><a href="#answers">Quick answers</a><a href="#book">Handbook</a><a href="/timeoff/">Time off</a></div></nav>
+ <div class="wrap">
+ <section id="days"><div class="breaksec"><h2>Coming up</h2><div class="breaks">${up.map(brk).join("")}</div></div>
+ <div id="yr">${yearHtml()}</div>
+ ${LEAD?`<details class="card lead noprint"><summary>Add or change an office day</summary><p class="sub" style="margin:10px 0 0">Only you and Mr. Orr see this. The 12 handbook holidays and the noon closings on December 23rd and 31st are already on the calendar every year.</p><div class="f"><div><label for="od">Date</label><input type="date" id="od"></div><div><label for="oc">The office is</label><select id="oc"><option value="closed">Closed all day</option><option value="half">Closing at noon</option><option value="open">Open regular hours</option></select></div><div><label for="ol">Name staff will see</label><input id="ol" maxlength="80" placeholder="Juneteenth"></div></div><button type="button" class="btn" id="os">Save this day</button><p class="err" id="oe" role="alert"></p></details>`:""}</section>
+ <section id="answers"><h2>Quick answers</h2><p class="sub">The questions staff ask most, taken from the handbook.</p><div class="qa">${(B.quick||[]).map(q=>`<div><h3>${esc(q.q)}</h3><p>${esc(q.a)}</p>${q.go==="timeoff"?`<a href="/timeoff/">Open Time Off</a> &nbsp; `:""}<a href="#${slug(q.s)}" data-j="${slug(q.s)}">Read the policy<span class="sr"> on ${esc(q.s)}</span></a></div>`).join("")}</div></section>
+ <section id="book"><h2>Employee Handbook</h2><p class="sub">Effective ${esc(DOC.effective)}. Search for a word, or open a chapter.</p>
+ <div class="find"><label for="q" class="sr">Search the handbook</label><input type="search" id="q" placeholder="Search: vacation, mileage, jury duty" autocomplete="off"><button type="button" class="btn ghost" id="pdf" hidden>Open the PDF</button></div><p id="hits" role="status"></p>
+ <div id="chs">${B.chapters.map((c,i)=>`<details class="chap" data-i="${i}"><summary>${esc(c.t)}</summary><div class="bd">${c.s.map(s=>`<div class="sec">${s.t?`<h3 id="${slug(s.t)}" tabindex="-1">${esc(s.t)}</h3>`:""}${s.b.map(block).join("")}</div>`).join("")}</div></details>`).join("")}</div></section></div>`;
+ wire()}
+function wireYear(){$$("[data-y]").forEach(b=>b.onclick=()=>{YEAR=+b.dataset.y;$("#yr").innerHTML=yearHtml();wireYear();$(`[data-y="${YEAR}"]`).focus()});$("#ics").onclick=ics;$("#prt").onclick=()=>print();
+ $$("[data-clear]").forEach(b=>b.onclick=async()=>{if(!confirm("Change "+HOL.long(b.dataset.clear)+" back to the handbook schedule? Staff will see the change right away."))return;const{error}=await sb().rpc("office_day_clear",{p_day:b.dataset.clear});if(error)return toast(error.message);await again("Saved.")})}
+async function again(m){ROWS=await HOL.load(sb());draw();pdfLink();toast(m);const y=$(`[data-y="${YEAR}"]`);y&&y.focus()}
+function wire(){wireYear();
+ $$("[data-j]").forEach(a=>a.onclick=e=>{e.preventDefault();jump(a.dataset.j)});
+ $("#pdf").onclick=async()=>{const w=window.open("","_blank");const r=await sb().storage.from("onboarding").createSignedUrl(PDF,3600);if(r.data&&w){w.opener=null;w.location=r.data.signedUrl}else{w&&w.close();toast("The PDF could not open. Please try again.")}};
+ let t;$("#q").oninput=()=>{clearTimeout(t);t=setTimeout(search,160)};
+ const b=$("#os");if(b)b.onclick=async()=>{const e=$("#oe");e.textContent="";const d=$("#od").value,l=$("#ol").value.trim(),c=$("#oc").value;
+  if(!d)return e.textContent="Choose a date.";if(d<HOL.today())return e.textContent="That day has passed. Choose today or later.";if(HOL.weekend(d))return e.textContent="That day is a weekend. The office is already closed.";if(l.length<2)return e.textContent="Add a name for the day.";
+  const was=HOL.closed(d,d,[])[0];if(c==="closed"&&was&&!was.half)return e.textContent="That day is already a handbook holiday: "+was.name+".";if(c==="open"&&!was)return e.textContent="The office is already open that day. To take off a day you added, use Remove in the list.";
+  b.disabled=true;const{error}=await sb().rpc("office_day_set",{p_day:d,p_hours:c,p_label:l});b.disabled=false;if(error)return e.textContent=error.message;YEAR=+d.slice(0,4);await again("Saved. Staff can see it now.")}}
+function jump(id){const h=document.getElementById(id);if(!h)return;if($("#q").value){$("#q").value="";search()}h.closest("details").open=true;history.replaceState(null,"","#"+id);h.scrollIntoView();h.focus({preventScroll:true});const s=h.parentElement;s.classList.remove("flash");void s.offsetWidth;s.classList.add("flash")}
+function clearMarks(){$$("#chs mark").forEach(m=>{const p=m.parentNode;p.replaceChild(document.createTextNode(m.textContent),m);p.normalize()})}
+/* everyday words staff type, and the words the handbook uses */
+const SAY={"christmas break":"christmas","days off":"holiday","day off":"holiday","time off":"time off","sick pay":"sick leave","sick day":"sick leave","sick days":"sick leave","dress code":"professional appearance","clothes":"attire","quit":"resign","quitting":"resign","two weeks notice":"resign","fired":"termination","maternity":"childbirth","paternity":"childbirth","pregnant":"pregnancy","breastfeeding":"nursing","pto":"vacation","gas":"mileage","funeral":"bereavement","paycheck":"payday","cellphone":"cell phone","hurt":"injury","half day":"early closings","noon":"early closings","complaint":"concern"};
+const flat=t=>t.toLowerCase().replace(/[\u2018\u2019]/g,"'");let was=null;
+function search(){clearMarks();let q=flat($("#q").value).replace(/\s+/g," ").trim();const on=q.length>1;const C=$$(".chap");
+ if(!on){C.forEach((c,i)=>{c.hidden=false;c.querySelectorAll(".sec").forEach(s=>s.hidden=false);if(was)c.open=was[i]});was=null;$("#hits").textContent="";return}
+ if(!was)was=C.map(c=>c.open);let words=(SAY[q]||q).split(" ").filter(w=>w.length>1&&!/^(the|is|of|to|do|my|for|in|what|when|how|and|an|are|we|if)$/.test(w));if(!words.length)words=[q];let n=0;
+ C.forEach(c=>{let any=0;const title=flat(c.querySelector("summary").textContent);const inT=words.every(w=>title.includes(w));
+  c.querySelectorAll(".sec").forEach(s=>{const t=flat(s.textContent),hit=inT||words.every(w=>t.includes(w));s.hidden=!hit;if(hit){any++;words.forEach(w=>markIn(s,w))}});
+  c.hidden=!any;c.open=any>0;n+=any});
+ $("#hits").textContent=n?`${n} ${n===1?"section":"sections"} found`:"Nothing found. Try a shorter word, or ask Ms. Orr or Mr. Orr."}
+function markIn(el,q){const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),a=[];while(w.nextNode())if(w.currentNode.parentNode.nodeName!=="MARK")a.push(w.currentNode);
+ a.forEach(t=>{let i=flat(t.data).indexOf(q);while(i>-1){const m=t.splitText(i);t=m.splitText(q.length);const k=document.createElement("mark");k.textContent=m.data;m.replaceWith(k);i=flat(t.data).indexOf(q)}})}
+/* a calendar file with this year's remaining days and next year's, as all-day events */
+function ics(){const now=HOL.today(),L=HOL.breaks(HOL.closed(now,(+now.slice(0,4)+1)+"-12-31",ROWS)),c=s=>s.replace(/-/g,""),x=s=>s.replace(/([,;\\])/g,"\\$1");
+ const o=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Benevolent House//Office Days//EN","CALSCALE:GREGORIAN"];const st=new Date().toISOString().replace(/[-:]|\.\d+/g,"");
+ L.forEach(g=>g.days.forEach(d=>o.push("BEGIN:VEVENT","UID:bh-office-"+d.day+"@benevolenthouse.org","DTSTAMP:"+st,"DTSTART;VALUE=DATE:"+c(d.day),"DTEND;VALUE=DATE:"+c(HOL.add(d.day,1)),"SUMMARY:"+x(d.half?"BH office closes at noon":"BH office closed: "+d.name),"TRANSP:TRANSPARENT","END:VEVENT")));o.push("END:VCALENDAR");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([o.join("\r\n")+"\r\n"],{type:"text/calendar"}));a.download="Benevolent House office days.ics";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast("Open the file that just downloaded to add the days.")}
+boot();
+</script>
+</body></html>
