@@ -332,8 +332,11 @@ const nm=s=>String(s||"").trim().toLowerCase().replace(/\s+/g," ");
 const typeOf=p=>p.caregiver_type||"Foster Caregiver";
 /* Dec 19, 2026: pre-service completed before the portal (approved_people.preservice_on_file): not due, shown as on file */
 function preFile(p){const e=(p.email||"").toLowerCase();return APPROVED.some(a=>a.active&&a.preservice_on_file&&((a.email||"").toLowerCase()===e))}
+/* Dec 23, 2026: the quarterly session and check-in start once a home is verified */
+function stageApplicant(p){const e=(p.email||"").toLowerCase();const a=APPROVED.find(x=>x.active&&(x.email||"").toLowerCase()===e);if(!a||a.access!=="caregiver")return false;const m=a.alias_of&&APPROVED.find(x=>x.email===a.alias_of);return (m||a).standing==="Applicant"}
 function catFor(p){const m=latestBy(p.id);const known=new Set(CAT.map(c=>c.code));const pf=preFile(p),PO=window.BH_PRE_ONCE||new Set();
- return CAT.filter(c=>window.BH_FOR(c,typeOf(p))||m[c.code]).map(c=>pf&&PO.has(c.code)&&!m[c.code]?Object.assign({},c,{onFile:true,req:false}):c).concat(Object.values(m).filter(r=>!known.has(r.course_code)&&r.course_code!=="PAPH-ON").map(r=>({code:r.course_code,title:r.course_title||r.course_code,hours:r.hours,freq:"Earlier record",renew:0,group:"Other"})))}
+ const hold=stageApplicant(p);
+ return CAT.filter(c=>(window.BH_FOR(c,typeOf(p))&&!(hold&&c.cycle==="quarter"))||m[c.code]).map(c=>hold&&c.cycle==="quarter"?Object.assign({},c,{req:false,cycle:"",renew:0,freq:"Starts once the home is verified"}):c).map(c=>pf&&PO.has(c.code)&&!m[c.code]?Object.assign({},c,{onFile:true,req:false}):c).concat(Object.values(m).filter(r=>!known.has(r.course_code)&&r.course_code!=="PAPH-ON").map(r=>({code:r.course_code,title:r.course_title||r.course_code,hours:r.hours,freq:"Earlier record",renew:0,group:"Other"})))}
 function statusOf(c,comp){
  if(!comp&&c.onFile)return{k:"ok",t:"On file"};
  if(!comp&&c.cycle!=="quarter")return c.req?{k:"none",t:"Not yet completed"}:{k:"",t:""};

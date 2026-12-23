@@ -530,7 +530,7 @@ function renderResources(ti){const R=window.BH_RESOURCES||[];ti=Math.max(0,Math.
 function renderHome(){
  if(S.user&&S.user.cloud&&!window.__bhChecked){$("#userChip").textContent="";$("#view-home").innerHTML=`<div class="card"><p>Loading your trainings…</p></div>`;show("home");return}
  $("#userChip").textContent=userLabel();
- const LIST=CATALOG.filter(c=>window.BH_FOR(c,S.user&&S.user.cloud?S.user.role:"")||(S.user&&S.done[c.code]&&c.aud!=="none"));const groups=(window.BH_GROUPS||[]).map(g=>g[0]).filter(g=>LIST.some(c=>c.group===g)).concat([...new Set(LIST.map(c=>c.group))].filter(g=>!(window.BH_GROUPS||[]).some(x=>x[0]===g)));const gNote=g=>((window.BH_GROUPS||[]).find(x=>x[0]===g)||[])[1]||"";
+ const LIST=CATALOG.filter(c=>(window.BH_FOR(c,S.user&&S.user.cloud?S.user.role:"")&&!(S.user&&S.user.qHold&&c.cycle==="quarter"))||(S.user&&S.done[c.code]&&c.aud!=="none"));const groups=(window.BH_GROUPS||[]).map(g=>g[0]).filter(g=>LIST.some(c=>c.group===g)).concat([...new Set(LIST.map(c=>c.group))].filter(g=>!(window.BH_GROUPS||[]).some(x=>x[0]===g)));const gNote=g=>((window.BH_GROUPS||[]).find(x=>x[0]===g)||[])[1]||"";
  const forWho=S.user&&S.user.cloud?(BH_GROUP(S.user.role)==="staff"?"your staff trainings":BH_GROUP(S.user.role)==="provider"?"your trainings":"your caregiver trainings"):"every Benevolent House training";
  let h=`<div class="hero"><div><h1>Benevolent House Training Portal</h1><p>Your trainings, what is due, and your record, all in one place.</p><p class="each">Every caregiver in your home completes each training under their own email. Training is per person, not per household, and each certificate shows only your name.</p></div></div>`;
  if((!S.user||!S.user.cloud)&&window.BHC&&BHC.available()){h+=`<div class="card" id="bhsHost"></div>`}
@@ -579,10 +579,13 @@ async function adoptUser(u){if(!u)return;const same=S.user&&S.user.email&&S.user
   rows.forEach(r=>add(r.course_code,r.completed_at,{hours:r.hours,source:r.source,verified:!!r.verified_by,file:!!r.file_path}));old.forEach(r=>add(r.course_code,r.completed_on+"T12:00:00",{hours:r.hours,source:"record",verified:true}));
   /* the cloud is the record: anything staff removed disappears; completions still waiting to upload are kept */
   let q=[];try{q=JSON.parse(localStorage.getItem("bh_course_completion_queue")||"[]")}catch(x){}q.filter(it=>it.uid===u.id&&it.row).forEach(it=>add(it.row.course_code,it.row.completed_at,{hours:it.row.hours,source:it.row.source,verified:false}));
-  S.done=cloudDone}catch(e){if(!same)S.done={}}try{BHC.visit()}catch(e){}
+  S.done=cloudDone;
+  /* Dec 23, 2026: the two quarterly items start once a home is verified */
+  try{const qh=await BHC.client().rpc("quarterly_hold");S.user.qHold=!!(qh&&qh.data===true)}catch(x){}
+ }catch(e){if(!same)S.done={}}try{BHC.visit()}catch(e){}
  window.__bhNeedProfile=null;saveStore(S);try{BHC.retryCompletions()}catch(e){}renderHome()}
 async function cloudBoot(){if(!window.BHC||!BHC.available()){window.__bhChecked=true;if(S.user&&S.user.cloud){S={done:{},progress:{}};renderHome()}return}let p;try{p=await BHC.profile()}catch(e){window.__bhChecked=true;renderHome();return}window.__bhChecked=true;if(!p){if(S.user&&S.user.cloud){S={done:{},progress:{}};saveStore(S)}renderHome();return}if(!p.full_name||!p.home_label){window.__bhNeedProfile=p;if(S.user&&S.user.cloud)S.user=null;renderHome();return}window.__bhPerms=[];if(p.role&&p.role!=="caregiver"){try{window.__bhPerms=(await BHC.client().rpc("my_permissions")).data||[]}catch(e){}}await adoptUser(BHC.asUser(p))}
-function nextDue(c,d){if(!d)return c.cycle==="quarter"?window.BH_DUE(c,null):null;const t=d.iso?new Date(d.iso):(()=>{const m=(d.date||"").match(/(\d+)\/(\d+)\/(\d{4})/);return m?new Date(+m[3],+m[1]-1,+m[2]):null})();if(!t||isNaN(t))return null;return window.BH_DUE(c,t.toISOString())}
+function nextDue(c,d){if(c.cycle==="quarter"&&S.user&&S.user.qHold)return null;if(!d)return c.cycle==="quarter"?window.BH_DUE(c,null):null;const t=d.iso?new Date(d.iso):(()=>{const m=(d.date||"").match(/(\d+)\/(\d+)\/(\d{4})/);return m?new Date(+m[3],+m[1]-1,+m[2]):null})();if(!t||isNaN(t))return null;return window.BH_DUE(c,t.toISOString())}
 
 /* ---------- record a live / outside completion ---------- */
 /* Trainer names come from a fixed list so Benevolent House trainers are always spelled correctly on records, logs and certificates. */
@@ -644,7 +647,7 @@ function itpRows(){const now=new Date(),yr=new Date(now.getFullYear()+1,now.getM
   if(due&&due<now)return{t:"Past due since "+itpFmt(due),due,hours:+c.hours};
   if(due&&due<=yr)return{t:"Due by "+itpFmt(due),due,hours:+c.hours};
   return{t:due?"Current, renews "+itpFmt(due):"Completed"+(dn?" "+itpFmt(dn):""),due,hours:0}};
- const req=CATALOG.filter(c=>!skip(c)&&+c.renew>0&&window.BH_FOR(c,role)).map(c=>Object.assign({c},status(c))).sort((a,b)=>(a.due?a.due.getTime():9e15)-(b.due?b.due.getTime():9e15));
+ const req=CATALOG.filter(c=>!skip(c)&&+c.renew>0&&window.BH_FOR(c,role)&&!(S.user&&S.user.qHold&&c.cycle==="quarter")).map(c=>Object.assign({c},status(c))).sort((a,b)=>(a.due?a.due.getTime():9e15)-(b.due?b.due.getTime():9e15));
  /* M502.01: the plan follows pre-service training; show when it was finished */
  const pre=CATALOG.filter(c=>(c.group==="Pre-Service"||c.code==="TST-8")&&c.code!=="SIS"&&window.BH_FOR(c,role));const pd=pre.map(c=>doneOn(S.done[c.code]));
  const preDone=pd.length&&pd.every(Boolean)?new Date(Math.max(...pd.map(d=>d.getTime()))):null;

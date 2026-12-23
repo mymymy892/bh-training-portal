@@ -549,7 +549,7 @@ function renderHome(){
  if(location.hash==="#resources"&&window.BH_RESOURCES&&typeof renderResources==="function"&&(!S.user||!S.user.cloud||window.__bhChecked)){history.replaceState(null,"",location.pathname);return renderResources(0)}
  if(S.user&&S.user.cloud&&!window.__bhChecked){$("#userChip").textContent="";$("#view-home").innerHTML=`<div class="card"><p>Loading your trainings…</p></div>`;show("home");return}
  $("#userChip").textContent=userLabel();
- const LIST=CATALOG.filter(c=>window.BH_FOR(c,S.user&&S.user.cloud?S.user.role:"")||(S.user&&S.done[c.code]&&c.aud!=="none"));const groups=(window.BH_GROUPS||[]).map(g=>g[0]).filter(g=>LIST.some(c=>c.group===g)).concat([...new Set(LIST.map(c=>c.group))].filter(g=>!(window.BH_GROUPS||[]).some(x=>x[0]===g)));const gNote=g=>((window.BH_GROUPS||[]).find(x=>x[0]===g)||[])[1]||"";
+ const LIST=CATALOG.filter(c=>(window.BH_FOR(c,S.user&&S.user.cloud?S.user.role:"")&&!(S.user&&S.user.qHold&&c.cycle==="quarter"))||(S.user&&S.done[c.code]&&c.aud!=="none"));const groups=(window.BH_GROUPS||[]).map(g=>g[0]).filter(g=>LIST.some(c=>c.group===g)).concat([...new Set(LIST.map(c=>c.group))].filter(g=>!(window.BH_GROUPS||[]).some(x=>x[0]===g)));const gNote=g=>((window.BH_GROUPS||[]).find(x=>x[0]===g)||[])[1]||"";
  const forWho=S.user&&S.user.cloud?(BH_GROUP(S.user.role)==="staff"?"your staff trainings":BH_GROUP(S.user.role)==="provider"?"your trainings":"your caregiver trainings"):"every Benevolent House training";
  let h=`<div class="hero"><div><h1>Benevolent House Training Portal</h1><p>Your trainings, what is due, and your record, all in one place.</p><p class="each">Every caregiver in your home completes each training under their own email. Training is per person, not per household, and each certificate shows only your name.</p></div></div>`;
  if((!S.user||!S.user.cloud)&&window.BHC&&BHC.available()){h+=`<div class="card" id="bhsHost"></div>`}
@@ -623,12 +623,14 @@ async function adoptUser(u){if(!u)return;const same=S.user&&S.user.email&&S.user
   /* the cloud is the record: anything staff removed disappears; completions still waiting to upload are kept */
   let q=[];try{q=JSON.parse(localStorage.getItem("bh_course_completion_queue")||"[]")}catch(x){}q.filter(it=>it.uid===u.id&&it.row).forEach(it=>add(it.row.course_code,it.row.completed_at,{hours:it.row.hours,source:it.row.source,verified:false}));
   S.done=cloudDone;
+  /* Dec 23, 2026: the two quarterly items start once a home is verified */
+  try{const qh=await BHC.client().rpc("quarterly_hold");S.user.qHold=!!(qh&&qh.data===true)}catch(x){}
   /* Dec 19, 2026: pre-service already on file with Benevolent House (everyone on the roster before the portal) */
   try{const pf=await BHC.client().rpc("preservice_on_file");if(pf&&pf.data===true)(window.BH_PRE_ONCE||new Set()).forEach(code=>{if(!S.done[code])S.done[code]={date:"On file with Benevolent House",hours:"0",trainer:"",onFile:true}})}catch(x){}
   }catch(e){if(!same)S.done={}}try{BHC.visit()}catch(e){}
  window.__bhNeedProfile=null;saveStore(S);try{BHC.retryCompletions()}catch(e){}renderHome()}
 async function cloudBoot(){if(!window.BHC||!BHC.available()){window.__bhChecked=true;if(S.user&&S.user.cloud){S={done:{},progress:{}};renderHome()}return}let p;try{p=await BHC.profile()}catch(e){window.__bhChecked=true;renderHome();return}window.__bhChecked=true;if(!p){if(S.user&&S.user.cloud){S={done:{},progress:{}};saveStore(S)}renderHome();return}if(!p.full_name||!p.home_label){window.__bhNeedProfile=p;if(S.user&&S.user.cloud)S.user=null;renderHome();return}window.__bhPerms=[];if(p.role&&p.role!=="caregiver"){try{window.__bhPerms=(await BHC.client().rpc("my_permissions")).data||[]}catch(e){}}await adoptUser(BHC.asUser(p))}
-function nextDue(c,d){if(!d)return c.cycle==="quarter"?window.BH_DUE(c,null):null;const t=d.iso?new Date(d.iso):(()=>{const m=(d.date||"").match(/(\d+)\/(\d+)\/(\d{4})/);return m?new Date(+m[3],+m[1]-1,+m[2]):null})();if(!t||isNaN(t))return null;return window.BH_DUE(c,t.toISOString())}
+function nextDue(c,d){if(c.cycle==="quarter"&&S.user&&S.user.qHold)return null;if(!d)return c.cycle==="quarter"?window.BH_DUE(c,null):null;const t=d.iso?new Date(d.iso):(()=>{const m=(d.date||"").match(/(\d+)\/(\d+)\/(\d{4})/);return m?new Date(+m[3],+m[1]-1,+m[2]):null})();if(!t||isNaN(t))return null;return window.BH_DUE(c,t.toISOString())}
 
 /* ---------- record a live / outside completion ---------- */
 /* Trainer names come from a fixed list so Benevolent House trainers are always spelled correctly on records, logs and certificates. */
@@ -696,7 +698,7 @@ function itpRows(){const now=new Date(),yr=new Date(now.getFullYear()+1,now.getM
   if(due&&due<now)return{t:"Past due since "+itpFmt(due),due,hours:+c.hours};
   if(due&&due<=yr)return{t:"Due by "+itpFmt(due),due,hours:+c.hours};
   return{t:due?"Current, renews "+itpFmt(due):"Completed"+(dn?" "+itpFmt(dn):""),due,hours:0}};
- const req=CATALOG.filter(c=>!skip(c)&&+c.renew>0&&window.BH_FOR(c,role)).map(c=>Object.assign({c},status(c))).sort((a,b)=>(a.due?a.due.getTime():9e15)-(b.due?b.due.getTime():9e15));
+ const req=CATALOG.filter(c=>!skip(c)&&+c.renew>0&&window.BH_FOR(c,role)&&!(S.user&&S.user.qHold&&c.cycle==="quarter")).map(c=>Object.assign({c},status(c))).sort((a,b)=>(a.due?a.due.getTime():9e15)-(b.due?b.due.getTime():9e15));
  /* M502.01: the plan follows pre-service training; show when it was finished */
  const pre=CATALOG.filter(c=>(c.group==="Pre-Service"||c.code==="TST-8")&&c.code!=="SIS"&&window.BH_FOR(c,role));const pd=pre.map(c=>doneOn(S.done[c.code]));
  const preDone=pd.length&&pd.every(Boolean)?new Date(Math.max(...pd.map(d=>d.getTime()))):null;
@@ -913,18 +915,18 @@ async function previewBoot(id){window.__pv=true;$("#view-home").innerHTML=`<div 
  const fail=m=>{$("#view-home").innerHTML=`<div class="card"><h1>See their view</h1><p>${esc(m)}</p><p><a href="admin/">Back to admin</a></p></div>`};
  if(!window.BHC||!BHC.available())return fail("This needs an internet connection.");const s=await BHC.session();if(!s)return fail("Please sign in on the admin page first, then open See their view again.");
  const c=BHC.client();let perms=[];try{perms=(await c.rpc("my_permissions")).data||[]}catch(e){}if(!perms.includes("view_training"))return fail("Only Benevolent House staff with access to training records can use this.");try{BHC.log("view_preview",id.startsWith("legacy:")?"earlier record":id)}catch(e){}
- const nm=t=>String(t||"").trim().toLowerCase().replace(/\s+/g," ");let person,comps=[],legacyName="";
- if(id.startsWith("email:")){const em=id.slice(6).toLowerCase();const pr=await c.from("profiles").select("id").eq("email",em).maybeSingle();if(pr.data&&pr.data.id)id=pr.data.id;else{const a=await c.from("approved_people").select("email,full_name,home_label,caregiver_type").eq("email",em).maybeSingle();if(a.error||!a.data)return fail("That person was not found.");person={full_name:a.data.full_name,email:a.data.email,home_label:a.data.home_label,caregiver_type:a.data.caregiver_type||"Staff"};
-  S={user:{name:person.full_name,email:person.email,home:person.home_label||"",role:person.caregiver_type,cloud:true,joined:new Date().toISOString()},done:{},progress:{}};window.__bhChecked=true;renderHome();return}}
+ const nm=t=>String(t||"").trim().toLowerCase().replace(/\s+/g," ");let person,comps=[],legacyName="",qHold=false;
+ if(id.startsWith("email:")){const em=id.slice(6).toLowerCase();const pr=await c.from("profiles").select("id").eq("email",em).maybeSingle();if(pr.data&&pr.data.id)id=pr.data.id;else{const a=await c.from("approved_people").select("email,full_name,home_label,caregiver_type,access,standing").eq("email",em).maybeSingle();if(a.error||!a.data)return fail("That person was not found.");person={full_name:a.data.full_name,email:a.data.email,home_label:a.data.home_label,caregiver_type:a.data.caregiver_type||"Staff"};
+  S={user:{name:person.full_name,email:person.email,home:person.home_label||"",role:person.caregiver_type,cloud:true,joined:new Date().toISOString(),qHold:a.data.access==="caregiver"&&a.data.standing==="Applicant"},done:{},progress:{}};window.__bhChecked=true;renderHome();return}}
  if(id.startsWith("legacy:")){legacyName=nm(id.slice(7));person={full_name:"",home_label:"",caregiver_type:"Foster Caregiver",email:""}}
  else{const r=await c.from("profiles").select("id,email,full_name,home_label,caregiver_type").eq("id",id).maybeSingle();if(r.error||!r.data)return fail("That person was not found.");person=r.data;
   const q=await c.from("completions").select("course_code,hours,completed_at,source,verified_by,voided").eq("user_id",id).eq("voided",false);if(q.error)return fail("Their training records could not be loaded. Please refresh and try again.");comps=q.data||[];
-  const a=await c.from("approved_people").select("full_name").eq("email",(person.email||"").toLowerCase()).eq("active",true).maybeSingle();const an=a.data&&a.data.full_name?nm(a.data.full_name):"";
+  const a=await c.from("approved_people").select("full_name,access,standing").eq("email",(person.email||"").toLowerCase()).eq("active",true).maybeSingle();qHold=!!(a.data&&a.data.access==="caregiver"&&a.data.standing==="Applicant");const an=a.data&&a.data.full_name?nm(a.data.full_name):"";
   if(an){const same=await c.from("approved_people").select("email,full_name").eq("active",true).ilike("full_name","%"+an.replace(/[%_\\]/g,"").split(" ").join("%")+"%");legacyName=((same.data||[]).filter(x=>nm(x.full_name)===an).length===1)?an:""}}
  let old=[];if(legacyName){const L=await c.from("legacy_training").select("person_name,home_label,course_code,completed_on,hours").eq("voided",false).ilike("person_name","%"+legacyName.replace(/[%_\\]/g,"").split(" ").join("%")+"%").limit(1000);old=(L.data||[]).filter(x=>nm(x.person_name)===legacyName);if(!person.full_name&&old[0]){person.full_name=old[0].person_name;person.home_label=old[0].home_label}}
  const done={};const add=(code,iso,o)=>{if(!done[code]||new Date(iso)>new Date(done[code].iso))done[code]=Object.assign({date:fmtUS(iso),iso},o)};
  comps.forEach(r=>add(r.course_code,r.completed_at,{hours:r.hours,source:r.source}));old.forEach(r=>add(r.course_code,r.completed_on+"T12:00:00",{hours:r.hours,source:"record"}));
- S={user:{name:person.full_name||person.email,email:person.email,home:person.home_label||"",role:person.caregiver_type||"Foster Caregiver",cloud:true},done,progress:{}};window.__bhChecked=true;renderHome()}
+ S={user:{name:person.full_name||person.email,email:person.email,home:person.home_label||"",role:person.caregiver_type||"Foster Caregiver",cloud:true,qHold},done,progress:{}};window.__bhChecked=true;renderHome()}
 if(PV)previewBoot(PV);else{renderHome();cloudBoot();}
 </script>
 </body></html>
