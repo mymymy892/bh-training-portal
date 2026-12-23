@@ -1,4 +1,6 @@
 /* Benevolent House portal: sign-in and saved records (Supabase). Loaded by the portal home and every course. */
+/* phones: Safari zooms the whole page when a box with text under 16px is tapped, and stays zoomed. Keep boxes at 16px or larger on touch screens */
+(function(){try{const s=document.createElement("style");s.textContent="@media (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:max(16px,1em)!important}}";(document.head||document.documentElement).appendChild(s)}catch(e){}})();
 window.BHC=(function(){
  const URL="https://vlnkonohruekslfoazzx.supabase.co";
  const KEY="sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk";
