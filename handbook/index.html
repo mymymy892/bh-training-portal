@@ -41,6 +41,7 @@ section{padding-top:46px}
 .hero p{margin:0 0 8px;font-size:1.12rem;text-wrap:pretty}
 .hero a{color:#fff;white-space:nowrap}
 .hero dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0;font-size:1.1rem}.hero dt{font-weight:700;color:#F0D9A8}.hero dd{margin:0;text-wrap:pretty}
+.hero .on ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:2px 24px}.hero .on li{white-space:nowrap}.hero .on p{font-size:1rem;margin:0 0 2px}
 .hero .on{border-top:1px solid rgba(255,255,255,.4);margin-top:18px;padding-top:14px;font-size:1rem}
 
 /* page links */
@@ -166,7 +167,7 @@ function hero(){const S=HOL.status(ROWS),now=S.now;let h,l;
   h=days===1?(hf?"We close at noon tomorrow.":"We're off tomorrow."):days<=6?(hf?`We close at noon ${wd}.`:`We're off ${wd}.`):`Next day off: ${esc(HOL.title(n))}.`;
   L.push(["Schedule","The office "+HOL.says(n)+"."],["Open again",HOL.long(n.back)])}
  l=L.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join("");
- return `<div class="hero" style="background-image:url('photos/${photo(now)}.jpg')"><div class="wrap"><div class="in"><h1>${h}</h1><dl>${l}</dl><p class="on">On-call staff answer when the office is closed: <a href="tel:9722681516">(972) 268-1516</a></p></div></div></div>`}
+ return `<div class="hero" style="background-image:url('photos/${photo(now)}.jpg')"><div class="wrap"><div class="in"><h1>${h}</h1><dl>${l}</dl>${(DOC.body.contacts||[]).length?`<div class="on"><p>Need one of us while the office is closed? Call or text:</p><ul>${DOC.body.contacts.map(c=>`<li>${esc(c.n)} <a href="tel:${esc(c.p.replace(/\D/g,""))}">${esc(c.p)}</a></li>`).join("")}</ul></div>`:""}</div></div></div>`}
 function leaf(d){const p=HOL.parse(d.day),t=d.day===HOL.today();return `<div class="leaf${t?" now":""}${d.half?" half":""}"><i>${HOL.months[p.getMonth()].slice(0,3)}</i><b>${p.getDate()}</b><span>${t?"Today":p.toLocaleDateString("en-US",{weekday:"long"})}</span><em>${d.half?"Noon close":"Closed"}</em></div>`}
 function brk(g){return `<div class="card brk"><h3>${esc(HOL.title(g))}</h3><div class="leaves">${g.days.map(leaf).join("")}</div><p class="names">${g.days.length>1?"":esc(g.days[0].name)===esc(HOL.title(g))?"":esc(g.days[0].name)}</p><p class="back">Open again ${HOL.long(g.back)}</p></div>`}
 function month(y,m,off){const first=new Date(y,m,1,12).getDay(),n=new Date(y,m+1,0,12).getDate(),now=HOL.today();let c=Array(first).fill("<td></td>");
@@ -178,7 +179,7 @@ function yearHtml(){const y=YEAR,L=HOL.closed(y+"-01-01",y+"-12-31",ROWS),off={}
  return `<div class="yrhead"><h2>${y} office calendar</h2><div class="seg noprint" role="group" aria-label="Year">${[...new Set([cy-1,cy,cy+1,y])].filter(v=>v>=2026).sort().map(v=>`<button type="button" data-y="${v}" aria-pressed="${v===y}">${v}</button>`).join("")}</div><div class="btnrow noprint"><button type="button" class="btn ghost" id="ics">Add to my calendar</button><button type="button" class="btn ghost" id="prt">Print</button></div></div>
  <div class="year"><div class="months">${Array.from({length:12},(_,m)=>month(y,m,off)).join("")}</div>
  <div class="card"><h3>${F} days closed${N?`, ${N} noon ${N===1?"closing":"closings"}`:""}</h3><p class="key"><span class="k1"></span>Closed <span class="k2"></span>Closes at noon</p><ul class="ylist">${L.concat(opens.map(r=>({day:String(r.day).slice(0,10),name:"Open: "+r.label,open:true,extra:true}))).sort((p,q)=>p.day<q.day?-1:1).map(x=>`<li class="${x.day<now?"past":""}"><b>${HOL.short(x.day)}</b><span>${esc(x.name)}${x.half&&x.extra?" (closes at noon)":""}</span>${LEAD&&x.extra&&x.day>=now?`<button type="button" class="linkbtn ed noprint" data-clear="${x.day}" aria-label="Remove the change for ${HOL.short(x.day)}">Remove</button>`:""}</li>`).join("")}</ul></div></div>
- <p class="ponly" style="font-size:9pt;margin-top:12px">Benevolent House. Holidays that fall on a Saturday are observed the Friday before, and on a Sunday the Monday after. On-call staff: (972) 268-1516.</p>`}
+ <p class="ponly" style="font-size:9pt;margin-top:12px">Benevolent House. Holidays that fall on a Saturday are observed the Friday before, and on a Sunday the Monday after.</p>`}
 const slug=s=>"s-"+s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function block(b){return b.k==="p"?`<p>${bold(b.x)}</p>`:b.k==="ul"?`<ul>${b.i.map(x=>`<li>${bold(x)}</li>`).join("")}</ul>`:b.k==="call"?`<div class="call">${b.i.map(x=>`<p>${bold(x)}</p>`).join("")}</div>`:`<div style="overflow-x:auto"><table><thead><tr>${b.r[0].map(x=>`<th scope="col">${esc(x)}</th>`).join("")}</tr></thead><tbody>${b.r.slice(1).map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
 function draw(){const S=HOL.status(ROWS),B=DOC.body,up=S.upcoming.slice(0,2);
