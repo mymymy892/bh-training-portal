@@ -136,11 +136,10 @@ def make(P,G=None):
         ag=nk(q['role']).startswith('agencycasemanager');sg=[g for g in (G or {}).get('people',[]) if g.get('signed_name') and nk(g['role'])==nk(q['role'])]
         D.person(q,sg,(G or {}).get('agency') if ag else None)
     b=D.d.element.body;T=b.findall(qn('w:tbl'));n=len(P['people'])
-    if n and P['sections'] and not P['sections'][-1]['rows'] and len(T)>n: # the signature heading stays with the first signature box
-        e=T[-n].getprevious()
-        while e is not None and e.tag==qn('w:p'):
-            from docx.text.paragraph import Paragraph
-            Paragraph(e,D.d).paragraph_format.keep_with_next=True;e=e.getprevious()
+    if n and P['sections'] and not P['sections'][-1]['rows'] and len(T)>n: # the signature pages start on a new page, under their heading
+        from docx.text.paragraph import Paragraph
+        e=T[-n-1].getprevious()
+        if e is not None and e.tag==qn('w:p'): Paragraph(e,D.d).paragraph_format.page_break_before=True
     return D.d
 def save(d,out,name):
     os.makedirs(out,exist_ok=True);f=f'{out}/{name}.docx';d.save(f)
