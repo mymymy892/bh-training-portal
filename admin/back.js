@@ -17,6 +17,7 @@ const R={
  applicants:()=>window.applicantsAt(null),applicant:id=>window.applicantsAt(id),
  onboarding:()=>window.onboardingAt(null),hire:id=>window.onboardingAt(id),
  paperwork:()=>window.renderPaperwork(),paper:id=>window.renderPaperwork(id),
+ plans:()=>window.renderPlans(),plan:id=>window.renderPlans(id),
  renewals:()=>window.renderRenewals(),vcerts:()=>window.renderVCerts(),childcare:()=>window.renderChildcare(),help:()=>window.renderHelp(),away:()=>window.renderAway(),
  timeoff:()=>window.renderTimeoff(),news:()=>window.renderNews(),mail:()=>window.renderMail(),library:()=>window.renderLibrary(),activity:()=>window.showActivity(),settings:()=>window.renderSettings()};
 const here=()=>location.pathname+location.search;

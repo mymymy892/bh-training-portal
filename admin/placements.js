@@ -182,7 +182,7 @@ function detail(){
  <tr><td>Welcome to the family</td><td>${p.welcome_sent_at?`Sent ${esc(dtime(p.welcome_sent_at))} to ${esc(p.welcome_sent_to)}`:p.welcome_error?`<span class="pill over">Not sent</span> ${esc(p.welcome_error)}`:`<span class="pill due">Not sent</span>`} ${p.discharge_date?"":`<button class="btn ghost sm" data-mail="welcome">${p.welcome_sent_at?"Send again":"Send now"}</button>`}</td></tr>
  <tr><td>Records request to the caseworker<br><span class="small muted">Not the meeting invitation. That one is under Service plans, below.</span></td><td>${p.records_sent_at?`Sent ${esc(dtime(p.records_sent_at))} to ${esc(p.records_sent_to)}`:p.records_error?`<span class="pill over">Not sent</span> ${esc(p.records_error)}`:`<span class="pill due">Not sent</span>`} ${p.discharge_date?"":`<button class="btn ghost sm" data-mail="records">${p.records_sent_at?"Send again":"Send now"}</button>`}</td></tr>
  </tbody></table>
- <h3>Service plans</h3>
+ <h3>Service plans</h3>${window.renderPlans&&area("paperwork")?`<p style="margin:0 0 10px"><button class="btn ghost sm" id="plToSp">Open Service Plans to write or send a plan</button></p>`:""}
  ${spSection(p)}
  <h3>CPS and Benevolent House placement documents</h3>
  ${recSection(p,"docs")}
@@ -213,6 +213,7 @@ function detail(){
  wireInv(p);
  document.querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>recForm(p,b.dataset.rec));
  document.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>spForm(p,+b.dataset.sp));
+ $("#plToSp")&&($("#plToSp").onclick=()=>window.renderPlans());
  document.querySelectorAll("[data-ispinv]").forEach(b=>b.onclick=()=>ispInvForm(p,+b.dataset.ispinv));
  document.querySelectorAll("[data-ispprint]").forEach(b=>b.onclick=()=>ispPrint(p,+b.dataset.ispprint));
  document.querySelectorAll("[data-mail]").forEach(b=>b.onclick=()=>sendMail(p,b.dataset.mail));

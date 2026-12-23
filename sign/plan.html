@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Read and sign the service plan | Benevolent House</title>
+<style>
+:root{--brown:#7B4B2A;--brown-dk:#5E3920;--green:#2E7D4F;--green-dk:#226040;--cream:#FBF7F2;--ink:#2B2320;--muted:#6B5F58;--red:#B23A3A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:17px;line-height:1.55}
+header{background:#fff;border-bottom:1px solid #E3D7C9}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;gap:12px;padding:10px 0}
+.top img{height:46px}
+.brand{font-weight:700;color:var(--brown);line-height:1.1}.brand small{display:block;color:var(--muted);font-weight:400;font-size:.8rem}
+main{padding:24px 0 60px}
+h1{color:var(--brown);font-size:1.6rem;margin:.2rem 0 .6rem;line-height:1.2}
+.card{background:#fff;border:1px solid #EAE2D8;border-radius:12px;padding:18px 20px;margin:12px 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}dt{color:var(--muted)}dd{margin:0;font-weight:600}
+label{display:block;font-weight:600;margin:14px 0 4px}
+input[type=text]{width:100%;font:inherit;padding:12px;border:1px solid #c9c2b4;border-radius:8px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;padding:.85rem 1.3rem;font:inherit;font-weight:700;background:var(--green);color:#fff;min-height:48px;cursor:pointer}
+.btn:disabled{opacity:.5}
+.err{color:var(--red);font-weight:600;min-height:1.2em}
+.ok{background:#E3F1E8;border-left:4px solid var(--green);border-radius:8px;padding:14px 16px}
+ul{padding-left:1.2rem}li{margin:4px 0}
+.fine{color:var(--muted);font-size:.88rem}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><img src="/bh-logo.png" alt="Benevolent House"><div class="brand">Benevolent House<small>Service plan</small></div></div></header>
+<main class="wrap" id="app"><div class="card">Loading…</div></main>
+<script>
+/* The team's private page for one service plan (Ms. Orr, Dec 23, 2026): read the plan, then sign by typing your name. ops/service-plans.ts.txt */
+const app=document.getElementById("app"),F="https://vlnkonohruekslfoazzx.supabase.co/functions/v1/service-plans";
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const day=s=>new Date(String(s).slice(0,10)+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
+const token=new URLSearchParams(location.search).get("t")||"",CALL="Questions? Call Benevolent House at (214) 774-4871.";
+const msg=(h,p)=>{app.innerHTML=`<div class="card"><h1>${h}</h1><p>${p}</p><p class="fine">${CALL}</p></div>`};
+const call=async b=>{const r=await fetch(F,{method:"POST",headers:{"Content-Type":"application/json",apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify(Object.assign({token},b))});return r.json()};
+async function boot(){
+ let x;try{x=await call({action:"sign_get"})}catch(e){return msg("We could not open the plan","Please check your connection and open the link again.")}
+ if(x.error==="expired")return msg("This link has expired","Please ask Benevolent House to send it again.");
+ if(x.error)return msg("This link does not work","Please use the button in the most recent email, or ask Benevolent House to send it again.");
+ const k=esc(x.child.split(" ")[0]),read=x.url?`<p><a class="btn" id="rd" href="${esc(x.url)}" target="_blank" rel="noopener" style="text-decoration:none">Read the plan</a></p>`:"";
+ const top=`<h1>${esc(x.child)}'s service plan</h1><p>From the ${esc(day(x.meeting_on))} meeting. For ${esc(x.name)}, ${esc(x.role)}.</p>`;
+ if(x.signed_at)return app.innerHTML=top+`<div class="ok"><b>You signed this plan on ${esc(day(new Date(x.signed_at).toLocaleDateString("en-CA")))}.</b> Thank you.</div><div class="card">${read}<p class="fine">This plan is private. Please do not share it with anyone outside ${k}'s support team. ${CALL}</p></div>`;
+ if(!x.open)return app.innerHTML=top+`<div class="card">${read}<p>This plan is finished and is no longer open for signatures.</p><p class="fine">${CALL}</p></div>`;
+ app.innerHTML=top+`<div class="card"><h2 style="margin-top:0">1. Read the plan</h2>${read}<p class="fine">This plan is private. Please do not share it with anyone outside ${k}'s support team. If something needs to change, reply to our email before you sign.</p></div>
+ <div class="card"><h2 style="margin-top:0">2. Sign</h2><label for="nm">Type your full name to sign</label><input type="text" id="nm" autocomplete="name" maxlength="100">
+ <label class="chk"><input type="checkbox" id="ok"> I reviewed this plan, and I understand that typing my name is my signature.</label><p class="err" id="err" role="alert"></p><button class="btn" id="go">Sign the plan</button></div><p class="fine">${CALL}</p>`;
+ document.getElementById("go").onclick=async()=>{const n=document.getElementById("nm").value.trim(),e=document.getElementById("err"),b=document.getElementById("go");e.textContent="";
+  if(n.length<3){e.textContent="Please type your full name.";return}if(!document.getElementById("ok").checked){e.textContent="Please check the box to agree.";return}
+  b.disabled=true;let r;try{r=await call({action:"sign_do",name:n})}catch(_){r={error:"We could not save your signature. Please try again."}}b.disabled=false;if(r.error){e.textContent=r.error;return}
+  app.innerHTML=`<div class="ok"><h1 style="margin-top:0">Thank you, ${esc(n)}</h1><p>Your signature is saved. You can close this page.</p></div><p class="fine">${CALL}</p>`}}
+boot();
+</script>
+</body>
+</html>
