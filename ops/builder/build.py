@@ -4,6 +4,12 @@
   build.py draft  KIND answers.json OUTDIR NAME [--kinship]   Word and PDF, no signatures (--kinship when child.kinship_home is true)
   build.py check|draft  closing|transfer|discharge ITEM.json [OUTDIR NAME]   the finalized summary, no signatures: put the finalized answers in ITEM.json's item.doc first
   build.py final  KIND item.json    OUTDIR NAME          approved item (the 'get' reply): Word and PDF with the signatures and true dates
+72-HOUR PLAN, Ms. Orr's standing rules (Dec 23, 2026): staff will not go through several versions, so the plan must be finished the first time.
+  1. No Immediate Goals section or goals wording, and no due dates or deadlines for medical, dental, CANS or service plan items (a booked appointment date is fine).
+  2. No hedging, gaps or open questions in the plan. State what is known as fact. If a fact is missing, never invent it and never say in the plan that it is missing: leave it out, and list it under "Needs a person" in your final reply. If a required item then has nothing true to say, do not send the plan.
+     Keep an allegation worded as an allegation; never turn it into a fact. A safety concern, diagnosis, medicine or history that a source supports is always stated, calmly and accurately. Never leave one out to make the plan read better.
+  3. No sources, methods or preparation wording. The child's first name, never "the child". No contractions.
+  4. After the draft is built, do the second pass that build.py prints, fix, rebuild and repeat until every line passes. Only then send it.
 KIND: plan72 admission addendum (answers keyed by id in KIND.json); closing transfer discharge are built from the portal's own summary layout."""
 import sys,json,os,re,base64,io,subprocess,datetime,zoneinfo
 from docx import Document
@@ -39,7 +45,35 @@ def check(k,a,kin=False):
     if re.search(r'\b(TBD|TODO|lorem|AI|Claude|chatbot|language model)\b',s): bad.append('contains placeholder or tool wording')
     # Ms. Orr, Dec 12, 2026: a finished document never names its sources or how it was prepared
     if re.search(r'(?i)\b(according to (the|our|a) (record|file|home assessment|document|addend|quarterl|visit note|case note|portal)|per the (record|file|home assessment|addendum|portal|visit note|case note)|(records?|the file|the portal|documentation) (shows?|reflects?|indicates?|reviewed)|based on (a |the )?(review of )?(the )?(record|file|portal|documents?)|was (drafted|generated|prepared) (from|using|by))',s): bad.append('names a source or how it was prepared; state the fact plainly')
+    if k=='plan72': bad+=plan72_words(a)
     return bad
+P72=[(r"\b(immediate|short[- ]term) goals?\b",'goals wording; Ms. Orr leaves goals out of the 72-hour plan'),
+ (r"\b(unknown|not (yet )?known|to be determined|not yet|pending|outstanding|at this time|unclear|undetermined|N/A)\b",'open or unfinished wording; state what is known, or leave it out and list it in your reply'),
+ (r"\b(not (included|provided|available|received|documented)|no (record|documentation|information) (of|on|about|was|is|has))\b",'points out a gap; leave it out and list it in your reply'),
+ (r"\b(appears? to|seems? to|possibly|probably|presumably|might)\b",'hedging; state the fact plainly'),
+ (r"\b(audit|methodology|as of the date (of )?this plan|user[- ]provided|template)\b",'method or preparation wording'),
+ (r"\bthe (child|youth|minor)\b(?! (placing|protective|care))",'use the first name'),
+ (r"\b\w+n['\u2019]t\b",'contraction'),
+ (r"\b(medical|dental|exam\w*|check-?ups?|screening|CANS|assessment|service plan|health steps)\b[^.\n]{0,90}\b(due|no later than|deadline|within (\d+|three|seven|ten|thirty) (business |calendar )?(days?|hours?)|by (\d{1,2}/\d|(January|February|March|April|May|June|July|August|September|October|November|December) \d))",'gives a due date for a medical, dental, CANS or plan item')]
+def plan72_words(a):
+    out=[]
+    def walk(i,v):
+        if isinstance(v,str):
+            for p,why in P72:
+                m=re.search(p,v,re.I)
+                if m: out.append(f'{i}: "{m.group(0)[:70]}": {why}')
+        elif isinstance(v,dict): [walk(f'{i} {x}',y) for x,y in v.items()]
+        elif isinstance(v,list): [walk(i,y) for y in v]
+    [walk(i,v) for i,v in a.items() if i!='docs'];return out
+AUDIT72="""SECOND PASS, required before you send this 72-hour plan. Open the PDF and check each line against the sources, not against your own draft:
+ 1. Every name, date, phone number, address, diagnosis, medicine and dose matches the newest record or the case manager's answer. Age is right on the placement date.
+ 2. Child, caregivers, caseworker, contractor, legal status, level of care and permanency goal are the same everywhere in the plan.
+ 3. Every safety concern, supervision need, history and allergy a source supports is stated, calmly, with what the home does about it.
+ 4. Nothing was invented, softened or promised. No background check or sitter is promised.
+ 5. No goals section, no medical, dental or CANS due dates, no gaps, hedging, sources or preparation wording.
+ 6. Only documents that were really read are checked. No other placed child is named except siblings.
+ 7. Each page looks clean: no split boxes, blank areas or cut-off text.
+Fix, rebuild and repeat until all seven pass. In your final reply say the second pass was done and list anything under "Needs a person"."""
 def shade(c,h):
     e=OxmlElement('w:shd');e.set(qn('w:val'),'clear');e.set(qn('w:fill'),h);c._tc.get_or_add_tcPr().append(e)
 def field(p,f):
@@ -183,3 +217,4 @@ if __name__=='__main__':
     if m=='check': print('\n'.join(bad) or 'OK');sys.exit(bool(bad))
     if bad: sys.exit('\n'.join(bad))
     save(make(k,a,sys.argv[5],w,J.get('signatures') if w else None,kin),sys.argv[4],sys.argv[5])
+    if k=='plan72' and m=='draft': print(AUDIT72)
