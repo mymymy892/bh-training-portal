@@ -38,7 +38,7 @@ function line(r){const who=esc(r.actor_name||"System"),p=`<b>${esc(r.person||"")
  if(ar.length)a.push(`set ${ar.map(([k,t])=>`${esc(t)} to "${LV[lvOf(n,k)].toLowerCase()}"`).join(", ")} for ${p}`);
  if(r.old_active!==r.new_active)a.push(`turned portal access ${r.new_active==="true"?"on":"off"} for ${p}`);
  return `${who} ${a.join(", and ")||"updated "+p}.`}
-window.renderSettings=async function(){if(!LEAD()){renderToday();return}
+window.renderSettings=async function(){if(!LEAD()){renderToday();return}DN.at("settings",null,"Settings");
  $("#view").innerHTML=nav("settings")+`<h1>Settings</h1><div class="card">Loading…</div>`;wireNav();
  try{await load()}catch(e){$("#view").innerHTML=nav("settings")+`<h1>Settings</h1><div class="card">Settings could not load: ${esc(e.message||e)}</div>`;wireNav();return}draw()};
 function draw(){const staff=APPROVED.filter(a=>a.access==="staff"&&a.active).sort((a,b)=>nameOf(a).localeCompare(nameOf(b))),lead=APPROVED.filter(a=>a.access==="leadership"&&a.active),hires=APPROVED.filter(a=>a.access==="onboarding"&&a.active),off=APPROVED.filter(a=>["staff","leadership"].includes(a.access)&&!a.active);

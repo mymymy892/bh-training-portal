@@ -28,7 +28,7 @@ function flags(x){const f=[];const now=Date.now(),start=new Date(x.start_at);
  return f}
 const pills=f=>f.map(([k,t])=>`<span class="pill ${k}">${esc(t)}</span>`).join(" ");
 
-window.renderAway=async function(){
+window.renderAway=async function(){DN.at("away",null,"Family Time Away");
  $("#view").innerHTML=nav("away")+`<div class="card">Loading…</div>`;wireNav();
  const c=BHC.client();const[a,b,o]=await Promise.all([c.from("time_away").select("*").order("start_at"),c.from("time_away_signers").select("*"),c.from("time_away_office").select("*")]);
  OFF={};(o.data||[]).forEach(r=>OFF[r.request_id]=r.office||{});

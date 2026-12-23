@@ -5,7 +5,7 @@ const c=()=>BHC.client();
 const fmtT=t=>t?new Date(t).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
 async function load(){const r=await c().from("help_requests").select("*").order("created_at",{ascending:false}).limit(300);if(r.error)throw r.error;LIST=r.data||[];window.HELP_COUNT=LIST.filter(x=>x.status==="open").length}
 window.loadHelpCount=async function(){try{await load()}catch(e){}};
-window.renderHelp=async function(){$("#view").innerHTML=nav("help")+`<div class="card">Loading…</div>`;wireNav();try{await load()}catch(e){$("#view").innerHTML=nav("help")+`<div class="card">Help requests are not set up yet: ${esc(e.message)}</div>`;wireNav();return}draw()};
+window.renderHelp=async function(){DN.at("help",null,"Help Requests");$("#view").innerHTML=nav("help")+`<div class="card">Loading…</div>`;wireNav();try{await load()}catch(e){$("#view").innerHTML=nav("help")+`<div class="card">Help requests are not set up yet: ${esc(e.message)}</div>`;wireNav();return}draw()};
 const device=u=>/iPhone|iPad/.test(u||"")?"iPhone or iPad":/Android/.test(u||"")?"Android phone":/Mac/.test(u||"")?"Mac":/Windows/.test(u||"")?"Windows computer":"";
 function draw(){const L=SHOWALL?LIST:LIST.filter(x=>x.status==="open");
  let h=nav("help")+`<h1>Help Requests</h1><p class="muted">Families, applicants and references send these from the "Need help?" button on any family page. Reply here: the person gets an email from Benevolent House, and replies come back to you and Ms. Mashburn.</p>

@@ -7,7 +7,7 @@ const fmtD=s=>s?new Date(String(s).slice(0,10)+"T12:00").toLocaleDateString("en-
 const ago=t=>{if(!t)return null;return Math.floor((Date.now()-new Date(t))/864e5)};
 const who=id=>{if(!id)return"initial setup";const p=(typeof PEOPLE!=="undefined"?PEOPLE:[]).find(x=>x.id===id);return p?p.full_name:"a staff member"};
 const slug=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||"doc";
-window.renderLibrary=async function(){
+window.renderLibrary=async function(){DN.at("library",null,"Library");
  $("#view").innerHTML=nav("library")+`<div class="card">Loading…</div>`;wireNav();
  const{data,error}=await BHC.client().from("library_docs").select("*").order("uploaded_at",{ascending:false});
  if(error){$("#view").innerHTML=nav("library")+`<div class="card">Could not load: ${esc(error.message)}</div>`;wireNav();return}

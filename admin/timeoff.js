@@ -14,7 +14,7 @@ async function load(){
  STAFF.sort((a,b)=>a.name.localeCompare(b.name));
  window.TO_COUNT=ROWS.filter(x=>x.status==="pending").length}
 const nameOf=em=>(STAFF.find(s=>s.email===em)||{}).name||em;
-window.renderTimeoff=async function(){$("#view").innerHTML=nav("timeoff")+`<div class="card">Loading…</div>`;wireNav();
+window.renderTimeoff=async function(){DN.at("timeoff",null,"Staff Time Off");$("#view").innerHTML=nav("timeoff")+`<div class="card">Loading…</div>`;wireNav();
  try{await load()}catch(x){$("#view").innerHTML=nav("timeoff")+`<div class="card">Time off could not load: ${esc(x.message||x)}</div>`;wireNav();return}draw()};
 function draw(){const pend=ROWS.filter(r=>r.status==="pending").sort((a,b)=>a.first_day.localeCompare(b.first_day));const Y=new Date().getFullYear();
  const kinds=Object.entries(TO.KINDS);

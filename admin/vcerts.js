@@ -8,7 +8,7 @@ const fmt=d=>d?new Date(String(d).slice(0,10)+"T12:00:00").toLocaleDateString("e
 const TYPES=["FOSTER FAMILY HOME","FOSTER AND ADOPTIVE FAMILY HOME","ADOPTIVE HOME","FOSTER FAMILY HOME (KINSHIP)"];
 async function load(){const[r,h]=await Promise.all([c().from("home_certificates").select("*").order("id",{ascending:false}),c().from("approved_people").select("home_label,active").not("home_label","is",null)]);
  if(r.error)throw r.error;LIST=r.data||[];HOMES=[...new Set((h.data||[]).filter(x=>x.active).map(x=>x.home_label))].sort()}
-window.renderVCerts=async function(pre){$("#view").innerHTML=nav("vcerts")+`<div class="card">Loading…</div>`;wireNav();
+window.renderVCerts=async function(pre){DN.at("vcerts",null,"Certificates");$("#view").innerHTML=nav("vcerts")+`<div class="card">Loading…</div>`;wireNav();
  try{await load()}catch(e){$("#view").innerHTML=nav("vcerts")+`<div class="card">Certificates are not set up yet: ${esc(e.message)}</div>`;wireNav();return}
  draw();if(pre)form(pre)};
 function draw(){const q=Q.toLowerCase();const cur=LIST.filter(x=>x.status==="current"&&(!q||(x.home_label+" "+x.family_name).toLowerCase().includes(q)));

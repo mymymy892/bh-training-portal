@@ -15,7 +15,8 @@ window.renderOnboarding=async function(){$("#view").innerHTML=nav("onboarding")+
  try{await load()}catch(e){$("#view").innerHTML=nav("onboarding")+`<div class="card">Onboarding is not set up yet: ${esc(e.message)}</div>`;wireNav();return}
  OPEN?drawHire(OPEN):drawList()};
 
-function drawList(){const open=HIRES.filter(h=>h.status==="onboarding"),done=HIRES.filter(h=>h.status!=="onboarding");
+window.onboardingAt=e=>{OPEN=e;return window.renderOnboarding()};
+function drawList(){DN.at("onboarding",null,"Onboarding");const open=HIRES.filter(h=>h.status==="onboarding"),done=HIRES.filter(h=>h.status!=="onboarding");
  const card=h=>{const s=stats(h);const p=s.req?Math.round(s.ok/s.req*100):0;return `<tr><td><b>${esc(h.full_name)}</b><br><span class="small muted">${esc(h.email)}</span></td><td>${esc(h.title)}</td><td style="min-width:160px"><div style="background:#EEE6DA;border-radius:6px;height:10px;overflow:hidden"><div style="width:${p}%;height:100%;background:var(--green,#2E7D4F)"></div></div><span class="small">${s.ok} of ${s.req} approved</span></td><td>${s.rev?`<span class="pill over">${s.rev} to review</span>`:h.status==="complete"?`<span class="pill">Complete ${esc(fmt(h.completed_at))}</span>`:h.status==="withdrawn"?`<span class="pill">Withdrawn</span>`:""}</td><td><button class="btn sm" data-h="${esc(h.email)}">Open</button></td></tr>`};
  $("#view").innerHTML=nav("onboarding")+`<h1>Onboarding</h1><p class="lead">New staff complete their paperwork in the portal: they read and sign each policy, fill in their forms, and upload their documents. You review each item here. A new hire may not start working with children or families until every required item is approved.</p>
  ${FULL()?`<p><button class="btn" id="obNew">Add a new hire</button></p>`:""}<div id="obForm"></div>
@@ -84,7 +85,7 @@ function nextMorning(){const d=new Date();if(d.getHours()>7||(d.getHours()===7&&
 function greetFor(t,when){const g=when.getHours()<12?"Good morning":when.getHours()<17?"Good afternoon":"Good evening";return t.replace(/^Good (morning|afternoon|evening),/,g+",")}
 function welcomeHtml(t){return t.split(/\n\n/).map(p=>"<p>"+esc(p).replace(/\n/g,"<br>").replace("Open your onboarding page.",`Open your <a href="${OB_LINK}">onboarding page</a>.`)+"</p>").join("")}
 
-function drawHire(email){const h=HIRES.find(x=>x.email===email);if(!h){OPEN=null;return drawList()}const rows=ITEMS_BY[email]||{};const s=stats(h);
+function drawHire(email){const h=HIRES.find(x=>x.email===email);if(!h){OPEN=null;return drawList()}DN.at("hire",email,h.full_name);const rows=ITEMS_BY[email]||{};const s=stats(h);
  const row=i=>{const r=rows[i.key];const st=r?r.status:"todo";const lab={approved:"Approved",submitted:"Waiting for review",returned:"Sent back"}[st]||(i.grp==="lead"?"Not recorded":"Not started");
   const files=r&&r.files&&r.files.length?r.files.map((f,n)=>`<button class="btn ghost sm" data-f="${esc(f)}">${i.key==="dd"&&n?"Voided check or bank letter"+(n>1?" "+n:""):n?"File "+(n+1):"Open"}</button>`).join(" "):"";
   const pub=r&&r.data?Object.entries(r.data).filter(([k,v])=>v&&!["signed_ua","authdoc"].includes(k)&&typeof v!=="object").map(([k,v])=>`${esc(k.replace(/_/g," "))}: <b>${esc(v)}</b>`).join(" · "):"";

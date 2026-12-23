@@ -11,7 +11,7 @@ async function load(){const r=await c().from("childcare_requests").select("*").o
 function count(){window.CC_COUNT=LIST.filter(x=>x.status==="submitted").length}
 window.loadCcCount=async function(){try{await load()}catch(e){}};
 const label=k=>({f1809:"Form 1809",stubs:"Pay stubs",letter:"Employer letter",self:"Self-employment form"})[(k.match(/childcare-([a-z0-9]+)-/)||[])[1]]||"File";
-window.renderChildcare=async function(){$("#view").innerHTML=nav("childcare")+`<div class="card">Loading…</div>`;wireNav();
+window.renderChildcare=async function(){DN.at("childcare",null,"Child Care");$("#view").innerHTML=nav("childcare")+`<div class="card">Loading…</div>`;wireNav();
  try{await load()}catch(e){$("#view").innerHTML=nav("childcare")+`<div class="card">Child care requests are not set up yet: ${esc(e.message)}</div>`;wireNav();return}draw()};
 function draw(){const open=LIST.filter(x=>["submitted","needs_info","sent"].includes(x.status));const L=SHOWALL?LIST:open;
  let h=nav("childcare")+`<h1>Child Care Requests</h1><p class="muted">Families send these from the portal. Review the documents, submit the request to CCMS, then update the status here. Each update emails the family and copies Mr. Orr and Ms. Orr.</p>

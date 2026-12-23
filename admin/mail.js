@@ -42,7 +42,7 @@ async function load(reset){
  if(my!==reqN)return false;
  return true}
 
-window.renderMail=async function(){
+window.renderMail=async function(){DN.at("mail",null,"Sent Emails");
  $("#view").innerHTML=nav("mail")+`<style>.ml{width:100%;border-collapse:collapse}.ml th,.ml td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}.ml tr.r{cursor:pointer}.ml tr.r:hover,.ml tr.r:focus{background:#F4F1EA;outline:none}.mls{font-size:.85rem;color:var(--muted)}
  .mlo{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;z-index:50;padding:24px;overflow:auto}.mlb{background:#fff;border-radius:12px;max-width:820px;width:100%;padding:18px 20px}.mlb iframe{width:100%;height:60vh;border:1px solid var(--line);border-radius:8px;background:#fff}
  .chip{display:inline-flex;align-items:center;gap:6px;background:#EEF3EF;border:1px solid #C9D8CE;border-radius:999px;padding:3px 6px 3px 10px;margin:3px 4px 3px 0}.chip button{border:0;background:#9A2F1F;color:#fff;border-radius:999px;width:22px;height:22px;cursor:pointer;font-weight:bold;line-height:1}

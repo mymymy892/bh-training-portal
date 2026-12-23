@@ -31,6 +31,7 @@ const itemsOf=id=>{const m={};ITEMS.filter(i=>i.placement_id===id).forEach(i=>m[
 const nameOf=id=>{const p=(typeof PEOPLE!=="undefined"?PEOPLE:[]).find(x=>x.id===id);return p?p.full_name:"staff"};
 
 /* Home profile: every child ever placed in this home, newest first, with the math done. */
+window.placementsAt=id=>{openPl=id;mode="list";editing=null;return window.renderPlacements()};
 window.openPlacement=function(id){openPl=id;mode="list";renderPlacements()};
 window.homePlacements=async function(label,box){
  if(!box)return;box.innerHTML=`<div class="card"><h2 style="margin-top:0">Placement history</h2><p class="muted">Loading…</p></div>`;
@@ -100,6 +101,7 @@ const CSS=`<style>.ptiles{display:grid;grid-template-columns:repeat(auto-fit,min
 
 function draw(){
  if(mode==="form")return drawForm();
+ if(!openPl)DN.at("placements",null,"Placements");
  const allOpen=PLS.filter(p=>!p.discharge_date);
  const ageY=p=>{if(!p.child_dob)return null;const b=D(p.child_dob),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;return a};
  const FLAGS={action:["Needs action",p=>needsAction(p)],docs:["CPS documents missing",p=>recMissing(p)>0],checkups:["Checkups past due",p=>recLate(p)>0],sp:["Service plan past due",p=>spLate(p)>0],inv:["Inventory past due or to review",p=>invLate(p)>0||invToReview(p)>0],email:["Placement emails not sent",p=>p.source==="portal"&&(!p.welcome_sent_at||!p.records_sent_at)],new30:["Placed in the last 30 days",p=>(new Date()-D(p.placement_date))/864e5<=30]};
@@ -163,7 +165,7 @@ function refRows(p){
   <td>${r.completed_on?`${esc(dshort(r.completed_on))}<br><span class="small muted">${daysBetween(r.sent_on,r.completed_on)} days after referral</span>`:`<span class="pill due">Waiting</span> <button class="btn ghost sm" data-refdone="${r.id}">Mark completed</button>`}</td></tr>`}).join("")}</tbody></table>`}
 
 function detail(){
- const p=PLS.find(x=>x.id===openPl);if(!p)return;
+ const p=PLS.find(x=>x.id===openPl);if(!p)return;DN.at("placement",p.id,p.child_name);
  const it=window.PL_ITEMS(p),done=itemsOf(p.id),now=new Date();
  const box=$("#plDetail");const hi=homeInfo(p.home_label);
  box.innerHTML=`<div class="card" id="plCard"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 style="margin:0">${esc(p.child_name)}</h2><span><button class="btn ghost sm" id="plEdit">Edit</button> ${p.discharge_date?"":`<button class="btn ghost sm" id="plDis">Discharge</button>`} <button class="btn ghost sm" id="plClose">Close</button></span></div>
@@ -204,7 +206,7 @@ function detail(){
   return `<tr><td>${esc(i.staffLabel||i.label)}${i.optional?' <span class="small muted">(if needed)</span>':""}</td><td>${i.noDue?"":i.timed?esc(dtime(i.due)):esc(window.PL_FMT(i.due))}${i.later?'<br><span class="small muted">coming up later</span>':""}</td><td>${isDone?`<span class="pill ok">Done ${esc(dshort(d.done_at))}</span>`:late?`<span class="pill over">Past due</span>`:pre?`<span class="pill ok">Before portal tracking</span>`:`<span class="pill due">Open</span>`}${d&&d.note?`<br><span class="small" style="white-space:pre-line">${esc(d.note)}</span>`:""}${d&&d.file_path?` <button class="btn ghost sm" data-file="${esc(d.file_path)}">Open file</button>`:""} <button class="btn ghost sm" data-tog="${i.key}|${isDone?0:1}">${isDone?"Undo":"Mark done"}</button></td></tr>`}).join("")}
  </tbody></table></div>`;
  $("#plCard").scrollIntoView({block:"start"});
- $("#plClose").onclick=()=>{openPl=null;box.innerHTML=""};
+ $("#plClose").onclick=()=>{openPl=null;box.innerHTML="";DN.at("placements",null,"Placements")};
  $("#plEdit").onclick=()=>{editing=p;mode="form";draw()};
  $("#plDis")&&($("#plDis").onclick=async()=>{if(!invsOf(p.id).some(i=>i.kind==="discharge")&&!confirm("There is no discharge inventory yet. The contract requires one to go with the CPS caseworker at discharge. If you record the discharge now, the family can still complete it in the portal for 7 days. Record the discharge?"))return;const d=prompt("Discharge date (MM/DD/YYYY):",new Date().toLocaleDateString("en-US"));if(!d)return;const m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(!m){toast("Use MM/DD/YYYY");return}const r=prompt("Reason (optional):","")||"";
   const{error}=await BHC.client().rpc("pl_discharge",{p_id:p.id,p_date:`${m[3]}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`,p_reason:r});if(error){toast(error.message);return}toast("Discharge saved. Next: the discharge summary.");openPl=null;if(window.paperworkFor&&await window.paperworkFor({kind:"discharge",placement:p.id}))return;renderPlacements()});
@@ -404,6 +406,7 @@ async function sendMail(p,kind){
  renderPlacements()}
 
 function drawForm(){
+ DN.at("plform",null,"Edit",1);
  const p=editing||{};const v=k=>esc(p[k]==null?"":p[k]);
  const sd=p.seven_day_at?new Date(new Date(p.seven_day_at).getTime()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):"";
  $("#view").innerHTML=nav("placements")+CSS+`<h1>${editing?"Edit placement":"New placement"}</h1>

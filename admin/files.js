@@ -110,7 +110,8 @@ const css=`<style>.ff h2{margin-top:0}.ff-head{display:flex;justify-content:spac
 /* ---------- Children ---------- */
 window.renderChildren=async function(){if(!area("children")){$("#view").innerHTML=nav("children")+`<div class="card">You do not have access to the Children tab.</div>`;wireNav();return}$("#view").innerHTML=nav("children")+`<div class="card">Loading…</div>`;wireNav();
  try{await loadBase(true)}catch(e){$("#view").innerHTML=nav("children")+`<div class="card">Could not load: ${esc(e.message||e)}</div>`;wireNav();return}draw()};
-function draw(){const all=children();const inC=all.filter(x=>x.inCare),gap=all.filter(x=>x.driveOnly&&x.activeFolder),out=all.filter(x=>!x.inCare&&!(x.driveOnly&&x.activeFolder));const q=norm(cQ);
+window.openChildKey=async function(k){try{await loadBase()}catch(e){}if(children().some(x=>x.key===k))return openChild(k);return window.renderChildren()};
+function draw(){DN.at("children",null,"Children");const all=children();const inC=all.filter(x=>x.inCare),gap=all.filter(x=>x.driveOnly&&x.activeFolder),out=all.filter(x=>!x.inCare&&!(x.driveOnly&&x.activeFolder));const q=norm(cQ);
  let rows=q?all.filter(x=>norm(x.name+" "+first(x.name)+" "+(x.cur?x.cur.home_label:"")).includes(q)):(cTab==="in"?inC:out);
  rows=rows.slice().sort(cSort==="home"?(a,b)=>String(a.cur&&a.cur.home_label||"~").localeCompare(String(b.cur&&b.cur.home_label||"~"))||String(a.name).localeCompare(String(b.name)):cSort==="recent"?(a,b)=>String(b.cur&&(b.cur.discharge_date||b.cur.placement_date)||"").localeCompare(String(a.cur&&(a.cur.discharge_date||a.cur.placement_date)||"")):(a,b)=>String(a.name).localeCompare(String(b.name)));
  const card=x=>{const p=x.cur;const nm=esc(first(x.name));
@@ -129,7 +130,7 @@ function draw(){const all=children();const inC=all.filter(x=>x.inCare),gap=all.f
  document.querySelectorAll("[data-child]").forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();openChild(b.dataset.child)});document.querySelectorAll(".cl-card").forEach(cd=>cd.onclick=e=>{if(e.target.closest("a,button"))return;const t=cd.querySelector("[data-child]");if(t)openChild(t.dataset.child)});wireFam()}
 function wireFam(){document.querySelectorAll("[data-fam]").forEach(a=>a.onclick=e=>{e.preventDefault();const h=(typeof homesList==="function"?homesList():[]).find(x=>x.home===a.dataset.fam);if(h)homeHistory(h);else toast("That family is not on the Families list")})}
 window.openChildFile=async function(name,dob){try{await loadBase()}catch(e){toast("Could not load");return}const k=nkey(name)+"|"+(dob||"");const L=children();const ch=L.find(x=>x.key===k)||L.find(x=>x.nk===nkey(name)&&(!dob||!x.dob||x.dob===dob));if(ch)openChild(ch.key);else toast("No Child File found")};
-async function openChild(key){const ch=children().find(x=>x.key===key);if(!ch)return;const nm=first(ch.name);const p=ch.cur;
+async function openChild(key){const ch=children().find(x=>x.key===key);if(!ch)return;const nm=first(ch.name);DN.at("child",key,nm);const p=ch.cur;
  $("#view").innerHTML=nav("children")+css+`<h1>${esc(nm)}</h1><div class="card">Loading…</div>`;wireNav();window.scrollTo(0,0);
  const ids=ch.pls.map(x=>x.id);const docs=PW.filter(w=>ids.includes(w.placement_id)).sort((a,b)=>String(b.event_date).localeCompare(String(a.event_date)));
  let files=[],ferr="";if(ch.folder&&!ch.folder.ambiguous){try{files=(await itemsFor(ch.folder.id)).filter(f=>!f.is_folder)}catch(e){ferr=e.message||String(e)}}

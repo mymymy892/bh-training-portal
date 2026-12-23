@@ -154,7 +154,7 @@ async function boot(){
  catch(x){return box("This page could not load. Check your connection and refresh. If it still will not load, call the office at (214) 774-4871.")}
  if(!DOC)return box(`<h2>For Benevolent House staff</h2><p>This page is for staff. <a href="/">Go to the portal home</a>.</p>`);
  const now=HOL.today();YEAR=+now.slice(0,4);
- draw();BHC.visit&&BHC.visit();
+ draw();sb().rpc("my_permissions").then(r=>{if(LEAD||(r.data||[]).length)$("#who").innerHTML=`${esc(s.user.email)}<br><a href="/admin/">Staff Dashboard</a> &nbsp; <a href="/">Portal home</a>`},()=>{});BHC.visit&&BHC.visit();
  pdfLink();const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith("s-"))jump(h);else if(h&&document.getElementById(h))document.getElementById(h).scrollIntoView()}
 async function pdfLink(){try{const{data}=await sb().storage.from("onboarding").list("_docs");const f=(data||[]).filter(x=>x.name.startsWith("handbook")).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")))[0];if(f){PDF="_docs/"+f.name;$("#pdf").hidden=false}}catch(e){}}
 

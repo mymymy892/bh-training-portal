@@ -50,7 +50,7 @@ function rows(){const A=LIST.map(x=>({app:true,id:x.id,home:x.home_label||(APPS[
  const D=DOCS.map(x=>{const h=homeOf(x.home_key);return Object.assign(dress(x),{home:h?h.home:x.home,link:!!h})});
  return A.concat(D).map(x=>Object.assign(x,{s:stat(x)})).sort((a,b)=>a.s.o-b.s.o||String(a.due||"").localeCompare(String(b.due||""))||a.home.localeCompare(b.home))}
 window.loadRnCount=async function(){try{await load()}catch(e){}};
-window.renderRenewals=async function(f){if(typeof f==="string"){F=f;Q=""}$("#view").innerHTML=nav("renewals")+`<div class="card">Loading…</div>`;wireNav();try{await load()}catch(e){$("#view").innerHTML=nav("renewals")+`<div class="card">Renewals could not load: ${esc(e.message)}</div>`;wireNav();return}draw()};
+window.renderRenewals=async function(f){DN.at("renewals",null,"Renewals");if(typeof f==="string"){F=f;Q=""}$("#view").innerHTML=nav("renewals")+`<div class="card">Loading…</div>`;wireNav();try{await load()}catch(e){$("#view").innerHTML=nav("renewals")+`<div class="card">Renewals could not load: ${esc(e.message)}</div>`;wireNav();return}draw()};
 const synced=()=>SYNC?`Trackers dates last copied ${esc(new Date(SYNC).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}.`:"";
 function draw(){const all=rows();const d90=plus(90);
  const TABS=[["attn","Needs attention",x=>!["ok","nn"].includes(x.s.k)],["rev","To review",x=>x.s.k==="rev"],["over","Past due",x=>x.s.k==="over"],["miss","No date",x=>x.s.k==="miss"],["d90","Next 90 days",x=>x.due&&x.due>=todayYmd()&&x.due<=d90],["all","Everything",()=>true]];

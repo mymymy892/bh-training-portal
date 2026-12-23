@@ -60,7 +60,8 @@ function tileList(){if(!TILE)return"";const open=LIST.filter(a=>OPENST.includes(
  else if(TILE==="ver"){title="Verified here";empty="No family has been verified through this page yet.";rows=LIST.filter(a=>a.stage==="verified").map(a=>[a,`Verified ${fmt(a.stage_since)}`])}
  return `<div class="card" style="margin:-4px 0 16px"><h3 style="margin-top:0">${title}</h3>${rows.length?`<div class="tscroll"><table class="hometable"><tbody>${rows.map(([a,t])=>`<tr><td style="width:32%"><a href="#" data-ap="${a.id}"><b>${esc(a.home_label)}</b></a></td><td>${t}</td></tr>`).join("")}</tbody></table></div><p class="small muted" style="margin:6px 0 0">Select a family to open it.</p>`:`<p class="small muted" style="margin:0">${empty}</p>`}</div>`}
 /* ---------- the board ---------- */
-function drawBoard(){OPEN=null;const q=Q.toLowerCase();const match=a=>!q||[a.home_label,a.email,a.email2,a.name1,a.name2,a.county].join(" ").toLowerCase().includes(q);
+window.applicantsAt=id=>{OPEN=id;return window.renderApplicants()};
+function drawBoard(){OPEN=null;DN.at("applicants",null,"Applicants");const q=Q.toLowerCase();const match=a=>!q||[a.home_label,a.email,a.email2,a.name1,a.name2,a.county].join(" ").toLowerCase().includes(q);
  const open=LIST.filter(a=>OPENST.includes(a.stage)&&match(a));const closed=LIST.filter(a=>!OPENST.includes(a.stage)&&match(a));
  const st=LIST.filter(stalled).length,rev=LIST.filter(a=>OPENST.includes(a.stage)).reduce((n,a)=>n+stats(a).rev,0);
  const card=a=>{const s=stats(a);const p=s.total?Math.round(s.ok/s.total*100):0;return `<button class="apcard" data-ap="${a.id}" type="button">
@@ -159,7 +160,7 @@ function addForm(){$("#apForm").innerHTML=`<div class="card"><h2 style="margin-t
 function preSvc(a){const emails=[a.email,a.email2].filter(Boolean);const ppl=(typeof PEOPLE!=="undefined"?PEOPLE:[]).filter(p=>emails.includes((p.email||"").toLowerCase()));
  const pre=(window.CATALOG||[]).filter(cc=>cc.aud!=="staff"&&cc.aud!=="billing"&&/pre-service|before the home is verified|before verification|before caring for a child/i.test(cc.freq||""));
  return {ppl,pre,done:(p,code)=>(typeof COMPS!=="undefined"?COMPS:[]).find(x=>x.user_id===p.id&&x.course_code===code)}}
-function drawOne(id){OPEN=id;const a=LIST.find(x=>x.id===id);if(!a){drawBoard();return}const A=ctxOf(a);const rows=ITEMS[id]||{};const fam=AP.familyItems(A);const s=stats(a);
+function drawOne(id){OPEN=id;const a=LIST.find(x=>x.id===id);if(!a){drawBoard();return}DN.at("applicant",id,a.home_label);const A=ctxOf(a);const rows=ITEMS[id]||{};const fam=AP.familyItems(A);const s=stats(a);
  const row=(t,st,f,act,cls,below)=>`<li class="apr ${cls||""}"><div class="apc"><div>${t}</div><div>${st}</div><div class="apf">${f||""}</div><div class="apa">${act||""}</div></div>${below||""}</li>`;
  const basis=it=>`${it.includes?`<div class="small"><b>Includes:</b> ${esc(it.includes.replace("your home","the home"))}</div>`:""}<div class="small muted">${esc(AP.basisLabel(it))}${it.basisText?": "+esc(it.basisText):""}</div>`;
  const naBox=(k,p,n,w)=>`<label class="chk"><input type="checkbox" data-na="${k}" data-nap="${esc(p)}" data-naw="${esc(w||"")}" data-nan="${n}" aria-label="Not applicable: ${esc(p||(AP.ITEMS.find(i=>i.key===k)||{}).title)}"> Not applicable</label>`;

@@ -91,7 +91,7 @@ window.renderPaperwork=async function(openId){const my=++seq;
 /* after a discharge or a closing is saved, go straight to its document */
 window.paperworkFor=async function(q){try{await load(true)}catch(e){return false}const w=ROWS.filter(x=>x.kind===q.kind&&(q.placement?x.placement_id===q.placement:x.home_label===q.home)&&!DONE(x)).sort((a,b)=>b.id-a.id)[0];if(!w)return false;open(w);return true};
 
-function list(){dirty=false;flush=null;
+function list(){dirty=false;flush=null;DN.at("paperwork",null,"Paperwork");
  const L=openOnes(),fin=ROWS.filter(w=>!L.includes(w));
  const worst=w=>{const s=state(w).map(o=>o.due||"9999");return s.sort()[0]||"9999"};
  const PICK={late:w=>state(w).some(o=>o.late),lead:w=>w.flag_at||(w.status==="submitted"&&!unread(w))};
@@ -384,7 +384,7 @@ function wireMore(w){const box=$("#pwMore");const again=()=>{box.innerHTML=more(
  $("#fgOk")&&($("#fgOk").onclick=()=>dec(true));$("#fgKeep")&&($("#fgKeep").onclick=()=>{$("#fgBox").innerHTML=`<label for="fgN">Note to the case manager (optional)</label><textarea id="fgN" maxlength="1000" rows="3" style="width:100%;min-height:80px;font:inherit"></textarea><p><button class="btn sm" id="fgS">Keep it due</button></p>`;$("#fgS").onclick=()=>dec(false,$("#fgN").value)});
  wireOther(w)}
 
-async function open(w){dirty=false;flush=null;window.scrollTo(0,0);if(waits(w)){const k=ROWS.find(x=>x.kind==="plan72"&&x.placement_id===w.placement_id);toast("One form covers both. Opening the 72-hour information.");return open(k)}if(!w.flag_at&&["needs_info","changes"].includes(w.status))return form(w,await prefill(w));view(w)}
+async function open(w){dirty=false;flush=null;window.scrollTo(0,0);if(waits(w)){const k=ROWS.find(x=>x.kind==="plan72"&&x.placement_id===w.placement_id);toast("One form covers both. Opening the 72-hour information.");return open(k)}DN.at("paper",w.id,(KIND[w.kind]||"Document")+", "+subject(w));if(!w.flag_at&&["needs_info","changes"].includes(w.status))return form(w,await prefill(w));view(w)}
 
 function form(w,d){const S=QS[w.kind](w);const drafted=!!(w.drafted_at&&d._from),first0=drafted?new Set(Object.keys(problems(w,d))):new Set(),vis0=new Set(S.flatMap(([,q])=>q.filter(f=>shown(f,d)).map(f=>f.k))),top=f=>first0.has(f.k)||!vis0.has(f.k)||f.k==="team";
  const body=()=>{if(!drafted)return sect(S);const L=[];S.forEach(([h,qs])=>qs.forEach(f=>{if(top(f)&&shown(f,d))L.push(f)}));
@@ -417,6 +417,7 @@ function form(w,d){const S=QS[w.kind](w);const drafted=!!(w.drafted_at&&d._from)
 /* leaving a half-finished form: ask first. Before an automatic or chosen sign-out: save the draft and clear the screen. */
 document.addEventListener("click",e=>{if(!dirty||!e.target.closest(".navbar button,#newsBanner"))return;if(confirm("You have answers that are not saved. Leave without saving?")){dirty=false;flush=null}else{e.preventDefault();e.stopImmediatePropagation()}},true);
 window.paperworkFlush=async function(){if(dirty&&flush){try{await Promise.race([flush(),new Promise(r=>setTimeout(r,5000))])}catch(e){}}dirty=false;flush=null;const v=$("#view");if(v)v.innerHTML=""};
+window.paperworkDirty=()=>dirty;window.paperworkDrop=()=>{dirty=false;flush=null};
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
 
 async function view(w){const d=w.data||{},W=WRITTEN.includes(w.kind)||w.uploaded,S=!W&&POLISH.includes(w.kind),dd=shownData(w);await loadSig();
@@ -508,7 +509,7 @@ async function docMeta(w){const out=[];const seen=new Set();
 const LOCKED=["who","id","age","from","to"];
 const showVal=v=>v==null?"":Array.isArray(v)?v.map(x=>Array.isArray(x)?x.join(" · "):typeof x==="object"&&x?Object.values(x).join(" · "):String(x)).join("\n"):typeof v==="object"?Object.entries(v).map(([a,b])=>a+": "+b).join("\n"):String(v);
 function diffDoc(a,b,meta){const lab={};meta.forEach(m=>{if(m.k)lab[m.k]=m.q});return Object.keys(b||{}).filter(k=>JSON.stringify((a||{})[k])!==JSON.stringify(b[k])).map(k=>({q:lab[k]||k,before:showVal((a||{})[k]),after:showVal(b[k])}))}
-async function editDoc(w){const meta=await docMeta(w);const d=JSON.parse(JSON.stringify(w.doc));let n=0;const ta=(v,id)=>`<textarea id="${id}" rows="${Math.min(14,Math.max(2,Math.ceil(String(v||"").length/90)+String(v||"").split("\n").length-1))}" style="width:100%;font:inherit">${esc(v||"")}</textarea>`;
+async function editDoc(w){DN.at("paperedit",w.id,"Edit",1);const meta=await docMeta(w);const d=JSON.parse(JSON.stringify(w.doc));let n=0;const ta=(v,id)=>`<textarea id="${id}" rows="${Math.min(14,Math.max(2,Math.ceil(String(v||"").length/90)+String(v||"").split("\n").length-1))}" style="width:100%;font:inherit">${esc(v||"")}</textarea>`;
  const field=m=>{const v=d[m.k],id="ed"+(n++);m.el=id;
   if(typeof v==="string"&&m.o&&m.o.length)return`<select id="${id}">${[...new Set([v,...m.o])].map(o=>`<option${o===v?" selected":""}>${esc(o)}</option>`).join("")}</select>`;
   if(typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v))return`<input type="date" id="${id}" value="${esc(v)}">`;

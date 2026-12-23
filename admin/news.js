@@ -19,7 +19,7 @@ function staffList(){const ap=typeof APPROVED!=="undefined"?APPROVED:[],pp=typeo
  const lc=s=>(s||"").toLowerCase();
  return ap.filter(a=>a.active&&!a.alias_of&&(a.access==="staff"||a.access==="leadership")).map(a=>{const emails=[lc(a.email)].concat(ap.filter(x=>lc(x.alias_of)===lc(a.email)).map(x=>lc(x.email)));const ps=pp.filter(x=>emails.includes(lc(x.email)));return{name:a.full_name||(ps[0]&&ps[0].full_name)||a.email,ids:ps.map(x=>x.id),lead:a.access==="leadership"}})}
 
-window.renderNews=async function(){
+window.renderNews=async function(){DN.at("news",null,"News");
  $("#view").innerHTML=nav("news")+`<div class="card">Loading…</div>`;wireNav();
  await window.loadNews();draw()};
 function draw(){

@@ -127,7 +127,7 @@ function evSentence(e){const who=esc(actName(e.actor,"Someone"));let t=EV_TEXT[e
  else if(e.target&&!/^[0-9a-f-]{30,}$/.test(e.target))extra=`: ${esc(e.target)}`;
  return `${who} ${t}${extra}.`}
 function actRangeDates(){const now=new Date();let from,to=new Date(now.getTime()+60000);if(actRange==="custom"&&actFrom){from=new Date(actFrom+"T00:00:00");to=actTo?new Date(new Date(actTo+"T00:00:00").getTime()+86400000):to}else{const d=new Date();d.setHours(0,0,0,0);from=new Date(d.getTime()-(actRange==="1"?0:(+actRange-1))*86400000)}return{from,to}}
-async function showActivity(){if(!(LEAD()||can("manage_staff"))){renderToday();return}const my=++seq,{from,to}=actRangeDates();$("#view").innerHTML=nav("activity")+`<h1>Activity</h1><p class="lead">Loading…</p>`;wireNav();
+async function showActivity(){if(!(LEAD()||can("manage_staff"))){renderToday();return}DN.at("activity",null,"Activity");const my=++seq,{from,to}=actRangeDates();$("#view").innerHTML=nav("activity")+`<h1>Activity</h1><p class="lead">Loading…</p>`;wireNav();
  const c=BHC.client(),a={p_from:from.toISOString(),p_to:to.toISOString()};const[m,e]=await Promise.all([c.rpc("staff_activity",Object.assign({p_actor:null},a)),c.rpc("activity_extra",{p_from:a.p_from,p_to:new Date(Date.now()+60000).toISOString()})]);
  if(my!==seq||CURPAGE!=="activity")return;
  if(m.error){$("#view").innerHTML=nav("activity")+`<h1>Activity</h1><div class="card">Could not load activity: ${esc(m.error.message)}</div>`;wireNav();return}
