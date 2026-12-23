@@ -1,0 +1,1213 @@
+{
+ "child": "",
+ "sections": [
+  {
+   "b": "SSCC INFORMATION",
+   "rows": [
+    {
+     "l": "SSCC Caseworker",
+     "v": ""
+    },
+    {
+     "l": "SSCC Supervisor",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "CHILD'S INFORMATION",
+   "rows": [
+    {
+     "l": "Child's Full Name",
+     "v": ""
+    },
+    {
+     "l": "Date of Birth",
+     "v": ""
+    },
+    {
+     "l": "Age at Date of Plan",
+     "v": ""
+    },
+    {
+     "l": "Person Identification Number",
+     "v": ""
+    },
+    {
+     "l": "Legal Region",
+     "v": ""
+    },
+    {
+     "l": "Ethnicity",
+     "v": ""
+    },
+    {
+     "l": "Race",
+     "v": ""
+    },
+    {
+     "l": "Primary Language",
+     "v": ""
+    },
+    {
+     "l": "Type of Plan",
+     "v": ""
+    },
+    {
+     "l": "Triggered Review",
+     "v": ""
+    },
+    {
+     "l": "Current Level of Care",
+     "v": ""
+    },
+    {
+     "l": "Date Plan Completed",
+     "v": ""
+    },
+    {
+     "l": "Effective Date of Plan",
+     "v": ""
+    },
+    {
+     "l": "Next Anticipated Review Date",
+     "v": ""
+    },
+    {
+     "l": "Date Copies Provided",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "PLACEMENT INFORMATION",
+   "rows": [
+    {
+     "l": "Date of Current Placement",
+     "v": ""
+    },
+    {
+     "l": "Type of Placement",
+     "v": ""
+    },
+    {
+     "l": "Caregiver Name",
+     "v": ""
+    },
+    {
+     "l": "Caregiver Address",
+     "v": ""
+    },
+    {
+     "l": "Name of Agency",
+     "v": ""
+    },
+    {
+     "l": "Agency Case Manager / Supervisor",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "PRIOR ADOPTION AND GUARDIANSHIP INFORMATION",
+   "rows": [
+    {
+     "l": "Previous domestic adoption",
+     "v": ""
+    },
+    {
+     "l": "Previous international adoption",
+     "v": ""
+    },
+    {
+     "l": "Previous legal guardianship",
+     "v": ""
+    },
+    {
+     "l": "Prior legal custody by anyone other than the parents",
+     "v": ""
+    },
+    {
+     "n": "Summary",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "PERMANENCY",
+   "rows": [
+    {
+     "l": "Legal Status of Child",
+     "v": ""
+    },
+    {
+     "l": "SSCC Primary Permanency Goal",
+     "v": ""
+    },
+    {
+     "l": "SSCC Concurrent Permanency Goal",
+     "v": ""
+    },
+    {
+     "l": "Estimated Length of Stay",
+     "v": ""
+    },
+    {
+     "n": "Describe the progress and efforts made by provider toward achieving the permanency goal",
+     "v": ""
+    },
+    {
+     "n": "Dates of known scheduled court hearings, permanency conferences, family group conferences, or other permanency planning meetings",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "CHILD HISTORY",
+   "rows": [
+    {
+     "n": "Removal narrative and case history",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "INITIAL FAMILY AND GENETIC HISTORY",
+   "rows": [
+    {
+     "n": "Family and genetic history",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "CHILD'S STRENGTHS, INTERESTS, AND PERSONALITY",
+   "rows": [
+    {
+     "n": "Strengths, interests, and personality",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "PLAN FOR VISITATION AND CONTACTS WITH FAMILY",
+   "rows": [
+    {
+     "l": "Does the child have siblings?",
+     "v": ""
+    },
+    {
+     "l": "Are siblings in substitute care?",
+     "v": ""
+    },
+    {
+     "l": "Sibling placement",
+     "v": ""
+    },
+    {
+     "l": "Type of contact approved",
+     "v": ""
+    },
+    {
+     "l": "If visitation or contact is not allowed, explain why",
+     "v": ""
+    },
+    {
+     "n": "Visitation schedule, including siblings",
+     "v": ""
+    },
+    {
+     "n": "Efforts to maintain and improve connections with family and other caring adults",
+     "v": ""
+    },
+    {
+     "n": "All family and supportive adult relationships",
+     "v": ""
+    },
+    {
+     "n": "Summary of visitation contacts",
+     "v": ""
+    },
+    {
+     "l": "Identified goals for visits",
+     "v": ""
+    },
+    {
+     "l": "Identified needs and plans to address",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "CHILD'S BASIC NEEDS",
+   "rows": [
+    {
+     "n": "Nutrition",
+     "v": ""
+    },
+    {
+     "n": "Clothing",
+     "v": ""
+    },
+    {
+     "n": "Grooming and Hygiene",
+     "v": ""
+    },
+    {
+     "n": "Sleeping Arrangements",
+     "v": ""
+    },
+    {
+     "n": "Potty Training",
+     "v": ""
+    },
+    {
+     "n": "Living Environment",
+     "v": ""
+    },
+    {
+     "n": "Allowance",
+     "v": ""
+    },
+    {
+     "n": "Identified needs and plan to address",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "INTELLECTUAL AND DEVELOPMENTAL",
+   "rows": [
+    {
+     "n": "Intellectual functioning",
+     "v": ""
+    },
+    {
+     "n": "Developmental strengths and needs",
+     "v": ""
+    },
+    {
+     "n": "Strategies to address",
+     "v": ""
+    },
+    {
+     "g": "GOAL #1"
+    },
+    {
+     "l": "Goal Statement",
+     "v": ""
+    },
+    {
+     "l": "Target Date",
+     "v": ""
+    },
+    {
+     "l": "Criteria for Achievement",
+     "v": ""
+    },
+    {
+     "l": "Planned Interventions",
+     "v": ""
+    },
+    {
+     "l": "Frequency",
+     "v": ""
+    },
+    {
+     "l": "Responsible Party",
+     "v": ""
+    },
+    {
+     "l": "Progress Summary",
+     "v": ""
+    },
+    {
+     "g": "GOAL #2"
+    },
+    {
+     "l": "Goal Statement",
+     "v": ""
+    },
+    {
+     "l": "Target Date",
+     "v": ""
+    },
+    {
+     "l": "Criteria for Achievement",
+     "v": ""
+    },
+    {
+     "l": "Planned Interventions",
+     "v": ""
+    },
+    {
+     "l": "Frequency",
+     "v": ""
+    },
+    {
+     "l": "Responsible Party",
+     "v": ""
+    },
+    {
+     "l": "Progress Summary",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "EDUCATION",
+   "rows": [
+    {
+     "l": "District",
+     "v": ""
+    },
+    {
+     "l": "Name of school",
+     "v": ""
+    },
+    {
+     "l": "Name of Education Decision Maker",
+     "v": ""
+    },
+    {
+     "l": "Grade",
+     "v": ""
+    },
+    {
+     "l": "On grade level",
+     "v": ""
+    },
+    {
+     "l": "Need for tutoring services",
+     "v": ""
+    },
+    {
+     "l": "Is the child receiving special education services?",
+     "v": ""
+    },
+    {
+     "l": "Education services for youth age sixteen and older",
+     "v": ""
+    },
+    {
+     "l": "Date of last ARD",
+     "v": ""
+    },
+    {
+     "l": "Extracurricular activities",
+     "v": ""
+    },
+    {
+     "n": "Educational summary",
+     "v": ""
+    },
+    {
+     "l": "Interventions to support academic growth",
+     "v": ""
+    },
+    {
+     "l": "Educational strengths",
+     "v": ""
+    },
+    {
+     "l": "Educational needs",
+     "v": ""
+    },
+    {
+     "g": "GOAL #3"
+    },
+    {
+     "l": "Goal Statement",
+     "v": ""
+    },
+    {
+     "l": "Target Date",
+     "v": ""
+    },
+    {
+     "l": "Criteria for Achievement",
+     "v": ""
+    },
+    {
+     "l": "Planned Interventions",
+     "v": ""
+    },
+    {
+     "l": "Frequency",
+     "v": ""
+    },
+    {
+     "l": "Responsible Party",
+     "v": ""
+    },
+    {
+     "l": "Progress Summary",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "EMOTIONAL, THERAPEUTIC, AND PSYCHOLOGICAL",
+   "rows": [
+    {
+     "l": "Is this child a victim of, or at risk of becoming a victim of, human trafficking?",
+     "v": ""
+    },
+    {
+     "l": "Confirmed history of sex trafficking victimization?",
+     "v": ""
+    },
+    {
+     "l": "Suspected history of sex trafficking victimization?",
+     "v": ""
+    },
+    {
+     "l": "Confirmed or suspected labor trafficking victimization?",
+     "v": ""
+    },
+    {
+     "l": "If yes, address services needed",
+     "v": ""
+    },
+    {
+     "n": "Describe the child's trauma history and any known triggers",
+     "v": ""
+    },
+    {
+     "l": "Date of CANS assessment",
+     "v": ""
+    },
+    {
+     "l": "Clinical Professional (CANS)",
+     "v": ""
+    },
+    {
+     "l": "Recommendations from CANS",
+     "v": ""
+    },
+    {
+     "l": "Emotional strengths",
+     "v": ""
+    },
+    {
+     "l": "Emotional needs",
+     "v": ""
+    },
+    {
+     "l": "Therapist Name",
+     "v": ""
+    },
+    {
+     "l": "Therapist Impressions and Diagnosis",
+     "v": ""
+    },
+    {
+     "l": "Therapy and counseling strengths and needs",
+     "v": ""
+    },
+    {
+     "l": "Date of Psychological Evaluation",
+     "v": ""
+    },
+    {
+     "l": "Clinical Professional (Psychological)",
+     "v": ""
+    },
+    {
+     "l": "Current Diagnosis",
+     "v": ""
+    },
+    {
+     "l": "Psychological strengths and recommendations",
+     "v": ""
+    },
+    {
+     "g": "GOAL #4"
+    },
+    {
+     "l": "Goal Statement",
+     "v": ""
+    },
+    {
+     "l": "Target Date",
+     "v": ""
+    },
+    {
+     "l": "Criteria for Achievement",
+     "v": ""
+    },
+    {
+     "l": "Planned Interventions",
+     "v": ""
+    },
+    {
+     "l": "Frequency",
+     "v": ""
+    },
+    {
+     "l": "Responsible Party",
+     "v": ""
+    },
+    {
+     "l": "Progress Summary",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "BEHAVIOR MANAGEMENT",
+   "rows": [
+    {
+     "n": "Behavior management approach and system",
+     "v": ""
+    },
+    {
+     "n": "Discipline techniques used",
+     "v": ""
+    },
+    {
+     "n": "Behavioral management techniques used",
+     "v": ""
+    },
+    {
+     "l": "Behavioral strengths",
+     "v": ""
+    },
+    {
+     "l": "Behavioral needs",
+     "v": ""
+    },
+    {
+     "g": "GOAL #5"
+    },
+    {
+     "l": "Goal Statement",
+     "v": ""
+    },
+    {
+     "l": "Target Date",
+     "v": ""
+    },
+    {
+     "l": "Criteria for Achievement",
+     "v": ""
+    },
+    {
+     "l": "Planned Interventions",
+     "v": ""
+    },
+    {
+     "l": "Frequency",
+     "v": ""
+    },
+    {
+     "l": "Responsible Party",
+     "v": ""
+    },
+    {
+     "l": "Progress Summary",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "JUVENILE JUSTICE INVOLVEMENT",
+   "rows": [
+    {
+     "n": "History or current juvenile justice involvement",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "YOUTH WHO ARE PREGNANT OR PARENTING",
+   "rows": [
+    {
+     "n": "Pregnancy or parenting status",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "HEALTH CARE SUMMARY",
+   "rows": [
+    {
+     "l": "Name of medical consenter",
+     "v": ""
+    },
+    {
+     "l": "If the youth is own medical consenter, date training completed",
+     "v": ""
+    },
+    {
+     "l": "STAR Health enrollment",
+     "v": ""
+    },
+    {
+     "l": "Date of last annual medical",
+     "v": ""
+    },
+    {
+     "l": "Next due date",
+     "v": ""
+    },
+    {
+     "l": "Clinical Professional",
+     "v": ""
+    },
+    {
+     "l": "Address and Phone",
+     "v": ""
+    },
+    {
+     "l": "Allergies",
+     "v": ""
+    },
+    {
+     "l": "Medication reactions",
+     "v": ""
+    },
+    {
+     "l": "Immunization status",
+     "v": ""
+    },
+    {
+     "n": "Describe any medical conditions",
+     "v": ""
+    },
+    {
+     "n": "Medical strengths",
+     "v": ""
+    },
+    {
+     "n": "Medical needs and plans to address",
+     "v": ""
+    },
+    {
+     "l": "Primary Medical Needs Diagnosis",
+     "v": ""
+    },
+    {
+     "l": "Does the child need to be transported by ambulance?",
+     "v": ""
+    },
+    {
+     "l": "Is there a DNR?",
+     "v": ""
+    },
+    {
+     "l": "Is the child deaf or hard of hearing?",
+     "v": ""
+    },
+    {
+     "l": "Is the child blind or visually impaired?",
+     "v": ""
+    },
+    {
+     "l": "How does the child communicate?",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "MEDICATIONS",
+   "rows": [
+    {
+     "l": "Non-Psychotropic Medication 1",
+     "v": ""
+    },
+    {
+     "l": "Psychotropic Medications",
+     "v": ""
+    },
+    {
+     "l": "Date of last medication review",
+     "v": ""
+    },
+    {
+     "l": "Document any change in psychotropic medication since the last plan",
+     "v": ""
+    },
+    {
+     "l": "Non-psychotropic medication changes since the last plan",
+     "v": ""
+    },
+    {
+     "l": "Date of last psychiatric hospitalization",
+     "v": ""
+    },
+    {
+     "l": "Name of hospital",
+     "v": ""
+    },
+    {
+     "l": "Summary of results from hospitalization",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "DENTAL, VISION, AND HEARING",
+   "rows": [
+    {
+     "l": "Date of last dental",
+     "v": ""
+    },
+    {
+     "l": "Next due date",
+     "v": ""
+    },
+    {
+     "l": "Clinical Professional (Dental)",
+     "v": ""
+    },
+    {
+     "l": "Address and Phone (Dental)",
+     "v": ""
+    },
+    {
+     "l": "Dental strengths and needs",
+     "v": ""
+    },
+    {
+     "l": "Date of last vision screening",
+     "v": ""
+    },
+    {
+     "l": "Next due date (Vision)",
+     "v": ""
+    },
+    {
+     "l": "Clinical Professional (Vision)",
+     "v": ""
+    },
+    {
+     "l": "Address and Phone (Vision)",
+     "v": ""
+    },
+    {
+     "l": "Vision strengths and needs",
+     "v": ""
+    },
+    {
+     "l": "Date of last hearing screening",
+     "v": ""
+    },
+    {
+     "l": "Next due date (Hearing)",
+     "v": ""
+    },
+    {
+     "l": "Clinical Professional (Hearing)",
+     "v": ""
+    },
+    {
+     "l": "Address and Phone (Hearing)",
+     "v": ""
+    },
+    {
+     "l": "Hearing strengths and needs",
+     "v": ""
+    },
+    {
+     "g": "GOAL #6"
+    },
+    {
+     "l": "Goal Statement",
+     "v": ""
+    },
+    {
+     "l": "Target Date",
+     "v": ""
+    },
+    {
+     "l": "Criteria for Achievement",
+     "v": ""
+    },
+    {
+     "l": "Planned Interventions",
+     "v": ""
+    },
+    {
+     "l": "Frequency",
+     "v": ""
+    },
+    {
+     "l": "Responsible Party",
+     "v": ""
+    },
+    {
+     "l": "Progress Summary",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "SUPERVISION",
+   "rows": [
+    {
+     "l": "Is supervision required inside the home?",
+     "v": ""
+    },
+    {
+     "l": "Is supervision required outside the home?",
+     "v": ""
+    },
+    {
+     "l": "Level of supervision required",
+     "v": ""
+    },
+    {
+     "n": "Prudent Parenting Standard",
+     "v": ""
+    },
+    {
+     "n": "In-Home Supervision",
+     "v": ""
+    },
+    {
+     "n": "Serious Incident Reporting (SIR) Protocol",
+     "v": ""
+    },
+    {
+     "n": "Outside-Home Supervision",
+     "v": ""
+    },
+    {
+     "n": "Unauthorized Absence Protocol",
+     "v": ""
+    },
+    {
+     "n": "Other Supervision Issues",
+     "v": ""
+    },
+    {
+     "g": "GOAL #7"
+    },
+    {
+     "l": "Goal Statement",
+     "v": ""
+    },
+    {
+     "l": "Target Date",
+     "v": ""
+    },
+    {
+     "l": "Criteria for Achievement",
+     "v": ""
+    },
+    {
+     "l": "Planned Interventions",
+     "v": ""
+    },
+    {
+     "l": "Frequency",
+     "v": ""
+    },
+    {
+     "l": "Responsible Party",
+     "v": ""
+    },
+    {
+     "l": "Progress Summary",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "SOCIAL AND RECREATIONAL",
+   "rows": [
+    {
+     "l": "Community, cultural, and social strengths",
+     "v": ""
+    },
+    {
+     "l": "Community, cultural, and social needs",
+     "v": ""
+    },
+    {
+     "n": "Plans to ensure normalcy",
+     "v": ""
+    },
+    {
+     "n": "Plans to ensure connections to culture",
+     "v": ""
+    },
+    {
+     "n": "Summary of recreational activities and therapeutic value",
+     "v": ""
+    },
+    {
+     "l": "Needs and plans to address",
+     "v": ""
+    },
+    {
+     "g": "GOAL #8"
+    },
+    {
+     "l": "Goal Statement",
+     "v": ""
+    },
+    {
+     "l": "Target Date",
+     "v": ""
+    },
+    {
+     "l": "Criteria for Achievement",
+     "v": ""
+    },
+    {
+     "l": "Planned Interventions",
+     "v": ""
+    },
+    {
+     "l": "Frequency",
+     "v": ""
+    },
+    {
+     "l": "Responsible Party",
+     "v": ""
+    },
+    {
+     "l": "Progress Summary",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "TRANSITIONING TO SUCCESSFUL ADULTHOOD (AGE 13 AND OLDER)",
+   "rows": [
+    {
+     "n": "Communication strengths and challenges, relationship strengths and challenges, needs and plans",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "SERVICES TO ADDRESS HIGH RISK BEHAVIOR",
+   "rows": [
+    {
+     "n": "Risk assessment",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "TREATMENT SERVICES",
+   "rows": [
+    {
+     "n": "Level of care and treatment criteria",
+     "v": ""
+    },
+    {
+     "n": "Treatment services and specialized interventions provided",
+     "v": ""
+    },
+    {
+     "l": "Transitional living services for intellectual disability",
+     "v": ""
+    },
+    {
+     "l": "Additional services for intellectual disability",
+     "v": ""
+    },
+    {
+     "l": "Conditions for a lower level of care",
+     "v": ""
+    },
+    {
+     "l": "Conditions for a higher level of care",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "TRANSITIONING TO SUCCESSFUL ADULTHOOD (AGE 14 AND OLDER)",
+   "rows": [
+    {
+     "n": "Life skills, education, vocation, housing, and extended foster care planning",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "SUPPORT SERVICES TO CAREGIVER",
+   "rows": [
+    {
+     "n": "Services to caregiver",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "RESPITE CARE",
+   "rows": [
+    {
+     "n": "Respite care requirements and child-specific information",
+     "v": ""
+    },
+    {
+     "n": "Required information for any respite provider",
+     "v": ""
+    },
+    {
+     "n": "Notification requirements and current respite utilization",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "TRAVEL",
+   "rows": [
+    {
+     "n": "Travel plans and requirements",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "PLANS FOR DISCHARGE",
+   "rows": [
+    {
+     "n": "Plans for discharge and efforts to transition to a least restrictive setting",
+     "v": ""
+    },
+    {
+     "n": "Efforts to promote placement stability",
+     "v": ""
+    },
+    {
+     "n": "Steps required before discharge, conditions that would trigger a discharge process, and disruption protocol",
+     "v": ""
+    },
+    {
+     "n": "Contingency for alternative permanency and service continuity",
+     "v": ""
+    }
+   ]
+  },
+  {
+   "b": "CHILD AND FAMILY TEAM PARTICIPATION IN PLAN",
+   "rows": [
+    {
+     "n": "How participation was arranged",
+     "v": ""
+    }
+   ]
+  }
+ ],
+ "people": [
+  {
+   "role": "Child",
+   "name": "",
+   "expl": "",
+   "date": "",
+   "copy": ""
+  },
+  {
+   "role": "Child's Mother",
+   "name": "",
+   "expl": "",
+   "date": "",
+   "copy": ""
+  },
+  {
+   "role": "Child's Father",
+   "name": "",
+   "expl": "",
+   "date": "",
+   "copy": ""
+  },
+  {
+   "role": "SSCC Caseworker",
+   "name": "",
+   "expl": "",
+   "date": "",
+   "copy": ""
+  },
+  {
+   "role": "SSCC Supervisor",
+   "name": "",
+   "expl": "",
+   "date": "",
+   "copy": ""
+  },
+  {
+   "role": "Caregiver",
+   "name": "",
+   "expl": "",
+   "date": "",
+   "copy": ""
+  },
+  {
+   "role": "Agency Case Manager / Supervisor / CPMS",
+   "name": "",
+   "expl": "",
+   "date": "",
+   "copy": ""
+  },
+  {
+   "role": "SSCC Representative",
+   "name": "",
+   "expl": "",
+   "date": "",
+   "copy": ""
+  },
+  {
+   "role": "Attorney ad Litem",
+   "name": "",
+   "expl": "",
+   "date": "",
+   "copy": ""
+  },
+  {
+   "role": "CASA",
+   "name": "",
+   "expl": "",
+   "date": "",
+   "copy": ""
+  },
+  {
+   "role": "CASA Supervisor",
+   "name": "",
+   "expl": "",
+   "date": "",
+   "copy": ""
+  },
+  {
+   "role": "Therapist",
+   "name": "",
+   "expl": "",
+   "date": "",
+   "copy": ""
+  },
+  {
+   "role": "Psychiatrist",
+   "name": "",
+   "expl": "",
+   "date": "",
+   "copy": ""
+  },
+  {
+   "role": "GRO Designated Person for Normalcy",
+   "name": "",
+   "expl": "",
+   "date": "",
+   "copy": ""
+  },
+  {
+   "role": "Other Professionals Included in Service Planning",
+   "name": "",
+   "expl": "",
+   "date": "",
+   "copy": ""
+  },
+  {
+   "role": "Others Included in Service Planning by Child or Family",
+   "name": "",
+   "expl": "",
+   "date": "",
+   "copy": ""
+  }
+ ]
+}
