@@ -764,6 +764,14 @@ let hKin=false,hTab="Active",hAdopt=false,hMatch=null,hSearch="",hMatchOpen=fals
 const navCount=(b,n,t)=>{if(!b)return;const o=b.querySelector(".count");if(o)o.remove();if(n)b.insertAdjacentHTML("beforeend",` <span class="count">${n}<span class="sr-only"> ${t}</span></span>`)};
 const attnTag=k=>k?`<b class="atag">${esc(k)}</b> `:"";
 function attnPlace(u,li){if(li.dataset.red){u.prepend(li);return}const reds=u.querySelectorAll("li[data-red]");const last=reds[reds.length-1];if(last)last.after(li);else u.prepend(li)}
+/* Dec 23, 2026 (Ms. Orr): Medical Consent trainings from Dec 7, 2026 on that have no DFPS certificate attached, or no Form 2759 to go with them. Older ones are in the paper file. */
+const MCDOC_SINCE="2026-12-07";
+function mcDocGaps(L){const day=r=>String(r.completed_at).slice(0,10);const seen=new Set(),out=[];
+ L.forEach(p=>{const k=nm(p.full_name||p.email);if(seen.has(k))return;seen.add(k);const ids=PEOPLE.filter(x=>nm(x.full_name||x.email)===k).map(x=>x.id);
+  const R=COMPS.filter(r=>ids.includes(r.user_id)&&!r.voided);const mc=R.filter(r=>r.course_code==="MC"&&day(r)>=MCDOC_SINCE).sort((a,b)=>day(b)<day(a)?-1:day(b)>day(a)?1:(b.file_path?1:0)-(a.file_path?1:0))[0];if(!mc)return;
+  const before=new Date(new Date(day(mc)+"T12:00:00Z")-864e5).toISOString().slice(0,10);
+  const need=[];if(!R.some(r=>r.course_code==="MC"&&r.file_path&&day(r)===day(mc)))need.push("cert");if(!R.some(r=>r.course_code==="F2759"&&day(r)>=before))need.push("form");
+  if(need.length)out.push({p,mc,need,days:Math.floor((Date.now()-new Date(day(mc)+"T12:00:00Z"))/864e5)})});return out}
 /* ---------- Today: the agency at a glance ---------- */
 function renderToday(){DN.at("today",null,"Today");const H=homesList();const by=k=>H.filter(h=>h.standing===k);const act=by("Active"),app=by("Applicant"),ina=by("Inactive");
  const six=ina.filter(h=>h.span&&h.span.six&&!h.paused),five=ina.filter(h=>h.span&&!h.span.six&&h.span.months>=5);
@@ -780,6 +788,7 @@ function renderToday(){DN.at("today",null,"Today");const H=homesList();const by=
  five.forEach(x=>items.push({k:"Homes",c:"",h:`<a href="#" data-thome="${esc(x.home)}">${esc(x.home)}</a> reaches 6 months inactive on ${esc(fmtYmd(x.span.sixDate))}.`}));
  if(over.length)items.push({k:"Trainings",c:"r",h:`<a href="#" data-tgo="over">${over.length} ${over.length===1?"person has":"people have"} a past-due training.</a> ${over.slice(0,6).map(x=>`<a href="#" data-pname="${esc(x.p.email||"")}" data-pn="${esc(x.p.full_name||"")}" data-only="over">${esc(x.p.full_name||x.p.email)}</a>`).join(", ")}${over.length>6?", and more":""}`});
  {const cs=pending2759();if(cs.length&&tr){const me=isIssuer();items.push({k:"Signatures",c:cs.some(r=>Date.now()-new Date(r.answers&&r.answers.signed_on_screen||r.completed_at)>3*864e5)?"r":"",h:`<a href="#" id="cs2759Go">${cs.length===1?"1 signed Form 2759 is":cs.length+" signed Form 2759s are"} waiting for ${me?"your signature (Haddie Mashburn)":esc(F2759_ISSUER)+"'s signature"}</a> on the certificate part: ${cs.slice(0,6).map(r=>{const x=PEOPLE.find(q=>q.id===r.user_id);return esc(x?(x.full_name||x.email):"a caregiver")}).join(", ")}${cs.length>6?", and more":""}.`})}}
+ if(tr&&can("record_trainings")){const G=mcDocGaps(S.map(x=>x.p));if(G.length)items.push({k:"Medical Consent",c:G.some(x=>x.days>3)?"r":"",h:`${G.length===1?"1 person is":G.length+" people are"} missing Medical Consent paperwork:${G.map(x=>`<div style="margin-top:6px"><a href="#" data-openp="${esc(x.p.id)}">${esc(x.p.full_name||x.p.email)}</a>, training dated ${esc(fmtShort(x.mc.completed_at))}: ${x.need.map(n=>n==="cert"?"attach the DFPS certificate (open the training and choose Edit)":"add the signed Form 2759 (use Record a training)").join("; and ")}.</div>`).join("")}`})}
  if(t3open.length)items.push({k:"Trainings",c:"",h:`<a href="#" data-tgo="t3c">${t3open.length} of ${t3.length} caregivers in Active homes still need their T3C trainings</a> (due November 17).`});
  if(quiet.length)items.push({k:"Homes",c:"b",h:`${quiet.length===1?"1 applicant home has":quiet.length+" applicant homes have"} not been in the portal in 30 days: ${quiet.map(x=>`<a href="#" data-thome="${esc(x.home)}">${esc(x.home)}</a>`).join(", ")}.`});
  if(noPref.length&&area("families","edit"))items.push({k:"Homes",c:"g",h:`${noPref.length===1?"1 Active home has":noPref.length+" Active homes have"} no placement preferences on file: ${noPref.map(x=>`<a href="#" data-thome="${esc(x.home)}">${esc(x.home)}</a>`).join("; ")}. Open the home, then select Edit dates and preferences to add them.`});
