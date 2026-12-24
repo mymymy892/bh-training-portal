@@ -12,6 +12,8 @@ API = "https://vlnkonohruekslfoazzx.supabase.co/rest/v1/rpc/"; PUB = "sb_publish
 NOTE, SIGN, APPR = "263359113237052", "263358346486065", "263365628779172"
 OFF = {dt.date.fromisoformat(d) for d in "2026-12-24 2026-12-25 2027-01-01 2027-05-31 2027-07-05 2027-09-06 2027-11-25 2027-11-26 2027-12-24".split()}
 NOSIGN_BEFORE = dt.date(2026, 12, 3)  # visits before the sign-off form began
+# questions only the case manager answers (never filled in ahead of time); any answer here means she has started
+MINE = [39, 40, 43, 44, 77, 78, 91, 92, 93, 94, 95, 96, 102, 103, 105, 106, 108, 109, 111, 115, 116, 117, 119, 120, 214] + list(range(216, 243, 2))
 cfg = json.load(open(sys.argv[1])); dry = "--dry" in sys.argv; today = dt.datetime.now(CT).date()
 def get(u, body=None):
     r = urllib.request.Request(u, data=json.dumps(body).encode() if body is not None else None, headers={"content-type": "application/json", "apikey": PUB} if body is not None else {"user-agent": "Mozilla/5.0"})
@@ -76,7 +78,7 @@ for s in sorted(notes, key=lambda s: s["created_at"]):
     if got: ok = CN.get(v); state = "approved" if (ok and ok["decision"] == "Approve") or (not ok and (yes.get(v) or d <= dt.date(2026, 12, 3))) else "signoff" if not seven and d >= NOSIGN_BEFORE and hv not in signed and not ok else "writing"
     else: state = "waiting"
     at = ev[1] if ev else dt.datetime(d.year, d.month, d.day, 12, tzinfo=CT)
-    R[v] = dict(visit_id=v, kind="seven" if seven else "monthly", child=child, placement_id=str(p["id"]) if p else "", home=home, visit_at=at.isoformat(), visit_on=str(d), due_on=str(due(d)), state=state, started=bool(s.get("updated_at")) and not got, entry_id=s["id"], received_at=utc(s.get("updated_at") or s["created_at"]) if got else "")
+    R[v] = dict(visit_id=v, kind="seven" if seven else "monthly", child=child, placement_id=str(p["id"]) if p else "", home=home, visit_at=at.isoformat(), visit_on=str(d), due_on=str(due(d)), state=state, started=not got and any(ans(s, q) for q in MINE), entry_id=s["id"], received_at=utc(s.get("updated_at") or s["created_at"]) if got else "")
     have.add((home, d, p["id"] if p else child))
 # visits on the calendar with no entry yet: later visits, or one whose links are about to go out
 for (h, d), (kind, at) in EV.items():

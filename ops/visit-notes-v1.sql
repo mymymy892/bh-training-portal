@@ -7,8 +7,9 @@ create table if not exists public.visit_notes (
 create table if not exists public.visit_note_sync (id int primary key default 1 check (id = 1), at timestamptz not null default now(), month text not null default '', missing jsonb not null default '[]');
 alter table public.visit_notes enable row level security; alter table public.visit_note_sync enable row level security;
 revoke all on public.visit_notes, public.visit_note_sync from public, anon, authenticated;
+-- (not "stable": checking the key also records its use, which a read-only call refuses)
 -- what the case note system needs from the portal to work out the list
-create or replace function public.visit_feed(p_key text) returns jsonb language plpgsql stable security definer set search_path = public as $$ begin
+create or replace function public.visit_feed(p_key text) returns jsonb language plpgsql security definer set search_path = public as $$ begin
   if not coalesce(public.pw_key_ok(p_key), false) then raise exception 'Not allowed'; end if;
   return jsonb_build_object('placements',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'child',child_name,'home',home_label,'placed',placement_date,'left',discharge_date)),'[]') from public.placements where discharge_date is null or discharge_date > current_date - 90),
     'notes',(select coalesce(jsonb_agg(jsonb_build_object('visit_id',visit_id,'draft',draft,'decision',decision)),'[]') from public.case_notes)); end $$;
