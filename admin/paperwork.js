@@ -103,6 +103,8 @@ const isMine=w=>{const S=stepsOf(w),fill=S.some(o=>o.k==="fill");return S.some(o
 function split(){const L=openOnes(),mine=L.filter(isMine),rest=L.filter(w=>!mine.includes(w)),late=rest.filter(w=>stepsOf(w).some(o=>o.late)),cw=CN.filter(n=>!n.decision).length;
  return{L,mine,late,others:rest.filter(w=>!late.includes(w)),cw,n:mine.length+cw+(LEAD()?late.length:0)}}
 /* Today page: one line, worst first */
+/* leadership's "With Haddie" card on Today */
+window.paperworkWith=()=>{const S=split(),A=S.late.concat(S.others).filter(w=>stepsOf(w).some(o=>!o.who.me&&!o.who.portal&&!o.who.none));return{n:A.length,lines:A.map(w=>`${esc(KIND[w.kind])} for ${esc(subject(w))}${(o=>o&&o.due?" "+(o.late?`<span class="pill over">${Math.abs(days(o.due,ymd()))} days late</span>`:o.today?`<span class="pill due">due today</span>`:"due "+esc(fmtS(o.due))):"")(stepsOf(w).filter(o=>!o.who.me&&!o.who.portal&&o.due).sort((a,b)=>a.due.localeCompare(b.due))[0])}`)}};
 window.paperworkToday=async function(){try{await load(true)}catch(e){return null}const S=split();if(!S.mine.length&&!S.cw&&!(LEAD()&&S.late.length))return null;
  const nm=L=>L.slice(0,4).map(w=>esc(KIND[w.kind])+" for "+esc(subject(w))).join("; ")+(L.length>4?"; and more":""),ml=S.mine.filter(w=>stepsOf(w).some(o=>o.who.me&&o.late)).length,out=[];
  if(S.mine.length)out.push(`${S.mine.length} ${S.mine.length===1?"document is":"documents are"} waiting on you${ml?`, <b style="color:var(--red)">${ml} past due</b>`:""}: ${nm(S.mine)}.`);

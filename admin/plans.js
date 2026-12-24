@@ -50,6 +50,7 @@ window.renderPlans=async function(id){const my=++seq;stopSave();$("#view").inner
  try{await load()}catch(e){$("#view").innerHTML=nav("plans")+`<div class="card">Could not load: ${esc(e.message)}</div>`;wireNav();return}
  if(my!==seq||CURPAGE!=="plans")return;const w=id&&ROWS.find(x=>x.id===+id);w?open(w):list()};
 /* Today: what is waiting on this person */
+window.plansWith=()=>{const L=ROWS.filter(w=>["open","extra","questions","ready"].includes(w.status)&&w.meeting_on<=ymd());return{n:L.length,lines:L.map(w=>`${esc(kid(w))}: ${esc(NOW[w.status][1].charAt(0).toLowerCase()+NOW[w.status][1].slice(1))} ${count(w)}`)}};
 window.plansToday=async function(){try{await load()}catch(e){return null}const L=ROWS.filter(mine),U=unstarted(),late=ROWS.filter(w=>!L.includes(w)&&!DONE(w)&&!SENT(w)&&left(w.due_on)<0);
  if(!L.length&&!U.length&&!(LEAD()&&late.length))return null;const a=(w,t)=>`<a href="#" data-sptoday="${w.id}">${esc(kid(w))}</a>: ${t} ${count(w)}`,x=[];
  L.slice(0,6).forEach(w=>x.push(a(w,esc(step(w)[1])+".")));U.slice(0,3).forEach(u=>x.push(`${esc(u.kid)}: the service plan meeting was ${esc(day(u.on))}. ${LEAD()?"Upload the transcript":"Start the service plan"}. <a href="#" data-spstart="1">Open Service Plans</a>`));
