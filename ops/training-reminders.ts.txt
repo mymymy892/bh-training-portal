@@ -313,7 +313,7 @@ Deno.serve(async (req) => {
       if (recent && recent.length) return json({ ok: true, already: true });
       const name = pr?.full_name || ap.full_name || email, home = pr?.home_label || ap.home_label || "";
       const e2 = (x: string) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
-      const r = await send(key, { from: FROM, to: staffTo, reply_to: [email], subject: "First Aid and CPR request from " + name + (home ? " (" + home + ")" : ""),
+      const r = await send(key, { from: FROM, to: ["hmashburn@benevolenthouse.org"], cc: ["torr@benevolenthouse.org"], reply_to: [email], subject: "First Aid and CPR request from " + name + (home ? " (" + home + ")" : ""),
         html: `<div style="font-family:Arial;font-size:15px;line-height:1.5"><p><b>${e2(name)}</b>${home ? " (" + e2(home) + ")" : ""} would like to complete First Aid and CPR with Benevolent House.</p><p>Email: ${e2(email)}</p><p>Reply to this email to reach them directly. ${isStaff ? "This request is from a Benevolent House staff member." : "The class is $40 per caregiver with Benevolent House's HSI-certified trainers."}</p></div>` });
       if (r) return json({ error: "could not send" }, 502);
       await sb.from("reminder_log").insert({ sent_on: new Date().toISOString().slice(0, 10), kind: "cpr", email, course_code: String(Date.now()), status: "sent" });
