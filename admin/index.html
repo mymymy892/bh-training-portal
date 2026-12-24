@@ -359,11 +359,12 @@ function summary(p){const m=latestBy(p.id);let done=0,due=0,over=0,missing=0;cat
 
 async function all(q){let out=[],i=0;for(;;){const{data,error}=await q().range(i,i+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)return out;i+=1000}}
 async function load(){const c=BHC.client();const since=new Date(Date.now()-120*864e5).toISOString();
- const[p,r,l,a,ap]=await Promise.all([all(()=>c.from("profiles").select("id,email,full_name,home_label,caregiver_type,role,created_at").order("full_name").order("id")),
+ const[p,r,l,a,ap,aw]=await Promise.all([all(()=>c.from("profiles").select("id,email,full_name,home_label,caregiver_type,role,created_at").order("full_name").order("id")),
   all(()=>c.from("completions").select("id,user_id,course_code,course_title,hours,completed_at,score,total,attempt,answers,source,verified_by,acknowledgment,trainer,voided,edits,file_path").order("completed_at",{ascending:false}).order("id")),
   all(()=>c.from("legacy_training").select("id,person_name,home_label,course_code,course_title,completed_on,hours,source,trainer,voided,edits,file_path").order("id")).catch(()=>[]),
   all(()=>c.from("access_log").select("actor,action,target,at").in("action",["sign_in","visit","course_done"]).gte("at",since).order("at",{ascending:false}).order("id",{ascending:false})).catch(()=>[]),
-  c.from("approved_people").select("*").order("home_label")]);
+  c.from("approved_people").select("*").order("home_label"),c.from("applicants").select("home_label,welcome_sent_at")]);
+ AP_WELCOME={};((aw&&aw.data)||[]).forEach(x=>{AP_WELCOME[nm(x.home_label)]=x.welcome_sent_at});
  PEOPLE=p;COMPS=r;LEGACY=l;ACT=a;if(!ap.error)APPROVED=ap.data||[];
  /* earlier records from the BH tracker and Drive: matched to a signed-in person by name, otherwise listed on their own */
  /* matched on the name staff set on the approved list for that sign-in email, the same rule the database uses */
@@ -706,7 +707,7 @@ function renderHomeLogs(home){DN.at("homelogs",home,home+" training logs");const
  $("#view").innerHTML=`<div class="noprint bar"><button class="btn ghost sm" id="back">All people</button><span class="spacer"></span><button class="btn sm" onclick="window.print()">Print</button></div>`+ps.map((p,i)=>`<div style="${i?"page-break-before:always;":""}">${printLog(p)}<div class="screenonly"><h1>${esc(p.full_name)}</h1><p class="lead">${esc(home)} · ${esc(p.caregiver_type||"")} · ${esc(p.email)}</p>${logTable(p)}</div></div>`).join("");
  $("#back").onclick=renderList;document.querySelectorAll("[data-cert],[data-quiz],[data-verify],[data-editc],[data-file],.rowmenu").forEach(b=>b.remove())}
 
-let PERMS=[],APPROVED=[];
+let PERMS=[],APPROVED=[],AP_WELCOME={};
 const PERM_LABELS={view_training:"View all training records",record_trainings:"Record and verify live trainings",manage_families:"Manage approved families",print_records:"Print training logs and certificates",onboarding:"Staff onboarding (checklists and personnel files; never pay or offer letters)",licensing:"Applicant families and licensing (coming)",case_records:"Children and case records (coming)",reports:"Reports and T3C data (coming)",billing:"Billing and payments (coming)",discrepancies:"Discrepancy reports and back pay (coming)"};
 const TYPES=["Foster Caregiver","Kinship Caregiver","Adoptive Parent","Foster and Adoptive Caregiver","Staff","Contracted Provider"];
 const can=p=>PERMS.includes(p);
@@ -780,7 +781,7 @@ function renderToday(){DN.at("today",null,"Today");const H=homesList();const by=
  const tr=can("view_training");const curOk=p=>!["Inactive","Withdrawn","Closed"].includes(standingOfPerson(p));
  const S=tr?PEOPLE.filter(seesPerson).filter(curOk).map(p=>({p,s:summary(p)})):[];const over=S.filter(x=>x.s.over);
  const t3=tr&&APPROVED.length?t3cRows():[];const t3open=t3.filter(r=>!r.done);
- const quiet=!tr?[]:app.filter(x=>{const ids=PEOPLE.filter(p=>x.people.some(a=>a.email===(p.email||"").toLowerCase())).map(p=>p.id);const last=ids.map(id=>activity(id).last).filter(Boolean).sort().pop();return !last||Date.now()-new Date(last)>30*864e5});
+ const quiet=!tr?[]:app.filter(x=>{const ids=PEOPLE.filter(p=>x.people.some(a=>a.email===(p.email||"").toLowerCase())).map(p=>p.id);const last=ids.map(id=>activity(id).last).filter(Boolean).sort().pop();/* Dec 24, 2026 (Ms. Orr): a family that has never signed in counts only from the day its welcome email went out; on hold is never listed */const from=last||AP_WELCOME[nm(x.home)];return !!from&&Date.now()-new Date(from)>30*864e5});
  const noPref=act.filter(x=>!x.prefs&&!x.matched);
  const items=[];const oq=openQs();
  if(oq.length)items.push({k:"Questions",c:"r",h:`<a href="#" data-tgo="qs">${oq.length===1?"1 caregiver question needs":oq.length+" caregiver questions need"} an answer.</a> ${oq.slice(0,3).map(q=>{const p=qPerson(q);return `${esc(p?(p.full_name||p.email):"A caregiver")} (${esc(courseTitle(q.course_code))}): "${esc(q.question.length>90?q.question.slice(0,90)+"…":q.question)}"`}).join("; ")}${oq.length>3?"; and more":""}`});
