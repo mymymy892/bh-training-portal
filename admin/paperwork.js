@@ -74,7 +74,7 @@ function state(w){const t=ymd();const out=[];
  if(unread(w))out.push({k:"read",t:"Case manager reads and confirms",due:w.final_due});else if(w.status==="submitted")out.push({k:"review",t:"Waiting for approval",due:w.final_due});
  if(w.ccr_due&&!w.ccr_on&&w.status!=="cancelled")out.push({k:"ccr",t:"Enter the date it was updated in CLASS",due:null});else if(w.status!=="cancelled"&&needRep(w))out.push({k:"ccr",t:"Upload the home verification report",due:null});/* Dec 20, 2026 (Ms. Orr): a plain to-do, not a late count */
  if((w.status==="approved"||w.status==="on_file")&&!w.provided_on&&(w.kind==="transfer"||(w.kind==="discharge"&&wantsSend(w))))out.push({k:"give",t:w.kind==="discharge"?"Send a copy to "+((w.data||{}).send_to||"the next caregiver"):"Send to the receiving agency",due:w.final_due});
- if((w.status==="approved"||w.status==="on_file")&&!w.provided_on&&w.kind==="admission"&&!kinHome(w))out.push({k:"give",t:"Give to the caregivers and providers",due:w.approved_at?addD(new Date(w.approved_at).toLocaleDateString("en-CA",{timeZone:"America/Chicago"}),5):w.final_due});
+ /* Dec 24, 2026 (Ms. Orr): the admission assessment is kept for the office file, so there is no step to give it out */
  if(w.kind==="plan72"&&!w.provided_on&&w.status!=="cancelled")out.push({k:"given",t:"Enter the date the family was given the child's information",due:null});/* Dec 24, 2026 (Ms. Orr): a plain question, never counted late. Foster homes: 749.1217(1) asks for this date in the record */
  if(w.alert)out.push({k:"alert",t:w.alert,due:null,bad:true});
  out.forEach(o=>{o.late=!!(o.due&&o.due<t);o.today=o.due===t});return out}
