@@ -43,10 +43,10 @@ const notes=r=>[(r.reminders||[]).length?`${r.reminders.length===1?"Reminder":"R
  r.nt?`<b>Note:</b> ${esc(r.nt.body)}`:r.note?`Trackers say: ${esc(r.note)}`:""].filter(Boolean).join("<br>");
 const homeOf=k=>homesList().find(h=>!["Applicant","Closed","Withdrawn"].includes(h.standing)&&hkey(h.home)===k);
 async function loadUp(k){const f=t=>{let q=c().from(t).select("*").order("id",{ascending:false}).limit(1000);return k?q.eq("home_key",k):q};const[u,n]=await Promise.all([f("doc_uploads"),f("doc_notes")]);UPS=u.data||[];NOTES=n.data||[]}
-async function load(){const[r,a,d,s]=await Promise.all([c().from("home_expirations").select("*").is("renewed_by",null).order("expires_on"),c().from("applicants").select("id,home_label,stage"),c().from("home_doc_dates").select("*").order("home").order("pos").order("due"),c().from("family_docs_sync").select("synced_at").maybeSingle(),loadUp()]);if(r.error)throw r.error;LIST=r.data||[];APPS={};(a.data||[]).forEach(x=>APPS[x.id]=x);
+async function load(){const[r,a,d,s]=await Promise.all([c().from("home_expirations").select("*").is("renewed_by",null).order("expires_on"),c().from("applicants").select("id,home_label,stage,welcome_sent_at"),c().from("home_doc_dates").select("*").order("home").order("pos").order("due"),c().from("family_docs_sync").select("synced_at").maybeSingle(),loadUp()]);if(r.error)throw r.error;LIST=r.data||[];APPS={};(a.data||[]).forEach(x=>APPS[x.id]=x);
  DERR=d.error?d.error.message:"";DOCS=d.data||[];SYNC=s.data&&s.data.synced_at;
- window.RN_COUNT=rows().filter(x=>["rev","over","soon","miss","up","trk"].includes(x.s.k)).length}
-function rows(){const A=LIST.map(x=>({app:true,id:x.id,home:x.home_label||(APPS[x.applicant_id]?APPS[x.applicant_id].home_label+" (applicant)":""),item:x.label,due:x.expires_on,state:"dated",reminded_on:x.reminded_at,file_path:x.file_path}));
+ window.RN_COUNT=rows().filter(x=>!x.hold&&["rev","over","soon","miss","up","trk"].includes(x.s.k)).length}
+function rows(){const A=LIST.map(x=>({app:true,hold:!x.home_label&&!!APPS[x.applicant_id]&&!APPS[x.applicant_id].welcome_sent_at,id:x.id,home:x.home_label||(APPS[x.applicant_id]?APPS[x.applicant_id].home_label+" (applicant)":""),item:x.label,due:x.expires_on,state:"dated",reminded_on:x.reminded_at,file_path:x.file_path}));
  const D=DOCS.map(x=>{const h=homeOf(x.home_key);return Object.assign(dress(x),{home:h?h.home:x.home,link:!!h})});
  return A.concat(D).map(x=>Object.assign(x,{s:stat(x)})).sort((a,b)=>a.s.o-b.s.o||String(a.due||"").localeCompare(String(b.due||""))||a.home.localeCompare(b.home))}
 window.rnNeeds=link=>rows().filter(x=>["rev","up"].includes(x.s.k)).map(x=>({k:"docs",since:x.s.k==="rev"?x.up.submitted_at:x.uploaded_on?x.uploaded_on+"T12:00:00":null,html:`${link(x.s.k==="rev"?"doc:"+x.up.id:"rn:",esc(x.home))}: ${esc(x.item)}, ${x.s.k==="rev"?"uploaded and waiting for review":"uploaded, the date still needs updating"}.`}));
@@ -54,7 +54,8 @@ window.loadRnCount=async function(){try{await load()}catch(e){window.CNT_BAD=(wi
 window.renderRenewals=async function(f){DN.at("renewals",null,"Renewals");if(typeof f==="string"){F=f;Q=""}$("#view").innerHTML=nav("renewals")+`<div class="card">Loading…</div>`;wireNav();try{await load()}catch(e){$("#view").innerHTML=nav("renewals")+`<div class="card">Renewals could not load: ${esc(e.message)}</div>`;wireNav();return}draw()};
 const synced=()=>SYNC?`Trackers dates last copied ${esc(new Date(SYNC).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}.`:"";
 function draw(){const all=rows();const d90=plus(90);
- const TABS=[["attn","Needs attention",x=>!["ok","nn"].includes(x.s.k)],["rev","To review",x=>x.s.k==="rev"],["over","Past due",x=>x.s.k==="over"],["miss","No date",x=>x.s.k==="miss"],["d90","Next 90 days",x=>x.due&&x.due>=todayYmd()&&x.due<=d90],["all","Everything",()=>true]];
+ const TABS=[["attn","Needs attention",x=>!x.hold&&!["ok","nn"].includes(x.s.k)],["rev","To review",x=>x.s.k==="rev"],["over","Past due",x=>!x.hold&&x.s.k==="over"],["miss","No date",x=>x.s.k==="miss"],["d90","Next 90 days",x=>!x.hold&&x.due&&x.due>=todayYmd()&&x.due<=d90],["hold","Applicants not invited yet",x=>x.hold],["all","Everything",()=>true]];
+ /* Dec 24, 2026 (Ms. Orr): applicants whose invitation is on hold are listed on their own and left out of the number */
  const q=Q.trim().toLowerCase();const hit=x=>!q||(x.home+" "+x.item).toLowerCase().includes(q);
  /* a search looks through everything, so a family or document is never missed because of the tab */
  const L=q?all.filter(hit):all.filter((TABS.find(t=>t[0]===F)||TABS[0])[2]);
