@@ -93,7 +93,7 @@ function progress(a){const A=ctxOf(a),rows=ITEMS[a.id]||{},t=TODAY(),exp=k=>(EXP
  const all=AP.ITEMS.filter(i=>(!i.when||i.when(A))&&i.kind!=="visit"&&i.key!=="lead_verify"&&(!i.noGate||gateYes(A,"ServiceGate")||AP.kinOnly(A))&&!isNA(a,A,i.key));
  const fam=all.filter(i=>i.kind!=="lead"),bh=all.filter(i=>i.kind==="lead"),fo=fam.filter(i=>!done(i)),bo=bh.filter(i=>!done(i)),ok=k=>(rows[k]||{}).status==="approved";
  const n=all.length,d=n-fo.length-bo.length,pct=n?(d===n?100:Math.min(99,Math.round(d/n*100))):0,rev=stats(a).rev;
- const start=[a.timeline_start,a.created_at].filter(Boolean).map(x=>new Date(x).toLocaleDateString("en-CA",{timeZone:"America/Chicago"})).sort()[0];
+ const start=[a.timeline_start&&String(a.timeline_start).slice(0,10),a.created_at&&new Date(a.created_at).toLocaleDateString("en-CA",{timeZone:"America/Chicago"})].filter(Boolean).sort()[0];
  const where=d===n?"Ready to verify":ok("lead_homestudy")?"Final steps":(rows.lead_homestudy||{}).status==="submitted"||a.homestudy_status?"Home study under way":ok("lead_walk1")&&ok("lead_training")?"Ready for the home study":ok("lead_walk1")||ok("lead_training")?"Walk-through and training":ok("application")?"Documents":"Application";
  const paused=!!(a.paused_until&&a.paused_until>t),held=!a.welcome_sent_at,L=letters(a.id),us=(w,x,o)=>Object.assign({who:w,t:x},o||{});
  let next;
