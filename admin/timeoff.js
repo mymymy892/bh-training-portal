@@ -13,6 +13,7 @@ async function load(){
  Object.values(EMP).forEach(x=>{if(!seen.has(x.email)){seen.add(x.email);STAFF.push({email:x.email,name:x.full_name||x.email})}});
  STAFF.sort((a,b)=>a.name.localeCompare(b.name));
  window.TO_COUNT=ROWS.filter(x=>x.status==="pending").length}
+window.toNeeds=async link=>{await load();return ROWS.filter(x=>x.status==="pending").sort((a,b)=>a.first_day.localeCompare(b.first_day)).map(r=>({k:"to",red:(new Date(r.first_day+"T12:00:00")-Date.now())/864e5<=3,html:`${link("to:",esc(nameOf(r.email)))} asked for ${md(r.first_day)}${r.last_day!==r.first_day?" to "+md(r.last_day):""} off (${esc(TO.KINDS[r.kind]||r.kind)}).`}))};
 const nameOf=em=>(STAFF.find(s=>s.email===em)||{}).name||em;
 window.renderTimeoff=async function(){DN.at("timeoff",null,"Staff Time Off");$("#view").innerHTML=nav("timeoff")+`<div class="card">Loading…</div>`;wireNav();
  try{await load()}catch(x){$("#view").innerHTML=nav("timeoff")+`<div class="card">Time off could not load: ${esc(x.message||x)}</div>`;wireNav();return}draw()};

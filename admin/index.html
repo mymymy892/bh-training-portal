@@ -300,7 +300,8 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.class
 <script src="plans.js?v=20261223e" defer></script>
 <script src="runs.js?v=20261223a" defer></script>
 <script src="visits.js?v=20261223a" defer></script>
-<script src="cpr.js?v=20261223a" defer></script>
+<script src="cpr.js?v=20261223b" defer></script>
+<script src="todo.js?v=20261223a" defer></script>
 <script src="search.js?v=20261223b" defer></script>
 <script src="files.js?v=20261223b" defer></script>
 <script src="finished.js?v=20261221s3" defer></script>
@@ -310,15 +311,15 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.class
 <script src="onboarding.js?v=20261223b" defer></script>
 <script src="../apply/ap-items.js?v=20261222c" defer></script>
 <script src="../apply/ap-q.js" defer></script>
-<script src="applicants.js?v=20261223b" defer></script>
-<script src="childcare.js?v=20261223b" defer></script>
-<script src="help.js?v=20261223b" defer></script>
+<script src="applicants.js?v=20261223c" defer></script>
+<script src="childcare.js?v=20261223c" defer></script>
+<script src="help.js?v=20261223c" defer></script>
 <script src="settings.js?v=20261223b" defer></script>
-<script src="renewals.js?v=20261223b" defer></script>
-<script src="helpers.js?v=20261221c" defer></script>
+<script src="renewals.js?v=20261223c" defer></script>
+<script src="helpers.js?v=20261223a" defer></script>
 <script src="vcerts.js?v=20261223b" defer></script>
 <script src="/timeoff/to-rules.js" defer></script>
-<script src="timeoff.js?v=20261223b" defer></script>
+<script src="timeoff.js?v=20261223c" defer></script>
 <script src="back.js?v=20261223e"></script>
 <script src="/handbook/holidays.js?v=20261223" defer></script>
 <script>
@@ -800,7 +801,7 @@ function renderToday(){DN.at("today",null,"Today");const H=homesList();const by=
  <div id="offLine"></div>
  <div id="glance"></div>
  <div id="finished"></div>
- <div class="card" id="attnCard"><div class="attn-h"><h2 style="margin:0">Needs attention</h2><div class="attn-c">${tr?stat(over.length,over.length===1?"person past due on a training":"people past due on a training","over"):""}${stat(six.length,six.length===1?"home inactive 6 months or more":"homes inactive 6 months or more","Inactive")}</div></div>${items.length?`<ul class="attn">${items.map((i,n)=>[i,n]).sort((a,b)=>(b[0].c==="r")-(a[0].c==="r")||a[1]-b[1]).map(([i])=>`<li${i.c==="r"?' data-red="1"':""}><span class="dot ${i.c}" aria-hidden="true"></span><div>${attnTag(i.k)}${i.h}</div></li>`).join("")}</ul>`:""}<p class="small" id="attnLoad" role="status" style="margin:10px 0 0;color:var(--muted)">Still checking paperwork, service plans and visit notes…</p></div><div id="withCard"></div>`;
+ <div class="card" id="attnCard"><div class="attn-h"><h2 style="margin:0">Needs attention</h2><div class="attn-c">${tr?stat(over.length,over.length===1?"person past due on a training":"people past due on a training","over"):""}${stat(six.length,six.length===1?"home inactive 6 months or more":"homes inactive 6 months or more","Inactive")}</div></div>${items.length?`<ul class="attn">${items.map((i,n)=>[i,n]).sort((a,b)=>(b[0].c==="r")-(a[0].c==="r")||a[1]-b[1]).map(([i])=>`<li${i.c==="r"?' data-red="1"':""}><span class="dot ${i.c}" aria-hidden="true"></span><div>${attnTag(i.k)}${i.h}</div></li>`).join("")}</ul>`:""}<p class="small" id="attnLoad" role="status" style="margin:10px 0 0;color:var(--muted)">Still checking the rest of the list…</p></div><div id="withCard"></div>`;
  $("#view").innerHTML=h;wireNav();if(window.HOL)HOL.show(BHC.client(),"offLine","../handbook/");if(window.renderFinished)window.renderFinished();if(window.renderGlance)window.renderGlance();
  if(area("requests"))BHC.client().from("time_away").select("id,start_at,kind,status").eq("status","pending").then(({data})=>{const L=data||[];if(!L.length)return;const now=Date.now();
   const soon=L.filter(x=>{const d=(new Date(x.start_at)-now)/864e5;return d>=0&&d<=3}).length,late=L.filter(x=>new Date(x.start_at)<now&&x.kind!=="emergency").length;
@@ -818,11 +819,13 @@ function renderToday(){DN.at("today",null,"Today");const H=homesList();const by=
   const li=document.createElement("li");li.id="vnToday";if(r.red)li.dataset.red="1";li.innerHTML=`<span class="dot ${r.red?"r":""}" aria-hidden="true"></span><div>${attnTag("Visit notes")}${r.html}</div>`;attnPlace(u,li)});
  if(window.cprToday)jobs[3]=window.cprToday().then(r=>{if(!r||CURPAGE!=="today"||document.getElementById("cprToday"))return;const cd=document.getElementById("attnCard");if(!cd)return;let u=cd.querySelector("ul.attn");if(!u){u=document.createElement("ul");u.className="attn";cd.appendChild(u)}
   const li=document.createElement("li");li.id="cprToday";if(r.red)li.dataset.red="1";li.innerHTML=`<span class="dot ${r.red?"r":""}" aria-hidden="true"></span><div>${attnTag("First Aid and CPR")}${r.html}</div>`;attnPlace(u,li)});
+ if(window.todoToday)jobs[4]=window.todoToday().then(r=>{if(CURPAGE!=="today"||document.querySelector("[data-todo]"))return;const cd=document.getElementById("attnCard");if(!cd)return;let u=cd.querySelector("ul.attn");if(!u&&r.out.length){u=document.createElement("ul");u.className="attn";cd.appendChild(u)}
+  r.out.slice().reverse().forEach(x=>{const li=document.createElement("li");li.dataset.todo="1";if(x.red)li.dataset.red="1";li.innerHTML=`<span class="dot ${x.red?"r":""}" aria-hidden="true"></span><div>${attnTag(x.tag)}${x.html}</div>`;attnPlace(u,li)});if(r.bad)throw new Error("part of the list did not load")});
  /* the page says it is still looking until every check is back, so an unfinished page never looks like an empty one */
  Promise.allSettled(jobs.filter(Boolean)).then(R=>{if(CURPAGE!=="today")return;const p=document.getElementById("attnLoad"),cd=document.getElementById("attnCard");if(!p||!cd)return;const bad=R.some(x=>x.status==="rejected");if(bad)p.textContent="Something did not load. Refresh the page to try again.";else if(cd.querySelector("ul.attn li"))p.remove();else p.textContent="Nothing needs attention right now.";
   /* leadership: everything the case manager has right now, in one place */
-  const w=document.getElementById("withCard");if(!LEAD()||!w||!area("paperwork"))return;const S=[["First Aid and CPR",window.cprWith&&window.cprWith(),()=>window.renderCpr()],["Visit notes",window.visitsWith&&window.visitsWith(),()=>window.renderVisits()],["Paperwork",window.paperworkWith&&window.paperworkWith(),()=>window.renderPaperwork()],["Service plans",window.plansWith&&window.plansWith(),()=>window.renderPlans()]].filter(x=>x[1]&&x[1].n);if(!S.length)return;
-  w.innerHTML=`<div class="card"><h2 style="margin-top:0">With Haddie right now</h2><p class="small muted" style="margin-top:0">Nothing for you to do. This is so you can see it.</p>${S.map(([t,d],i)=>`<div style="border-top:1px solid var(--line);padding:10px 0"><b>${t} (${d.n})</b> <a href="#" class="small" data-with="${i}" style="margin-left:8px">Open</a>${d.lines.slice(0,8).map(l=>`<div class="small" style="margin-top:4px">${l}</div>`).join("")}${d.lines.length>8?`<div class="small muted" style="margin-top:4px">and ${d.lines.length-8} more</div>`:""}</div>`).join("")}</div>`;
+  const w=document.getElementById("withCard");if(!LEAD()||!w||!area("paperwork"))return;const S=[["First Aid and CPR",window.cprWith&&window.cprWith(),()=>window.renderCpr()],["Visit notes",window.visitsWith&&window.visitsWith(),()=>window.renderVisits()],["Paperwork",window.paperworkWith&&window.paperworkWith(),()=>window.renderPaperwork()],["Service plans",window.plansWith&&window.plansWith(),()=>window.renderPlans()]].concat((window.todoWith?window.todoWith():[]).map(x=>[x[0],x[1],null])).filter(x=>x[1]&&x[1].n);if(!S.length)return;
+  w.innerHTML=`<div class="card"><h2 style="margin-top:0">With Haddie right now</h2><p class="small muted" style="margin-top:0">Nothing for you to do. This is so you can see it.</p>${S.map(([t,d],i)=>`<div style="border-top:1px solid var(--line);padding:10px 0"><b>${t} (${d.n})</b>${S[i][2]?` <a href="#" class="small" data-with="${i}" style="margin-left:8px">Open</a>`:""}${d.lines.slice(0,8).map(l=>`<div class="small" style="margin-top:4px">${l}</div>`).join("")}${d.lines.length>8?`<div class="small muted" style="margin-top:4px">and ${d.lines.length-8} more</div>`:""}</div>`).join("")}</div>`;
   w.querySelectorAll("[data-with]").forEach(a=>a.onclick=e=>{e.preventDefault();S[+a.dataset.with][2]()})});
  {const g=document.getElementById("cs2759Go");if(g)g.onclick=e=>{e.preventDefault();cosign2759()}}
  {const g=document.getElementById("mySignGo");if(g)g.onclick=e=>{e.preventDefault();cosign2759()}}
@@ -1212,7 +1215,7 @@ async function startPreview(){const id=new URLSearchParams(location.search).get(
  PERMS=a&&a.access==="leadership"?PERMS.slice():(a&&a.active&&a.permissions)||[];PREVIEW={name:t.full_name||t.email,me:ME};ME=Object.assign(t,{_email:t.email});
  const NO={message:"Preview only. Nothing was saved."};
  const dead=()=>{const x=new Proxy(function(){},{get(_,k){if(k==="then")return(ok,bad)=>Promise.resolve({data:null,error:NO}).then(ok,bad);return()=>x},apply(){return x}});return x};
- const READ=new Set(["my_permissions","my_legacy_training","staff_questions","visit_view","cpr_view","staff_activity","inactive_reasons","activity_extra","settings_history"]);
+ const READ=new Set(["my_permissions","my_legacy_training","staff_questions","visit_view","cpr_view","class_todo","staff_activity","inactive_reasons","activity_extra","settings_history"]);
  const wrap=(o,bad)=>new Proxy(o,{get(t,k){if(bad.includes(k))return dead;const v=t[k];return typeof v==="function"?v.bind(t):v}});
  const real=BHC.client;BHC.client=()=>{const cl=real();return new Proxy(cl,{get(t,k){
   if(k==="rpc")return(fn,...r)=>fn==="my_role"?Promise.resolve({data:ME.role,error:null}):READ.has(fn)?t.rpc(fn,...r):dead();

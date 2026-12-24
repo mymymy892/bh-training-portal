@@ -41,7 +41,20 @@ async function load(){const[a,i,l,v,vs,ex,na,pl,ag,rq,dc]=await Promise.all([c()
  if(v.error)throw v.error;INVS={};(v.data||[]).forEach(r=>(INVS[r.applicant_id]=INVS[r.applicant_id]||[]).push(r));
  if(a.error)throw a.error;if(i.error)throw i.error;LIST=a.data||[];ITEMS={};(i.data||[]).forEach(r=>{(ITEMS[r.applicant_id]=ITEMS[r.applicant_id]||{})[r.item]=r});LOGS=l.data||[];count()}
 function count(){window.AP_COUNT=LIST.filter(x=>OPENST.includes(x.stage)).reduce((n,x)=>n+stats(x).rev+(stalled(x)?1:0),0)}
-window.loadApCount=async function(){try{await load()}catch(e){}};
+/* Dec 23, 2026 (Ms. Orr): what needs staff, for Needs attention on Today (admin/todo.js) */
+window.apNeeds=link=>{const out=[],T=k=>(AP.ITEMS.find(i=>i.key===k)||{}).title||k,when=t=>{const o=x=>new Date(t).toLocaleString("en-US",Object.assign({timeZone:"America/Chicago"},x)),n=+o({day:"numeric"});return `${o({weekday:"long"})}, ${o({month:"long"})} ${n}${n%100>10&&n%100<14?"th":["th","st","nd","rd"][n%10]||"th"} at ${o({hour:"numeric",minute:"2-digit"})}`};
+ LIST.filter(a=>OPENST.includes(a.stage)).forEach(a=>{const A=ctxOf(a),I=ITEMS[a.id]||{},nm=link("ap:"+a.id,esc(a.home_label));
+  ["bgc","hmbgc"].forEach(k=>{const r=I[k];if(!r||!["submitted","approved"].includes(r.status)||r.bgc_requested_at||(r.data||{}).by_link||isNA(a,A,k))return;const who=k==="hmbgc"?"household members and visitors":"the caregivers";
+   out.push({k:"bgc",since:r.bgc_alerted_at||r.submitted_at,html:(r.data||{}).carried_over?`${nm}: the consent for ${who} came from Binti. Record the background checks if they were already submitted, or submit them now.`:`${nm}: submit the background checks for ${who}.`})});
+  (INVS[a.id]||[]).filter(v=>v.kind==="bgc_person"&&v.status==="completed"&&!v.bgc_requested_at).forEach(v=>out.push({k:"bgc",since:v.completed_at,html:`${nm}: submit the background check for ${esc(v.name)}.`}));
+  const W=Object.values(I).filter(r=>r.status==="submitted"&&!r.item.startsWith("lead_")&&!isNA(a,A,r.item)).sort((x,y)=>new Date(x.submitted_at)-new Date(y.submitted_at));
+  if(W.length)out.push({k:"items",since:W[0].submitted_at,html:`${nm}: ${W.length} ${W.length===1?"item":"items"} to review (${W.slice(0,4).map(r=>esc(T(r.item))).join(", ")}${W.length>4?" and more":""}).`});
+  Object.values(VISITS[a.id]||{}).forEach(v=>{const w=v.kind==="final"?"final walk-through":"walk-through";if(v.status==="family")out.push({k:"walk",since:v.updated_at||v.created_at,html:`${nm}: offered times for the ${w}. Confirm one or offer others.`});else if(v.status==="confirmed"&&new Date(v.confirmed_at)>new Date())out.push({k:"walk",info:true,since:v.confirmed_at,html:`${nm}: ${w} confirmed for ${esc(when(v.confirmed_at))}.`})});
+  (REQS[a.id]||[]).filter(r=>!r.received_on&&r.got_request_on).forEach(r=>{const d=new Date(r.got_request_on+"T12:00:00");d.setDate(d.getDate()+10);const k=d.toLocaleDateString("en-CA");if(k>=new Date().toLocaleDateString("en-CA",{timeZone:"America/Chicago"}))return;const g=(AGS[a.id]||[]).find(x=>x.id===r.agency_id);
+   out.push({k:"agency",since:k+"T12:00:00",html:`${nm}: records from ${esc(g?g.name:"the prior agency")} were due ${esc(d.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}))}. Send a reminder.`})})});return out};
+/* a family whose invitation is still on hold is waiting on us, not stalled */
+window.apStalled=link=>LIST.filter(a=>stalled(a)&&a.welcome_sent_at).map(a=>({k:"stall",html:`${link("ap:"+a.id,esc(a.home_label))}: no progress in ${days(a.last_activity)} days (${esc(AP.stageName(a.stage))}).`}));
+window.loadApCount=async function(){try{await load()}catch(e){window.CNT_BAD=(window.CNT_BAD||0)+1}};
 window.renderApplicants=async function(id){$("#view").innerHTML=nav("applicants")+`<div class="card">Loading…</div>`;wireNav();if(id)OPEN=id;
  try{await load()}catch(e){$("#view").innerHTML=nav("applicants")+`<div class="card">Applicants is not set up yet: ${esc(e.message)}</div>`;wireNav();return}
  OPEN?drawOne(OPEN):drawBoard()};

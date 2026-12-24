@@ -9,7 +9,8 @@ const ST={submitted:["#FFF1C9","#6B4E00","New, to review"],needs_info:["#FBE0E0"
 const pill=s=>{const x=ST[s]||ST.submitted;return `<span class="pill" style="background:${x[0]};color:${x[1]}">${x[2]}</span>`};
 async function load(){const r=await c().from("childcare_requests").select("*").order("submitted_at",{ascending:false}).limit(500);if(r.error)throw r.error;LIST=r.data||[];count()}
 function count(){window.CC_COUNT=LIST.filter(x=>x.status==="submitted").length}
-window.loadCcCount=async function(){try{await load()}catch(e){}};
+window.ccNeeds=link=>LIST.filter(x=>x.status==="submitted").map(r=>({k:"care",since:r.submitted_at,html:`${link("care:",esc(r.home_label))}: ${r.kind==="new"?"new child care request":"day care change"} to review and submit to CCMS.`}));
+window.loadCcCount=async function(){try{await load()}catch(e){window.CNT_BAD=(window.CNT_BAD||0)+1}};
 const label=k=>({f1809:"Form 1809",stubs:"Pay stubs",letter:"Employer letter",self:"Self-employment form"})[(k.match(/childcare-([a-z0-9]+)-/)||[])[1]]||"File";
 window.renderChildcare=async function(){DN.at("childcare",null,"Child Care");$("#view").innerHTML=nav("childcare")+`<div class="card">Loading…</div>`;wireNav();
  try{await load()}catch(e){$("#view").innerHTML=nav("childcare")+`<div class="card">Child care requests are not set up yet: ${esc(e.message)}</div>`;wireNav();return}draw()};
