@@ -36,7 +36,7 @@ key = lambda n: " ".join(sorted(words(n).split()))
 utc = lambda s: dt.datetime.strptime(s, "%Y-%m-%d %H:%M:%S").replace(tzinfo=ZoneInfo("America/New_York")).isoformat() if s else ""  # the forms keep Eastern time
 import icalendar, recurring_ical_events
 cal = icalendar.Calendar.from_ical(get(cfg["calendar"]))
-feed = json.loads(get(API + "visit_feed", {"p_key": cfg["portal_key"]})); P = feed["placements"]; CN = {}
+feed = json.load(open(cfg["feed"])) if cfg.get("feed") else json.loads(get(API + "visit_feed", {"p_key": cfg["portal_key"]})); P = feed["placements"]; CN = {}
 for c in feed["notes"]:
     if c["visit_id"] not in CN or c["draft"] > CN[c["visit_id"]]["draft"]: CN[c["visit_id"]] = c
 notes, signs, apprs = form(NOTE), form(SIGN), form(APPR)
@@ -59,13 +59,17 @@ for s in sorted(apprs, key=lambda s: s["created_at"]):
     if v: yes[v] = "Approve" in A
 byname = {}
 for p in sorted(P, key=lambda p: p["placed"] or ""): byname[key(p["child"])] = p
+def find(child, home, d):  # the full name first; else the same first name in that home on that day (last names are sometimes shortened)
+    if key(child) in byname: return byname[key(child)]
+    f = words(child).split()[:1]; L = [p for p in P if words(p["child"].split(",")[-1]).split()[:1] == f and homes[p["home"]] and words(home).startswith(homes[p["home"]]) and (p["placed"] or "") <= str(d) and (not p["left"] or p["left"] >= str(d))]
+    return L[0] if len(L) == 1 else None
 R, have = {}, set()
 for s in sorted(notes, key=lambda s: s["created_at"]):
     v = str(ans(s, 114) or ""); m = re.match(r"V-(\d{8})-(.+)-[A-Za-z]+$", v)
     if not m or v.startswith(("TEST", "EXAMPLE")) or str(ans(s, 31) or "").upper().startswith("TEST"): continue
     d = dt.datetime.strptime(m[1], "%Y%m%d").date()
     if d < START: continue
-    child = str(ans(s, 31) or "").strip(); p = byname.get(key(child)); home = p["home"] if p else str(ans(s, 33) or "")
+    child = str(ans(s, 31) or "").strip(); p = find(child, str(ans(s, 33) or ""), d); home = p["home"] if p else str(ans(s, 33) or "")
     got = bool(ans(s, 119) and ans(s, 120) and ans(s, 214)); seven = "-7D-" in v; hv = v.rsplit("-", 1)[0]; ev = EV.get((home, d))
     # a visit that moved leaves unused entries behind; only entries still on the calendar count, unless the note was turned in
     if not got and not ev and any(h == home for h, _ in EV): continue
