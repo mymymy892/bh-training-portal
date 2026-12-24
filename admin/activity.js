@@ -141,7 +141,7 @@ function renderActivity(){const D=ACTDATA;const role=id=>{const p=actPerson(id);
  const G0=groupChanges(D.changes),rng=actRangeDates(),GA=G0.map(g=>Object.assign(g,{html:actSentence(g)+reasonHtml(g)+actDetail(g)})).concat(noteChanges(G0,rng.to));const sys=GA.filter(g=>!g.actor).length,G=GA.filter(g=>whoOk(g.actor));
  /* never say nothing changed when part of the log was not kept yet or did not load */
  const oldest=D.changes.length>=2000?+new Date(D.changes[D.changes.length-1].at):0;const quiet=v=>v.t0<oldest?"The changes for this visit did not all load. Choose fewer days to see them.":v.t0<+rng.from?"This visit started before the dates chosen, so earlier changes are not shown.":v.t0<FULL?"Placement checklists, health records, referrals, inventories and time away were not in the log yet, so changes to those would not show.":"";
- const E=D.events.filter(e=>whoOk(e.actor)&&OPEN_EV.concat("alert_ack").includes(e.action)).map(e=>({at:e.at,actor:e.actor,html:evSentence(e)}));
+ const E=D.events.filter(e=>whoOk(e.actor)&&OPEN_EV.concat("alert_ack").includes(e.action)&&!(e.action==="alert_ack"&&/^run:/.test(e.target||""))).map(e=>({at:e.at,actor:e.actor,html:evSentence(e)}));
  const V=visits(D.sessions.filter(s=>whoOk(s.user_id))).sort((a,b)=>b.t0-a.t0);
  const put=(i,k)=>{const t=+new Date(i.at),v=V.find(v=>v.who===i.actor&&t>=v.t0-120000&&t<=v.t1+180000);if(v)v[k].push(i);return !!v};const loose=G.filter(g=>!put(g,"ch"));E.forEach(e=>put(e,"ev"));
  const P={};const pp=id=>P[id]=P[id]||{n:0,sec:0,last:"",ch:0};V.forEach(v=>{const b=pp(v.who);b.n++;b.sec+=v.sec;const l=new Date(v.t1).toISOString();if(l>b.last)b.last=l});G.forEach(g=>{if(!g.actor)return;const b=pp(g.actor),l=new Date(g.at).toISOString();b.ch++;if(l>b.last)b.last=l});
