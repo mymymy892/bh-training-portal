@@ -202,17 +202,17 @@ function inviteMail(v: any, a: any, reminder: boolean) {
   const text = `${hello(v.name)}\n\n${lines.map((l) => l.replace(/<[^>]+>/g, "")).join("\n\n")}\n\nIt takes ${time}: ${link}\n\nIf you have any questions, call us at (214) 774-4871.\n\nThank you,\nBenevolent House`;
   return { subject, html, text };
 }
-// Dec 20, 2026 (Ms. Orr): a background check consent was sent; Ms. Orr and Haddie run the checks right away (applicants-v8.sql)
+// Dec 20, 2026 (Ms. Orr): a background check consent was sent; Haddie runs the checks right away, and Ms. Orr is copied (Dec 23, 2026) (applicants-v8.sql)
 async function bgcAlert(sb: any, key: string, a: any, r: any) {
   const P = (t: string, s = "margin:0 0 16px 0") => `<p style="${s}">${t}</p>`;
   const title = r.item === "hmbgc" ? "Background checks for household members and frequent visitors" : "Background check consent and release of information";
   const names = [...new Set((r.signers || []).map((s: any) => String(s.for || s.name || "").trim()).filter(Boolean))] as string[];
   const li = names.length ? `<ul style="margin:0 0 16px 0;padding-left:20px">${names.map((n) => `<li style="margin:0 0 4px 0">${esc(n)}</li>`).join("")}</ul>` : "";
-  const html = frame("Background checks", P(esc(hello("Ms. Orr and Ms. Mashburn"))) +
+  const html = frame("Background checks", P("Hi Haddie,") +
     P(`<b>${esc(a.home_label)}</b> sent the <b>${esc(title)}</b>. The background checks can be submitted now${names.length ? " for:" : "."}`) + li +
     P("Each person's information prints on its own page. Once they are submitted, open the family on the Applicants page, click <b>Checks submitted</b>, and add the date and the copy of the submission, so the reminders stop.") +
     btn(BOARD, "Open Applicants") + P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
-  const msg: any = { from: FROM, to: [CEO, CMS], subject: STAR + `Background checks ready to run: ${a.home_label}`, html, text: `${a.home_label} sent the ${title}. The background checks can be submitted now${names.length ? " for: " + names.join(", ") : ""}.\n\n${BOARD}` };
+  const msg: any = { from: FROM, to: [CMS], cc: [CEO], subject: STAR_H + `Background checks ready to run: ${a.home_label}`, html, text: `${a.home_label} sent the ${title}. The background checks can be submitted now${names.length ? " for: " + names.join(", ") : ""}.\n\n${BOARD}` };
   const res = await sendMail(sb, key, msg, "applicant-bgc-ready", "applicant:" + a.id + ":" + r.item);
   if (res.ok) await sb.from("applicant_items").update({ bgc_alerted_at: new Date().toISOString() }).eq("applicant_id", a.id).eq("item", r.item);
   return res.ok;
@@ -269,11 +269,11 @@ async function releasePdf(family: string, address: string, signers: any[]) {
 // ---------- a person's own background check consent, sent from their private link ----------
 async function personAlert(sb: any, key: string, a: any, v: any) {
   const P = (t: string, s = "margin:0 0 16px 0") => `<p style="${s}">${t}</p>`;
-  const html = frame("Background checks", P(esc(hello("Ms. Orr and Ms. Mashburn"))) +
+  const html = frame("Background checks", P("Hi Haddie,") +
     P(`<b>${esc(v.name)}</b> (${esc(String(v.relation || "").toLowerCase())}) signed their background check form for <b>${esc(a.home_label)}</b>. The background check can be submitted now.`) +
     P((v.home ? "Open the home on the Families page" : "Open the family on the Applicants page") + " to see the signed form and the copies of their ID and Social Security card. Once the check is submitted, click <b>Checks submitted</b> by their name and add the date and the copy of the submission, so the reminders stop.") +
     btn(v.home ? HOMES : BOARD, v.home ? "Open Families" : "Open Applicants") + P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
-  const msg: any = { from: FROM, to: [CEO, CMS], subject: STAR + `Background check ready to run: ${v.name}, ${a.home_label}`, html, text: `${v.name} signed their background check form for ${a.home_label}. The background check can be submitted now.\n\n${v.home ? HOMES : BOARD}` };
+  const msg: any = { from: FROM, to: [CMS], cc: [CEO], subject: STAR_H + `Background check ready to run: ${v.name}, ${a.home_label}`, html, text: `${v.name} signed their background check form for ${a.home_label}. The background check can be submitted now.\n\n${v.home ? HOMES : BOARD}` };
   const res = await sendMail(sb, key, msg, v.home ? "home-bgc-ready" : "applicant-bgc-ready", v.home ? "home:" + a.home_label : "applicant:" + a.id + ":person");
   if (res.ok) await sb.from(v.home ? "home_people" : "applicant_invites").update({ bgc_alerted_at: new Date().toISOString() }).eq("id", v.id);
   return res.ok;
