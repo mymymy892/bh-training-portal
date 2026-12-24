@@ -55,26 +55,50 @@ async function once(sb: any, w: any, k: string, send: () => Promise<string>) {
   if (bad) { const n = { ...w.notified }; delete n[k]; w.notified = n; await sb.from("service_plans").update({ notified: n }).eq("id", w.id); return 0; }
   return 1;
 }
+// Dec 23, 2026 (Ms. Orr): one email for several children. Each plan is claimed first; if the email fails, every claim is given back.
+async function together(sb: any, rows: any[], send: (L: any[]) => Promise<string>) {
+  const L: any[] = [];
+  for (const r of rows) { if (r.w.notified && r.w.notified[r.k]) continue; const { data } = await sb.from("service_plans").update({ notified: { ...(r.w.notified || {}), [r.k]: new Date().toISOString() } }).eq("id", r.w.id).is("notified->>" + r.k, null).select("notified"); if (data && data.length) { r.w.notified = data[0].notified; L.push(r); } }
+  if (!L.length) return 0; const bad = await send(L); if (!bad) return 1;
+  for (const r of L) { const n = { ...r.w.notified }; delete n[r.k]; r.w.notified = n; await sb.from("service_plans").update({ notified: n }).eq("id", r.w.id); } return 0;
+}
+const names = (L: any[]) => { const n = L.map((r) => r.kid); return n.length < 2 ? n[0] || "" : n.slice(0, -1).join(", ") + (n.length > 2 ? "," : "") + " and " + n[n.length - 1]; };
+const buttons = (L: any[], t: (r: any) => string) => L.map((r) => button(PORTAL + "admin/?plan=" + r.w.id, t(r))).join("");
+// The case manager hears once when her page is ready: the portal has filled in what it knows (or 12 hours have passed), the meeting is over, and she has not started.
+async function starts(sb: any, key: string) {
+  const h = hour(), day = ymd(); if (h < 7 || h > 19) return 0;
+  const { data: W } = await sb.from("service_plans").select("id,placement_id,meeting_on,due_on,notified,data,pre_at,created_at").eq("status", "open").is("submitted_at", null).lte("meeting_on", day);
+  const go = (W || []).filter((w: any) => !w.notified?.start && !Object.keys(w.data || {}).length && (w.meeting_on < day || h >= 15) && (w.pre_at || Date.now() - new Date(w.created_at).getTime() > 12 * 36e5)); if (!go.length) return 0;
+  const { data: P } = await sb.from("placements").select("id,child_name").in("id", go.map((w: any) => w.placement_id));
+  const rows = go.map((w: any) => ({ w, k: "start", kid: short((P || []).find((x: any) => x.id === w.placement_id)?.child_name) })).sort((a: any, b: any) => a.w.due_on.localeCompare(b.w.due_on));
+  return together(sb, rows, (L) => { const one = L.length === 1, same = L.every((r) => r.w.due_on === L[0].w.due_on), due = long(L[0].w.due_on);
+    return mail(sb, key, [CM], one ? `${L[0].kid}'s service plan is ready for you, due ${due}` : `${L.length} service plans are ready for you, ${same ? "due " + due : "the first due " + due}`,
+      `<p>Hi Haddie,</p><p>The service plan ${one ? "page" : "pages"} for ${esc(names(L))} ${one ? "is" : "are"} ready. We filled in what we already know. Please check it, add what happened at the meeting, and click "Send to be written."</p><p>${same ? `The team should have ${one ? "the plan" : L.length === 2 ? "both plans" : "all " + L.length + " plans"} by <b>${due}</b>.` : `The team should have ${L.map((r) => `${esc(r.kid)}'s plan by <b>${long(r.w.due_on)}</b>`).join(", ")}.`} ${one ? "It still needs" : "They still need"} to be written and approved first, so the sooner your ${one ? "page is" : "pages are"} in, the better.</p><p>Nothing goes to the team until you click Send, and your work saves as you go.</p>${buttons(L, (r) => `Open ${r.kid}'s page`)}`, "plan:" + L.map((r) => r.w.id).join(","), [LEAD], LEAD); });
+}
 const dueLine = (w: any) => { const n = left(w.due_on); return n > 1 ? `The team should have it by <b>${long(w.due_on)}</b>, ${n} days from now.` : n === 1 ? "The team should have it by <b>tomorrow</b>." : n === 0 ? "The team should have it <b>today</b>." : `The team should have had it by <b>${long(w.due_on)}</b>.`; };
 async function notices(sb: any, key: string, only: number | null, daily: boolean) {
   let q = sb.from("service_plans").select("id,placement_id,kind,meeting_on,due_on,status,rev,notified,submitted_at,tr_state,sent_at").not("status", "in", "(done,cancelled)"); if (only) q = q.eq("id", only);
   const { data: W } = await q; if (!W || !W.length) return 0;
-  const { data: P } = await sb.from("placements").select("id,child_name,home_label").in("id", W.map((w: any) => w.placement_id)); let n = 0; const day = ymd(), dk = day.replace(/-/g, "");
+  const { data: P } = await sb.from("placements").select("id,child_name,home_label").in("id", W.map((w: any) => w.placement_id)); let n = 0; const late: any[] = [], day = ymd(), dk = day.replace(/-/g, "");
   for (const w of W) {
     const p = (P || []).find((x: any) => x.id === w.placement_id) || {}, kid = short(p.child_name), url = PORTAL + "admin/?plan=" + w.id, t = `service plan for ${esc(kid)}`, ref = "plan:" + w.id;
     const lead = (k: string, s: string, h: string, b: string) => once(sb, w, k, () => mail(sb, key, [LEAD], s, `<p>${hello()}, Ms. Orr,</p>${h}${button(url, b)}`, ref));
-    const cm = (k: string, s: string, h: string, b: string, cc: string[] = []) => once(sb, w, k, () => mail(sb, key, [CM], s, `<p>${hello()}, Haddie,</p>${h}${button(url, b)}`, ref, cc, LEAD));
+    const cm = (k: string, s: string, h: string, b: string, cc: string[] = []) => once(sb, w, k, () => mail(sb, key, [CM], s, `<p>Hi Haddie,</p>${h}${button(url, b)}`, ref, cc, LEAD));
     const again = daily ? "_" + dk : "";
     if (w.status === "transcript" && (!w.notified?.transcript || daily)) n += await lead("transcript" + (w.notified?.transcript ? again : ""), `Is there a transcript for ${kid}'s service plan?`, `<p>Haddie finished her page for the ${t}. The meeting was ${long(w.meeting_on)}.</p><p>Please upload the transcript, or say there is not one. The plan is written after that. ${dueLine(w)}</p>`, "Answer about the transcript");
     if (w.status === "review") { const k = "review" + w.rev; n += await lead(w.notified?.[k] && daily ? k + again : k, `Ready to read: ${kid}'s service plan`, `<p>The ${t} is written and ready for you to read. Nothing goes to the team until you approve it and Haddie sends it.</p><p>${dueLine(w)}</p>`, "Read the plan"); }
-    if (w.status === "extra" || w.status === "questions") n += await cm(w.status + w.rev, `A few questions for ${kid}'s service plan`, `<p>${w.status === "extra" ? "There is no transcript for this meeting, so a few more answers are needed" : "A few facts are needed to finish the plan"}. They are at the top of your page for the ${t}.</p><p>${dueLine(w)}</p>`, "Answer the questions");
+    if (w.status === "extra" || w.status === "questions") n += await cm(w.status + w.rev, `A few questions for ${kid}'s service plan`, `<p>${w.status === "extra" ? "A few more details are needed to write the plan" : "A few facts are needed to finish the plan"}. They are at the top of your page for the ${t}.</p><p>${dueLine(w)}</p>`, "Answer the questions");
     if (w.status === "ready") n += await cm("ready" + w.rev, `Ready to send: ${kid}'s service plan`, `<p>Ms. Orr approved the ${t}. Please choose who should get it, check the email addresses, and send it.</p><p>${dueLine(w)}</p>`, "Send the plan");
-    if (daily && ["open", "extra", "questions", "ready"].includes(w.status) && w.meeting_on < day) { const d = left(w.due_on); if (d <= 2) n += await cm("count_" + dk, `${d < 0 ? "Past due" : d === 0 ? "Due today" : d === 1 ? "Due tomorrow" : "Due in 2 days"}: ${kid}'s service plan has not been sent`, `<p>The ${t} still needs to go to the team. ${dueLine(w)}</p><p>Next step: ${w.status === "ready" ? "choose who gets it and send it" : "finish your page"}.</p>`, "Open the plan", d < 0 ? [LEAD] : []); }
+    if (daily && ["open", "extra", "questions", "ready"].includes(w.status) && w.meeting_on < day && left(w.due_on) <= 2) late.push({ w, k: "count_" + dk, kid });
     if (w.status === "out") {
       const { data: S } = await sb.from("service_plan_people").select("id,signed_at").eq("plan_id", w.id).not("sent_at", "is", null);
       if (S && S.length && S.every((x: any) => x.signed_at)) n += await lead("allsigned" + S.length, `Everyone has signed ${kid}'s service plan`, `<p>Everyone on the team has signed the ${t}. When you are ready, one click adds your signature and Haddie's.</p>`, "Add our signatures");
     }
   }
+  // the countdown: one email a day for every plan that is close to due or past due
+  late.sort((a, b) => a.w.due_on.localeCompare(b.w.due_on));
+  if (late.length) n += await together(sb, late, (L) => { const d = left(L[0].w.due_on), one = L.length === 1, when = d < 0 ? "Past due" : d === 0 ? "Due today" : d === 1 ? "Due tomorrow" : "Due in 2 days";
+    return mail(sb, key, [CM], `${when}: ${one ? L[0].kid + "'s service plan has" : L.length + " service plans have"} not been sent`, `<p>Hi Haddie,</p>${L.map((r) => `<p>The service plan for <b>${esc(r.kid)}</b> still needs to go to the team. ${dueLine(r.w)} Next step: ${r.w.status === "ready" ? "choose who gets it and send it" : "finish your page, so it can be written and approved"}.</p>`).join("")}${buttons(L, (r) => `Open ${r.kid}'s plan`)}`, "plan:" + L.map((r) => r.w.id).join(","), d < 0 ? [LEAD] : [], LEAD); });
   return n;
 }
 Deno.serve(async (req) => {
@@ -84,7 +108,7 @@ Deno.serve(async (req) => {
   if (!admin) { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); admin = k.default || Object.values(k)[0] as string || ""; } catch (_) { /* none */ } }
   const sb = createClient(url, admin, { auth: { persistSession: false } }), a = String(b.action || ""), now = () => new Date().toISOString(), store = sb.storage.from("service-plans");
   try {
-    if (a === "daily") return json({ sent: await notices(sb, key, null, hour() >= 7 && hour() <= 11) });
+    if (a === "daily") { const s0 = await starts(sb, key); return json({ sent: s0 + await notices(sb, key, null, hour() >= 7 && hour() <= 11) }); }
     // ---------- the private signing page ----------
     if (a === "sign_get" || a === "sign_do") {
       const t = String(b.token || ""); if (!UUID.test(t)) return json({ error: "link" }, 404);
@@ -134,7 +158,7 @@ Deno.serve(async (req) => {
     // ---------- the scheduled writer ----------
     const { data: good } = await sb.rpc("pw_key_ok", { p_key: req.headers.get("x-pw-key") || "" }); if (good !== true) return json({ error: "not allowed" }, 403);
     const id = Number(b.id), one = async () => { const { data } = await sb.from("service_plans").select("*").eq("id", id).maybeSingle(); return data; };
-    if (a === "queue") { const { data: W } = await sb.from("service_plans").select("id,placement_id,cycle,kind,meeting_on,due_on,status,rev,pre_at,filed_at,review_note").not("status", "in", "(cancelled)").order("due_on"), { data: P } = await sb.from("placements").select("id,child_name,home_label").in("id", (W || []).map((w: any) => w.placement_id));
+    if (a === "queue") { try { await starts(sb, key); } catch (_) { /* the plans matter more */ } const { data: W } = await sb.from("service_plans").select("id,placement_id,cycle,kind,meeting_on,due_on,status,rev,pre_at,filed_at,review_note").not("status", "in", "(cancelled)").order("due_on"), { data: P } = await sb.from("placements").select("id,child_name,home_label").in("id", (W || []).map((w: any) => w.placement_id));
       const s = (w: any) => ({ id: w.id, rev: w.rev, kind: w.kind, meeting_on: w.meeting_on, due_on: w.due_on, review_note: w.review_note, child: P?.find((p: any) => p.id === w.placement_id)?.child_name, home: P?.find((p: any) => p.id === w.placement_id)?.home_label });
       return json({ today: ymd(), prefill: (W || []).filter((w: any) => w.status === "open" && !w.pre_at).map(s), write: (W || []).filter((w: any) => w.status === "writing").map(s), sign: (W || []).filter((w: any) => w.status === "signing").map(s), file: (W || []).filter((w: any) => w.status === "done" && !w.filed_at).map(s) }); }
     const w = await one(); if (!w) return json({ error: "not found" }, 404);
