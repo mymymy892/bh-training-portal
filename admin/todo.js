@@ -28,6 +28,7 @@ window.todoToday=async function(){await load();const out=[];
  if(!LEAD())groups(ITEMS).forEach(([k,L])=>out.push({tag:K[k][0],red:L.some(late),html:L.slice(0,MAX).map(x=>row(x,true)).join("")+(L.length>MAX?`<div class="small muted" style="margin-top:6px">and ${L.length-MAX} more</div>`:"")}));
  else{groups(ITEMS.filter(late)).forEach(([k,L])=>out.push({tag:K[k][0],red:true,html:`<b style="color:var(--red)">Past due with Haddie:</b>`+L.slice(0,MAX).map(x=>row(x)).join("")+(L.length>MAX?`<div class="small muted" style="margin-top:6px">and ${L.length-MAX} more</div>`:"")}));
   [["Staff time off","to"],["Stalled applications","stall"]].forEach(([t,k])=>{const L=MINE.filter(x=>x.k===k);if(L.length)out.push({tag:t,red:!!L.find(x=>x.red),html:L.slice(0,MAX).map(x=>`<div style="margin-top:6px">${x.html}</div>`).join("")+(L.length>MAX?`<div class="small muted" style="margin-top:6px">and ${L.length-MAX} more</div>`:"")})})}
+ if(own("applicants")&&window.apNew){const N=window.apNew(link);if(N.length)out.unshift({tag:N.length===1?"New applicant":"New applicants",red:false,html:N.map(x=>`<div data-newrow style="margin-top:6px">${x}</div>`).join("")})}
  return{out,bad:bad.length}};
 /* the "With Haddie right now" card */
 window.todoWith=()=>groups(ITEMS).map(([k,L])=>[K[k][0],{n:L.length,lines:L.map(x=>x.html+(late(x)?` <span class="pill over">${x.k==="agency"?"past due":waited(x.since)+" business days"}</span>`:""))}]);

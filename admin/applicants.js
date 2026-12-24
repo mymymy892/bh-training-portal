@@ -4,13 +4,15 @@
    Private numbers never come into this page: they live only inside the signed PDFs in the private bucket. */
 (function(){
 let LIST=[],ITEMS={},INVS={},VISITS={},EXPS={},LOGS=[],NAS={},PPL={},AGS={},REQS={},DOCS={},KIND={},OPEN=null,ADD=false,Q="",SHOWCLOSED=false,TILE="";
+let NEWSEEN=new Set(),VIEW="all";
+const letters=id=>{const r=(ITEMS[id]||{}).lead_bgc;if(!r||!(r.files||[]).length)return null;const m=/Still needed: (.*?\.)(?: Filed|$)/.exec((r.data||{}).notes||"");return{need:m?m[1]:""}};
 const c=()=>BHC.client();
 const fmt=t=>t?new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"";
 const addD=(d,n)=>{if(!d)return null;const x=new Date(String(d).slice(0,10)+"T12:00:00");x.setDate(x.getDate()+n);return x.toISOString()};
 const days=t=>Math.floor((Date.now()-new Date(t).getTime())/86400000);
 const STALL=14;
 const OPENST=AP.OPEN_STAGES;
-const stalled=a=>OPENST.includes(a.stage)&&days(a.last_activity)>=STALL;
+const stalled=a=>OPENST.includes(a.stage)&&!!a.welcome_sent_at&&!(a.paused_until&&a.paused_until>TODAY())&&days(a.last_activity)>=STALL;/* Dec 24, 2026: a family on hold or paused is not stalled */
 function invSt(a,it,A){if(((ITEMS[a.id]||{})[it.key]||{}).status==="approved")return "approved";const V=(INVS[a.id]||[]).filter(v=>v.kind===it.sub&&v.status!=="cancelled");
  if(it.sub==="reference"){const c=x=>V.filter(v=>v.related===x&&v.status==="completed").length;return c("family")>=1&&c("community")>=2?"approved":V.length?"waiting":"todo"}
  const P=it.sub==="household"?AP.hhPeople(A):AP.adultKids(A);const has=p=>V.find(v=>v.name.toLowerCase()===p.name.toLowerCase());
@@ -39,13 +41,15 @@ async function load(){const[a,i,l,v,vs,ex,na,pl,ag,rq,dc]=await Promise.all([c()
  const by=x=>{const o={};((x&&x.data)||[]).forEach(r=>(o[r.applicant_id]=o[r.applicant_id]||[]).push(r));return o};NAS=by(na);PPL=by(pl);AGS=by(ag);REQS=by(rq);DOCS=by(dc);
  VISITS={};(vs.data||[]).forEach(r=>{(VISITS[r.applicant_id]=VISITS[r.applicant_id]||{})[r.kind]=r});EXPS={};(ex.data||[]).forEach(r=>(EXPS[r.applicant_id]=EXPS[r.applicant_id]||[]).push(r));
  if(v.error)throw v.error;INVS={};(v.data||[]).forEach(r=>(INVS[r.applicant_id]=INVS[r.applicant_id]||[]).push(r));
+ try{const s=await BHC.session(),me=s&&s.user&&s.user.id;if(me){const k=await c().from("access_log").select("target").eq("actor",me).eq("action","alert_ack").like("target","newap:%").limit(500);NEWSEEN=new Set((k.data||[]).map(x=>x.target))}}catch(e){}
  if(a.error)throw a.error;if(i.error)throw i.error;LIST=a.data||[];ITEMS={};(i.data||[]).forEach(r=>{(ITEMS[r.applicant_id]=ITEMS[r.applicant_id]||{})[r.item]=r});LOGS=l.data||[];count()}
 function count(){window.AP_COUNT=LIST.filter(x=>OPENST.includes(x.stage)).reduce((n,x)=>n+stats(x).rev+(stalled(x)?1:0),0)}
 /* Dec 23, 2026 (Ms. Orr): what needs staff, for Needs attention on Today (admin/todo.js) */
 window.apNeeds=link=>{const out=[],T=k=>(AP.ITEMS.find(i=>i.key===k)||{}).title||k,when=t=>{const o=x=>new Date(t).toLocaleString("en-US",Object.assign({timeZone:"America/Chicago"},x)),n=+o({day:"numeric"});return `${o({weekday:"long"})}, ${o({month:"long"})} ${n}${n%100>10&&n%100<14?"th":["th","st","nd","rd"][n%10]||"th"} at ${o({hour:"numeric",minute:"2-digit"})}`};
  LIST.filter(a=>OPENST.includes(a.stage)).forEach(a=>{const A=ctxOf(a),I=ITEMS[a.id]||{},nm=link("ap:"+a.id,esc(a.home_label));
   ["bgc","hmbgc"].forEach(k=>{const r=I[k];if(!r||!["submitted","approved"].includes(r.status)||r.bgc_requested_at||(r.data||{}).by_link||isNA(a,A,k))return;const who=k==="hmbgc"?"household members and visitors":"the caregivers";
-   out.push({k:"bgc",since:r.bgc_alerted_at||r.submitted_at,html:(r.data||{}).carried_over?`${nm}: the consent for ${who} came from Binti. Record the background checks if they were already submitted, or submit them now.`:`${nm}: submit the background checks for ${who}.`})});
+   const L9=k==="bgc"?letters(a.id):null;if(L9&&!L9.need)return;
+   out.push({k:"bgc",since:r.bgc_alerted_at||r.submitted_at,html:L9?`${nm}: some State letters are on file. Still needed: ${esc(L9.need)}`:(r.data||{}).carried_over?`${nm}: the consent for ${who} came from Binti. Record the background checks if they were already submitted, or submit them now.`:`${nm}: submit the background checks for ${who}.`})});
   (INVS[a.id]||[]).filter(v=>v.kind==="bgc_person"&&v.status==="completed"&&!v.bgc_requested_at).forEach(v=>out.push({k:"bgc",since:v.completed_at,html:`${nm}: submit the background check for ${esc(v.name)}.`}));
   const W=Object.values(I).filter(r=>r.status==="submitted"&&!r.item.startsWith("lead_")&&!isNA(a,A,r.item)).sort((x,y)=>new Date(x.submitted_at)-new Date(y.submitted_at));
   if(W.length)out.push({k:"items",since:W[0].submitted_at,html:`${nm}: ${W.length} ${W.length===1?"item":"items"} to review (${W.slice(0,4).map(r=>esc(T(r.item))).join(", ")}${W.length>4?" and more":""}).`});
@@ -54,6 +58,11 @@ window.apNeeds=link=>{const out=[],T=k=>(AP.ITEMS.find(i=>i.key===k)||{}).title|
    out.push({k:"agency",since:k+"T12:00:00",html:`${nm}: records from ${esc(g?g.name:"the prior agency")} were due ${esc(d.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}))}. Send a reminder.`})})});return out};
 /* a family whose invitation is still on hold is waiting on us, not stalled */
 window.apStalled=link=>LIST.filter(a=>stalled(a)&&a.welcome_sent_at).map(a=>({k:"stall",html:`${link("ap:"+a.id,esc(a.home_label))}: no progress in ${days(a.last_activity)} days (${esc(AP.stageName(a.stage))}).`}));
+/* Dec 24, 2026 (Ms. Orr): each new applicant shows on Today until she or Haddie selects Got it. Families moved from Binti are not new. */
+const isNew=a=>OPENST.includes(a.stage)&&!/^\s*binti\s*$/i.test(a.source||"")&&days(a.created_at)<30&&!NEWSEEN.has("newap:"+a.id);
+window.apNew=link=>LIST.filter(isNew).map(a=>`${link("ap:"+a.id,esc(a.home_label))}: ${esc(typeOfFam(a,ctxOf(a)))}, started ${fmt(a.created_at)}${a.welcome_sent_at?"":" (welcome email not sent yet)"}. <button type="button" class="btn ghost sm" data-newap="${a.id}" aria-label="Got it, ${esc(a.home_label)}">Got it</button>`);
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-newap]");if(!b)return;e.preventDefault();e.stopPropagation();b.disabled=true;let error=null;try{const s=await BHC.session();if(!s)throw new Error("Not signed in");error=(await c().from("access_log").insert({actor:s.user.id,action:"alert_ack",target:"newap:"+b.dataset.newap})).error}catch(x){error=x}
+ if(error){b.disabled=false;toast("Could not save. Please try again.");return}NEWSEEN.add("newap:"+b.dataset.newap);const d=b.closest("[data-newrow]");if(d)d.remove();else b.remove();toast("Got it")});
 window.loadApCount=async function(){try{await load()}catch(e){window.CNT_BAD=(window.CNT_BAD||0)+1}};
 window.renderApplicants=async function(id){$("#view").innerHTML=nav("applicants")+`<div class="card">Loading…</div>`;wireNav();if(id)OPEN=id;
  try{await load()}catch(e){$("#view").innerHTML=nav("applicants")+`<div class="card">Applicants is not set up yet: ${esc(e.message)}</div>`;wireNav();return}
@@ -61,7 +70,7 @@ window.renderApplicants=async function(id){$("#view").innerHTML=nav("applicants"
 
 /* Dec 20, 2026 (Ms. Orr): the numbers at the top open the list behind them, so anyone can see what needs reviewing. */
 /* Dec 20, 2026 (Ms. Orr): background checks are requested as soon as a family sends a consent */
-function bgcBox(){const L=[];LIST.filter(a=>OPENST.includes(a.stage)).forEach(a=>["bgc","hmbgc"].forEach(k=>{const r=(ITEMS[a.id]||{})[k];if(r&&["submitted","approved"].includes(r.status)&&!r.bgc_requested_at&&!(r.data||{}).by_link&&!isNA(a,ctxOf(a),k))L.push([a,k,r])}));
+function bgcBox(){const L=[];LIST.filter(a=>OPENST.includes(a.stage)).forEach(a=>["bgc","hmbgc"].forEach(k=>{const r=(ITEMS[a.id]||{})[k];if(r&&["submitted","approved"].includes(r.status)&&!r.bgc_requested_at&&!(r.data||{}).by_link&&!isNA(a,ctxOf(a),k)&&!(k==="bgc"&&letters(a.id)))L.push([a,k,r])}));
  LIST.filter(a=>OPENST.includes(a.stage)).forEach(a=>(INVS[a.id]||[]).filter(v=>v.kind==="bgc_person"&&v.status==="completed"&&!v.bgc_requested_at).forEach(v=>L.push([a,"person",{submitted_at:v.completed_at,name:v.name}])));
  if(!L.length)return"";return `<div class="card" style="border-left:4px solid var(--amber,#C9A227);margin:0 0 14px"><h2 style="margin:0 0 6px;font-size:1.1rem">Background checks to submit (${L.length})</h2><ul style="margin:0;padding-left:18px">${L.map(([a,k,r])=>`<li style="margin:4px 0"><a href="#" data-ap="${a.id}">${esc(a.home_label)}</a>: ${k==="person"?esc(r.name):k==="hmbgc"?"household members and visitors":"caregivers"}, sent ${fmt(r.submitted_at)}</li>`).join("")}</ul><p class="small muted" style="margin:6px 0 0">Open the family and click Checks submitted, then add the date and upload the copy of the submission. Not requested after one business day, it goes in Haddie's morning email; after two, Ms. Orr's.</p></div>`}
 function tileList(){if(!TILE)return"";const open=LIST.filter(a=>OPENST.includes(a.stage));const T=k=>(AP.ITEMS.find(i=>i.key===k)||{}).title||k;
@@ -74,31 +83,59 @@ function tileList(){if(!TILE)return"";const open=LIST.filter(a=>OPENST.includes(
  return `<div class="card" style="margin:-4px 0 16px"><h3 style="margin-top:0">${title}</h3>${rows.length?`<div class="tscroll"><table class="hometable"><tbody>${rows.map(([a,t])=>`<tr><td style="width:32%"><a href="#" data-ap="${a.id}"><b>${esc(a.home_label)}</b></a></td><td>${t}</td></tr>`).join("")}</tbody></table></div><p class="small muted" style="margin:6px 0 0">Select a family to open it.</p>`:`<p class="small muted" style="margin:0">${empty}</p>`}</div>`}
 /* ---------- the board ---------- */
 window.applicantsAt=id=>{OPEN=id;return window.renderApplicants()};
+/* Dec 24, 2026 (Ms. Orr, with three reviewers): one list in priority order in place of the six columns.
+   Percent counts every step to verification: the family's forms and documents AND Benevolent House's own steps. Only approved items count. */
+const aonly=(a,A)=>{const t=A.M.hhCareType;return Array.isArray(t)&&t.length?t.length===1&&/^Adoption only/i.test(t[0]):a.interest==="Adoption only"};
+const isKin=(a,A)=>kinOf(a,A)||a.interest==="Kinship care";
+const typeOfFam=(a,A)=>isKin(a,A)?"Kinship":aonly(a,A)?"Adoption only":a.adoption_motivated?"Foster to adopt":"Foster";
+function progress(a){const A=ctxOf(a),rows=ITEMS[a.id]||{},t=TODAY(),exp=k=>(EXPS[a.id]||[]).some(e=>e.item===k&&e.expires_on<t);
+ const done=i=>i.kind==="invites"?invSt(a,i,A)==="approved":(rows[i.key]||{}).status==="approved"&&!(i.kind!=="lead"&&exp(i.key));
+ const all=AP.ITEMS.filter(i=>(!i.when||i.when(A))&&i.kind!=="visit"&&i.key!=="lead_verify"&&(!i.noGate||gateYes(A,"ServiceGate")||AP.kinOnly(A))&&!isNA(a,A,i.key));
+ const fam=all.filter(i=>i.kind!=="lead"),bh=all.filter(i=>i.kind==="lead"),fo=fam.filter(i=>!done(i)),bo=bh.filter(i=>!done(i)),ok=k=>(rows[k]||{}).status==="approved";
+ const n=all.length,d=n-fo.length-bo.length,pct=n?(d===n?100:Math.min(99,Math.round(d/n*100))):0,rev=stats(a).rev;
+ const start=[a.timeline_start,a.created_at].filter(Boolean).map(x=>new Date(x).toLocaleDateString("en-CA",{timeZone:"America/Chicago"})).sort()[0];
+ const where=d===n?"Ready to verify":ok("lead_homestudy")?"Final steps":(rows.lead_homestudy||{}).status==="submitted"||a.homestudy_status?"Home study under way":ok("lead_walk1")&&ok("lead_training")?"Ready for the home study":ok("lead_walk1")||ok("lead_training")?"Walk-through and training":ok("application")?"Documents":"Application";
+ const paused=!!(a.paused_until&&a.paused_until>t),held=!a.welcome_sent_at,L=letters(a.id),us=(w,x,o)=>Object.assign({who:w,t:x},o||{});
+ let next;
+ if(paused)next=us("Family","Paused until "+fmt(a.paused_until+"T12:00:00"));
+ else if(d===n)next=us("Leadership","Verify the home");
+ else if(rev)next=us("Haddie",`Review ${rev} ${rev===1?"item":"items"}`);
+ else if(a.finish_choice==="change")next=us("Haddie","Review the change they reported");
+ else if((rows.bgc||{}).status==="approved"&&!rows.bgc.bgc_requested_at&&!(rows.bgc.data||{}).by_link&&!L&&!ok("lead_bgc"))next=us("Haddie","Record or submit background checks");
+ else if(agLate(a))next=us("Haddie","Follow up on agency records");
+ else if(held)next=us("Leadership","Send the invitation",{held:true});
+ else if(fo.length)next=us("Family",fo[0].title+(fo.length>1?` and ${fo.length-1} more`:""));
+ else next=us("Haddie",bo[0].title);
+ return{A,pct,d,n,fo:fo.length,bo:bo.length,ft:fam.length,bt:bh.length,where,next,start,paused,held,kin:isKin(a,A),ao:aonly(a,A),kind:typeOfFam(a,A)}}
 function drawBoard(){OPEN=null;DN.at("applicants",null,"Applicants");const q=Q.toLowerCase();const match=a=>!q||[a.home_label,a.email,a.email2,a.name1,a.name2,a.county].join(" ").toLowerCase().includes(q);
- const open=LIST.filter(a=>OPENST.includes(a.stage)&&match(a));const closed=LIST.filter(a=>!OPENST.includes(a.stage)&&match(a));
- const st=LIST.filter(stalled).length,rev=LIST.filter(a=>OPENST.includes(a.stage)).reduce((n,a)=>n+stats(a).rev,0);
- const card=a=>{const s=stats(a);const p=s.total?Math.round(s.ok/s.total*100):0;return `<button class="apcard" data-ap="${a.id}" type="button">
-  <b>${esc(a.home_label)}</b>${a.kinship?`<span class="aptag k">Kinship</span>`:""}${a.adoption_motivated?`<span class="aptag a">Adoption</span>`:""}
-  <span class="apmeta">${esc(a.county||"")}${a.county?" · ":""}in stage ${days(a.stage_since)} ${days(a.stage_since)===1?"day":"days"}</span>
-  <span class="apbar"><span style="width:${p}%"></span></span><span class="apmeta">${s.ok} of ${s.total} approved${s.rev?` · <b style="color:var(--amber)">${s.rev} to review</b>`:""}</span>
-  ${agLate(a)?`<span class="aptag s">Agency records past due</span>`:""}${stalled(a)?`<span class="aptag s">No progress in ${days(a.last_activity)} days</span>`:""}</button>`};
+ const all=LIST.filter(a=>OPENST.includes(a.stage)).map(a=>({a,p:progress(a)})),closed=LIST.filter(a=>!OPENST.includes(a.stage)&&match(a));
+ const V={all:["All",()=>true],kin:["Kinship",x=>x.p.kin],ao:["Adoption only",x=>x.p.ao],us:["Waiting on us",x=>x.p.next.who!=="Family"&&!x.p.next.held],fam:["Waiting on the family",x=>x.p.next.who==="Family"],held:["Not invited yet",x=>x.p.held],stall:["No progress in "+STALL+" days",x=>stalled(x.a)]};
+ if(!V[VIEW])VIEW="all";
+ const rows=all.filter(x=>match(x.a)&&(q||V[VIEW][1](x))).sort((x,y)=>y.p.pct-x.p.pct||(x.p.fo+x.p.bo)-(y.p.fo+y.p.bo)||String(x.p.start).localeCompare(String(y.p.start)));
+ const G=[["Ready to verify",rows.filter(x=>x.p.pct===100&&!x.p.paused)],["Kinship families",rows.filter(x=>x.p.pct<100&&!x.p.paused&&x.p.kin)],["All other families",rows.filter(x=>x.p.pct<100&&!x.p.paused&&!x.p.kin)],["Paused by the family",rows.filter(x=>x.p.paused)]].filter(g=>g[1].length);
+ const today=TODAY(),how=d=>{const s=window.BH_SPAN(d,today);return s.months?s.text.split(/, | and /).filter(x=>!/day/.test(x)).join(", "):s.text};
+ const tag=p=>`<span class="aptag ${p.kin?"k":p.ao?"a":"f"}">${p.kind}</span>`,held=all.filter(x=>x.p.held).length,news=window.apNew((go,t)=>`<a href="#" data-ap="${go.slice(3)}"><b>${t}</b></a>`);
+ const line=({a,p})=>`<tr><td data-l="Family"><a href="#" data-ap="${a.id}"><b>${esc(a.home_label)}</b></a><div>${tag(p)}${p.kin&&p.ao?'<span class="aptag a">Adoption only</span>':""}${isNew(a)?'<span class="aptag n">New</span>':""}${stalled(a)?`<span class="aptag s">No progress in ${days(a.last_activity)} days</span>`:""}</div></td>
+  <td data-l="Progress"><div class="appct"><b>${p.pct}% done</b> <span class="muted">${100-p.pct}% left</span></div><span class="apbar" aria-hidden="true"><span style="width:${p.pct}%"></span></span><div class="small muted">Family has ${p.fo} left of ${p.ft}. We have ${p.bo} left of ${p.bt}.</div></td>
+  <td data-l="Where they are">${esc(p.where)}</td><td data-l="Applying for"><b>${esc(how(p.start))}</b><div class="small muted">Since ${fmt(p.start+"T12:00:00")}</div></td>
+  <td data-l="Next step"><b>${esc(p.next.who)}:</b> ${esc(p.next.t)}</td></tr>`;
+ const head=`<thead><tr><th>Family</th><th>Progress</th><th>Where they are</th><th>Applying for</th><th>Next step</th></tr></thead>`;
  $("#view").innerHTML=nav("applicants")+`<style>
- .apboard{display:grid;grid-template-columns:repeat(6,minmax(165px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px}
- .apcol{background:#F4EEE6;border-radius:14px;padding:10px;min-height:120px}.apcol h3{margin:2px 4px 10px;font-size:.92rem;color:var(--brown-dk);display:flex;justify-content:space-between}
- .apcard{display:flex;flex-direction:column;gap:4px;text-align:left;width:100%;background:#fff;border:1px solid #E6DCCF;border-radius:12px;padding:10px 12px;margin:0 0 10px;font:inherit;cursor:pointer;color:var(--ink)}
- .apcard:hover{border-color:var(--brown)}.apmeta{font-size:.8rem;color:var(--muted)}
- .apbar{display:block;height:6px;background:#EFE7DC;border-radius:9px;overflow:hidden}.apbar span{display:block;height:100%;background:var(--green,#2E7D4F)}
- .aptag{align-self:flex-start;font-size:.72rem;font-weight:700;border-radius:999px;padding:1px 8px;margin-right:4px}.aptag.k{background:#E6EEF8;color:#2A4A6E}.aptag.a{background:#F3E8F6;color:#6A2F7A}.aptag.s{background:#FBE0E0;color:var(--red)}
- .apstats{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 16px}.apstats button{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 16px;font:inherit;text-align:left;cursor:pointer;color:var(--ink)}.apstats button:hover{border-color:var(--brown)}.apstats b{display:block;font-size:1.4rem;color:var(--brown-dk)}
- @media(max-width:900px){.apboard{grid-template-columns:repeat(6,78vw);scroll-snap-type:x mandatory}.apcol{scroll-snap-align:start}}
- </style><h1>Applicants</h1><p class="lead">Every family working toward verification. Families complete their forms, documents and trainings in the portal; you review what they send, record Benevolent House's steps, and move them forward. A family with no progress for ${STALL} days is flagged, and Ms. Orr gets one email about it.</p>
- ${bgcBox()}<div class="apstats">${[["prog",LIST.filter(a=>OPENST.includes(a.stage)).length,"in progress",""],["rev",rev,"items to review",""],["stall",st,"stalled",st?"color:var(--red)":""],["ver",LIST.filter(a=>a.stage==="verified").length,"verified here",""]].map(([k,n,l,c])=>`<button type="button" data-tile="${k}" aria-pressed="${TILE===k}" style="${TILE===k?"border-color:var(--brown);box-shadow:0 0 0 2px var(--brown) inset":""}"><b style="${c}">${n}</b>${l}</button>`).join("")}</div><div id="apTile">${tileList()}</div>
- <p style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" id="apNew">Add an applicant</button><input id="apQ" placeholder="Search families" value="${esc(Q)}" style="max-width:260px" aria-label="Search families"></p><div id="apForm"></div>
- <div class="apboard">${OPENST.map(s=>{const L=open.filter(a=>a.stage===s);return `<section class="apcol" aria-label="${esc(AP.stageName(s))}"><h3><span>${esc(AP.stageName(s))}</span><span>${L.length}</span></h3>${L.map(card).join("")||`<p class="small muted" style="margin:4px">No families</p>`}</section>`}).join("")}</div>
+ .apbar{display:block;height:8px;background:#EFE7DC;border-radius:9px;overflow:hidden;margin:4px 0;max-width:230px}.apbar span{display:block;height:100%;background:var(--green,#2E7D4F)}.appct b{font-size:1.05rem;color:var(--brown-dk)}
+ .aptag{display:inline-block;font-size:.76rem;font-weight:700;border-radius:999px;padding:1px 9px;margin:4px 5px 0 0}.aptag.k{background:#E6EEF8;color:#2A4A6E}.aptag.a{background:#F3E8F6;color:#6A2F7A}.aptag.f{background:#F1ECE4;color:#5A4636}.aptag.n{background:#DFF2E5;color:#1E5C38}.aptag.s{background:#FBE0E0;color:var(--red)}
+ .apview{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.apview button[aria-pressed=true]{background:var(--brown-dk);color:#fff}.aplist td{vertical-align:top}
+ </style><h1>Applicants</h1><p class="lead">Closest to finished is at the top. Kinship families come first.</p>
+ ${news.length?`<div class="card" style="border-left:5px solid var(--green)"><b>New ${news.length===1?"applicant":"applicants"}</b>${news.map(x=>`<div data-newrow style="margin-top:6px">${x}</div>`).join("")}</div>`:""}
+ ${held?`<p class="small" style="margin:0 0 6px"><b>${held} ${held===1?"family has":"families have"} not been invited yet.</b> Their invitations are on hold, so they cannot sign in and get no emails.</p>`:""}
+ <div class="apview" role="group" aria-label="Which families to show">${Object.keys(V).map(k=>{const n=all.filter(V[k][1]).length;return n||k==="all"?`<button type="button" class="btn ghost sm" data-view="${k}" aria-pressed="${VIEW===k}">${V[k][0]} (${n})</button>`:""}).join("")}</div>
+ <p style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="apQ" type="search" placeholder="Search families" value="${esc(Q)}" style="max-width:260px" aria-label="Search families"><button class="btn" id="apNew">Add an applicant</button></p><div id="apForm"></div>
+ ${G.map(([t,L])=>`<h2 style="margin:18px 0 6px">${t} (${L.length})</h2><div class="tscroll"><table class="hometable aplist">${head}<tbody>${L.map(line).join("")}</tbody></table></div>`).join("")||`<div class="card"><p class="muted" style="margin:0">No families here${q?" match that search":""}.</p></div>`}
+ <p class="small muted">Percent done counts everything needed to verify the home: the family's forms and documents, and our own steps such as the walk-throughs, background checks, references and home study. Only approved items count. It can go down when a family lists new people in the home.</p>
+ ${bgcBox().replace('<div class="card"','<details class="card"').replace(/<h2[^>]*>(.*?)<\/h2>/,"<summary><b>$1</b></summary>").replace(/<\/div>$/,"</details>")}
  <p style="margin-top:18px"><button class="btn ghost sm" id="apClosed">${SHOWCLOSED?"Hide":"Show"} verified, withdrawn and denied (${closed.length})</button></p>
  ${SHOWCLOSED?`<div class="tscroll"><table class="hometable"><thead><tr><th>Family</th><th>Outcome</th><th>Since</th></tr></thead><tbody>${closed.map(a=>`<tr><td><a href="#" data-ap="${a.id}">${esc(a.home_label)}</a></td><td>${esc(AP.stageName(a.stage)||a.stage)}</td><td>${fmt(a.stage_since)}</td></tr>`).join("")}</tbody></table></div>`:""}`;
  wireNav();$("#apNew").onclick=()=>{ADD=true;addForm()};$("#apQ").oninput=e=>{Q=e.target.value;const pos=e.target.selectionStart;drawBoard();const n=$("#apQ");n.focus();n.setSelectionRange(pos,pos)};
- $("#apClosed").onclick=()=>{SHOWCLOSED=!SHOWCLOSED;drawBoard()};document.querySelectorAll("[data-tile]").forEach(b=>b.onclick=()=>{TILE=TILE===b.dataset.tile?"":b.dataset.tile;drawBoard()});document.querySelectorAll("[data-ap]").forEach(b=>b.onclick=e=>{e.preventDefault();drawOne(b.dataset.ap)});if(ADD)addForm()}
+ $("#apClosed").onclick=()=>{SHOWCLOSED=!SHOWCLOSED;drawBoard()};document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{VIEW=b.dataset.view;Q="";drawBoard()});document.querySelectorAll("[data-ap]").forEach(b=>b.onclick=e=>{e.preventDefault();drawOne(b.dataset.ap)});if(ADD)addForm()}
 
 /* Dec 20, 2026 (Ms. Orr): when pre-service training is marked complete, each caregiver's training certificates are added to
    that step, so the paperwork task saves them to the family's Drive folder (Training and CPR). Portal trainings use the same
