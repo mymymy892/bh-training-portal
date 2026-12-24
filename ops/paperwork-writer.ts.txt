@@ -43,6 +43,11 @@ const home = (h: string) => String(h || "").split(",")[0].trim() + " home";
 const CM0 = "haddie mashburn"; // covers any child or home with no case manager recorded
 const LEAD = "torr@benevolenthouse.org";
 
+// Dec 24, 2026 (Ms. Orr): the initial service plan meeting invitation is due by day 12, so 14 days' notice still leaves time to finish
+// the plan by day 30. The count starts at removal for a new removal, otherwise at placement. A weekend, December 25 or January 1 moves it earlier.
+const invBase = (p: any, placed: string) => p?.new_to_care && p?.removal_date ? String(p.removal_date).slice(0, 10) : placed;
+const invDue = (p: any, placed: string) => { let d = addD(invBase(p, placed), 12); while ([0, 6].includes(new Date(d + "T12:00:00Z").getUTCDay()) || ["12-25", "01-01"].includes(d.slice(5))) d = addD(d, -1); return d < placed ? placed : d; };
+
 /* What each open item needs, from whom, by when. */
 function needs(w: any, p: any) {
   const t = KIND[w.kind] + ": " + (w.placement_id ? kid(p?.child_name) : home(w.home_label)), out: any[] = [];
@@ -56,8 +61,8 @@ function needs(w: any, p: any) {
   if (w.status === "writing" && !w.flag_at) out.push({ what: "write", who: "watch", due: w.final_due, title: t, event: ev, ask: "This is still being written. Open it to see whether an answer is missing.", button: "Open it" });
   if (w.ccr_due && !w.ccr_on && w.status !== "cancelled") out.push({ what: "ccr", who: "cm", due: w.ccr_due, title: t, event: ev, ask: "Once the home is updated in the State's system, enter the date.", button: "Enter the date updated" });
   const done = w.status === "approved" || w.status === "on_file";
-  // Dec 11, 2026 (Ms. Orr): the initial service plan meeting invitation goes out within 7 days of placement; reminders on day 2 and day 5
-  if (w.kind === "plan72" && w.status !== "cancelled" && p && !p.inv0 && !p.discharge_date) out.push({ what: "invite", who: "cm", due: addD(w.event_date, 7), title: "Service plan meeting invitation: " + kid(p.child_name), event: ev, link: PORTAL + "?placement=" + p.id, ask: "Please send the initial service plan meeting invitation. It goes out within 7 days of placement. Open the child on the Placements page, then Service plans, then Send meeting invitation.", button: "Open the child's placement" });
+  // reminders: day 1 (ask for dates and contacts), day 7 and the due date; Ms. Orr is alerted the next working day if it is late
+  if (w.kind === "plan72" && w.status !== "cancelled" && p && !p.inv0 && !p.discharge_date) out.push({ what: "invite", who: "cm", due: invDue(p, w.event_date), title: "Service plan meeting invitation: " + kid(p.child_name), event: ev, link: PORTAL + "?placement=" + p.id, ask: `Please ask the family for dates and the caseworker for the parents' contact information, then send the initial service plan meeting invitation by ${long(invDue(p, w.event_date))}. Everyone needs at least 14 days' notice. Open the child on the Placements page, then Service plans, then Send meeting invitation. If the SSCC sends the notice for this child, choose Update there and enter the date it went out.`, button: "Open the child's placement" });
   if (w.kind === "plan72" && !w.provided_on && w.status !== "cancelled") out.push({ what: "give", who: "cm", due: addD(w.event_date, 1), title: t, event: ev, ask: "Within 24 hours, give the caregivers the child's reason for placement, health, medications and side effects, treatment and school needs, behaviors, suicide screening, supervision and restraint concerns. Then enter the date.", button: "Record the date" });
   // Dec 11, 2026: sending a discharge summary is optional; only the "Send a copy" box on the form adds this step
   if (done && !w.provided_on && (["transfer", "admission"].includes(w.kind) || (w.kind === "discharge" && Array.isArray((w.data || {}).send) && w.data.send.length > 0))) out.push({ what: "give", who: "cm", due: w.kind === "admission" && w.approved_at ? addD(ymd(new Date(w.approved_at)), 5) : w.final_due, title: t, event: ev, ask: "It is approved and ready to print. Please send it, then enter who received it and when.", button: "Print and record" });
@@ -72,7 +77,7 @@ async function all(q: () => any) { const out: any[] = []; for (let i = 0; ; i +=
 async function notify(sb: any, testTo = "") {
   const { data: set } = await sb.from("paperwork_settings").select("notices_on").eq("id", 1).maybeSingle();
   if (!testTo && !set?.notices_on) return { off: true };
-  const [{ data: W }, { data: P }, { data: N }, { data: S }] = await Promise.all([all(() => sb.from("paperwork").select("id,kind,home_label,placement_id,event_date,info_due,final_due,ccr_due,ccr_on,status,data,review_note,drafted_at,opened_at,provided_on,approved_at,uploaded,docx_path,confirmed_at,flag_at,flag_why,flag_note,flag_date,flag_name,flag_answer,rev,confirmed_name").neq("status", "cancelled").order("id")), all(() => sb.from("placements").select("id,home_label,child_name,case_manager,kinship_home,placement_date,discharge_date").order("id")), all(() => sb.from("paperwork_notices").select("*").order("paperwork_id").order("what").order("stage").order("due")), sb.from("approved_people").select("email,full_name,access,active,alias_of").in("access", ["staff", "leadership"])]);
+  const [{ data: W }, { data: P }, { data: N }, { data: S }] = await Promise.all([all(() => sb.from("paperwork").select("id,kind,home_label,placement_id,event_date,info_due,final_due,ccr_due,ccr_on,status,data,review_note,drafted_at,opened_at,provided_on,approved_at,uploaded,docx_path,confirmed_at,flag_at,flag_why,flag_note,flag_date,flag_name,flag_answer,rev,confirmed_name").neq("status", "cancelled").order("id")), all(() => sb.from("placements").select("id,home_label,child_name,case_manager,kinship_home,placement_date,discharge_date,new_to_care,removal_date").order("id")), all(() => sb.from("paperwork_notices").select("*").order("paperwork_id").order("what").order("stage").order("due")), sb.from("approved_people").select("email,full_name,access,active,alias_of").in("access", ["staff", "leadership"])]);
   { const { data: R0 } = await sb.from("placement_records").select("placement_id").eq("rec_key", "isp0_notice"); const sent = new Set((R0 || []).map((r: any) => r.placement_id)); for (const p of P || []) p.inv0 = sent.has(p.id); }
   // Ms. Orr, Dec 9, 2026: every home and child is Haddie's for now, so a record naming leadership goes to her too
   // who the case manager is: the child's, or for a home the one on its newest placement
@@ -88,12 +93,12 @@ async function notify(sb: any, testTo = "") {
     const p = (P || []).find((x: any) => x.id === w.placement_id);
     for (const n of needs(w, p)) {
       const late = diff(n.due, today), dl = w.final_due ? diff(today, w.final_due) : 99, near = dl <= 3 && dl >= -7;
-      const mine = (N || []).filter((x: any) => x.paperwork_id === w.id && x.what === n.what && x.due === n.due), hrs = (x: any) => (Date.now() - new Date(x.sent_at).getTime()) / 36e5;
+      const mine = (N || []).filter((x: any) => x.paperwork_id === w.id && x.what === n.what && (x.due === n.due || n.what === "invite")), hrs = (x: any) => (Date.now() - new Date(x.sent_at).getTime()) / 36e5;
       const anyC = (N || []).filter((x: any) => x.paperwork_id === w.id && x.stage[0] === "c");
       const C = mine.filter((x: any) => x.stage[0] === "c"), L = mine.filter((x: any) => x.stage[0] === "L"), lastC = Math.min(Infinity, ...C.map(hrs)), firstC = C.length ? Math.max(...C.map(hrs)) : -1, lastL = Math.min(Infinity, ...L.map(hrs));
       // the case manager: when it opens, on the due date, 2, 5 and 7 days after, then weekly until it is done
-      const since = n.what === "invite" ? diff(w.event_date, today) : 0;
-      const level = n.what === "invite" ? (since < 2 ? -1 : since < 5 ? 0 : since < 7 ? 1 : since < 9 ? 2 : since < 12 ? 3 : 4 + Math.floor((since - 14) / 7)) : late < 0 ? 0 : late < 2 ? 1 : late < 5 ? 2 : late < 7 ? 3 : 4 + Math.floor((late - 7) / 7), top = Math.max(-1, ...C.map((x: any) => Number(x.stage.slice(1))));
+      const since = n.what === "invite" ? diff(invBase(p, w.event_date), today) : 0;
+      const level = n.what === "invite" ? (late < 0 ? (since < 1 ? -1 : since < 7 ? 0 : 1) : late < 2 ? 2 : late < 5 ? 3 : 4 + Math.floor((late - 5) / 7)) : late < 0 ? 0 : late < 2 ? 1 : late < 5 ? 2 : late < 7 ? 3 : 4 + Math.floor((late - 7) / 7), top = Math.max(-1, ...C.map((x: any) => Number(x.stage.slice(1))));
       // a new form waits up to a day for its answers to be drafted, so the first email finds it mostly filled in
       const fresh = n.what === "info" && w.kind !== "plan72" && !w.drafted_at && w.status === "needs_info" && Date.now() - new Date(w.opened_at).getTime() < 20 * 36e5 && late < 0;
       if (n.who === "cm" && !fresh && (testTo || (level > top && (level <= 4 || lastC >= 160)))) { const k = cmOf(w, p); (groups[k] = groups[k] || []).push({ ...n, st: "c" + level, first: !C.length, never: !anyC.length, ago: lastC }); }
@@ -105,6 +110,8 @@ async function notify(sb: any, testTo = "") {
       else { const c4 = C.filter((x: any) => Number(x.stage.slice(1)) >= 4).map(hrs); go = lastL >= 160 && ((late >= 7 && (late >= 21 || (c4.length > 0 && Math.max(...c4) >= 44))) || (["info", "read"].includes(n.what) && w.kind !== "plan72" && dl >= 0 && dl <= 3 && (firstC >= 44 || !C.length && Date.now() - new Date(w.opened_at).getTime() > 44 * 36e5))); }
       // she is copied on every reminder, so late items come to her as one list on Mondays, unless a state deadline is within 3 days
       if (n.who !== "lead" && dow !== 1 && !(dl >= 0 && dl <= 3)) go = false;
+      // a late meeting invitation reaches her the next working day, then weekly, because the 14 days' notice cannot be made up
+      if (n.what === "invite") go = late >= 1 && !weekend && lastL >= 160;
       if (go) { const on = [...new Set(C.map((x: any) => long(ymd(new Date(x.sent_at))).replace(/^\w+, /, "")))]; lead.push(n.who === "lead" ? { ...n, st: "L" + today, first: !L.length } : { ...n, st: "L" + today, slip: true, button: "Open it", ask: (on.length ? `${CM[cmOf(w, p)][0]} was reminded on ${on.join(", ")}. ` : "") + n.ask }); }
     }
   }

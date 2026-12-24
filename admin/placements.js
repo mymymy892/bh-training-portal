@@ -281,6 +281,14 @@ function recForm(p,k){const def=RECDEF.find(d=>d.k===k);const r=recOf(p.id,k)||{
 /* Service plans (replaces the Service Plan Tracker tab). Plan 0 is the initial service plan; 1 and up are reviews. */
 const SPF=[["due","Due","date"],["notice","Meeting notice sent","date"],["meeting","Meeting held","date"],["copy","Copy sent to required parties","date"],["sigs","Required signatures","text"],["fu","Follow-up needed","text"],["fu_done","Follow-up completed","date"]];
 function spCycles(p){const out=[];for(let n=0;n<20;n++){if(n>0&&!recOf(p.id,`isp${n}_due`))break;out.push(n)}return out}
+/* Dec 24, 2026 (Ms. Orr): the initial meeting invitation is due by day 12 and the meeting by day 26, so everyone gets 14 days' notice
+   and the plan can still be finished by day 30. Counted from removal for a new removal, otherwise from placement.
+   A due date on a weekend, December 25 or January 1 moves to the working day before. Same rule as ops/paperwork-writer. */
+const ivAdd=(s,n)=>{const d=new Date(String(s).slice(0,10)+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const ivBase=p=>String(p.new_to_care&&p.removal_date?p.removal_date:p.placement_date).slice(0,10);
+const ivDue=p=>{let d=ivAdd(ivBase(p),12);const pl=String(p.placement_date).slice(0,10);while([0,6].includes(new Date(d+"T12:00:00Z").getUTCDay())||["12-25","01-01"].includes(d.slice(5)))d=ivAdd(d,-1);return d<pl?pl:d};
+const ivMeetBy=p=>ivAdd(ivBase(p),26);
+const ivToday=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Chicago"});
 function spSection(p){
  const r=k=>recOf(p.id,k),dv=k=>{const x=r(k);return x?(x.rec_date?dshort(x.rec_date):"")+(x.rec_text?(x.rec_date?" · ":"")+x.rec_text:""):""};
  const t=today0();
@@ -297,11 +305,12 @@ function spSection(p){
    else{const dl=Math.round((dd-t)/864e5);pill=dl<=14?`<span class="pill due">Due in ${dl} days</span>`:""}
    /* the invitation should go out at least 2 weeks before the meeting; flag it 3 weeks out so there is time */
    if(n>0&&!(mt&&mt.rec_date)&&!g("notice")&&!p.discharge_date&&Math.round((dd-t)/864e5)<=21)pill+=` <span class="pill due">Invitation not sent yet</span>`}
-  /* the initial meeting invitation goes out within 7 days of placement (Ms. Orr, Dec 11, 2026) */
-  if(n===0&&!g("notice")&&!(g("meeting")&&g("meeting").rec_date)&&!p.discharge_date&&p.placement_date){const d7=new Date(D(p.placement_date));d7.setDate(d7.getDate()+7);pill+=` <span class="pill ${d7<t?"over":"due"}">Invitation ${d7<t?"late, was due":"due by"} ${esc(dshort(d7.toISOString().slice(0,10)))}</span>`}
+  if(n===0&&!g("notice")&&!(g("meeting")&&g("meeting").rec_date)&&!p.discharge_date&&p.placement_date){const dd=ivDue(p),lt=dd<ivToday();pill+=` <span class="pill ${lt?"over":"due"}">Invitation ${lt?"late, was due":"due by"} ${esc(dshort(dd))}</span>`}
   const sig=g("sigs");if(sig&&/pending/i.test(sig.rec_text||""))pill+=` <span class="pill due">Signatures pending</span>`;
   const fu=g("fu");if(fu&&/yes/i.test(fu.rec_text||"")&&!g("fu_done"))pill+=` <span class="pill due">Follow-up open</span>`;
   const iv=IINV.find(x=>x.placement_id===p.id&&x.cycle===n);
+  if(n===0&&iv&&!(mt&&mt.rec_date)&&!p.discharge_date&&p.placement_date){const md=new Date(iv.meeting_at).toLocaleDateString("en-CA",{timeZone:"America/Chicago"}),sd=new Date(iv.sent_at).toLocaleDateString("en-CA",{timeZone:"America/Chicago"});
+   if(md<ivAdd(sd,14))pill+=` <span class="pill due">Less than 14 days' notice</span>`;if(md>ivMeetBy(p))pill+=` <span class="pill due">Meeting is after ${esc(dshort(ivMeetBy(p)))}</span>`}
   const ivTxt=iv?`<br><span class="small">Invitation emailed ${esc(dlocal(iv.sent_at))} for ${esc(ivWhen(iv.meeting_at))} to ${(iv.recipients||[]).length} ${(iv.recipients||[]).length===1?"person":"people"}</span> <button class="btn ghost sm" data-ispprint="${iv.id}">Print proof</button>`:"";
   const ivBtn=p.discharge_date||mt&&mt.rec_date?"":`<br><button class="btn ghost sm" data-ispinv="${n}" style="margin-top:4px">${iv?"Send a new invitation":"Send meeting invitation"}</button>`;
   return `<tr><td><b>${n===0?"Initial service plan":"Service plan review "+n}</b>${pill?"<br>"+pill:""}${ivTxt}${ivBtn}</td>${SPF.map(([f])=>{const x=g(f);return `<td class="small">${x?esc((x.rec_date?dshort(x.rec_date):"")+(x.rec_text?(x.rec_date?" · ":"")+x.rec_text:"")):'<span class="muted">-</span>'}${x&&x.note&&f==="fu"?"<br>"+esc(x.note):""}</td>`}).join("")}
@@ -336,6 +345,7 @@ function ispInvForm(p,n){const box=$("#spForm");
  box.innerHTML=`<div class="card"><h3 style="margin-top:0">Meeting invitation: ${n===0?"initial service plan":"service plan review "+n}</h3>
  <p class="small muted" style="margin-top:0">Everyone is sent a hidden copy (BCC), so no one sees another person's email address. The portal keeps the full list, and Print proof shows who was invited and when.</p>
  <div class="pgrid"><div><label for="iv_d">Meeting date</label><input type="date" id="iv_d"></div><div><label for="iv_t">Time (Central)</label><input type="time" id="iv_t" step="300"></div></div>
+ ${n===0&&p.placement_date?`<p class="small muted" style="margin:6px 0">Choose a date at least 14 days away and no later than ${esc(dshort(ivMeetBy(p)))}, so the plan can be finished on time.</p>`:""}
  <label for="iv_z">Zoom link</label><input id="iv_z" type="url" placeholder="https://us02web.zoom.us/j/..." style="width:100%">
  <label for="iv_l">Location <span class="small muted">(only if it is in person or by phone)</span></label><input id="iv_l" maxlength="200" style="width:100%">
  <h4 style="margin-bottom:4px">Who to invite</h4>
@@ -356,7 +366,8 @@ function ispInvForm(p,n){const box=$("#spForm");
   const rec=[...box.querySelectorAll("[data-ivr]")].filter(c=>c.checked).map(c=>({email:c.dataset.ivr,who:c.dataset.ivw}));
   for(const r of box.querySelectorAll(".ivrow")){const e=r.querySelector(".ive").value.trim();if(!e)continue;if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/.test(e)){toast("Check this email address: "+e);return}rec.push({email:e.toLowerCase(),who:r.querySelector(".ivw").value})}
   if(!rec.length){toast("Choose at least one person to invite.");return}
-  {const days=Math.round((new Date(d+"T12:00:00")-new Date())/864e5);if(days<14&&!confirm(`The meeting is ${days<1?"less than a day":days+(days===1?" day":" days")} away. Invitations should go out at least 2 weeks ahead. Send it anyway?`))return}
+  if(n===0&&p.placement_date&&d>ivMeetBy(p)&&!confirm(`This meeting is after ${dshort(ivMeetBy(p))}, which leaves little time to finish the plan by day 30. Send it anyway?`))return;
+  {const days=Math.round((new Date(d+"T12:00:00Z")-new Date(ivToday()+"T12:00:00Z"))/864e5);if(days<14&&!confirm(`The meeting is ${days<1?"less than a day":days+(days===1?" day":" days")} away. Invitations should go out at least 2 weeks ahead. Send it anyway?`))return}
   if(!confirm(`Send the meeting invitation for ${ivWhenLocal(d,t)} to ${rec.length} ${rec.length===1?"person":"people"} as hidden copies?`))return;
   const b=$("#ivGo");b.disabled=true;$("#ivMsg").textContent="Sending…";
   try{const ses=await BHC.session();const r=await fetch(MAILFN,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({placement_id:p.id,kind:"isp_invite",cycle:n,meeting_at:d+"T"+t,zoom:z,location:l,message:$("#iv_m").value,recipients:rec})});
