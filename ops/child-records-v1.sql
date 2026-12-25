@@ -32,12 +32,27 @@ create policy child_records_read on public.child_records for select to authentic
 drop trigger if exists zz_audit on public.child_records;
 create trigger zz_audit after insert or update or delete on public.child_records for each row execute function public.audit_row();
 
+-- These files get their own private storage, so only the family's own home and staff who can see Children can open them.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('child-records','child-records',false,15728640, array['application/pdf','image/jpeg','image/png','image/heic','image/heif','image/webp'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists cr_file_add on storage.objects;
+create policy cr_file_add on storage.objects for insert to authenticated
+  with check (bucket_id = 'child-records' and (storage.foldername(name))[1] = (select public.fam_folder()));
+drop policy if exists cr_file_read on storage.objects;
+create policy cr_file_read on storage.objects for select to authenticated
+  using (bucket_id = 'child-records' and ((storage.foldername(name))[1] = (select public.fam_folder()) or (select public.can_area('view','children'))));
+create or replace function public.cr_files_ok(p text[], folder text) returns boolean language sql stable security definer set search_path = public as $$
+  select cardinality(p) between 1 and 6 and folder is not null and not exists (select 1 from unnest(p) f where split_part(f,'/',1) <> folder
+    or not exists (select 1 from storage.objects o where o.bucket_id = 'child-records' and o.name = f)) $$;
+
 -- the children in this family's home today, each with its next checkups and what the family has sent. A child who has left is not shown.
 create or replace function public.cr_mine() returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'child', p.child_name,
     'medical_due', (select rec_date from public.placement_records where placement_id = p.id and rec_key = 'med_annual_due'),
     'dental_due', (select rec_date from public.placement_records where placement_id = p.id and rec_key = 'dental_due'),
-    'sent', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'kind', c.kind, 'other', c.other_kind, 'visit', c.visit_date, 'status', c.status, 'at', c.submitted_at, 'reason', c.reason, 'n', cardinality(c.files)) order by c.visit_date desc, c.id desc), '[]'::jsonb)
+    'sent', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'kind', c.kind, 'other', c.other_kind, 'visit', c.visit_date, 'status', c.status, 'at', c.submitted_at, 'reason', c.reason,
+        'resent', c.status = 'returned' and exists (select 1 from public.child_records n where n.placement_id = c.placement_id and n.kind = c.kind and n.id > c.id and n.status <> 'returned'), 'n', cardinality(c.files)) order by c.visit_date desc, c.id desc), '[]'::jsonb)
       from public.child_records c where c.placement_id = p.id and c.home_label = p.home_label)) order by p.child_name), '[]'::jsonb)
   from public.placements p where p.discharge_date is null and public.pl_is_my_home(p.home_label) $$;
 
@@ -52,7 +67,11 @@ begin
   if p_visit is null then raise exception 'Enter the date of the appointment.'; end if;
   if p_visit > t then raise exception 'That date has not happened yet. Please check it.'; end if;
   if p_visit < p.placement_date - 30 then raise exception 'That date is before this child came to your home. Please check it.'; end if;
-  if not public.doc_files_ok(p_files, public.fam_folder()) then raise exception 'Upload the file first.'; end if;
+  if not public.cr_files_ok(p_files, public.fam_folder()) then raise exception 'Upload the file first.'; end if;
+  -- the same paperwork sent twice (a slow connection, a second tap) stays one record
+  select id into nid from public.child_records where placement_id = p.id and kind = p_kind and visit_date = p_visit and names = coalesce(p_names,'{}')
+    and status = 'submitted' and submitted_by = auth.uid() and submitted_at > now() - interval '1 hour' order by id desc limit 1;
+  if nid is not null then return nid; end if;
   insert into public.child_records(placement_id, home_label, kind, other_kind, visit_date, note, files, names, submitted_name)
   values (p.id, p.home_label, p_kind, case when p_kind = 'other' then left(btrim(p_other),80) end, p_visit, nullif(btrim(p_note),''), p_files, coalesce(p_names,'{}'), public.doc_me()) returning id into nid;
   return nid;
@@ -78,9 +97,14 @@ begin
   if k is not null then
     select rec_date into cur from public.placement_records where placement_id = c.placement_id and rec_key = k;
     -- an older visit sent late never replaces a newer date
-    if k in ('med_annual','dental_6mo') and cur is not null and cur > c.visit_date then raise exception 'A newer visit is already on file (%). Choose "Keep it on file only".', to_char(cur,'MM/DD/YYYY'); end if;
+    if k <> 'immunizations' and cur is not null and cur > c.visit_date then raise exception 'A newer visit is already on file (%). Choose "Keep it on file only".', to_char(cur,'MM/DD/YYYY'); end if;
+    -- nor does it move the next due date when a later checkup is already on file
+    if due is not null and exists (select 1 from public.placement_records where placement_id = c.placement_id and rec_date > c.visit_date
+        and rec_key = any(case when due = 'dental_due' then array['dental_initial','dental_6mo'] else array['med_3day','med_30day','med_annual'] end)) then due := null; end if;
     for r in select * from (values (k, case when k <> 'immunizations' then c.visit_date end, case when k = 'immunizations' then 'Yes' end), (pair, null::date, 'Yes'), (due, p_next, null::text)) v(key, d, t) where v.key is not null and (v.d is not null or v.t is not null) loop
       select * into o from public.placement_records where placement_id = c.placement_id and rec_key = r.key;
+      -- immunizations already marked verified keep their own wording and date
+      continue when r.key = 'immunizations' and coalesce(o.rec_text,'') <> '' and o.rec_text !~* '^(no|requested|requesting|pending)';
       insert into public.placement_records_log(placement_id, rec_key, old_date, old_text, new_date, new_text, note)
       values (c.placement_id, r.key, o.rec_date, o.rec_text, r.d, r.t, 'Family upload #'||c.id);
       insert into public.placement_records(placement_id, rec_key, rec_date, rec_text, source, entered_at, entered_by)
@@ -91,6 +115,7 @@ begin
   update public.child_records set status = 'accepted', rec_key = k, next_due = p_next, reason = null, reviewed_by = auth.uid(), reviewed_name = public.doc_me(), reviewed_at = now() where id = p_id;
 end $$;
 
+revoke execute on function public.cr_files_ok(text[],text) from public, anon, authenticated;
 revoke execute on function public.cr_mine(), public.cr_send(bigint,text,date,text[],text[],text,text), public.cr_review(bigint,boolean,text,date,text) from public, anon;
 grant execute on function public.cr_mine(), public.cr_send(bigint,text,date,text[],text[],text,text), public.cr_review(bigint,boolean,text,date,text) to authenticated;
 notify pgrst, 'reload schema';
