@@ -140,10 +140,15 @@ var TS_KID = {
   'cans_eci': ['CANS 3yrs+ /ECI 0-3yrs Assessment'], 'psych_eval': ['Psychological Evaluation 3yrs+'], 'immunizations': ['Immunization Records Verified?'] };
 var TS_OPEN = /^(n|requested|requesting|pending|upcoming|past due)?$/i;   // blank, or still waiting for it
 function tsClose_(a, b) {                                                    // two spellings at most two letters apart
+  if (a === b) return true;
   if (Math.min(a.length, b.length) < 4) return false;
   var p = []; for (var j = 0; j <= b.length; j++) p[j] = j;
   for (var i = 1; i <= a.length; i++) { var q = [i]; for (j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; }
   return p[b.length] <= 2;
+}
+function tsShare_(a, b) {                                                    // two last names, in either order, with one in common
+  var w = function (n) { return String(n).split(',')[0].split(/[\s-]+/).map(tsNorm_).filter(function (z) { return z.length > 2; }); }, B = w(b);
+  return w(a).some(function (z) { return B.indexOf(z) >= 0; });
 }
 /** The child's row, or a reason it is not certain. Never a guess: twins and brothers and sisters share a last name and sometimes a birth date. */
 function tsKidRow_(kid, M, cn, cd, names) {
@@ -152,7 +157,7 @@ function tsKidRow_(kid, M, cn, cd, names) {
     var nm = tsNorm_(M[i][cn]); if (!nm) continue;
     var same = dob && M[i][cd] instanceof Array && tsN_(M[i][cd]) === tsN_(dob);
     if (nm === tsNorm_(kid.n)) by.push([i, same || !dob || !(M[i][cd] instanceof Array)]);
-    else if (same && names.indexOf(nm) < 0 && part(M[i][cn], 0) === part(kid.n, 0) && tsClose_(part(M[i][cn], 1), part(kid.n, 1))) near.push(i);
+    else if (same && names.indexOf(nm) < 0 && tsShare_(M[i][cn], kid.n) && tsClose_(part(M[i][cn], 1), part(kid.n, 1))) near.push(i);
   }
   if (by.length > 1) return 'This child is on the Medical Audit tab twice.';
   if (by.length) return by[0][1] ? by[0][0] : 'The birth date on the Medical Audit tab does not match the portal.';
