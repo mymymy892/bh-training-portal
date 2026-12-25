@@ -10,8 +10,11 @@ import inspect
 # uploads made in the portal are read live by the portal itself; this copy only needs the ones sent through the Jotform
 done = reminders.uploads(portal=False) if "portal" in inspect.signature(reminders.uploads).parameters else reminders.uploads()
 rows, seen = [], set()
+import re
+HOME_INS = re.compile(r"home\s*-?\s*owner|renter", re.I)   # Dec 24, 2026 (Ms. Orr): home insurance is no longer collected
 for d, who, what, kind in weekly.due_items(400, today, staff=False):
     if kind in ('training', 'nodate'): continue
+    if HOME_INS.search(what): continue
     home = reminders.home_of(who, hs)
     if not home: continue
     k = reminders.key(home, who, what, d)
@@ -41,7 +44,7 @@ for r in grid[1:]:
     home = reminders.home_of(who, hs)
     if not home: continue
     for i, h in enumerate(hdr):
-        if i < 4 or not h or 'Reminder' in h or 'Verified' in h or 'Ombudsman' in h: continue
+        if i < 4 or not h or 'Reminder' in h or 'Verified' in h or 'Ombudsman' in h or HOME_INS.search(h): continue
         x = r[i] if i < len(r) else None
         what = re.sub(r'\s*-\s*Tab \d+', '', h).strip().replace('Backgound', 'Background')
         raw = re.sub(r'\s*-\s*Tab \d+', '', h).strip()

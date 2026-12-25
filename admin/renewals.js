@@ -60,7 +60,7 @@ function draw(){const all=rows();const d90=plus(90);
  /* a search looks through everything, so a family or document is never missed because of the tab */
  const L=q?all.filter(hit):all.filter((TABS.find(t=>t[0]===F)||TABS[0])[2]);
  const have=new Set(DOCS.map(x=>x.home_key));const none=DERR?[]:homesList().filter(h=>h.standing==="Active"&&!h.matched&&!have.has(hkey(h.home)));
- let h=nav("renewals")+`<h1>Renewals</h1><p class="lead">Every document that expires, for every verified home and applicant: insurance, inspections, fire extinguishers, driver's licenses, pet vaccinations and background checks. Trainings are on each family's page.</p>
+ let h=nav("renewals")+`<h1>Renewals</h1><p class="lead">Every document that expires, for every verified home and applicant: auto insurance, inspections, fire extinguishers, driver's licenses, pet vaccinations and background checks. Trainings are on each family's page.</p>
  ${DERR?`<div class="card" role="status" style="border-left:4px solid var(--red)"><b>The verified homes' dates could not load</b> (${esc(DERR)}). Only applicants are listed below.</div>`:""}
  ${none.length?`<div class="card" style="border-left:4px solid var(--amber)"><b>No document dates on the Trackers for:</b> ${none.map(x=>esc(x.home)).join("; ")}.</div>`:""}
  <div class="toolbar noprint"><input id="rnQ" type="search" placeholder="Search a family or document" aria-label="Search a family or document" value="${esc(Q)}"></div>

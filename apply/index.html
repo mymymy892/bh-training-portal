@@ -146,7 +146,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
 <script src="/help.js" defer></script>
-<script src="ap-items.js?v=20261222c"></script>
+<script src="ap-items.js?v=20261224h"></script>
 <script src="ap-q.js"></script>
 <script src="/resources.js"></script>
 <script src="/guide.js?v=20261220"></script>
@@ -581,7 +581,7 @@ async function sendUpload(){if(BUSY||PREVIEW)return;const it=CUR,er=$("#er");er.
   toast("Uploaded. Thank you!");location.hash=""}
  catch(x){er.textContent=(x.message||x)+".";b.disabled=false;b.textContent="Send to Benevolent House"}finally{BUSY=false}}
 async function ensureEsign(){return !!(ROWS.esign&&ROWS.esign.status!=="returned")||(toast("First, agree to sign electronically."),location.hash="esign",false)}
-const NA={up_pets:["This does not apply to us","No pets"],up_fire:["Our city does not do these inspections","City does not inspect homes"],up_education:["I did not finish high school","Did not finish high school or a GED; would like to take the Benevolent House test"],up_home_ins:["We do not have this insurance","No homeowner's or renter's insurance"]};
+const NA={up_pets:["This does not apply to us","No pets"],up_fire:["Our city does not do these inspections","City does not inspect homes"],up_education:["I did not finish high school","Did not finish high school or a GED; would like to take the Benevolent House test"]};
 async function notApplicable(){if(BUSY||PREVIEW)return;const it=CUR;const note=(NA[it.key]||["",""])[1];
  if(!(ROWS.esign&&ROWS.esign.status!=="returned")){toast("First, agree to sign electronically.");location.hash="esign";return}
  const{data,error}=await sb().rpc("ap_not_applicable",{p_item:it.key,p_note:note});if(error){$("#er").textContent=error.message;return}ROWS[it.key]=data;toast("Thank you. We will confirm it.");location.hash=""}
