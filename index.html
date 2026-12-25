@@ -189,8 +189,8 @@ header.top{border-bottom:1px solid var(--line)}
 .tcard:hover{transform:none;box-shadow:0 4px 14px rgba(60,40,20,.07)}
 .hero p,.lead{max-width:68ch}
 /* home switcher: My trainings / Family resources */
-.htabs{display:flex;gap:24px;border-bottom:1px solid var(--line);margin:4px 0 16px}
-.htabs button{background:none;border:0;padding:12px 0;font:inherit;font-weight:600;font-size:1.02rem;color:var(--muted);cursor:pointer;min-height:44px}
+.htabs{display:flex;flex-wrap:wrap;gap:0 24px;border-bottom:1px solid var(--line);margin:4px 0 16px}
+.htabs button{white-space:nowrap;background:none;border:0;padding:12px 0;font:inherit;font-weight:600;font-size:1.02rem;color:var(--muted);cursor:pointer;min-height:44px}
 .htabs button[aria-selected="true"]{color:var(--brown-dk);box-shadow:inset 0 -3px 0 var(--brown)}
 .rtabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}@media(max-width:600px){.rtabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.rtabs button{flex:0 0 auto}}
 .rtabs button{background:#fff;border:1px solid #EAE2D8;border-radius:999px;padding:8px 14px;font:inherit;font-weight:600;color:var(--brown-dk);cursor:pointer;min-height:44px}
@@ -526,7 +526,7 @@ function toggleRead(btn,el){if(reading){stopRead();return}if(!window.speechSynth
 
 /* ---------- home ---------- */
 
-function homeTabs(cur){if(!window.BH_RESOURCES)return "";return `<div class="htabs" role="tablist"><button role="tab" aria-selected="${cur==="t"}" onclick="renderHome()">My trainings</button><button role="tab" aria-selected="${cur==="r"}" onclick="renderResources(0)">Family resources</button></div>`}
+function homeTabs(cur){if(!window.BH_RESOURCES)return "";return `<div class="htabs" role="tablist"><button role="tab" aria-selected="${cur==="t"}" onclick="renderHome()">My trainings</button><button role="tab" aria-selected="${cur==="r"}" onclick="renderResources(0)">Family resources</button>${S.user&&S.user.cloud&&BH_GROUP(S.user.role)==="caregiver"&&!window.__apOpen?[["childcare","Child care"],["documents","My documents"],["certificate","My certificate"]].map(x=>`<button onclick="location.href='/${x[0]}/'">${x[1]}</button>`).join(""):""}</div>`}
 function renderResources(ti){const R=window.BH_RESOURCES||[];ti=Math.max(0,Math.min(R.length-1,ti|0));const T=R[ti];if(!T)return;
  const kind=u=>/jotform\.com/.test(u)?"Form":/\.docx?($|\?|&)/i.test(u)?"Word":/\.pdf($|\?)|drive\.google\.com\/file/.test(u)?"PDF":"Website";
  const link=i=>`<li><a href="${esc(i.u)}" target="_blank" rel="noopener">${esc(i.t)}<span class="sr-only"> (${kind(i.u)}, opens in a new tab)</span></a><span class="tag" aria-hidden="true">${kind(i.u)}</span>${i.n?`<span class="n">${esc(i.n)}</span>`:""}</li>`;
