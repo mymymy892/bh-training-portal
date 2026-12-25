@@ -1,0 +1,18 @@
+[
+ {
+  "find": "      const answer = String(b.answer || \"\").trim().slice(0, 3000);\n",
+  "put": "      // Dec 24, 2026 (Ms. Orr): help replies open \"Hi Ms. Manning,\" (Mr., Ms. or Mr. and Mrs. and the last name), never \"Good evening, there,\". A greeting or \"Thank you,\" typed in the reply is not repeated.\n      const greeting = String(b.greeting || \"\").replace(/\\s+/g, \" \").trim().slice(0, 80);\n      if (!/^(Mr\\.|Ms\\.|Mrs\\.|Dr\\.) \\S/.test(greeting)) return json({ error: \"Choose Mr. or Ms. and add the last name first.\" }, 400);\n      const answer = String(b.answer || \"\").trim().replace(/^(hi|hello|dear|good (morning|afternoon|evening))\\b[^\\n]{0,60},[ \\t]*\\n+/i, \"\").replace(/\\n+[ \\t]*thank you[,.]?[ \\t]*$/i, \"\").trim().slice(0, 3000);\n"
+ },
+ {
+  "find": "P(esc(hello(h.name || \"there\"))) + P(\"Thank you for reaching out.",
+  "put": "P(esc(\"Hi \" + greeting + \",\")) + P(\"Thank you for reaching out."
+ },
+ {
+  "find": "text: `${hello(h.name || \"there\")}\\n\\n${answer}",
+  "put": "text: `Hi ${greeting},\\n\\n${answer}"
+ },
+ {
+  "find": "update({ status: \"answered\", answer, answered_at",
+  "put": "update({ status: \"answered\", answer, greeting, answered_at"
+ }
+]
