@@ -662,6 +662,35 @@ Deno.serve(async (req) => {
     return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
   }
 
+  // Dec 25, 2026 (Ms. Orr): a child's medical, dental or therapy paperwork (child-records-v1.sql). No child's name or details go in the email.
+  if (mode === "child_rec_sent" || mode === "child_rec_returned") {
+    const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
+    const { data: u } = await me.auth.getUser(tok);
+    if (!u?.user?.id) return json({ error: "Please sign in again." }, 401);
+    const { data: r } = await sb.from("child_records").select("id,home_label,status,submitted_by").eq("id", Number(b.id || 0)).maybeSingle();
+    if (!r) return json({ error: "Record not found." }, 404);
+    const P = (t: string, s = "margin:0 0 16px 0") => `<p style="${s}">${t}</p>`;
+    const hi = P("Good " + (chicagoHour() < 12 ? "morning" : "afternoon") + ",");
+    if (mode === "child_rec_sent") {
+      if (r.submitted_by !== u.user.id || r.status !== "submitted") return json({ error: "Not allowed." }, 403);
+      const link = "https://portal.benevolenthouse.org/admin/?childrec=" + r.id;
+      const html = frame("Appointment paperwork to review", hi + P(`<b>${esc(r.home_label)}</b> sent appointment paperwork for a child in their home.`) +
+        P("Please open it and put it on file. If something is missing, send it back and the family will be told what to fix.") + btn(link, "Review this paperwork"));
+      const res = await sendMail(sb, key, { from: FROM, to: [CMS], cc: [CEO], subject: STAR_H + `Appointment paperwork to review: ${r.home_label}`, html, text: `${r.home_label} sent appointment paperwork for a child in their home. ${link}` }, "child-record-sent", "child-rec-sent:" + r.id);
+      return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
+    }
+    const { data: isStaff } = await me.rpc("can_area", { p_level: "edit", p_areas: ["children"] });
+    if (isStaff !== true || r.status !== "returned") return json({ error: "Not allowed." }, 403);
+    const { data: fam } = await sb.from("approved_people").select("email").eq("home_label", r.home_label).eq("active", true).eq("access", "caregiver");
+    const to = (fam || []).map((x: any) => x.email).filter(Boolean);
+    if (!to.length) return json({ error: "No caregiver email on file for this home." }, 400);
+    const html = frame("Appointment paperwork needs a change", hi + P("Thank you for sending a child's appointment paperwork. We need one more thing before we can put it on file. Please open your documents to see what to change, then send it again.") +
+      btn("https://portal.benevolenthouse.org/documents/", "Open my documents") + P("Questions? Call us at (214) 774-4871.") + P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
+    const res = await sendMail(sb, key, { from: FROM, to, cc: [CMS, CEO], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: "\u{1F3E1} Appointment paperwork needs a change", html, text: "We need one more thing for a child's appointment paperwork. Please open your documents: https://portal.benevolenthouse.org/documents/\n\nThank you,\nBenevolent House" }, "child-record-returned", "child-rec-returned:" + r.id);
+    return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
+  }
+
   if (mode === "childcare" || mode === "childcare_update") {
     const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });

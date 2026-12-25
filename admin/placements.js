@@ -20,6 +20,8 @@ function span(from,to){const a=D(from),b=to?D(to):new Date();if(!a)return"";let 
  const y=Math.floor(m/12);m%=12;const parts=[];if(y)parts.push(y+" yr");if(m)parts.push(m+" mo");if(!y)parts.push(d+" d");return parts.join(" ")||"0 d"}
 function ageTxt(dob){if(!dob)return"";const b=D(dob),n=new Date();let m=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth();if(n.getDate()<b.getDate())m--;return m<24?m+" mo":Math.floor(m/12)+" yr"}
 const APP=()=>typeof APPROVED!=="undefined"?APPROVED:[];
+/* Dec 25, 2026: the database returns at most 1,000 rows at a time, so children's records are read page by page */
+async function allRecs(c){const out=[];for(let i=0;;i+=1000){const r=await c.from("placement_records").select("*").order("placement_id").order("rec_key").range(i,i+999);if(r.error)return r;out.push(...r.data);if(r.data.length<1000)return{data:out,error:null}}}
 /* Dec 21, 2026 (Ms. Orr): contracted providers (for example a therapist who takes trainings here) are not homes */
 const homesActive=()=>[...new Set(APP().filter(a=>a.access==="caregiver"&&a.active&&a.home_label&&!a.alias_of&&a.caregiver_type!=="Contracted Provider"&&(a.standing||"Active")==="Active").map(a=>a.home_label))];
 /* homes a child can be placed in: verified homes in Active standing (a home being edited stays in the list) */
@@ -55,7 +57,7 @@ window.renderPlacements=async function(){
  $("#view").innerHTML=nav("placements")+`<div class="card">Loading…</div>`;wireNav();
  const c=BHC.client();
  if(!APP().length){try{await loadApproved()}catch(e){}}
- const[a,b,r,iv,rc]=await Promise.all([c.from("placements").select("*").order("placement_date",{ascending:false}).range(0,4999),c.from("placement_items").select("*"),c.from("placement_referrals").select("*").order("sent_on"),c.from("placement_inventories").select("*"),c.from("placement_records").select("*").range(0,9999)]);
+ const[a,b,r,iv,rc]=await Promise.all([c.from("placements").select("*").order("placement_date",{ascending:false}).range(0,4999),c.from("placement_items").select("*"),c.from("placement_referrals").select("*").order("sent_on"),c.from("placement_inventories").select("*"),allRecs(c)]);
  try{const q=await c.from("isp_invites").select("id,placement_id,cycle,meeting_at,zoom,recipients,subject,html,sent_to,sent_at,sent_by_name").order("sent_at",{ascending:false}).range(0,4999);IINV=q.error?[]:(q.data||[])}catch(e){IINV=[]}
  if(a.error){$("#view").innerHTML=nav("placements")+`<div class="card">Could not load: ${esc(a.error.message)}</div>`;wireNav();return}
  PLS=a.data||[];ITEMS=b.data||[];REFS=r.data||[];INVS=iv.data||[];RECS=(rc&&rc.data)||[];draw()};

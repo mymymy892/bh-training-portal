@@ -156,8 +156,27 @@ function codeView(e){app.innerHTML=`<div class="card" style="max-width:520px;mar
  $("#cd").focus();$("#go").onclick=async()=>{$("#go").disabled=true;try{await BHC.verify(e,$("#cd").value);location.reload()}catch(x){$("#go").disabled=false;$("#er").textContent="That code did not work. Please try again."}}}
 
 
-let DOCS=[],MINE={};
+let DOCS=[],MINE={},KIDS=[];
+const CK=[["medical","Medical checkup"],["sick","Sick visit, urgent care or ER"],["dental","Dental"],["therapy","Therapy"],["evaluation","CANS, ECI or psychological evaluation"],["specialist","Specialist, vision or hearing"],["immunization","Immunizations"],["other","Other"]];
+const ckl=k=>(CK.find(x=>x[0]===k)||[,k])[1],kidName=n=>{const[l,f]=String(n||"").split(",").map(x=>x.trim());return f?f+" "+l:l};
+function kidCard(k){const t=today(),due=(l,d)=>d?`<div class="small ${d<t?"":"muted"}">${l}: ${esc(longD(d))}${d<t?' <span class="pill ret">Past due</span>':""}</div>`:"";
+ const row=x=>`<li><div style="flex:1"><b>${esc(ckl(x.kind))}</b>, ${esc(longD(x.visit))}${x.status==="returned"&&x.reason?`<div class="small"><b>What to change:</b> ${esc(x.reason)} Please send it again.</div>`:""}</div><span class="pill ${x.status==="accepted"?"ok":x.status==="returned"?"ret":"sub"}">${x.status==="accepted"?"On file":x.status==="returned"?"Please send again":"Received"}</span></li>`;
+ return `<div class="req" id="k_${k.id}"><div class="top2"><b>${esc(kidName(k.child))}</b></div>${due("Next medical checkup due",k.medical_due)}${due("Next dental checkup due",k.dental_due)}
+ <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--green-dk);font-weight:700">Send appointment paperwork</summary><div class="g2" style="margin-top:10px"><div><label for="ck_${k.id}">What kind of appointment?</label><select id="ck_${k.id}"><option value="">Choose one</option>${CK.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join("")}</select></div><div><label for="cd_${k.id}">Date of the appointment</label><input type="date" id="cd_${k.id}" max="${t}"></div></div>
+ <div style="margin-top:10px"><label for="cf_${k.id}" style="font-weight:700;display:block;margin-bottom:4px">Photo or PDF of the paperwork</label><input type="file" id="cf_${k.id}" multiple accept="application/pdf,image/jpeg,image/png"><p class="small muted" style="margin:4px 0 10px">Send the visit summary or receipt you were given. A clear photo of each page is fine.</p>
+ <label for="cn_${k.id}" style="font-weight:700">Anything we should know? (optional)</label><input type="text" id="cn_${k.id}" maxlength="500" placeholder="A new medication, a follow-up visit or a referral"></div>
+ <div class="err" id="ke_${k.id}" role="alert"></div><div class="actions"><button class="btn sm" data-kid="${k.id}">Send to Benevolent House</button></div></details>
+ ${k.sent.length?`<details ${k.sent.some(x=>x.status==="returned")?"open":""} style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">What you have sent (${k.sent.length})</summary><ul class="flist">${k.sent.map(row).join("")}</ul></details>`:""}</div>`}
+function wireKids(){$$("[data-kid]").forEach(b=>b.onclick=async()=>{if(BUSY)return;const i=b.dataset.kid,er=$("#ke_"+i),kind=$("#ck_"+i).value,d=$("#cd_"+i).value,fs=[...$("#cf_"+i).files],n=$("#cn_"+i).value;er.textContent="";
+ if(!kind)return er.textContent="Choose the kind of appointment.";if(!d)return er.textContent="Enter the date of the appointment.";if(d>today())return er.textContent="That date has not happened yet. Please check it.";
+ if(!fs.length)return er.textContent="Choose a photo or PDF first.";if(fs.length>6)return er.textContent="Please choose 6 files or fewer.";const bad=fs.find(f=>!okFile(f)),big=fs.find(f=>f.size>15*1024*1024);if(bad)return er.textContent="Please use a photo or a PDF.";if(big)return er.textContent=`"${big.name}" is larger than 15 MB.`;
+ BUSY=true;b.disabled=true;b.textContent="Sending…";
+ try{const ps=[];for(const f of fs)ps.push(await sendFile(f,"child"));const{data:id,error}=await sb().rpc("cr_send",{p_placement:+i,p_kind:kind,p_visit:d,p_files:ps,p_names:fs.map(f=>f.name.slice(0,120)),p_note:n||null});if(error)throw error;
+  try{const s=await BHC.session();await fetch("https://vlnkonohruekslfoazzx.supabase.co/functions/v1/apply-mail",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+s.access_token},body:JSON.stringify({mode:"child_rec_sent",id})})}catch(e){/* it still shows on the staff list */}
+  await load();draw();toast("Sent. Thank you!")}
+ catch(x){er.textContent=x.message||"It could not be sent. Please try again.";b.disabled=false;b.textContent="Send to Benevolent House"}finally{BUSY=false}})}
 async function load(){const[r,f,m]=await Promise.all([sb().from("home_expirations").select("*").eq("home_label",HOME).is("renewed_by",null).order("expires_on"),sb().from("family_docs").select("item,due,received_on,h,ikey").order("due").order("item"),sb().rpc("doc_mine")]);
+ const k=await sb().rpc("cr_mine");KIDS=k.error?[]:k.data||[];
  if(f.error)throw f.error;ROWS=r.data||[];DOCS=f.data||[];MINE=Object.fromEntries((m.data||[]).map(x=>[x.ikey,x]))}
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Chicago"}).format(new Date()),in30=()=>new Date(Date.now()+30*864e5).toISOString().slice(0,10);
 const okFile=f=>/^(application\/pdf|image\/(jpeg|png|heic|heif|webp))$/.test(f.type)||/\.(pdf|jpe?g|png|heic|heif|webp)$/i.test(f.name);
@@ -173,14 +192,16 @@ function card(r){const u=MINE[r.ikey]&&MINE[r.ikey].old_due===r.due?MINE[r.ikey]
  <div class="err" id="er_${r.h}" role="alert"></div><div class="actions"><button class="btn sm" data-send="${esc(r.h)}">Send to Benevolent House</button></div></details></div>`}
 function draw(){const t=today(),soon=in30();const lim=new Date(Date.now()+60*864e5).toISOString().slice(0,10);
  const near=DOCS.filter(r=>r.due<=lim||(MINE[r.ikey]&&MINE[r.ikey].old_due===r.due)),later=DOCS.filter(r=>!near.includes(r));
- let h=`<h1>My documents</h1><p class="muted" style="margin-top:0">The documents Benevolent House keeps on file for your home and when each one is due. Upload a photo or PDF of the new copy when you renew.</p>`;
+ let h=`<h1>My documents</h1>`;
+ if(KIDS.length)h+=`<h2>Children in my home</h2><p class="muted" style="margin-top:0">After every medical, dental or therapy appointment, send the paperwork here within 24 to 48 hours.</p>${KIDS.map(kidCard).join("")}<h2>My home</h2>`;
+ h+=`<p class="muted" style="margin-top:0">The documents Benevolent House keeps on file for your home and when each one is due. Upload a photo or PDF of the new copy when you renew.</p>`;
  h+=near.length?`<h2>Due in the next 60 days</h2>${near.map(card).join("")}`:DOCS.length?`<p>Nothing is due in the next 60 days.</p>`:"";
  if(later.length)h+=`<details id="later" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700">Everything else on file (${later.length})</summary>${later.map(card).join("")}</details>`;
  if(ROWS.length)h+=`<h2>Other documents</h2>`+ROWS.map(r=>{const st=r.expires_on<t?["ret","Expired"]:r.expires_on<=soon?["sub","Renew soon"]:["ok","Current"];return `<div class="req"><div class="top2"><b>${esc(r.label)}</b><span class="pill ${st[0]}">${st[1]}</span></div><div class="small muted">${r.expires_on<t?"Expired":"Expires"} ${esc(longD(r.expires_on))}</div>
   <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--green-dk);font-weight:700">Upload my renewal</summary><div class="g2" style="margin-top:10px"><div><label>New expiration date</label><input type="date" class="nd" data-id="${r.id}"></div><div><label>The new document</label><input type="file" class="nf" data-id="${r.id}" accept="application/pdf,image/jpeg,image/png"></div></div>
   <div class="err" id="er_${r.id}"></div><div class="actions"><button class="btn sm" data-rn="${r.id}">Save</button></div></details></div>`}).join("");
  if(!DOCS.length&&!ROWS.length)h+=`<p class="muted">Nothing to track yet. Your case manager adds documents here when your home is verified.</p>`;
- h+=`<p class="small muted" style="margin-top:16px">Your trainings renew on your <a href="/">Trainings page</a>. If a date looks wrong, or you have questions, call us at ${OFFICE}.</p>`;app.innerHTML=h;
+ h+=`<p class="small muted" style="margin-top:16px">Your trainings renew on your <a href="/">Trainings page</a>. If a date looks wrong, or you have questions, call us at ${OFFICE}.</p>`;app.innerHTML=h;wireKids();
  $$("[data-send]").forEach(b=>b.onclick=async()=>{if(BUSY)return;const k=b.dataset.send,er=$("#er_"+k),fs=[...$("#f_"+k).files],d=$("#d_"+k).value||null;er.textContent="";
   if(!fs.length)return er.textContent="Choose a photo or PDF first.";if(fs.length>6)return er.textContent="Please choose 6 files or fewer.";const bad=fs.find(f=>!okFile(f)),big=fs.find(f=>f.size>15*1024*1024);if(bad)return er.textContent="Please use a photo or a PDF.";if(big)return er.textContent=`"${big.name}" is larger than 15 MB.`;if(d&&d<today())return er.textContent="That date has already passed. Please check it.";
   BUSY=true;b.disabled=true;b.textContent="Sending…";
