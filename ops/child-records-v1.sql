@@ -19,10 +19,13 @@ create table if not exists public.child_records (
   reviewed_by uuid,
   reviewed_name text,
   reviewed_at timestamptz,
-  reason text check (length(reason) <= 500)
+  reason text check (length(reason) <= 500),
+  replaces bigint references public.child_records(id) on delete set null,   -- the returned item this one answers
+  send_key uuid
 );
 create index if not exists child_records_pl on public.child_records (placement_id, visit_date desc);
 create index if not exists child_records_open on public.child_records (status);
+create unique index if not exists child_records_key on public.child_records (send_key);
 alter table public.child_records enable row level security;
 revoke all on public.child_records from anon, authenticated;
 grant select on public.child_records to authenticated;
@@ -52,13 +55,13 @@ create or replace function public.cr_mine() returns jsonb language sql stable se
     'medical_due', (select rec_date from public.placement_records where placement_id = p.id and rec_key = 'med_annual_due'),
     'dental_due', (select rec_date from public.placement_records where placement_id = p.id and rec_key = 'dental_due'),
     'sent', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'kind', c.kind, 'other', c.other_kind, 'visit', c.visit_date, 'status', c.status, 'at', c.submitted_at, 'reason', c.reason,
-        'resent', c.status = 'returned' and exists (select 1 from public.child_records n where n.placement_id = c.placement_id and n.kind = c.kind and n.id > c.id and n.status <> 'returned'), 'n', cardinality(c.files)) order by c.visit_date desc, c.id desc), '[]'::jsonb)
+        'resent', c.status = 'returned' and exists (select 1 from public.child_records n where n.replaces = c.id), 'n', cardinality(c.files)) order by c.visit_date desc, c.id desc), '[]'::jsonb)
       from public.child_records c where c.placement_id = p.id and c.home_label = p.home_label)) order by p.child_name), '[]'::jsonb)
   from public.placements p where p.discharge_date is null and public.pl_is_my_home(p.home_label) $$;
 
-create or replace function public.cr_send(p_placement bigint, p_kind text, p_visit date, p_files text[], p_names text[], p_note text, p_other text default null) returns bigint
+create or replace function public.cr_send(p_placement bigint, p_kind text, p_visit date, p_files text[], p_names text[], p_note text, p_other text default null, p_replaces bigint default null, p_key uuid default null) returns bigint
 language plpgsql security definer set search_path = public as $$
-declare p public.placements; nid bigint; t date := (now() at time zone 'America/Chicago')::date;
+declare p public.placements; nid bigint; rid bigint; t date := (now() at time zone 'America/Chicago')::date;
 begin
   select * into p from public.placements where id = p_placement and discharge_date is null;
   if p.id is null or not public.pl_is_my_home(p.home_label) then raise exception 'This child was not found in your home. Please refresh the page.'; end if;
@@ -68,12 +71,19 @@ begin
   if p_visit > t then raise exception 'That date has not happened yet. Please check it.'; end if;
   if p_visit < p.placement_date - 30 then raise exception 'That date is before this child came to your home. Please check it.'; end if;
   if not public.cr_files_ok(p_files, public.fam_folder()) then raise exception 'Upload the file first.'; end if;
-  -- the same paperwork sent twice (a slow connection, a second tap) stays one record
-  select id into nid from public.child_records where placement_id = p.id and kind = p_kind and visit_date = p_visit and names = coalesce(p_names,'{}')
-    and status = 'submitted' and submitted_by = auth.uid() and submitted_at > now() - interval '1 hour' order by id desc limit 1;
-  if nid is not null then return nid; end if;
-  insert into public.child_records(placement_id, home_label, kind, other_kind, visit_date, note, files, names, submitted_name)
-  values (p.id, p.home_label, p_kind, case when p_kind = 'other' then left(btrim(p_other),80) end, p_visit, nullif(btrim(p_note),''), p_files, coalesce(p_names,'{}'), public.doc_me()) returning id into nid;
+  -- each send carries a one-time code, so a retry on a slow connection stays one record and different paperwork is never dropped
+  if p_key is not null then
+    perform pg_advisory_xact_lock(hashtext(p_key::text));
+    select id into nid from public.child_records where send_key = p_key and submitted_by = auth.uid();
+    if nid is not null then return nid; end if;
+  end if;
+  -- which returned item this answers: the one the family opened, or one for the very same appointment
+  select id into rid from public.child_records r where r.placement_id = p.id and r.status = 'returned'
+    and not exists (select 1 from public.child_records n where n.replaces = r.id)
+    and (r.id = p_replaces or (p_replaces is null and r.kind = p_kind and r.visit_date = p_visit and lower(coalesce(r.other_kind,'')) = lower(case when p_kind = 'other' then btrim(p_other) else '' end)))
+    order by r.id desc limit 1;
+  insert into public.child_records(placement_id, home_label, kind, other_kind, visit_date, note, files, names, submitted_name, replaces, send_key)
+  values (p.id, p.home_label, p_kind, case when p_kind = 'other' then left(btrim(p_other),80) end, p_visit, nullif(btrim(p_note),''), p_files, coalesce(p_names,'{}'), public.doc_me(), rid, p_key) returning id into nid;
   return nid;
 end $$;
 
@@ -104,7 +114,7 @@ begin
     for r in select * from (values (k, case when k <> 'immunizations' then c.visit_date end, case when k = 'immunizations' then 'Yes' end), (pair, null::date, 'Yes'), (due, p_next, null::text)) v(key, d, t) where v.key is not null and (v.d is not null or v.t is not null) loop
       select * into o from public.placement_records where placement_id = c.placement_id and rec_key = r.key;
       -- immunizations already marked verified keep their own wording and date
-      continue when r.key = 'immunizations' and coalesce(o.rec_text,'') <> '' and o.rec_text !~* '^(no|requested|requesting|pending)';
+      continue when r.key = 'immunizations' and (coalesce(o.rec_text,'') <> '' or o.rec_date is not null) and coalesce(o.rec_text,'') !~* '^(no|requested|requesting|pending)';
       insert into public.placement_records_log(placement_id, rec_key, old_date, old_text, new_date, new_text, note)
       values (c.placement_id, r.key, o.rec_date, o.rec_text, r.d, r.t, 'Family upload #'||c.id);
       insert into public.placement_records(placement_id, rec_key, rec_date, rec_text, source, entered_at, entered_by)
@@ -112,11 +122,11 @@ begin
       on conflict (placement_id, rec_key) do update set rec_date = excluded.rec_date, rec_text = excluded.rec_text, source = 'portal', entered_at = now(), entered_by = auth.uid();
     end loop;
   end if;
-  update public.child_records set status = 'accepted', rec_key = k, next_due = p_next, reason = null, reviewed_by = auth.uid(), reviewed_name = public.doc_me(), reviewed_at = now() where id = p_id;
+  update public.child_records set status = 'accepted', rec_key = k, next_due = case when due is not null then p_next end, reason = null, reviewed_by = auth.uid(), reviewed_name = public.doc_me(), reviewed_at = now() where id = p_id;
 end $$;
 
 revoke execute on function public.cr_files_ok(text[],text) from public, anon, authenticated;
-revoke execute on function public.cr_mine(), public.cr_send(bigint,text,date,text[],text[],text,text), public.cr_review(bigint,boolean,text,date,text) from public, anon;
-grant execute on function public.cr_mine(), public.cr_send(bigint,text,date,text[],text[],text,text), public.cr_review(bigint,boolean,text,date,text) to authenticated;
+revoke execute on function public.cr_mine(), public.cr_send(bigint,text,date,text[],text[],text,text,bigint,uuid), public.cr_review(bigint,boolean,text,date,text) from public, anon;
+grant execute on function public.cr_mine(), public.cr_send(bigint,text,date,text[],text[],text,text,bigint,uuid), public.cr_review(bigint,boolean,text,date,text) to authenticated;
 notify pgrst, 'reload schema';
 select 'child-records ok' as done;

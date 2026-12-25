@@ -11,8 +11,8 @@ async function load(){const[a,h,b]=await Promise.all([c().from("child_records").
  if(a.error)throw a.error;if(h.error)throw h.error;if(b.error)throw b.error;ROWS=[...(a.data||[]),...(h.data||[])];PL=Object.fromEntries((b.data||[]).map(p=>[p.id,p]))}
 const kindOf=r=>r.other_kind?"Other: "+r.other_kind:KIND[r.kind];
 const kid=r=>(PL[r.placement_id]||{}).child_name||"Child";
-/* a returned item stops counting once the family sends that kind again */
-const resent=r=>r.status==="returned"&&ROWS.some(x=>x.placement_id===r.placement_id&&x.kind===r.kind&&x.id>r.id&&x.status!=="returned"),inTab=(r,s)=>r.status===s&&!resent(r);
+/* a returned item stops counting once the family sends it again */
+const resent=r=>r.status==="returned"&&ROWS.some(x=>x.replaces===r.id),inTab=(r,s)=>r.status===s&&!resent(r);
 /* a starting point staff can change: a year after a medical checkup, 6 months after a dental one */
 const nextOf=(r,k)=>{if(!HASNEXT(k))return"";const d=new Date(r.visit_date+"T12:00:00Z"),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+(/^dental/.test(k)?6:12));d.setUTCDate(Math.min(day,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));return d.toISOString().slice(0,10)};
 window.loadCrCount=load;
