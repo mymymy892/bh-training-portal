@@ -5,6 +5,7 @@ create table if not exists public.child_records (
   placement_id bigint not null references public.placements(id) on delete cascade,
   home_label text not null,
   kind text not null check (kind in ('medical','sick','dental','therapy','evaluation','specialist','immunization','other')),
+  other_kind text check (length(other_kind) <= 80),   -- what it was, when the family chose Other
   visit_date date not null,
   note text check (length(note) <= 500),
   files text[] not null check (cardinality(files) between 1 and 6),
@@ -36,23 +37,24 @@ create or replace function public.cr_mine() returns jsonb language sql stable se
   select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'child', p.child_name,
     'medical_due', (select rec_date from public.placement_records where placement_id = p.id and rec_key = 'med_annual_due'),
     'dental_due', (select rec_date from public.placement_records where placement_id = p.id and rec_key = 'dental_due'),
-    'sent', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'kind', c.kind, 'visit', c.visit_date, 'status', c.status, 'at', c.submitted_at, 'reason', c.reason, 'n', cardinality(c.files)) order by c.visit_date desc, c.id desc), '[]'::jsonb)
+    'sent', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'kind', c.kind, 'other', c.other_kind, 'visit', c.visit_date, 'status', c.status, 'at', c.submitted_at, 'reason', c.reason, 'n', cardinality(c.files)) order by c.visit_date desc, c.id desc), '[]'::jsonb)
       from public.child_records c where c.placement_id = p.id and c.home_label = p.home_label)) order by p.child_name), '[]'::jsonb)
   from public.placements p where p.discharge_date is null and public.pl_is_my_home(p.home_label) $$;
 
-create or replace function public.cr_send(p_placement bigint, p_kind text, p_visit date, p_files text[], p_names text[], p_note text) returns bigint
+create or replace function public.cr_send(p_placement bigint, p_kind text, p_visit date, p_files text[], p_names text[], p_note text, p_other text default null) returns bigint
 language plpgsql security definer set search_path = public as $$
 declare p public.placements; nid bigint; t date := (now() at time zone 'America/Chicago')::date;
 begin
   select * into p from public.placements where id = p_placement and discharge_date is null;
   if p.id is null or not public.pl_is_my_home(p.home_label) then raise exception 'This child was not found in your home. Please refresh the page.'; end if;
   if p_kind is null or p_kind not in ('medical','sick','dental','therapy','evaluation','specialist','immunization','other') then raise exception 'Choose the type of appointment.'; end if;
+  if p_kind = 'other' and length(btrim(coalesce(p_other,''))) < 3 then raise exception 'Tell us what kind of appointment it was.'; end if;
   if p_visit is null then raise exception 'Enter the date of the appointment.'; end if;
   if p_visit > t then raise exception 'That date has not happened yet. Please check it.'; end if;
   if p_visit < p.placement_date - 30 then raise exception 'That date is before this child came to your home. Please check it.'; end if;
   if not public.doc_files_ok(p_files, public.fam_folder()) then raise exception 'Upload the file first.'; end if;
-  insert into public.child_records(placement_id, home_label, kind, visit_date, note, files, names, submitted_name)
-  values (p.id, p.home_label, p_kind, p_visit, nullif(btrim(p_note),''), p_files, coalesce(p_names,'{}'), public.doc_me()) returning id into nid;
+  insert into public.child_records(placement_id, home_label, kind, other_kind, visit_date, note, files, names, submitted_name)
+  values (p.id, p.home_label, p_kind, case when p_kind = 'other' then left(btrim(p_other),80) end, p_visit, nullif(btrim(p_note),''), p_files, coalesce(p_names,'{}'), public.doc_me()) returning id into nid;
   return nid;
 end $$;
 
@@ -89,7 +91,7 @@ begin
   update public.child_records set status = 'accepted', rec_key = k, next_due = p_next, reason = null, reviewed_by = auth.uid(), reviewed_name = public.doc_me(), reviewed_at = now() where id = p_id;
 end $$;
 
-revoke execute on function public.cr_mine(), public.cr_send(bigint,text,date,text[],text[],text), public.cr_review(bigint,boolean,text,date,text) from public, anon;
-grant execute on function public.cr_mine(), public.cr_send(bigint,text,date,text[],text[],text), public.cr_review(bigint,boolean,text,date,text) to authenticated;
+revoke execute on function public.cr_mine(), public.cr_send(bigint,text,date,text[],text[],text,text), public.cr_review(bigint,boolean,text,date,text) from public, anon;
+grant execute on function public.cr_mine(), public.cr_send(bigint,text,date,text[],text[],text,text), public.cr_review(bigint,boolean,text,date,text) to authenticated;
 notify pgrst, 'reload schema';
 select 'child-records ok' as done;

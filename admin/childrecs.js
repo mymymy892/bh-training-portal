@@ -9,11 +9,12 @@ const fmt=d=>d?new Date(String(d).slice(0,10)+"T12:00:00").toLocaleDateString("e
 const day=t=>new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"America/Chicago"});
 async function load(){const[a,b]=await Promise.all([c().from("child_records").select("*").order("submitted_at",{ascending:false}).limit(500),c().from("placements").select("id,child_name,home_label")]);
  if(a.error)throw a.error;if(b.error)throw b.error;ROWS=a.data||[];PL=Object.fromEntries((b.data||[]).map(p=>[p.id,p]))}
+const kindOf=r=>r.other_kind?"Other: "+r.other_kind:KIND[r.kind];
 const kid=r=>(PL[r.placement_id]||{}).child_name||"Child";
 window.loadCrCount=load;
-window.crNeeds=link=>ROWS.filter(r=>r.status==="submitted").map(r=>({k:"kids",since:r.submitted_at,html:`${link("cr:"+r.id,esc(kid(r)))}: ${esc(KIND[r.kind])} paperwork from ${esc(r.home_label)}, visit on ${esc(fmt(r.visit_date))}.`}));
+window.crNeeds=link=>ROWS.filter(r=>r.status==="submitted").map(r=>({k:"kids",since:r.submitted_at,html:`${link("cr:"+r.id,esc(kid(r)))}: ${esc(kindOf(r))} paperwork from ${esc(r.home_label)}, visit on ${esc(fmt(r.visit_date))}.`}));
 function card(r){const edit=area("children","edit"),g=GUESS[r.kind]||"";
- return`<div class="card" id="cr${r.id}"><h3 style="margin:0">${esc(kid(r))}</h3><p style="margin:4px 0"><b>${esc(KIND[r.kind])}</b>, visit on ${esc(fmt(r.visit_date))}</p>
+ return`<div class="card" id="cr${r.id}"><h3 style="margin:0">${esc(kid(r))}</h3><p style="margin:4px 0"><b>${esc(kindOf(r))}</b>, visit on ${esc(fmt(r.visit_date))}</p>
  <p class="small muted" style="margin:0">Sent ${esc(day(r.submitted_at))} by ${esc(r.submitted_name||r.home_label)} (${esc(r.home_label)})</p>${r.note?`<p style="margin:8px 0 0">${esc(r.note)}</p>`:""}
  <p style="margin:8px 0">${r.files.map((f,i)=>`<button class="btn ghost sm" data-crf="${esc(f)}">Open ${esc(r.names[i]||"file "+(i+1))}</button>`).join(" ")}</p>
  ${r.status==="submitted"&&edit?`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px"><div><label class="small" for="ck${r.id}">Update this health record</label><select id="ck${r.id}" data-crk="${r.id}" style="width:100%"><option value="">Keep it on file only</option>${Object.entries(KEY).map(([k,l])=>`<option value="${k}" ${k===g?"selected":""}>${esc(l)}</option>`).join("")}</select></div>
