@@ -1,3 +1,4 @@
+// NOTE Dec 25, 2026: the live function is NEWER than this file (help reply greeting and "checkin" mode, Dec 24). Copy the live code first; never deploy this file over it.
 // Benevolent House: applicant emails from the portal (not from anyone's own inbox).
 // mode "welcome": sent automatically when staff add an applicant (staff with manage_families or leadership only).
 //   Goes to the applicant's email(s); Mr. Orr is copied; replies go to Ms. Orr and Ms. Mashburn. Logged in Sent Emails.
