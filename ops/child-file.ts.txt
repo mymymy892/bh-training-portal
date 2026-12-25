@@ -1,0 +1,17 @@
+// Benevolent House: hands one child paperwork file to the Drive copy script (December 25, 2026).
+// Name in Supabase: child-file. The caller must hold the script's own key; the database decides which file, never the caller.
+import { createClient } from "npm:@supabase/supabase-js@2";
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const no = (s: number, t: string) => new Response(JSON.stringify({ error: t }), { status: s, headers: { "Content-Type": "application/json" } });
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return no(405, "POST only");
+  let b: { key?: unknown; id?: unknown; n?: unknown };
+  try { b = await req.json(); } catch { return no(400, "Bad request"); }
+  if (!b || typeof b.key !== "string" || !Number.isInteger(b.id) || !Number.isInteger(b.n)) return no(400, "Bad request");
+  const { data: path, error } = await db.rpc("child_drive_file", { p_key: b.key, p_id: b.id, p_n: b.n });
+  if (error) return no(500, "Could not check");
+  if (!path) return no(403, "Not allowed");
+  const f = await db.storage.from("child-records").download(path);
+  if (f.error || !f.data) return no(404, "File not found");
+  return new Response(await f.data.arrayBuffer(), { headers: { "Content-Type": f.data.type || "application/octet-stream", "X-File-Size": String(f.data.size), "Cache-Control": "no-store" } });
+});

@@ -1,0 +1,129 @@
+/** Benevolent House: copies children's paperwork from the portal into their Google Drive folders (December 25, 2026).
+ * Lives in its own Apps Script project, "BH Child Paperwork to Drive", in the Benevolent House Google account. Kept apart from the Trackers updater on purpose.
+ * Every 15 minutes: paperwork put on file in the portal is saved in the child's folder, with the names the team already uses.
+ * It only adds files. It never moves, renames, replaces or deletes anything. When it is not sure of the folder, it saves nothing and says so in the portal.
+ * The script makes its own private key and keeps it in its own settings. The portal stores only a fingerprint of it. */
+var CD_URL = 'https://vlnkonohruekslfoazzx.supabase.co';
+var CD_PUB = 'sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk';
+var CD_ACTIVE = '1wDEFGJYN4Ag7aLla3EupPW-4l41qcDgA', CD_LEFT = '15nSUUGMoUJK1zt6bfrK5N6vrRErUFSwY';
+var CD_MED = 'Medical Dental Documentation', CD_PSY = 'Psychological ECI CANS', CD_THER = 'Therapy Notes';
+// the record it updated decides the name first, then the kind of visit
+var CD_KEYS = { med_3day: ['3-Day Medical Exam', CD_MED], med_30day: ['30-Day Medical Exam', CD_MED], med_annual: ['Routine Medical Checkup', CD_MED], dental_initial: ['Dental Checkup (Initial)', CD_MED],
+  dental_6mo: ['Routine Dental Checkup', CD_MED], tb_test: ['TB Test', CD_MED], immunizations: ['Immunization Records', CD_MED], cans_eci: ['CANS Assessment', CD_PSY], psych_eval: ['Psychological Evaluation', CD_PSY] };
+var CD_KINDS = { medical: ['Other Medical Visit', CD_MED], sick: ['Other Medical Visit', CD_MED], dental: ['Other Dental Visit', CD_MED], therapy: ['Therapy Notes', CD_THER], medication: ['Medication Visit', CD_MED],
+  evaluation: ['Evaluation', CD_PSY], specialist: ['Specialist Visit', CD_MED], immunization: ['Immunization Records', CD_MED], other: ['Other Visit', CD_MED] };
+
+// the same words in any order, the way the portal matches a child to a folder
+function cdName_(s) { return String(s || '').toLowerCase().replace(/&/g, ' ').split(/[^a-z0-9']+/).map(function (w) { return w.replace(/'/g, ''); }).filter(String).sort().join(' '); }
+function cdNorm_(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function cdSafe_(s) { return String(s || '').replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function cdWhat_(it) {
+  var w = (CD_KEYS[it.key] || CD_KINDS[it.kind] || CD_KINDS.other).slice();
+  if (!it.key && it.kind === 'other' && cdSafe_(it.other)) w[0] = cdSafe_(it.other).slice(0, 80);
+  if (it.key === 'cans_eci') { // under 3 is ECI, 3 and older is CANS
+    var b = String(it.dob || '').split('-').map(Number), v = String(it.visit).split('-').map(Number);
+    if (b.length === 3 && (v[0] - b[0]) * 10000 + (v[1] - b[1]) * 100 + (v[2] - b[2]) < 30000) w[0] = 'ECI Evaluation'; else if (b.length !== 3) w[0] = 'CANS or ECI';
+  }
+  return w;
+}
+function cdTitle_(it, what, n) {
+  var v = String(it.visit).split('-').map(Number), ext = String(it.files[n]).split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '');
+  return cdSafe_(it.child) + ' ' + what + ' - ' + v[1] + '.' + v[2] + '.' + v[0] + (it.files.length > 1 ? ' (' + (n + 1) + ' of ' + it.files.length + ')' : '') + '.' + ext;
+}
+function cdKey_() {
+  var p = PropertiesService.getScriptProperties(), k = p.getProperty('CD_KEY');
+  if (!k) { k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); p.setProperty('CD_KEY', k); }
+  return k;
+}
+/** Shows the fingerprint to store in the portal. The key itself is never shown. */
+function driveFingerprint() {
+  Logger.log('Fingerprint ' + Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, cdKey_()).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''));
+}
+function cdPost_(path, body) {
+  return UrlFetchApp.fetch(CD_URL + path, { method: 'post', contentType: 'application/json', headers: { apikey: CD_PUB }, payload: JSON.stringify(body), muteHttpExceptions: true });
+}
+function cdCall_(fn, body) {
+  body.p_key = cdKey_(); var r = cdPost_('/rest/v1/rpc/' + fn, body);
+  if (r.getResponseCode() >= 300) throw new Error(fn + ' ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200));
+  return JSON.parse(r.getContentText() || 'null');
+}
+function cdFolders_(parent) { var o = [], i = parent.getFolders(); while (i.hasNext()) o.push(i.next()); return o; }
+// the one folder that is this child's, or a reason in plain words
+function cdChild_(it, roots) {
+  if (it.folder) { // a folder staff chose for this child in the portal
+    try { var f = DriveApp.getFolderById(it.folder); if (!f.isTrashed()) return { folder: f }; } catch (e) {}
+    return { why: 'The Drive folder chosen for this child could not be opened.' };
+  }
+  if (it.same) return { why: 'Two children have this same name, so the folder has to be chosen by a person.' };
+  var k = cdName_(it.child), order = it.in_care ? ['a', 'l'] : ['l', 'a'];
+  for (var i = 0; i < 2; i++) {
+    var hits = roots[order[i]].filter(function (f) { return cdName_(f.getName()) === k; });
+    if (hits.length === 1) return { folder: hits[0] };
+    if (hits.length > 1) return { why: 'There are ' + hits.length + ' Drive folders with this child\'s name.' };
+  }
+  return { why: 'No Drive folder has this child\'s name.' };
+}
+function cdSub_(folder, want, live) {
+  var all = cdFolders_(folder), n = cdNorm_(want), hit = all.filter(function (f) { return cdNorm_(f.getName()) === n; });
+  if (!hit.length) hit = all.filter(function (f) { return cdNorm_(f.getName()).indexOf(n) >= 0; });
+  if (hit.length === 1) return hit[0];
+  if (hit.length > 1) return null;
+  return live ? folder.createFolder(want) : folder;
+}
+function cdPrint_(b) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, b.getBytes())); }
+// saves one file unless this very file is already there. A different file with the same name is never touched: the new one gets a number.
+function cdSave_(sub, title, blob) {
+  var size = blob.getBytes().length, dot = title.lastIndexOf('.'), t = title;
+  for (var i = 2; i < 30; i++) {
+    var same = sub.getFilesByName(t), any = false;
+    while (same.hasNext()) { var f = same.next(); if (f.isTrashed()) continue; any = true; if (f.getSize() === size && cdPrint_(f.getBlob()) === cdPrint_(blob)) return f.getId(); }
+    if (!any) { var made = sub.createFile(blob.setName(t)); if (made.getSize() !== size) { made.setTrashed(true); throw new Error('The copy did not save completely.'); } return made.getId(); }
+    t = title.slice(0, dot) + ' - copy ' + i + title.slice(dot);
+  }
+  throw new Error('Too many files with this name.');
+}
+function cdOne_(it, roots, live) {
+  var c = cdChild_(it, roots); if (c.why) return { id: it.id, status: 'check', note: c.why, files: [] };
+  var w = cdWhat_(it), sub = cdSub_(c.folder, w[1], live);
+  if (!sub) return { id: it.id, status: 'check', note: 'There is more than one "' + w[1] + '" folder in this child\'s Drive folder.', files: [] };
+  if (!live) { Logger.log('Would save record ' + it.id + ' in "' + w[1] + '" as "' + w[0] + '", ' + it.files.length + ' file(s)'); return null; }
+  var ids = it.files.map(function (p, n) {
+    var r = cdPost_('/functions/v1/child-file', { key: cdKey_(), id: it.id, n: n + 1 });
+    if (r.getResponseCode() !== 200) throw new Error('The file could not be read from the portal (' + r.getResponseCode() + ').');
+    var h = r.getHeaders(), want = Number(h['X-File-Size'] || h['x-file-size'] || 0), blob = r.getBlob();
+    if (!blob.getBytes().length || (want && want !== blob.getBytes().length)) throw new Error('The file did not arrive completely.');
+    return cdSave_(sub, cdTitle_(it, w[0], n), blob);
+  });
+  return { id: it.id, status: 'saved', note: null, files: ids };
+}
+function cdRun_(live) {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
+  var start = Date.now(), bad = null;
+  try {
+    var items = cdCall_('child_drive_feed', {}) || [];
+    if (!live) Logger.log('Waiting for a copy: ' + items.length);
+    if (items.length) {
+      var roots = { a: cdFolders_(DriveApp.getFolderById(CD_ACTIVE)), l: cdFolders_(DriveApp.getFolderById(CD_LEFT)) };
+      if (!live) Logger.log('Folders seen: ' + roots.a.length + ' active, ' + roots.l.length + ' discharged');
+      items.forEach(function (it) {
+        if (Date.now() - start > 200000) return; // the rest go next time
+        var row; try { row = cdOne_(it, roots, live); } catch (e) { row = { id: it.id, status: 'check', note: 'It will try again. ' + String(e.message || e).slice(0, 200), files: [] }; }
+        if (live && row) cdCall_('child_drive_done', { p_rows: [row], p_problem: null }); // reported one at a time, so nothing is saved twice
+      });
+    }
+  } catch (e) { bad = String(e.message || e); }
+  try { if (live) cdCall_('child_drive_done', { p_rows: [], p_problem: bad }); } finally { lock.releaseLock(); }
+  if (bad) throw new Error(bad);
+}
+/** Shows what would be saved. Changes nothing. */
+function drivePreview() {
+  Logger.log('Active folder: ' + DriveApp.getFolderById(CD_ACTIVE).getName() + '. Discharged folder: ' + DriveApp.getFolderById(CD_LEFT).getName());
+  cdRun_(false);
+}
+function driveSync() { cdRun_(true); }
+/** Run once: every 15 minutes. */
+function installDriveSync() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'driveSync') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('driveSync').timeBased().everyMinutes(15).create();
+  Logger.log('Paperwork put on file in the portal is now copied to Drive every 15 minutes.');
+}
