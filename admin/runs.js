@@ -1,6 +1,6 @@
 /* What runs on its own (Dec 23, 2026). Only Ms. Orr sees this page; the database refuses everyone else. */
 (function(){
-const JOBS={"training-reminders-am":["Training reminders, morning","Emails families and staff about trainings that are due."],"training-reminders-pm":["Training reminders, afternoon","A second pass for anything the morning did not send."],
+const JOBS={"weekly check-in emails":["Weekly check-in","Tells Haddie her check-in is due, reminds her if it is late, and tells you when it arrives or is missed."],"training-reminders-am":["Training reminders, morning","Emails families and staff about trainings that are due."],"training-reminders-pm":["Training reminders, afternoon","A second pass for anything the morning did not send."],
 "caregiver-question-alerts":["Caregiver question alerts","Emails leadership when a caregiver asks a question in a training."],"paperwork-notices-am":["Paperwork notices, morning","Tells Haddie and you what is waiting in Paperwork."],
 "paperwork-notices-pm":["Paperwork notices, afternoon","The same check later in the day."],"applicant stalled check":["Applicant check","Points out applicant families that have stopped moving."],"service plan daily countdown":["Service plan countdown","Reminds Haddie when a plan is close to its 5 days."]};
 const OWNER="torr@benevolenthouse.org";let ok=false;

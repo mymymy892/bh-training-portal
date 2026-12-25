@@ -13,6 +13,7 @@ const R={
  home:id=>{const x=homesList().find(h=>h.home===id);return x?homeHistory(x):renderHomes()},
  homelogs:id=>renderHomeLogs(id),
  children:()=>window.renderChildren(),child:id=>window.openChildKey(id),
+ checkin:id=>window.renderCheckin(id||undefined),adoptions:()=>window.renderAdoptions(),adoption:id=>window.adoptionsAt(id),
  placements:()=>window.placementsAt(null),placement:id=>window.placementsAt(id),
  applicants:()=>window.applicantsAt(null),applicant:id=>window.applicantsAt(id),
  onboarding:()=>window.onboardingAt(null),hire:id=>window.onboardingAt(id),
