@@ -1,0 +1,6 @@
+[
+ {
+  "find": ".in(\"stage\", Object.keys(STAGE)).lt(\"last_activity\", cut).is(\"stalled_alerted_at\", null).order(\"last_activity\");",
+  "put": ".in(\"stage\", Object.keys(STAGE)).not(\"welcome_sent_at\", \"is\", null).or(`paused_until.is.null,paused_until.lte.${todayChicago()}`).lt(\"last_activity\", cut).is(\"stalled_alerted_at\", null).order(\"last_activity\"); // Dec 24, 2026: a family on hold or paused is not stalled"
+ }
+]
