@@ -108,6 +108,7 @@ function cdRun_(live) {
       items.forEach(function (it) {
         if (Date.now() - start > 200000) return; // the rest go next time
         var row; try { row = cdOne_(it, roots, live); } catch (e) { row = { id: it.id, status: 'check', note: 'It will try again. ' + String(e.message || e).slice(0, 200), files: [] }; }
+        if (!live && row) Logger.log('Would NOT save record ' + it.id + ': ' + row.note);
         if (live && row) cdCall_('child_drive_done', { p_rows: [row], p_problem: null }); // reported one at a time, so nothing is saved twice
       });
     }
