@@ -117,6 +117,8 @@ begin
     -- nor does it move the next due date when a later checkup is already on file
     if due is not null and exists (select 1 from public.placement_records where placement_id = c.placement_id and rec_date > c.visit_date
         and rec_key = any(case when due = 'dental_due' then array['dental_initial','dental_6mo'] else array['med_3day','med_30day','med_annual'] end)) then due := null; end if;
+    -- an old visit whose next date has already passed never pulls a later due date backward
+    if due is not null and p_next < (now() at time zone 'America/Chicago')::date and exists (select 1 from public.placement_records where placement_id = c.placement_id and rec_key = due and rec_date > p_next) then due := null; end if;
     for r in select * from (values (k, case when k <> 'immunizations' then c.visit_date end, case when k = 'immunizations' then 'Yes' end), (pair, null::date, 'Yes'), (due, p_next, null::text)) v(key, d, t) where v.key is not null and (v.d is not null or v.t is not null) loop
       select * into o from public.placement_records where placement_id = c.placement_id and rec_key = r.key;
       -- immunizations already marked verified keep their own wording and date
@@ -132,9 +134,9 @@ begin
 end $$;
 
 -- staff: add paperwork they were handed and put it on file in one step. If the date cannot be saved, nothing is saved.
-create or replace function public.cr_staff_add(p_placement bigint, p_kind text, p_visit date, p_files text[], p_names text[], p_note text, p_other text, p_rec text, p_next date, p_key uuid) returns bigint
+create or replace function public.cr_staff_add(p_placement bigint, p_kind text, p_visit date, p_files text[], p_names text[], p_note text, p_other text, p_rec text, p_next date, p_key uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare p public.placements; nid bigint; rid bigint; t date := (now() at time zone 'America/Chicago')::date;
+declare p public.placements; o public.child_records; nid bigint; rid bigint; t date := (now() at time zone 'America/Chicago')::date;
 begin
   if not public.can_area('edit','children') then raise exception 'Only Benevolent House staff can do this.'; end if;
   select * into p from public.placements where id = p_placement;
@@ -147,8 +149,13 @@ begin
   if p_key is null then raise exception 'Please refresh the page and try again.'; end if;
   if not public.cr_files_ok(p_files, 'staff') then raise exception 'Upload the file first.'; end if;
   perform pg_advisory_xact_lock(hashtext(p_key::text));
-  select id into nid from public.child_records where send_key = p_key and submitted_by = auth.uid();
-  if nid is not null then return nid; end if;
+  select * into o from public.child_records where send_key = p_key and submitted_by = auth.uid();
+  if o.id is not null then
+    -- the first try did save: never report a later change to the form as saved
+    if o.rec_key is distinct from nullif(p_rec,'') or o.note is distinct from nullif(btrim(p_note),'') or (o.next_due is not null and o.next_due is distinct from p_next) then
+      raise exception 'This was already saved on the first try, without your last change. Choose Cancel to see what is on file.'; end if;
+    nid := o.id;
+  else
   -- if the family was asked to send this same appointment again, that request is answered
   select id into rid from public.child_records r where r.placement_id = p.id and r.status = 'returned' and r.kind = p_kind and r.visit_date = p_visit
     and lower(coalesce(r.other_kind,'')) = lower(case when p_kind = 'other' then btrim(p_other) else '' end)
@@ -156,7 +163,9 @@ begin
   insert into public.child_records(placement_id, home_label, kind, other_kind, visit_date, note, files, names, submitted_name, replaces, send_key, source)
   values (p.id, p.home_label, p_kind, case when p_kind = 'other' then left(btrim(p_other),80) end, p_visit, nullif(btrim(p_note),''), p_files, coalesce(p_names,'{}'), public.doc_me(), rid, p_key, 'staff') returning id into nid;
   perform public.cr_review(nid, true, p_rec, p_next, null);
-  return nid;
+  end if;
+  return jsonb_build_object('id', nid, 'updated', exists (select 1 from public.placement_records_log where placement_id = p.id and note = 'Staff upload #'||nid),
+    'next_due', (select next_due from public.child_records where id = nid));
 end $$;
 revoke execute on function public.cr_staff_add(bigint,text,date,text[],text[],text,text,text,date,uuid) from public, anon;
 grant execute on function public.cr_staff_add(bigint,text,date,text[],text[],text,text,text,date,uuid) to authenticated;

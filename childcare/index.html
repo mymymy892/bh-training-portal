@@ -103,7 +103,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(160px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;transition:transform .25s;z-index:40;max-width:90%;visibility:hidden}.toast.show{transform:translateX(-50%);visibility:visible}
 .bbar{display:none}
 .preview{background:#FFF4D6;border-bottom:1px solid #E9D28A;padding:10px 0;font-size:.95rem}
-@media(max-width:760px){.brand small{display:none}header{position:static!important}header .top{flex-wrap:wrap}.tnav{order:9;flex:1 1 100%;flex-wrap:wrap}.tnav a{white-space:nowrap;padding:9px 11px}.grid,.row{grid-template-columns:1fr}.hero{min-height:290px}.hero h1{font-size:1.5rem}.hero .in{padding:20px}
+@media(max-width:760px){.brand small{display:none}header{position:static!important}header .top{flex-wrap:wrap}.tnav{order:9;flex:1 1 100%;flex-wrap:wrap}.tnav{gap:0}.tnav a{white-space:nowrap;padding:12px 9px;font-size:.88rem}.grid,.row{grid-template-columns:1fr}.hero{min-height:290px}.hero h1{font-size:1.5rem}.hero .in{padding:20px}
  .hero::after{background:linear-gradient(0deg,rgba(40,22,10,.88) 0%,rgba(40,22,10,.45) 60%,rgba(0,0,0,0) 90%)}
  .steps .st span{display:none}.st i{width:30px;height:30px;font-size:.8rem}.st::before{top:13px}.next .btn{width:100%}
  .bbar{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:6px 2px calc(8px + env(safe-area-inset-bottom,0px));z-index:30}
@@ -130,7 +130,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 .need li{margin:6px 0}</style>
 </head>
 <body>
-<header><div class="top"><img src="/bh-logo.png" alt=""><div class="brand">Benevolent House<small>Family Portal</small></div><span class="sp"></span><nav class="tnav" aria-label="Family portal"><a href="/">My trainings</a><a href="/#resources">Family resources</a><a href="/childcare/" class="on">Child care</a><a href="/documents/">My documents</a><a href="/certificate/">My certificate</a></nav></div></header>
+<header><div class="top"><img src="/bh-logo.png" alt=""><div class="brand">Benevolent House<small>Family Portal</small></div><span class="sp"></span><nav class="tnav" aria-label="Family portal"><a href="/">My trainings</a><a href="/#resources">Family resources</a><a href="/childcare/" class="on" aria-current="page">Child care</a><a href="/documents/">My documents</a><a href="/certificate/">My certificate</a></nav></div></header>
 <main><div class="wrap" id="app"><div class="card">Loading…</div></div></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/vendor/supabase-2.117.3.js"></script>

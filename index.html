@@ -190,8 +190,9 @@ header.top{border-bottom:1px solid var(--line)}
 .hero p,.lead{max-width:68ch}
 /* home switcher: My trainings / Family resources */
 .htabs{display:flex;flex-wrap:wrap;gap:0 24px;border-bottom:1px solid var(--line);margin:4px 0 16px}
-.htabs button{white-space:nowrap;background:none;border:0;padding:12px 0;font:inherit;font-weight:600;font-size:1.02rem;color:var(--muted);cursor:pointer;min-height:44px}
-.htabs button[aria-selected="true"]{color:var(--brown-dk);box-shadow:inset 0 -3px 0 var(--brown)}
+.htabs a{text-decoration:none;display:inline-flex;align-items:center}.htabs button:disabled{opacity:.55;cursor:default}@media(max-width:760px){.htabs{gap:0 18px}.htabs button,.htabs a{font-size:.95rem!important}}
+.htabs button,.htabs a{white-space:nowrap;background:none;border:0;padding:12px 0;font:inherit;font-weight:600;font-size:1.02rem;color:var(--muted);cursor:pointer;min-height:44px}
+.htabs [aria-current="page"]{color:var(--brown-dk);box-shadow:inset 0 -3px 0 var(--brown)}
 .rtabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}@media(max-width:600px){.rtabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.rtabs button{flex:0 0 auto}}
 .rtabs button{background:#fff;border:1px solid #EAE2D8;border-radius:999px;padding:8px 14px;font:inherit;font-weight:600;color:var(--brown-dk);cursor:pointer;min-height:44px}
 .rtabs button[aria-selected="true"]{background:var(--brown);border-color:var(--brown);color:#fff}
@@ -526,7 +527,10 @@ function toggleRead(btn,el){if(reading){stopRead();return}if(!window.speechSynth
 
 /* ---------- home ---------- */
 
-function homeTabs(cur){if(!window.BH_RESOURCES)return "";return `<div class="htabs" role="tablist"><button role="tab" aria-selected="${cur==="t"}" onclick="renderHome()">My trainings</button><button role="tab" aria-selected="${cur==="r"}" onclick="renderResources(0)">Family resources</button>${S.user&&S.user.cloud&&BH_GROUP(S.user.role)==="caregiver"&&!window.__apOpen?[["childcare","Child care"],["documents","My documents"],["certificate","My certificate"]].map(x=>`<button onclick="location.href='/${x[0]}/'">${x[1]}</button>`).join(""):""}</div>`}
+function homeTabs(cur){if(!window.BH_RESOURCES)return "";const on=k=>cur===k?' aria-current="page"':"",more=S.user&&S.user.cloud&&BH_GROUP(S.user.role)==="caregiver"&&(window.__apKnown||window.__pv)&&!window.__apOpen;
+ return `<nav class="htabs" data-cur="${cur}" aria-label="Family portal"><button${on("t")} onclick="renderHome()">My trainings</button><button${on("r")} onclick="renderResources(0)">Family resources</button>${more?[["childcare","Child care"],["documents","My documents"],["certificate","My certificate"]].map(x=>window.__pv?`<button>${x[1]}</button>`:`<a href="/${x[0]}/">${x[1]}</a>`).join(""):""}</nav>`}
+/* once we know this is a verified home and not an open application, the rest of the menu appears in place */
+function menuReady(){window.__apKnown=true;document.querySelectorAll(".htabs").forEach(n=>{n.outerHTML=homeTabs(n.dataset.cur)})}
 function renderResources(ti){const R=window.BH_RESOURCES||[];ti=Math.max(0,Math.min(R.length-1,ti|0));const T=R[ti];if(!T)return;
  const kind=u=>/jotform\.com/.test(u)?"Form":/\.docx?($|\?|&)/i.test(u)?"Word":/\.pdf($|\?)|drive\.google\.com\/file/.test(u)?"PDF":"Website";
  const link=i=>`<li><a href="${esc(i.u)}" target="_blank" rel="noopener">${esc(i.t)}<span class="sr-only"> (${kind(i.u)}, opens in a new tab)</span></a><span class="tag" aria-hidden="true">${kind(i.u)}</span>${i.n?`<span class="n">${esc(i.n)}</span>`:""}</li>`;
@@ -562,7 +566,7 @@ function renderHome(){
   const row=({c,due,k},n)=>`<li class="${n>=3?"more":""}"><span><a href="#" class="tjump" onclick="jumpTo('${esc(c.code)}');return false"><b>${esc(c.title)}</b></a> ${c.hours?`<span class="hrs">${c.hours} hr</span>`:""}<br><span class="why">${k===-1?`Pre-service: due by ${esc(fmtDate(due))}, before you are verified or begin working with children`:k===0?`Due since ${esc(fmtDate(due))}. Benevolent House will send you what you need.`:k===1?`Due by ${esc(fmtDate(due))}`:c.status==="soon"?"Coming soon. Ask your case manager how to complete it for now.":""}</span>${nextHint(c)}</span>${nextActs(c)}</li>`;
   const dueI=items.filter(x=>x.k<2),reqI=items.filter(x=>x.k===2);let n=0;
   if(window.__apOpen)h+=`<div class="card" style="border-left:6px solid #2E7D4F;display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:linear-gradient(90deg,#fff 60%,#E3F3E9)"><div style="flex:1;min-width:220px"><h2 style="margin:0 0 4px">Your application with Benevolent House</h2><p style="margin:0">Your forms, documents and checklist are on your application page. These trainings are part of it too.</p></div><a class="btn" href="/apply/">Open my application</a></div>`;
-  if(window.__apOpen===undefined&&window.BHC&&BHC.available()){window.__apOpen=false;const em=(S.user.email||"").toLowerCase();BHC.client().from("applicants").select("stage").or(`email.eq.${em},email2.eq.${em}`).maybeSingle().then(r=>{if(r.data&&!["verified","withdrawn","denied"].includes(r.data.stage)){window.__apOpen=true;renderHome()}}).catch(()=>{})}
+  if(window.__apOpen===undefined&&window.BHC&&BHC.available()){window.__apOpen=false;const em=(S.user.email||"").toLowerCase();BHC.client().from("applicants").select("stage").or(`email.eq.${em},email2.eq.${em}`).maybeSingle().then(r=>{if(r.data&&!["verified","withdrawn","denied"].includes(r.data.stage)){window.__apOpen=true;window.__apKnown=true;renderHome()}else menuReady()}).catch(menuReady)}
   if(window.__obOpen)h+=`<div class="card" style="border-left:6px solid #C9A227;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h2 style="margin:0 0 4px">Finish your onboarding</h2><p style="margin:0">Your onboarding paperwork is in the portal. Please complete it before your first day.</p></div><a class="btn" href="/onboard/">Open my onboarding</a></div>`;
   if(window.__obOpen===undefined&&window.BHC&&BHC.available()){window.__obOpen=false;BHC.client().from("onboarding_hires").select("status").eq("email",(S.user.email||"").toLowerCase()).maybeSingle().then(r=>{if(r.data&&r.data.status==="onboarding"){window.__obOpen=true;renderHome()}}).catch(()=>{})}
   /* Dec 18, 2026: applicants who sign in here (the website's Family Training Login) are pointed to their application. */
