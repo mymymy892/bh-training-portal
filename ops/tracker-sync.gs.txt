@@ -1,6 +1,7 @@
 /** Benevolent House: portal to Trackers (Ms. Orr, December 21, 2026).
  * Lives in the "BH Trackers Updater" Apps Script project of the Benevolent House Google account, apart from "BH Reminder Stamp".
  * Every 15 minutes: a finished training or a document put on file in the portal moves its due date in the Trackers.
+ * Children's checkups put on file move the Medical Audit tab the same way.
  * It only moves a date later, never earlier, never adds or removes rows, and leaves anything it cannot read for a person.
  * The script makes its own private key and keeps it in its own settings. The portal stores only a fingerprint of it. */
 var TS_URL = 'https://vlnkonohruekslfoazzx.supabase.co/rest/v1/rpc/';
@@ -127,10 +128,98 @@ function tsRun_(live) {
     throw e;
   } finally { lock.releaseLock(); }
 }
+/* ---------- Children: the Medical Audit Tracker (Ms. Orr, December 25, 2026) ----------
+ * A checkup staff put on file in the portal moves that child's visit date and next due date, and marks the summary Y.
+ * It only follows a newer visit. Words it does not know (such as SP) are left alone and shown to staff in the portal. */
+// portal record: [visit column, column right after it for the paperwork, next due column]
+var TS_KID = {
+  'med_3day': ['3-Day Medical Exam', 'After Visit Summary', 'Medical Annual Due'], 'med_30day': ['30-Day Medical Exam', 'After Visit Summary', 'Medical Annual Due'],
+  'med_annual': ['Medical Annual Visit', 'After Visit Summary', 'Medical Annual Due'], 'dental_initial': ['Dental Initial Date', 'Dental Patient Ledger Summary', 'Dental Bi\\Annual Due Date'],
+  'dental_6mo': ['Dental Bi\\Annual Visit Date', 'Dental Patient Ledger Summary', 'Dental Bi\\Annual Due Date'], 'tb_test': ['TB Test Date 1yrs+'],
+  'cans_eci': ['CANS 3yrs+ /ECI 0-3yrs Assessment'], 'psych_eval': ['Psychological Evaluation 3yrs+'], 'immunizations': ['Immunization Records Verified?'] };
+var TS_OPEN = /^(n|requested|requesting|pending|upcoming|past due)?$/i;   // blank, or still waiting for it
+function tsKidRow_(kid, M, cn, cd) {
+  var last = function (n) { return tsNorm_(String(n).split(',')[0]); }, by = [], dob = kid.dob ? tsP_(kid.dob) : null, near = [];
+  for (var i = 1; i < M.length; i++) {
+    if (!tsNorm_(M[i][cn])) continue;
+    if (tsNorm_(M[i][cn]) === tsNorm_(kid.n)) by.push(i);
+    else if (dob && M[i][cd] instanceof Array && tsN_(M[i][cd]) === tsN_(dob) && last(M[i][cn]) === last(kid.n)) near.push(i);
+  }
+  return by.length === 1 ? by[0] : !by.length && near.length === 1 ? near[0] : -1;   // a first name spelled differently still matches on birth date
+}
+/** Pure planning step. M = Medical Audit Tracker values, dates as [y,m,d]. */
+function tsKidPlan_(feed, M) {
+  var out = { set: [], log: [] }, hd = M[0].map(function (h) { return String(h || '').trim(); });
+  var col = function (h) { var c = hd.indexOf(h); if (c < 0 || hd.indexOf(h, c + 1) >= 0) throw new Error('The Medical Audit Tracker columns moved: ' + h); return c; };
+  var cn = col("Child's Name"), cd = col('DOB'), C = {};
+  Object.keys(TS_KID).forEach(function (k) {
+    var d = TS_KID[k], v = col(d[0]); C[k] = { v: v, s: d[1] ? v + 1 : -1, d: d[2] ? col(d[2]) : -1 };
+    if (d[1] && hd[v + 1] !== d[1]) throw new Error('The Medical Audit Tracker columns moved: ' + d[1]);
+  });
+  feed.forEach(function (x) {
+    var c = C[x.key], done = function (st, t, od, nd) { out.log.push({ ref: x.ref, status: st, detail: t || null, old_due: od || null, new_due: nd || null }); };
+    if (!c) return;
+    var i = tsKidRow_(x, M, cn, cd); if (i < 0) return done('check', 'This child was not found on the Medical Audit tab, or is there twice.');
+    var w = M[i], v = w[c.v], visit = tsP_(x.visit), next = x.next ? tsP_(x.next) : null, moved = false, set = [];
+    var put = function (cc, val) { set.push({ row: i + 1, col: cc + 1, old: w[cc], val: val, what: hd[cc], who: x.n, name: w[cn] }); w[cc] = val; };
+    var txt = v instanceof Array ? '' : String(v === null || v === undefined ? '' : v).trim(), eci = /^ECI:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})$/i.exec(txt);
+    if (x.key === 'immunizations') {
+      if (/^y(es)?$/i.test(txt)) return done('current');
+      if (v instanceof Array || !TS_OPEN.test(txt)) return done('check', 'The Immunization cell on the Medical Audit tab has something else in it. Please change it by hand.');
+      put(c.v, 'Y');
+    } else {
+      var had = v instanceof Array ? v : eci && x.key === 'cans_eci' ? [+eci[3], +eci[1], +eci[2]] : null;
+      if (!had && !TS_OPEN.test(txt)) return done('check', 'On the Medical Audit tab, "' + hd[c.v] + '" says "' + txt.slice(0, 60) + '". Please change it by hand.');
+      if (had && tsN_(visit) < tsN_(had)) return done('current');
+      if (!had || tsN_(visit) > tsN_(had)) { moved = true; put(c.v, had && eci ? 'ECI: ' + tsUS_(visit) : visit); }
+      if (c.s >= 0 && !(w[c.s] instanceof Array) && TS_OPEN.test(String(w[c.s] === null || w[c.s] === undefined ? '' : w[c.s]).trim())) put(c.s, 'Y');
+      if (next && c.d >= 0) {
+        var newest = Object.keys(C).every(function (k) { var z = w[C[k].v]; return C[k].d !== c.d || !(z instanceof Array) || tsN_(z) <= tsN_(visit); });
+        var d = w[c.d], words = !(d instanceof Array) && !TS_OPEN.test(String(d === null || d === undefined ? '' : d).trim());
+        if (words) { out.set = out.set.concat(set); return done('check', 'On the Medical Audit tab, "' + hd[c.d] + '" has words in it. The next due date is ' + tsUS_(next) + '. Please change it by hand.'); }
+        if (newest && (moved || !(d instanceof Array)) && !(d instanceof Array && tsN_(d) === tsN_(next))) { var od = d instanceof Array ? tsIso_(d) : null; put(c.d, next); out.set = out.set.concat(set); return done('updated', null, od, x.next); }
+      }
+    }
+    out.set = out.set.concat(set); done(set.length ? 'updated' : 'current', null, null, x.next);
+  });
+  return out;
+}
+function tsKidsRun_(live, prior) {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
+  try {
+    var feed = tsCall_('tracker_feed_children', {}); if (!feed.length) { if (!live) Logger.log('Children: nothing new.'); return; }
+    var ss = SpreadsheetApp.openById(TS_BOOK), tz = ss.getSpreadsheetTimeZone(), sh = ss.getSheetByName('Medical Audit Tracker');
+    var plan = tsKidPlan_(feed, tsRead_(sh, tz)), show = function (v) { return v instanceof Array ? tsUS_(v) : v === '' || v === null ? 'blank' : v; };
+    // names stay out of this log; the row number is enough to find it
+    plan.set.forEach(function (x) { Logger.log((live ? 'Set ' : 'Would set ') + 'Medical row ' + x.row + ' | ' + x.what + ' | ' + show(x.old) + ' to ' + show(x.val)); });
+    plan.log.filter(function (x) { return x.status === 'check'; }).forEach(function (x) { Logger.log('Needs a person: ' + x.ref + ' ' + x.detail); });
+    if (!live) return;
+    if (plan.set.length > 90) throw new Error('More than 90 changes at once on the Medical Audit tab, so nothing was changed there.');
+    // someone may have moved a row or started typing since it was read; if so, nothing is changed and the next run looks again
+    var seen = {};
+    plan.set.forEach(function (x) {
+      if (seen[x.row + '|' + x.col]) return; seen[x.row + '|' + x.col] = 1;   // two visits for one child can move the same due date
+      var g = sh.getRange(x.row, x.col), now = g.getValue(); now = now instanceof Date ? tsUS_(tsP_(Utilities.formatDate(now, tz, 'yyyy-MM-dd'))) : now;
+      if (g.getFormula() || String(sh.getRange(x.row, 1).getValue()) !== String(x.name) || String(now) !== String(x.old instanceof Array ? tsUS_(x.old) : x.old)) throw new Error('The Medical Audit tab changed while it was being updated, or row ' + x.row + ' has a formula. It will try again.');
+    });
+    plan.set.forEach(function (x) { sh.getRange(x.row, x.col).setValue(x.val instanceof Array ? Utilities.parseDate(tsIso_(x.val), tz, 'yyyy-MM-dd') : x.val); });
+    SpreadsheetApp.flush();
+    tsCall_('tracker_ack', { p_rows: plan.log, p_problem: prior || null });
+  } catch (e) {
+    Logger.log('Children stopped: ' + e.message);
+    if (live) try { tsCall_('tracker_ack', { p_rows: [], p_problem: prior || e.message }); } catch (e2) { }
+    throw e;
+  } finally { lock.releaseLock(); }
+}
 /** Shows what would change. Changes nothing. */
-function trackerPreview() { tsRun_(false); }
-/** The real update. */
-function trackerSync() { tsRun_(true); }
+function trackerPreview() { tsRun_(false); tsKidsRun_(false); }
+/** The real update. Trainings and children each run even if the other stops. */
+function trackerSync() {
+  var bad = null;
+  try { tsRun_(true); } catch (e) { bad = e.message; }
+  try { tsKidsRun_(true, bad); } catch (e) { bad = bad || e.message; }
+  if (bad) throw new Error(bad);
+}
 /** Run once: every 15 minutes. */
 function installTrackerSync() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'trackerSync') ScriptApp.deleteTrigger(t); });
