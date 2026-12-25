@@ -2,9 +2,9 @@
    Staff open it, put it on file (which updates the child's health record) or send it back. Tables: ops/child-records-v1.sql */
 (function(){
 const c=()=>BHC.client();let ROWS=[],PL={},TAB="submitted";
-const KIND={medical:"Medical checkup",sick:"Sick visit, urgent care or ER",dental:"Dental",therapy:"Therapy",evaluation:"CANS, ECI or psychological",specialist:"Specialist, vision or hearing",immunization:"Immunizations",other:"Other"};
-const KEY={med_annual:"Medical checkup (annual or well child)",med_30day:"Texas Health Steps checkup (30 days)",med_3day:"3-Day Medical Exam",dental_6mo:"6-month dental checkup",dental_initial:"First dental checkup",cans_eci:"CANS or ECI",psych_eval:"Psychological evaluation",tb_test:"TB test"};
-const GUESS={medical:"med_annual",dental:"dental_6mo"},HASNEXT=k=>/^(med_|dental_)/.test(k);
+const KIND={medical:"Medical checkup",sick:"Sick visit, urgent care or ER",dental:"Dental",therapy:"Therapy",medication:"Medication change or psychiatric visit",evaluation:"CANS, ECI or psychological",specialist:"Specialist, vision or hearing",immunization:"Immunizations",other:"Other"};
+const KEY={med_annual:"Medical checkup (annual or well child)",med_30day:"Texas Health Steps checkup (30 days)",med_3day:"3-Day Medical Exam",dental_6mo:"6-month dental checkup",dental_initial:"First dental checkup",cans_eci:"CANS or ECI",psych_eval:"Psychological evaluation",tb_test:"TB test",immunizations:"Immunizations (records verified)"};
+const GUESS={medical:"med_annual",dental:"dental_6mo",immunization:"immunizations"},HASNEXT=k=>/^(med_|dental_)/.test(k);
 const fmt=d=>d?new Date(String(d).slice(0,10)+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"";
 const day=t=>new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"America/Chicago"});
 async function load(){const[a,b]=await Promise.all([c().from("child_records").select("*").order("submitted_at",{ascending:false}).limit(500),c().from("placements").select("id,child_name,home_label")]);

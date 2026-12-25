@@ -157,7 +157,7 @@ function codeView(e){app.innerHTML=`<div class="card" style="max-width:520px;mar
 
 
 let DOCS=[],MINE={},KIDS=[];
-const CK=[["medical","Medical checkup"],["sick","Sick visit, urgent care or ER"],["dental","Dental"],["therapy","Therapy"],["evaluation","CANS, ECI or psychological evaluation"],["specialist","Specialist, vision or hearing"],["immunization","Immunizations"],["other","Other"]];
+const CK=[["medical","Medical checkup"],["sick","Sick visit, urgent care or ER"],["dental","Dental"],["therapy","Therapy"],["medication","Medication change or psychiatric visit"],["evaluation","CANS, ECI or psychological evaluation"],["specialist","Specialist, vision or hearing"],["immunization","Immunizations"],["other","Other"]];
 const ckl=k=>(CK.find(x=>x[0]===k)||[,k])[1],kidName=n=>{const[l,f]=String(n||"").split(",").map(x=>x.trim());return f?f+" "+l:l};
 function kidCard(k){const t=today(),due=(l,d)=>d?`<div class="small ${d<t?"":"muted"}">${l}: ${esc(longD(d))}${d<t?' <span class="pill ret">Past due</span>':""}</div>`:"";
  const row=x=>`<li><div style="flex:1"><b>${esc(x.other||ckl(x.kind))}</b>, ${esc(longD(x.visit))}${x.status==="returned"&&x.reason?`<div class="small"><b>What to change:</b> ${esc(x.reason)} Please send it again.</div>`:""}</div><span class="pill ${x.status==="accepted"?"ok":x.status==="returned"?"ret":"sub"}">${x.status==="accepted"?"On file":x.status==="returned"?"Please send again":"Received"}</span></li>`;

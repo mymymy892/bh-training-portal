@@ -4,7 +4,7 @@ create table if not exists public.child_records (
   id bigint generated always as identity primary key,
   placement_id bigint not null references public.placements(id) on delete cascade,
   home_label text not null,
-  kind text not null check (kind in ('medical','sick','dental','therapy','evaluation','specialist','immunization','other')),
+  kind text not null check (kind in ('medical','sick','dental','therapy','medication','evaluation','specialist','immunization','other')),
   other_kind text check (length(other_kind) <= 80),   -- what it was, when the family chose Other
   visit_date date not null,
   note text check (length(note) <= 500),
@@ -47,7 +47,7 @@ declare p public.placements; nid bigint; t date := (now() at time zone 'America/
 begin
   select * into p from public.placements where id = p_placement and discharge_date is null;
   if p.id is null or not public.pl_is_my_home(p.home_label) then raise exception 'This child was not found in your home. Please refresh the page.'; end if;
-  if p_kind is null or p_kind not in ('medical','sick','dental','therapy','evaluation','specialist','immunization','other') then raise exception 'Choose the type of appointment.'; end if;
+  if p_kind is null or p_kind not in ('medical','sick','dental','therapy','medication','evaluation','specialist','immunization','other') then raise exception 'Choose the type of appointment.'; end if;
   if p_kind = 'other' and length(btrim(coalesce(p_other,''))) < 3 then raise exception 'Tell us what kind of appointment it was.'; end if;
   if p_visit is null then raise exception 'Enter the date of the appointment.'; end if;
   if p_visit > t then raise exception 'That date has not happened yet. Please check it.'; end if;
@@ -71,7 +71,7 @@ begin
     update public.child_records set status = 'returned', reason = btrim(p_reason), reviewed_by = auth.uid(), reviewed_name = public.doc_me(), reviewed_at = now() where id = p_id;
     return;
   end if;
-  if k is not null and k not in ('med_3day','med_30day','med_annual','dental_initial','dental_6mo','tb_test','cans_eci','psych_eval') then raise exception 'Unknown record'; end if;
+  if k is not null and k not in ('med_3day','med_30day','med_annual','dental_initial','dental_6mo','tb_test','cans_eci','psych_eval','immunizations') then raise exception 'Unknown record'; end if;
   due := case when k in ('med_3day','med_30day','med_annual') then 'med_annual_due' when k in ('dental_initial','dental_6mo') then 'dental_due' end;
   if p_next is not null and (due is null or p_next <= c.visit_date or p_next > c.visit_date + 800) then raise exception 'Check the next due date.'; end if;
   pair := case k when 'med_3day' then 'med_3day_avs' when 'med_30day' then 'med_30day_avs' when 'med_annual' then 'med_annual_avs' when 'dental_initial' then 'dental_initial_ledger' when 'dental_6mo' then 'dental_6mo_ledger' end;
@@ -79,7 +79,7 @@ begin
     select rec_date into cur from public.placement_records where placement_id = c.placement_id and rec_key = k;
     -- an older visit sent late never replaces a newer date
     if k in ('med_annual','dental_6mo') and cur is not null and cur > c.visit_date then raise exception 'A newer visit is already on file (%). Choose "Keep it on file only".', to_char(cur,'MM/DD/YYYY'); end if;
-    for r in select * from (values (k, c.visit_date, null::text), (pair, null::date, 'Y'), (due, p_next, null::text)) v(key, d, t) where v.key is not null and (v.d is not null or v.t is not null) loop
+    for r in select * from (values (k, case when k <> 'immunizations' then c.visit_date end, case when k = 'immunizations' then 'Yes' end), (pair, null::date, 'Yes'), (due, p_next, null::text)) v(key, d, t) where v.key is not null and (v.d is not null or v.t is not null) loop
       select * into o from public.placement_records where placement_id = c.placement_id and rec_key = r.key;
       insert into public.placement_records_log(placement_id, rec_key, old_date, old_text, new_date, new_text, note)
       values (c.placement_id, r.key, o.rec_date, o.rec_text, r.d, r.t, 'Family upload #'||c.id);
