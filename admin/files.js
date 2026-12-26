@@ -199,9 +199,10 @@ async function openChild(key){const ch=children().find(x=>x.key===key);if(!ch)re
  <div class="card"><h2 style="margin-top:0">Placements</h2><p class="small muted" style="margin-top:0">Each home this child has lived in with Benevolent House.</p>
  <ul class="ff-list">${ch.pls.map(x=>`<li class="ff-row"><span><a href="#" data-fam="${esc(x.home_label)}"><b>${esc(x.home_label)}</b></a><br><span class="small muted">${esc(dShort(x.placement_date))} to ${x.discharge_date?esc(dShort(x.discharge_date)):"now"}${x.discharge_reason?", "+esc(x.discharge_reason):""}</span></span><button class="btn ghost sm noprint" data-opl="${x.id}">Open placement</button></li>`).join("")}</ul></div></div>
  ${docs.length?`<div class="card"><h2 style="margin-top:0">Paperwork in the portal</h2><p class="small muted" style="margin-top:0">Documents the portal opened for this child. Approved ones are also filed in the Child File below.</p><ul class="ff-list">${docs.map(w=>{const s=PWST[w.status]||[w.status,"none"];return`<li class="ff-row"><span><a href="#" data-pw="${w.id}"><b>${esc(KIND[w.kind]||w.kind)}</b></a><br><span class="small muted">${esc(dShort(w.event_date))}, ${esc(w.home_label)}</span></span><span class="pill ${s[1]}">${esc(s[0])}</span></li>`}).join("")}</ul></div>`:""}`}
- ${p?'<div id="cpaper"></div>':""}${fileCard}`;
+ ${p?'<div id="cpaper"></div><div id="cnotes"></div>':""}${fileCard}`;
  wireNav();$("#cback").onclick=e=>{e.preventDefault();draw()};wireFam();wireFiles(uid);if(ch.folder&&!ch.folder.ambiguous)wireAdd("child",uid,ch.folder,files,()=>openChild(key));wirePicker("child",ch.twin?ch.key:ch.name,uid,()=>{ch.folder=childFolder(ch);openChild(key)});
  if(p&&window.childPaper)window.childPaper($("#cpaper"),p.id,ids);
+ if(p&&window.NT)NT.card($("#cnotes"),{refs:ids.map(String),scopes:["child"],general:"About "+nm,about:"Every open note about this child, including appointments and placement documents.",add:{scope:"child",ref:p.id,topic:"general",title:nm,home:p.home_label}});
  document.querySelectorAll("[data-opl]").forEach(b=>b.onclick=()=>window.openPlacement(+b.dataset.opl));
  document.querySelectorAll("[data-pw]").forEach(a=>a.onclick=e=>{e.preventDefault();window.renderPaperwork(+a.dataset.pw)})}
 

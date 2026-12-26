@@ -295,7 +295,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.class
 <script src="mail.js?v=20261223b" defer></script>
 <script src="library.js?v=20261223b" defer></script>
 <script src="classup.js?v=20261221s2" defer></script>
-<script src="placements.js?v=20261225a" defer></script>
+<script src="placements.js?v=20261226b" defer></script>
 <script src="paperwork.js?v=20261224b" defer></script>
 <script src="plans.js?v=20261226a" defer></script>
 <script src="runs.js?v=20261224p" defer></script>
@@ -303,22 +303,23 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.class
 <script src="cpr.js?v=20261223b" defer></script>
 <script src="todo.js?v=20261225b" defer></script>
 <script src="search.js?v=20261223b" defer></script>
-<script src="files.js?v=20261225c" defer></script>
-<script src="childrecs.js?v=20261225e" defer></script>
+<script src="files.js?v=20261226b" defer></script>
+<script src="childrecs.js?v=20261226b" defer></script>
 <script src="finished.js?v=20261225a" defer></script>
 <script src="glance.js?v=20261221s3" defer></script>
-<script src="activity.js?v=20261225a" defer></script>
+<script src="activity.js?v=20261226b" defer></script>
 <script src="../onboard/ob-items.js?v=20261221" defer></script>
 <script src="onboarding.js?v=20261223b" defer></script>
 <script src="../apply/ap-items.js?v=20261224h" defer></script>
 <script src="../apply/ap-q.js" defer></script>
-<script src="applicants.js?v=20261226a" defer></script>
+<script src="notes.js?v=20261226b" defer></script>
+<script src="applicants.js?v=20261226b" defer></script>
 <script src="childcare.js?v=20261223c" defer></script>
 <script src="checkin.js?v=20261224a" defer></script>
 <script src="adoptions.js?v=20261224a" defer></script>
 <script src="help.js?v=20261224k" defer></script>
 <script src="settings.js?v=20261225a" defer></script>
-<script src="renewals.js?v=20261224p" defer></script>
+<script src="renewals.js?v=20261226b" defer></script>
 <script src="helpers.js?v=20261223a" defer></script>
 <script src="vcerts.js?v=20261223b" defer></script>
 <script src="/timeoff/to-rules.js" defer></script>
@@ -460,7 +461,7 @@ function rowActs(p,r,mine,code,title){const fc=CAT.find(x=>x.code===code);if(!r)
  const vi=A.findIndex(x=>x.includes("data-verify"));if(vi>0)A.unshift(A.splice(vi,1)[0]);if(!A.length)return "";const fi=A.findIndex(x=>x.includes(">Signed form<"));if(fi>1)A.splice(1,0,A.splice(fi,1)[0]);const k=(A[0].includes("data-recfor")?2:1)+(fi>=0&&!A[0].includes("data-recfor")?1:0);if(A.length<=k+1)return A.join("");return A.slice(0,k).join("")+`<details class="rowmenu"><summary aria-label="More actions for ${esc(title||"this training")}" title="More actions">⋯</summary><div class="menu">${A.slice(k).join("")}</div></details>`}
 function logTable(p){const m=latestBy(p.id);const mine=!canFix(p);
  return `<div class="tscroll"><table class="hometable"><thead><tr><th>Training</th><th>Hours</th><th>Last completed</th><th class="noprint">How</th><th>Next due</th><th>Status</th><th class="noprint"></th></tr></thead><tbody>${catFor(p).filter(c=>{if(!LOGONLY)return true;const st=statusOf(c,m[c.code]);return st.k===LOGONLY&&(LOGONLY!=="none"||c.req)}).map(c=>{const r=m[c.code];const st=statusOf(c,r);const due=dueOf(c,r);const tr=r?(r.trainer||(r.answers&&r.answers.trainer)||""):"";
-  return `<tr><td data-l="Training"><b>${esc(c.title)}</b><br><span class="small muted">${esc(c.code)}${c.req?" · Required":""} · ${esc(c.freq)}</span></td><td class="num" data-l="Hours">${r?esc(+r.hours):esc(c.hours)}</td><td class="num" data-l="Last completed">${r?esc(fmtShort(r.completed_at)):""}${(o=>o.length?`<br><span class="small muted noprint">Also went through it online ${esc(o.map(x=>fmtShort(x.completed_at)).join(", "))}</span>`:"")(alsoOnline(p,r))}${r&&r.edits&&r.edits.length?`<br><span class="small muted noprint">edited</span>`:""}</td><td class="noprint" data-l="How">${r?howOf(r):""}${r&&r.legacy?`<span class="sub">${r.record_src==="staff entry"?"Entered by staff":/^agency file/i.test(r.record_src||"")?"In the agency file":"From "+esc(/tracker/i.test(r.record_src||"")?"the BH tracker":"the Drive training record")}</span>`:""}</td><td class="num" data-l="Next due">${due?esc(fmtShort(due)):""}</td><td data-l="Status">${st.t?`<span class="pill ${st.k}">${esc(st.t)}</span>`:""}</td><td class="noprint act">${rowActs(p,r,mine,c.code,c.title)}</td></tr>`}).join("")}</tbody></table></div>`}
+  return `<tr><td data-l="Training"><b>${esc(c.title)}</b><br><span class="small muted">${esc(c.code)}${c.req?" · Required":""} · ${esc(c.freq)}</span>${window.NT?NT.slot("training",NT.name(p.full_name||p.email),c.code,c.title,p.home_label):""}</td><td class="num" data-l="Hours">${r?esc(+r.hours):esc(c.hours)}</td><td class="num" data-l="Last completed">${r?esc(fmtShort(r.completed_at)):""}${(o=>o.length?`<br><span class="small muted noprint">Also went through it online ${esc(o.map(x=>fmtShort(x.completed_at)).join(", "))}</span>`:"")(alsoOnline(p,r))}${r&&r.edits&&r.edits.length?`<br><span class="small muted noprint">edited</span>`:""}</td><td class="noprint" data-l="How">${r?howOf(r):""}${r&&r.legacy?`<span class="sub">${r.record_src==="staff entry"?"Entered by staff":/^agency file/i.test(r.record_src||"")?"In the agency file":"From "+esc(/tracker/i.test(r.record_src||"")?"the BH tracker":"the Drive training record")}</span>`:""}</td><td class="num" data-l="Next due">${due?esc(fmtShort(due)):""}</td><td data-l="Status">${st.t?`<span class="pill ${st.k}">${esc(st.t)}</span>`:""}</td><td class="noprint act">${rowActs(p,r,mine,c.code,c.title)}</td></tr>`}).join("")}</tbody></table></div>`}
 
 const CH_LABEL={training_date:"Training date",hours:"Hours",trainer:"Trainer",removed:"Removed",verified:"Verified"};
 function chText(k,v){if(k==="verified")return "Verified";if(k==="removed")return v[1]?"Removed this entry":"Restored this entry";const f=x=>k==="training_date"?fmtShort(x):(x==null||x===""?"(blank)":x);return `${esc(CH_LABEL[k]||k)}: ${esc(f(v[0]))} → ${esc(f(v[1]))}`}
@@ -487,7 +488,7 @@ function renderPerson(id){sel=PEOPLE.find(p=>p.id===id);if(!sel)return;const p=s
  ${(()=>{const qs=QUESTIONS.filter(q=>q.user_id===p.id);return qs.length?`<div class="noprint"><h2>Questions from ${esc(p.full_name||"this person")}</h2>${qs.map(q=>qCard(q,true)).join("")}</div>`:""})()}${activityHtml(p)}${historyHtml(p)}</div>
  ${canRecord(p)?`<div class="card noprint"><h2 style="margin-top:0">Record a training for ${esc(p.full_name||"this person")}</h2><div class="row2"><div><label for="rc">Training</label><select id="rc">${catFor(p).filter(c=>!c.form||c.code==="F2759").map(c=>`<option value="${esc(c.code)}">${esc(c.title)}</option>`).join("")}</select></div><div><label for="rd">Date completed</label><input id="rd" type="date"></div></div><div class="row2"><div><label for="rh">Hours</label><input id="rh" type="number" min="0.25" max="12" step="0.25"></div><div><label for="rt">Trainer or provider</label><input id="rt" type="text" placeholder="e.g., Haddie Mashburn"></div></div>${p.legacy?`<p class="small muted" style="margin-top:0">Use this for a paper or in-person training. It shows on their portal page once they sign in.</p>`:""}<label for="rf">Supporting document, such as a certificate, sign-in sheet or completed paper packet (optional)</label><input id="rf" type="file" accept="application/pdf,image/*"><p><button class="btn" id="rsave">Save as verified</button></p></div>`:""}
  ${paperCard(p)}`;
- $("#view").innerHTML=h;window.scrollTo(0,0);
+ $("#view").innerHTML=h;window.scrollTo(0,0);if(window.NT)NT.fill($("#logwrap"));
  $("#ppSend")&&($("#ppSend").onclick=()=>sendPaper(p));document.querySelectorAll("[data-ppopen]").forEach(a=>a.onclick=e=>{e.preventDefault();openPaper(+a.dataset.ppopen)});
  $("#back").onclick=()=>{LOGONLY=null;renderList()};
  document.querySelectorAll("[data-only]").forEach(b=>b.onclick=()=>{LOGONLY=LOGONLY===b.dataset.only?null:b.dataset.only;renderPerson(p.id);const w=$("#logwrap");if(w)w.scrollIntoView({behavior:"smooth",block:"start"})});
@@ -1030,6 +1031,7 @@ async function homeHistory(x){DN.at("home",x.home,x.home);$("#view").innerHTML=n
  ${holdCard(x)}
  ${familyCard(x)}
  <div id="famDue"></div>
+ <div id="famNotes"></div>
  <div id="famClass"></div>
  <div id="famPeople"></div>
  <div id="famFile"></div>
@@ -1046,7 +1048,7 @@ async function homeHistory(x){DN.at("home",x.home,x.home);$("#view").innerHTML=n
  <p><button class="btn ghost sm" id="hback2">Back to Families</button></p>`;wireNav();
  document.querySelectorAll("[data-openp]").forEach(b=>b.onclick=()=>renderPerson(b.dataset.openp));
  if(area("children")&&window.homePlacements)window.homePlacements(x.home,$("#homePl"));
- if(window.familyDue)window.familyDue(x,$("#famDue"));if(window.classFamily)window.classFamily(x,$("#famClass"));
+ if(window.familyDue)window.familyDue(x,$("#famDue"));if(window.NT)NT.card($("#famNotes"),{home:x.home,scopes:["home","training","child","applicant"],general:"About this family",about:"Every open note about this family: documents, trainings, the children placed here and their application.",label:n=>n.scope==="training"?n.title+", "+n.ref.replace(/(^|[\s-])[a-z]/g,m=>m.toUpperCase()):n.title,add:{scope:"home",ref:NT.key(x.home),topic:"general",title:"This family",home:x.home}});if(window.classFamily)window.classFamily(x,$("#famClass"));
  if(window.familyFile)window.familyFile(x,$("#famFile"));if(window.homeHelpers)window.homeHelpers(x,$("#famPeople"));
  wireHold(x);$("#hback").onclick=renderHomes;$("#hback2").onclick=renderHomes;$("#dchange")&&($("#dchange").onclick=()=>changeHome(x));$("#dreason")&&($("#dreason").onclick=()=>addReason(x));$("#dedit")&&($("#dedit").onclick=()=>editDetails(x));$("#dfam")&&($("#dfam").onclick=()=>editFamily(x));
  $("#pe_save")&&($("#pe_save").onclick=async()=>{const d=$("#pe_d").value;if(!d||d>t){toast("Enter a date, today or earlier");return}const b=$("#pe_save");b.disabled=true;
