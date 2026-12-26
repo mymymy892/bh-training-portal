@@ -22,7 +22,7 @@ async function load(){bad=[];const fresh=Date.now()-(at||born)<90000;if(!fresh)w
  if(window.CNT_BAD)bad.push(new Error("list"));
  MINE=[];if(owner()){MINE.push(...(window.apStalled?window.apStalled(link):[]));if(window.toNeeds)try{MINE.push(...await window.toNeeds(link))}catch(e){bad.push(e)}}}
 const groups=L=>Object.keys(K).map(k=>[k,L.filter(x=>x.k===k).sort((a,b)=>late(b)-late(a)||!!a.info-!!b.info||String(a.since||"").localeCompare(String(b.since||"")))]).filter(g=>g[1].length);
-const row=(x,btn)=>`<div style="margin-top:6px">${x.html}${late(x)?` <span class="pill over">${x.k==="agency"?"past due":"waiting "+waited(x.since)+" business days"}</span>`:""}${btn&&x.btn?" "+x.btn:""}</div>`;
+const row=(x,btn)=>`<div style="margin-top:6px">${x.html}${late(x)?` <span class="pill over">${x.k==="agency"?"past due":"past due, waiting "+waited(x.since)+" business days"}</span>`:""}${btn&&x.btn?" "+x.btn:""}</div>`;
 /* one entry per kind for the Needs attention list */
 window.todoToday=async function(){await load();const out=[];
  if(!LEAD())groups(ITEMS).forEach(([k,L])=>out.push({tag:K[k][0],red:L.some(late),html:L.slice(0,MAX).map(x=>row(x,true)).join("")+(L.length>MAX?`<div class="small muted" style="margin-top:6px">and ${L.length-MAX} more</div>`:"")}));
@@ -33,7 +33,7 @@ window.todoToday=async function(){await load();const out=[];
  if(own("applicants")&&window.apNew){const N=window.apNew(link);if(N.length)out.unshift({tag:N.length===1?"New applicant":"New applicants",red:false,html:N.map(x=>`<div data-newrow style="margin-top:6px">${x}</div>`).join("")})}
  return{out,bad:bad.length}};
 /* each case manager's dropdown on leadership's Today page. An item goes to the case manager of its home, and to Haddie when no one is assigned. */
-window.todoWith=n=>groups(ITEMS.filter(x=>!window.cmOfHome||window.cmOfHome(x.home).toLowerCase()===String(n).toLowerCase())).map(([k,L])=>[K[k][0],{n:L.length,late:L.filter(late).length,lines:L.map(x=>x.html+(late(x)?` <span class="pill over">${x.k==="agency"?"past due":waited(x.since)+" business days"}</span>`:""))}]);
+window.todoWith=n=>groups(ITEMS.filter(x=>!window.cmOfHome||window.cmOfHome(x.home).toLowerCase()===String(n).toLowerCase())).map(([k,L])=>[K[k][0],{n:L.length,late:L.filter(late).length,lines:L.map(x=>x.html+(late(x)?` <span class="pill over">${x.k==="agency"?"past due":"past due, "+waited(x.since)+" business days"}</span>`:""))}]);
 const GO={gone:()=>window.renderGone(),ad:id=>window.adoptionsAt(+id),ap:id=>window.applicantsAt(id),home:h=>{const x=homesList().find(z=>z.home===h);x?homeHistory(x):toast("That home is not on the list")},care:()=>window.renderChildcare(),help:()=>window.renderHelp(),doc:id=>window.openRenewal(id),rn:()=>window.renderRenewals("attn"),paper:()=>window.renderPaperwork(),to:()=>window.renderTimeoff(),cr:id=>window.renderChildRecs(id)};
 document.addEventListener("click",async e=>{const g=e.target.closest("[data-tmgo]");if(g){e.preventDefault();const[k,i]=g.dataset.tmgo.split(":");k==="pw"?window.renderPaperwork(+i):window.renderPlans(+i);return}
  const a=e.target.closest("[data-td]");if(a){e.preventDefault();const s=a.dataset.td,i=s.indexOf(":");GO[s.slice(0,i)](s.slice(i+1));return}
