@@ -9,7 +9,7 @@ const c=()=>BHC.client(),MAX=6,OWNER="torr@benevolenthouse.org";
 const owner=()=>LEAD()&&String((ME&&(ME.email||ME._email))||"").toLowerCase()===OWNER;
 const own=a=>LEAD()||area(a,"edit");
 /* kind: [label, business days before it is late (null = never)] */
-const K={bgc:["Background checks",2],house:["Household changes",4],docs:["Documents to review",4],items:["Applicant items",4],walk:["Walk-throughs",4],agency:["Prior agency records",0],care:["Child care",4],help:["Help requests",4],cls:["CLASS updates",4],ad:["Adoptions",4],kids:["Children's medical paperwork",4]};
+const K={bgc:["Background checks",2],house:["Household changes",4],docs:["Documents to review",4],items:["Applicant items",4],walk:["Walk-throughs",4],agency:["Prior agency records",0],kin:["Kinship children",4],care:["Child care",4],help:["Help requests",4],cls:["CLASS updates",4],ad:["Adoptions",4],kids:["Children's medical paperwork",4]};
 const waited=t=>window.BIZ&&t?window.BIZ(t):0,late=x=>K[x.k][1]!=null&&!x.info&&waited(x.since)>=K[x.k][1];
 const link=(go,t)=>`<a href="#" data-td="${esc(go)}">${t}</a>`;
 async function classNeeds(){const{data,error}=await c().rpc("class_todo");if(error)throw error;
@@ -34,7 +34,7 @@ window.todoToday=async function(){await load();const out=[];
  return{out,bad:bad.length}};
 /* each case manager's dropdown on leadership's Today page. An item goes to the case manager of its home, and to Haddie when no one is assigned. */
 window.todoWith=n=>groups(ITEMS.filter(x=>!window.cmOfHome||window.cmOfHome(x.home).toLowerCase()===String(n).toLowerCase())).map(([k,L])=>[K[k][0],{n:L.length,late:L.filter(late).length,lines:L.map(x=>x.html+(late(x)?` <span class="pill over">${x.k==="agency"?"past due":"past due, "+waited(x.since)+" business days"}</span>`:""))}]);
-const GO={gone:()=>window.renderGone(),ad:id=>window.adoptionsAt(+id),ap:id=>window.applicantsAt(id),home:h=>{const x=homesList().find(z=>z.home===h);x?homeHistory(x):toast("That home is not on the list")},care:()=>window.renderChildcare(),help:()=>window.renderHelp(),doc:id=>window.openRenewal(id),rn:()=>window.renderRenewals("attn"),paper:()=>window.renderPaperwork(),to:()=>window.renderTimeoff(),cr:id=>window.renderChildRecs(id)};
+const GO={gone:()=>window.renderGone(),ad:id=>window.adoptionsAt(+id),ap:id=>window.applicantsAt(id),kin:async id=>{await window.applicantsAt(id);const s=document.getElementById("apKids");if(s){s.scrollIntoView({block:"center"});s.focus()}},home:h=>{const x=homesList().find(z=>z.home===h);x?homeHistory(x):toast("That home is not on the list")},care:()=>window.renderChildcare(),help:()=>window.renderHelp(),doc:id=>window.openRenewal(id),rn:()=>window.renderRenewals("attn"),paper:()=>window.renderPaperwork(),to:()=>window.renderTimeoff(),cr:id=>window.renderChildRecs(id)};
 document.addEventListener("click",async e=>{const g=e.target.closest("[data-tmgo]");if(g){e.preventDefault();const[k,i]=g.dataset.tmgo.split(":");k==="pw"?window.renderPaperwork(+i):window.renderPlans(+i);return}
  const a=e.target.closest("[data-td]");if(a){e.preventDefault();const s=a.dataset.td,i=s.indexOf(":");GO[s.slice(0,i)](s.slice(i+1));return}
  const n=e.target.closest("[data-noadd]");if(!n)return;const w=prompt("Why is an addendum not needed? (kept in the history)");if(w===null)return;n.disabled=true;const{error}=await c().rpc("hp_no_addendum",{p_id:n.dataset.noadd,p_note:w});if(error){n.disabled=false;toast(error.message);return}toast("Saved");renderToday()});

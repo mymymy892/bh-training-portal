@@ -53,6 +53,7 @@ window.apNeeds=link=>{const out=[],T=k=>(AP.ITEMS.find(i=>i.key===k)||{}).title|
   ["bgc","hmbgc"].forEach(k=>{const r=I[k];if(!r||!["submitted","approved"].includes(r.status)||r.bgc_requested_at||(r.data||{}).by_link||isNA(a,A,k)||allIn(I,r.submitted_at))return;const who=k==="hmbgc"?"household members and visitors":"the caregivers";
    const L9=k==="bgc"?letters(a.id):null;if(L9&&!L9.need)return;
    out.push({k:"bgc",since:r.bgc_alerted_at||r.submitted_at,html:L9?`${nm}: some State letters are on file. Still needed: ${esc(L9.need)} Submit those checks. If they were already run, open the family and select Checks submitted.`:(r.data||{}).carried_over?`${nm}: the consent for ${who} came from Binti. Record the background checks if they were already submitted, or submit them now.`:`${nm}: submit the background checks for ${who}.`})});
+  if(isKin(a,A)&&kidsOf(a,A)==null)out.push({k:"kin",since:[String(a.created_at||""),"2026-12-26T18:00:00Z"].sort().pop(),html:`${link("kin:"+a.id,esc(a.home_label))}: how many kinship children live with them, or would come to live with them? Open the family and choose the number next to Kinship.`});
   (INVS[a.id]||[]).filter(v=>v.kind==="bgc_person"&&v.status==="completed"&&!v.bgc_requested_at&&!allIn(I,v.completed_at)).forEach(v=>out.push({k:"bgc",since:v.completed_at,html:`${nm}: submit the background check for ${esc(v.name)}.`}));
   const W=Object.values(I).filter(r=>r.status==="submitted"&&!r.item.startsWith("lead_")&&!isNA(a,A,r.item)).sort((x,y)=>new Date(x.submitted_at)-new Date(y.submitted_at));
   if(W.length)out.push({k:"items",since:W[0].submitted_at,html:`${nm}: ${W.length} ${W.length===1?"item":"items"} to review (${W.slice(0,4).map(r=>esc(T(r.item))).join(", ")}${W.length>4?" and more":""}).`});
@@ -96,7 +97,7 @@ const isKin=(a,A)=>kinOf(a,A)||a.interest==="Kinship care";
 /* Dec 26, 2026 (Ms. Orr): four groups. The family's own application answers decide, and staff can change it on the family's page. */
 const toAdopt=(a,A)=>!!a.adoption_motivated||!a.type_by_staff&&(Array.isArray(A.M.hhCareType)?A.M.hhCareType:[a.interest||""]).some(x=>/adoption/i.test(x));
 const typeOfFam=(a,A)=>isKin(a,A)?"Kinship":aonly(a,A)?"Adoption only":toAdopt(a,A)?"Foster to adopt":"Foster only";
-const kidsOf=(a,A)=>a.kin_kids!=null?+a.kin_kids:Array.isArray(A.M.hhCareType)&&A.M.hhCareType.some(x=>/kinship/i.test(x))&&+A.M.hhKinCount?+A.M.hhKinCount:null;
+const kidsOf=(a,A)=>a.kin_kids!=null?+a.kin_kids:isKin(a,A)&&+A.M.hhKinCount?+A.M.hhKinCount:null;
 const nKids=n=>n===1?"1 child":n+" children";
 function progress(a){const A=ctxOf(a),rows=ITEMS[a.id]||{},t=TODAY(),exp=k=>(EXPS[a.id]||[]).some(e=>e.item===k&&e.expires_on<t);
  const done=i=>i.kind==="invites"?invSt(a,i,A)==="approved":(rows[i.key]||{}).status==="approved"&&!(i.kind!=="lead"&&exp(i.key));
@@ -568,7 +569,7 @@ function showAnswers(a,A,key){const it=AP.ITEMS.find(i=>i.key===key);const r=(IT
  const val=(f,v)=>{if(v==null||v===""||(Array.isArray(v)&&!v.length))return null;if(f[2]==="list")return v.map(rw=>f[5].cols.map(([ck,cl])=>rw[ck]?esc(cl)+": "+esc(rw[ck]):"").filter(Boolean).join("; ")).join("<br>");if(Array.isArray(v))return esc(v.join(", "));return esc(String(v)).replace(/\n/g,"<br>")};
  const ppl=sec=>sec.who==="cg"?A.names.map((n,i)=>({P:"cg"+(i+1),t:n})):sec.who==="hm"?Object.keys(o).filter(k=>/^hm\d+Name$/.test(k)&&o[k]).map(k=>({P:k.slice(0,-4),t:o[k]})):[{P:"",t:""}];
  let h=`<div class="card" id="apAns"><h2 style="margin-top:0">${esc(it.title)}: answers</h2><p class="small muted">Private numbers are only in the signed PDF.</p>`;
- (it.sections||[]).forEach(sec=>ppl(sec).forEach(pp=>{const rows=sec.f.filter(f=>f[2]!=="file"&&f[2]!=="info").map(f=>{const k=sec.who==="hh"?f[0]:pp.P+f[0];if(AP.PRIVATE_FIELD(k))return null;const v=val(f,o[k]);return v?`<tr><th style="width:38%;text-align:left;vertical-align:top;font-weight:600;color:var(--muted)">${esc(f[1])}</th><td>${v}</td></tr>`:null}).filter(Boolean);
+ (it.sections||[]).filter(x=>!x.when||x.when(ctxOf(a))).forEach(sec=>ppl(sec).forEach(pp=>{const rows=sec.f.filter(f=>f[2]!=="file"&&f[2]!=="info").map(f=>{const k=sec.who==="hh"?f[0]:pp.P+f[0];if(AP.PRIVATE_FIELD(k))return null;const v=val(f,o[k]);return v?`<tr><th style="width:38%;text-align:left;vertical-align:top;font-weight:600;color:var(--muted)">${esc(f[1])}</th><td>${v}</td></tr>`:null}).filter(Boolean);
   if(rows.length)h+=`<h3>${esc(sec.t||"")}${pp.t&&sec.who!=="hh"?": "+esc(pp.t):""}</h3><table class="hometable">${rows.join("")}</table>`}));
  $("#apPanel").innerHTML=h+`</div>`;$("#apAns").scrollIntoView({behavior:"smooth"});BHC.log("applicant_answers",a.home_label+": "+key)}
 
