@@ -41,3 +41,24 @@ revoke all on function public.ap_item_note_add(uuid,text,text), public.ap_item_n
 grant execute on function public.ap_item_note_add(uuid,text,text), public.ap_item_note_remove(bigint) to authenticated;
 commit;
 select 'item-notes-v1 ok' as done;
+
+-- Dec 26, 2026 (Ms. Orr): "Waive", next to "Not applicable". A reason is always required, and who and when are kept.
+-- Only items Benevolent House asks for on its own can be waived. Items a Texas rule or law asks for, or that support one, cannot.
+begin;
+alter table public.applicant_na add column if not exists kind text not null default 'na';
+alter table public.applicant_na drop constraint if exists applicant_na_kind;
+alter table public.applicant_na add constraint applicant_na_kind check (kind in ('na','waived'));
+create or replace function public.ap_waive(p_id uuid, p_item text, p_reason text) returns void language plpgsql security definer set search_path = public as $$
+declare t text := btrim(coalesce(p_reason,''));
+begin
+  if not public.can_area('edit','applicants') then raise exception 'Only Benevolent House staff can do this.'; end if;
+  if not exists (select 1 from public.applicants where id = p_id) then raise exception 'Applicant not found.'; end if;
+  if p_item is null or p_item not in ('up_ssn','up_birth','up_driving','up_education','up_photos','up_family_photo') then raise exception 'This item cannot be waived.'; end if;
+  if length(t) < 4 then raise exception 'Say why this is being waived.'; end if;
+  insert into public.applicant_na (applicant_id, item, person, was, reason, marked_name, kind) values (p_id, p_item, '', '', left(t,500), public.ap_reviewer_name(auth.uid()), 'waived');
+exception when unique_violation then raise exception 'That is already marked not applicable or waived.';
+end $$;
+revoke all on function public.ap_waive(uuid,text,text) from public, anon;
+grant execute on function public.ap_waive(uuid,text,text) to authenticated;
+commit;
+select 'item-notes and waive ok' as done;
