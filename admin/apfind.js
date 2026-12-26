@@ -11,16 +11,17 @@ const CSS=`<style id="afCss">.af{position:sticky;top:0;z-index:15;background:var
 window.apFindSlot=`<div class="af noprint"><p><a href="#" id="apBack">&larr; All applicants</a></p><div class="af-w"><input id="afQ" type="search" autocomplete="off" placeholder="Find an item, like driver's license" aria-label="Find an item on this family's page" aria-controls="afR"><div id="afR" class="af-r" role="status"></div></div></div>`;
 const under=()=>{const b=document.getElementById("backBar");return b&&!b.hidden?b.offsetHeight:0};
 function go(el){for(let d=el.closest("details");d;d=d.parentElement&&d.parentElement.closest("details"))d.open=true;
+ const sm=el.querySelector(":scope>.apsum");if(sm&&!el.classList.contains("op"))sm.click();
  const f=document.querySelector(".af");window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.scrollY-under()-(f?f.offsetHeight:0)-10));
  if(!el.hasAttribute("tabindex"))el.tabIndex=-1;el.focus({preventScroll:true});el.classList.remove("af-hit");void el.offsetWidth;el.classList.add("af-hit");setTimeout(()=>el.classList.remove("af-hit"),2700)}
 function index(){const V=document.getElementById("view"),R=[];let sec="";
  V.querySelectorAll("h2,.apr,#apStaff .card").forEach(e=>{
-  if(e.tagName==="H2"){if(e.closest("[hidden]"))return;sec=e.textContent.trim();if(!e.closest(".apn"))R.push({n:sec,s:"Section",el:e,H:words(sec),r:3});return}
-  if(e.matches(".apr")){const b=e.querySelector(".apc>div"),t=(b.querySelector("b")||b.firstChild||b).textContent.trim(),k=(e.id||"").replace(/^it_/,""),it=(AP.ITEMS.find(i=>i.key===k)||{}),p=e.querySelector(".apc>div:nth-child(2) .pill");
+  if(e.tagName==="H2"){if(e.closest("[hidden]"))return;sec=e.dataset.n||e.textContent.trim();if(!e.closest(".apn"))R.push({n:sec,s:"Section",el:e,H:words(sec),r:3});return}
+  if(e.matches(".apr")){const b=e.querySelector(".apc>div"),k=(e.id||"").replace(/^it_/,""),it=(AP.ITEMS.find(i=>i.key===k)||{}),t=it.title||(b.querySelector("b")||b.firstChild||b).textContent.trim(),p=e.querySelector(".apc>div:nth-child(2) .pill");
    R.push({n:t,s:sec,el:e,p:p?p.outerHTML:"",H:words(t),X:words([it.short,it.includes,KW[k],txt(e,".appl b"),txt(e,".apdoc")].join(" ")),r:0});return}
   const h=e.querySelector("h3");if(h)R.push({n:h.textContent.trim(),s:"Staff documents",el:e,H:words(h.textContent),X:words(txt(e,".apdoc")),r:1})});
  const pre=[...V.querySelectorAll(".card")].find(c=>/^Pre-service trainings/.test(c.textContent.trim()));if(pre)pre.querySelectorAll("tbody tr").forEach(r=>{const t=r.cells[0].textContent.trim();R.push({n:t,s:"Pre-service training",el:r,H:words(t),r:1})});
- V.querySelectorAll("details [data-bin]").forEach(a=>{const t=a.textContent.trim(),pg=a.closest("tr");R.push({n:t,s:"Opens the old Binti file"+(pg&&pg.cells[1]?", "+pg.cells[1].textContent.trim():""),link:a,H:words(t),r:4})});
+ V.querySelectorAll("details tr [data-bin]").forEach(a=>{const t=a.textContent.trim(),pg=a.closest("tr");R.push({n:t,s:"Opens the old Binti file"+(pg&&pg.cells[1]?", "+pg.cells[1].textContent.trim():""),link:a,H:words(t),r:4})});
  return R}
 window.apFindWire=function(){if(!document.getElementById("afCss"))document.head.insertAdjacentHTML("beforeend",CSS);const q=document.getElementById("afQ"),box=document.getElementById("afR");if(!q)return;
  q.closest(".af").style.top=under()+"px";let L=[],on=0;
@@ -32,6 +33,7 @@ window.apFindWire=function(){if(!document.getElementById("afCss"))document.head.
  const pick=i=>{const o=L[i];if(!o)return;q.value="";box.innerHTML="";L=[];if(o.link)o.link.click();else go(o.el)};
  q.oninput=draw;q.onfocus=()=>{if(q.value)draw()};
  q.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();pick(on)}else if(e.key==="Escape"){q.value="";draw()}else if((e.key==="ArrowDown"||e.key==="ArrowUp")&&L.length){e.preventDefault();on=(on+(e.key==="ArrowDown"?1:L.length-1))%L.length;mark();box.children[on].scrollIntoView({block:"nearest"})}};
- document.querySelectorAll("[data-goi]").forEach(a=>a.onclick=e=>{e.preventDefault();const el=document.getElementById("it_"+a.dataset.goi);if(el)go(el)})};
+ document.querySelectorAll("[data-goi]").forEach(a=>a.onclick=e=>{e.preventDefault();const el=document.getElementById("it_"+a.dataset.goi);if(el)go(el)});
+ document.querySelectorAll("[data-gos]").forEach(a=>a.onclick=e=>{e.preventDefault();const el=document.getElementById("sb_"+a.dataset.gos);if(el)go(el)})};
 document.addEventListener("click",e=>{const b=document.getElementById("afR");if(b&&!e.target.closest(".af-w"))b.innerHTML=""});
 })();
