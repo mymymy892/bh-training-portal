@@ -1,4 +1,3 @@
-// NOTE Dec 25, 2026: the live function is NEWER than this file (help reply greeting and "checkin" mode, Dec 24). Copy the live code first; never deploy this file over it.
 // Benevolent House: applicant emails from the portal (not from anyone's own inbox).
 // mode "welcome": sent automatically when staff add an applicant (staff with manage_families or leadership only).
 //   Goes to the applicant's email(s); Mr. Orr is copied; replies go to Ms. Orr and Ms. Mashburn. Logged in Sent Emails.
@@ -61,7 +60,8 @@ const btn = (href: string, label: string) => `<table role="presentation" cellpad
 function addDays(d: string, n: number) { const x = new Date(String(d).slice(0, 10) + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
 function longDate(d: string) { return new Date(String(d).slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }); }
 function todayChicago() { return new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" }); }
-function targetDate(a: any) { const t = addDays(a.timeline_start, 90); return t < todayChicago() ? closeDate(a) : t; }
+// a family moved from Binti gets a fresh 90 days from the day they are invited, so they have one date (Ms. Orr, December 23, 2026)
+function targetDate(a: any) { if (a.timeline_extended_to && /^binti$/i.test(String(a.source || "").trim())) return closeDate(a); const t = addDays(a.timeline_start, 90); return t < todayChicago() ? closeDate(a) : t; }
 function closeDate(a: any) { return a.timeline_extended_to || addDays(a.timeline_start, 180); }
 function familyHello(a: any) { return hello(a.greeting || [a.name1, a.name2].filter(Boolean).join(" and ")); }
 function timelineMail(a: any, kind: string) {
@@ -138,25 +138,25 @@ function welcome(a: any, greeting: string) {
   const S = "margin:0 0 12px 0;padding-left:4px";
   const html = frame("Welcome",
     P(esc(hi)) +
-    (binti(a) ? P("Benevolent House is moving family applications from Binti to our own family portal, and your application is ready there now. Everything you already finished in Binti carries over: our team marks those items complete for you, so you will not do them again. Your checklist shows what is done and what is left.") + P("The new portal also lets you schedule your walk-through, send your references their forms, and ask us questions, all in one place.") :
+    (binti(a) ? P("Benevolent House has moved family applications from Binti to our own family portal, and your application is ready there now. Please use the new portal from now on instead of Binti.") + P("What you finished in Binti came with you. A few items may need an update because something expired or was missing. Each of those has a short note that tells you what to send.") :
     P("Thank you for your interest in opening your home to children with Benevolent House. We are happy you are taking this step, and we look forward to getting to know your family.")) +
-    P("Your application is ready in our family portal. You can do everything on your phone or computer: read and sign each form on screen, upload your documents, and complete your pre-service trainings, all in one place. Your progress saves as you go, so you can stop and pick up where you left off.") +
+    P((binti(a) ? "" : "Your application is ready in our family portal. ") + "You can do everything on your phone or computer: read and sign each form on screen, upload your documents, and complete your pre-service trainings, all in one place. Your progress saves as you go, so you can stop and pick up where you left off.") +
     P(`1. Open <a href="${LINK}" style="color:#2E7D4F;font-weight:bold">your application</a>.`, S) +
     P(`2. Sign in with ${emails.length > 1 ? "either of these email addresses: " + emails.map(esc).join(" or ") : "this email address: " + esc(emails[0])}. We will email you a 6-digit code, so there is no password to remember.`, S) +
     P("3. Start with the consent to sign electronically, then follow your checklist. The next step button always shows you what comes next.", S) +
     btn(LINK, "Open my application") +
     P("Your checklist follows the path every Benevolent House family takes: your application and documents, a walk-through of your home, your trainings, your home study, and a final walk-through before verification. " + (binti(a) ? "If you already had a walk-through, it carries over too." : "You will pick a time for your first walk-through right in the portal.") + "") +
-    P(`<b>Your finish date is ${esc(longDate(targetDate(a)))}.</b> We ask you to complete your application by this date. Trainings, CPR, insurance and pet vaccinations all have expiration dates, so finishing on time keeps everything current and gets you ready for a child sooner. ${targetDate(a) === closeDate(a) ? "Applications that are not finished by then are closed, and you are always welcome to apply again." : `Applications that are not finished by ${esc(longDate(closeDate(a)))} are closed, and you are always welcome to apply again.`}`) +
+    P(`<b>Your goal is to finish by ${esc(longDate(targetDate(a)))}.</b> That gives you about three months, and you can work through most of the steps at your own pace. Trainings, CPR and pet vaccinations all have expiration dates, so finishing by then keeps everything current and gets you ready for a child sooner. ${targetDate(a) === closeDate(a) ? "If you need more time, please let us know before that date so we can keep your application open." : `If you need more time, please let us know. Applications that are not finished by ${esc(longDate(closeDate(a)))} are closed, and you are always welcome to apply again.`}`) +
     P("If you have any questions, call us at (214) 774-4871. We are happy to help with any step.") +
     P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`);
   const text = `${hi}
 
-${binti(a) ? "Benevolent House is moving family applications from Binti to our own family portal. Everything you already finished in Binti carries over: our team marks those items complete for you, so you will not do them again." : "Thank you for your interest in opening your home to children with Benevolent House. We are happy you are taking this step, and we look forward to getting to know your family."}
+${binti(a) ? "Benevolent House has moved family applications from Binti to our own family portal. Please use the new portal from now on instead of Binti. What you finished in Binti came with you. A few items may need an update because something expired or was missing. Each of those has a short note that tells you what to send." : "Thank you for your interest in opening your home to children with Benevolent House. We are happy you are taking this step, and we look forward to getting to know your family."}
 
 Your application is ready in our family portal: ${LINK}
 Sign in with ${emails.join(" or ")}. We will email you a 6-digit code. Start with the consent to sign electronically, then follow your checklist.
 
-Your finish date is ${longDate(targetDate(a))}. We ask you to complete your application by this date. ${targetDate(a) === closeDate(a) ? "Applications that are not finished by then are closed" : "Applications that are not finished by " + longDate(closeDate(a)) + " are closed"}, and you are always welcome to apply again.
+Your goal is to finish by ${longDate(targetDate(a))}. That gives you about three months, and you can work through most of the steps at your own pace. Trainings, CPR and pet vaccinations all have expiration dates, so finishing by then keeps everything current and gets you ready for a child sooner. ${targetDate(a) === closeDate(a) ? "If you need more time, please let us know before that date so we can keep your application open." : "If you need more time, please let us know. Applications that are not finished by " + longDate(closeDate(a)) + " are closed, and you are always welcome to apply again."}
 
 If you have any questions, call us at (214) 774-4871. We are happy to help with any step.
 
@@ -327,6 +327,32 @@ const BGC_F: [string, string, boolean, number][] = [["Name", "Full legal name", 
 async function naItems(sb: any, id: string): Promise<string[]> { try { const { data } = await sb.rpc("ap_na_items", { p_id: id }); return Array.isArray(data) ? data : []; } catch (_) { return []; } }
 const okAddr = (x: string) => /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]{2,}$/.test(x);
 
+// one welcome email, sent and recorded. Used by "welcome" (one family) and "binti_batch" (the moved families together).
+async function sendWelcome(sb: any, key: string, a: any, greeting: string, cc: string[], once = ""): Promise<{ ok: boolean; err: string }> {
+  if (binti(a) && !a.welcome_sent_at) a.timeline_extended_to = addDays(todayChicago(), 90);   // set before the email is written, so the email and the portal show the same date
+  const w = welcome(a, greeting);
+  const msg: any = { from: FROM, to: w.to, cc, bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: "\u{1F3E1} " + w.subject, html: w.html, text: w.text };
+  const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", ...(once ? { "Idempotency-Key": once } : {}) }, body: JSON.stringify(msg) });
+  await logMail(sb, msg, res, "applicant-welcome", "applicant:" + a.id, false);
+  if (!res.ok) { const t = await res.text(); return { ok: false, err: t.slice(0, 200) }; }
+  const upd: any = { welcome_sent_at: new Date().toISOString(), greeting };
+  if (!a.welcome_sent_at && a.created_at) {
+    // the invitation was held: start the family's clock on the day they are actually invited
+    const added = String(a.created_at).slice(0, 10), today = todayChicago();
+    const held = Math.round((new Date(today + "T12:00:00").getTime() - new Date(added + "T12:00:00").getTime()) / 86400000);
+    if (held > 0) {
+      if (binti(a)) { /* set below */ }
+      else if (a.timeline_extended_to) upd.timeline_extended_to = addDays(a.timeline_extended_to, held);
+      else if (String(a.timeline_start || "") >= added) upd.timeline_start = today;
+      upd.last_activity = new Date().toISOString();
+    }
+  }
+  // a moved family's 3-month check-in and "next step" emails would count from their Binti dates, so neither goes out the next morning
+  if (binti(a) && !a.welcome_sent_at) { upd.timeline_extended_to = a.timeline_extended_to; upd.stage_notified = a.stage; if (!a.timeline_checkin_at) upd.timeline_checkin_at = new Date().toISOString(); }
+  const { error: ue } = await sb.from("applicants").update(upd).eq("id", a.id);
+  return { ok: true, err: ue ? ue.message : "" };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   // one-time upload ticket for a family's complete Binti file (tickets are made by Benevolent House staff in the database)
@@ -374,24 +400,34 @@ Deno.serve(async (req) => {
     const { data: a } = await sb.from("applicants").select("*").eq("id", id).maybeSingle();
     if (!a) return json({ error: "Applicant not found." }, 404);
     if (!greeting) return json({ error: "Say how to address the family." }, 400);
-    const w = welcome(a, greeting);
-    const msg: any = { from: FROM, to: w.to, cc: [COO, CEO, CMS], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: "\u{1F3E1} " + w.subject, html: w.html, text: w.text };
-    const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
-    await logMail(sb, msg, res, "applicant-welcome", "applicant:" + a.id, false);
-    if (!res.ok) { const t = await res.text(); return json({ error: "The email could not be sent: " + t.slice(0, 200) }, 502); }
-    const upd: any = { welcome_sent_at: new Date().toISOString(), greeting };
-    if (!a.welcome_sent_at && a.created_at) {
-      // the invitation was held: start the family's clock on the day they are actually invited
-      const added = String(a.created_at).slice(0, 10), today = todayChicago();
-      const held = Math.round((new Date(today + "T12:00:00").getTime() - new Date(added + "T12:00:00").getTime()) / 86400000);
-      if (held > 0) {
-        if (a.timeline_extended_to) upd.timeline_extended_to = addDays(a.timeline_extended_to, held);
-        else if (String(a.timeline_start || "") >= added) upd.timeline_start = today;
-        upd.last_activity = new Date().toISOString();
-      }
-    }
-    await sb.from("applicants").update(upd).eq("id", a.id);
+    const r = await sendWelcome(sb, key, a, greeting, [COO, CEO, CMS]);
+    if (!r.ok) return json({ error: "The email could not be sent: " + r.err }, 502);
     return json({ sent: true });
+  }
+
+  // mode "binti_batch" (Dec 26, 2026, Ms. Orr): the held invitations for families moved from Binti, Monday, December 28, 2026, 8 AM Central.
+  // Ms. Orr and Ms. Mashburn are copied. Only the scheduler can run it, and only on that day from 8 AM. Safe to run again: a family already invited is skipped.
+  if (mode === "binti_batch" || mode === "binti_batch_check") {
+    const { data: tk } = await sb.from("ap_cron").select("token").eq("id", 1).maybeSingle();
+    if (!tk || (req.headers.get("x-cron-token") || "") !== tk.token) return json({ error: "not allowed" }, 403);
+    const { data: held, error: he } = await sb.from("applicants").select("*").ilike("source", "binti").is("welcome_sent_at", null).in("stage", Object.keys(STAGE)).order("home_label");
+    if (he) return json({ error: he.message }, 500);
+    const { data: done } = await sb.from("mail_log").select("ref").eq("source", "applicant-welcome").eq("status", "sent").limit(1000);
+    const was = new Set((done || []).map((x: any) => x.ref));
+    const ready = (held || []).filter((a: any) => a.email && String(a.greeting || "").trim() && !was.has("applicant:" + a.id));
+    const skipped = (held || []).filter((a: any) => !ready.includes(a)).map((a: any) => a.home_label);
+    if (mode === "binti_batch_check") return json({ held: (held || []).length, ready: ready.length, skipped, today: todayChicago(), hour: chicagoHour() });
+    if (todayChicago() !== "2026-12-28" || chicagoHour() < 8) return json({ error: "not the day" }, 409);
+    const t0 = Date.now(); let sent = 0; const failed: string[] = [];
+    for (const f of ready) {
+      if (Date.now() - t0 > 100000) break;   // the next run picks up the rest
+      const { data: a } = await sb.from("applicants").select("*").eq("id", f.id).maybeSingle();
+      if (!a || a.welcome_sent_at || !Object.keys(STAGE).includes(a.stage)) continue;
+      const r = await sendWelcome(sb, key, a, String(a.greeting).trim().slice(0, 120), [CEO, CMS], "binti-welcome-" + a.id);
+      if (r.ok) sent++; else failed.push(a.home_label);
+      await new Promise((z) => setTimeout(z, 700));
+    }
+    return json({ sent, failed, skipped, left: ready.length - sent });
   }
 
   if (mode === "agency_request") {
@@ -742,17 +778,20 @@ Deno.serve(async (req) => {
     const sign = P("Thank you,", "margin:0 0 4px 0") + `<p style="margin:0;color:#7A4A28;font-weight:bold">Benevolent House</p>`;
     if (mode === "help_reply") {
       if (isStaff !== true) return json({ error: "Not allowed." }, 403);
-      const answer = String(b.answer || "").trim().slice(0, 3000);
+      // Dec 24, 2026 (Ms. Orr): help replies open "Hi Ms. Manning," (Mr., Ms. or Mr. and Mrs. and the last name), never "Good evening, there,". A greeting or "Thank you," typed in the reply is not repeated.
+      const greeting = String(b.greeting || "").replace(/\s+/g, " ").trim().slice(0, 80);
+      if (!/^(Mr\.|Ms\.|Mrs\.|Dr\.) \S/.test(greeting)) return json({ error: "Choose Mr. or Ms. and add the last name first." }, 400);
+      const answer = String(b.answer || "").trim().replace(/^(hi|hello|dear|good (morning|afternoon|evening))\b[^\n]{0,60},[ \t]*\n+/i, "").replace(/\n+[ \t]*thank you[,.]?[ \t]*$/i, "").trim().slice(0, 3000);
       const { data: h } = await sb.from("help_requests").select("*").eq("id", Number(b.id || 0)).maybeSingle();
       if (!h || !h.email) return json({ error: "There is no email address on this request." }, 400);
       if (answer.length < 2) return json({ error: "Write the reply first." }, 400);
-      const html = frame("Your question", P(esc(hello(h.name || "there"))) + P("Thank you for reaching out. Here is our answer to your question:") +
+      const html = frame("Your question", P(esc("Hi " + greeting + ",")) + P("Thank you for reaching out. Here is our answer to your question:") +
         `<blockquote style="margin:0 0 16px 0;padding:10px 14px;border-left:4px solid #C9A227;background:#FBF7F2;white-space:pre-wrap">${esc(answer)}</blockquote>` +
         `<p style="margin:0 0 16px 0;color:#8A817A;font-size:14px">You asked: ${esc(String(h.message).slice(0, 400))}</p>` + P("If you have any other questions, reply to this email or call us at (214) 774-4871.") + sign);
-      const msg: any = { from: FROM, to: [h.email], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: "\u{1F3E1} " + "Re: your question for Benevolent House", html, text: `${hello(h.name || "there")}\n\n${answer}\n\nYou asked: ${h.message}\n\nThank you,\nBenevolent House` };
+      const msg: any = { from: FROM, to: [h.email], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: "\u{1F3E1} " + "Re: your question for Benevolent House", html, text: `Hi ${greeting},\n\n${answer}\n\nYou asked: ${h.message}\n\nThank you,\nBenevolent House` };
       const res = await sendMail(sb, key, msg, "help-reply", "help:" + h.id);
       if (!res.ok) return json({ error: "The email could not be sent." }, 502);
-      await sb.from("help_requests").update({ status: "answered", answer, answered_at: new Date().toISOString(), answered_by: caller }).eq("id", h.id);
+      await sb.from("help_requests").update({ status: "answered", answer, greeting, answered_at: new Date().toISOString(), answered_by: caller }).eq("id", h.id);
       return json({ sent: true });
     }
     // visit: tell the other side what changed
@@ -777,6 +816,36 @@ Deno.serve(async (req) => {
     const html = frame("Your walk-through", P(esc(familyHello(a))) + P(body) + btn(LINK + "#visit_" + kind, v.status === "confirmed" ? "See my application" : "Pick a time") + P("If you have any questions, call us at (214) 774-4871.") + sign);
     const res = await sendMail(sb, key, { from: FROM, to: [a.email, a.email2].filter(Boolean), cc: [CEO, CMS], bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: "\u{1F3E1} " + (v.status === "confirmed" ? `Your ${what} is scheduled` : `Pick a time for your ${what}`), html, text: body.replace(/<[^>]+>/g, " ") + "\n\n" + LINK + "\n\nThank you,\nBenevolent House" }, "visit-family", "applicant:" + a.id);
     return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
+  }
+
+  // mode "checkin" (Dec 24, 2026, Ms. Orr): emails for the weekly check-in in the portal (ops/checkin-v1.sql). Run hourly on weekdays by the scheduler.
+  // The database hands out each email once. No child or family names are ever in these emails.
+  if (mode === "checkin") {
+    const { data: tk } = await sb.from("ap_cron").select("token").eq("id", 1).maybeSingle();
+    if (!tk || (req.headers.get("x-cron-token") || "") !== tk.token) return json({ error: "not allowed" }, 403);
+    const { data: due, error: ce } = await sb.rpc("checkin_notices");
+    if (ce) return json({ error: ce.message }, 500);
+    const HOME = "https://portal.benevolenthouse.org/admin/";
+    const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", hourCycle: "h23" }).format(new Date()));
+    const hi = h < 12 ? "Good morning" : "Good afternoon";
+    const P = (t: string) => `<p style="margin:0 0 16px 0">${t}</p>`;
+    let sent = 0;
+    for (const n of (due || []) as any[]) {
+      const at = new Date(n.due_at).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "long", hour: "numeric", minute: "2-digit" });
+      const of = (c: number, one: string, many: string) => `${c} ${c === 1 ? one : many}`;
+      let to = CMS, cc: string[] = [], subject = "", body = "", label = "Open the weekly check-in";
+      if (n.kind === "open") { subject = STAR + "Weekly check-in, due today"; body = P(`${hi}, Haddie,`) + P(`Your weekly check-in is ready in the portal. It is five questions, and the portal has already listed the past due items for you. It is due ${esc(at)}.`); }
+      else if (n.kind === "late") { cc = [CEO]; subject = STAR_H + "Weekly check-in not received yet"; body = P(`${hi}, Haddie,`) + P(`This is a friendly reminder that your weekly check-in was due ${esc(at)} and has not been received. Please send it before you finish today.`); }
+      else if (n.kind === "missed") { to = CEO; subject = STAR + "Haddie's weekly check-in was not received"; body = P(`${hi}, Ms. Orr,`) + P(`The weekly check-in that was due ${esc(at)} has not been received. Haddie was reminded that day.`); }
+      else if (n.kind === "sent") { to = CEO; subject = (n.needs ? STAR : "") + (n.needs ? "Haddie asked for something in her weekly check-in" : "Weekly check-in received"); label = "Read it"; body = P(`${hi}, Ms. Orr,`) + P(`Haddie sent her weekly check-in${n.on_time ? "" : " after it was due"}.`) + `<ul style="margin:0 0 16px 0;padding-left:20px"><li>${of(n.moves, "possible move", "possible moves")}</li><li>${of(n.families, "family", "families")} with concerns</li><li>${of(n.late_items, "past due item", "past due items")} with a new date</li><li>${of(n.needs, "request", "requests")} for you or Mr. Orr</li></ul>`; }
+      else if (n.kind === "reply") { subject = "Your weekly check-in was answered"; label = "Read the answer"; body = P(`${hi}, Haddie,`) + P("The question in your weekly check-in has been answered in the portal."); }
+      else continue;
+      const html = frame("Weekly check-in", body + btn(HOME, label) + `<p style="margin:0">Thank you,<br>Benevolent House</p>`);
+      const text = body.replace(/<\/(p|li)>/g, "\n").replace(/<[^>]+>/g, "") + "\n" + HOME + "\n\nThank you,\nBenevolent House";
+      const res = await sendMail(sb, key, { from: FROM, to: [to], cc, bcc: [ARCHIVE], reply_to: [CEO], subject, html, text }, "weekly-checkin", "checkin:" + n.week + ":" + n.kind);
+      if (res.ok) sent++;
+    }
+    return json({ sent });
   }
 
   if (mode === "stalled" || mode === "stalled_count") {
@@ -986,7 +1055,7 @@ Deno.serve(async (req) => {
     }
     const cut = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString();
     const { data: rows } = await sb.from("applicants").select("id,home_label,stage,last_activity,stalled_alerted_at")
-      .in("stage", Object.keys(STAGE)).lt("last_activity", cut).is("stalled_alerted_at", null).order("last_activity");
+      .in("stage", Object.keys(STAGE)).not("welcome_sent_at", "is", null).or(`paused_until.is.null,paused_until.lte.${todayChicago()}`).lt("last_activity", cut).is("stalled_alerted_at", null).order("last_activity"); // Dec 24, 2026: a family on hold or paused is not stalled
     const list = rows || [];
     if (mode === "stalled_count" || (!list.length && !tl.length && !extra.length)) return json({ stalled: list.length, reminded, timeline: tl.length });
     const days = (t: string) => Math.floor((Date.now() - new Date(t).getTime()) / 86400000);
