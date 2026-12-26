@@ -14,7 +14,7 @@ const ALWAYS=["Someone moved in","Someone moved out","Marriage, divorce or separ
 const sigKey=n=>{const a=String(n||"").toLowerCase().split(/\s+/).filter(Boolean);return a.length?SFILE[a[0]+" "+a[a.length-1]]:""};   /* written from the answers, then attached */
 const SFILE={"tanya orr":"sig_torr","christopher orr":"sig_corr","haddie mashburn":"sig_haddie"};
 const STITLE={sig_torr:["Tanya J. Orr, LCPAA","Chief Executive Director"],sig_corr:["Christopher R. Orr, LCPAA","Chief Operating Officer"],sig_haddie:["Haddie Mashburn, LCPAA","Case Manager Supervisor"]};
-const WFN="https://vlnkonohruekslfoazzx.supabase.co/functions/v1/paperwork-writer";let NOTICES=false;let FILES=[];const READ=new Set();let CN=[],ROWS=[],PLS=[],FAM=[],RECS=[],tab="open",dirty=false,flush=null,seq=0;
+const WFN="https://vlnkonohruekslfoazzx.supabase.co/functions/v1/paperwork-writer";let NOTICES=false;let FILES=[];const READ=new Set();const TEAMOPEN=new Set();let CN=[],ROWS=[],PLS=[],FAM=[],RECS=[],tab="open",dirty=false,flush=null,seq=0;
 const c=()=>BHC.client();
 const ymd=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Chicago"});
 const D=s=>s?new Date(String(s).slice(0,10)+"T12:00:00"):null;
@@ -105,8 +105,15 @@ const isMine=w=>{const S=stepsOf(w),fill=S.some(o=>o.k==="fill");return S.some(o
 function split(){const L=openOnes(),mine=L.filter(isMine),rest=L.filter(w=>!mine.includes(w)),late=rest.filter(w=>stepsOf(w).some(o=>o.late)),cw=CN.filter(n=>!n.decision).length;
  return{L,mine,late,others:rest.filter(w=>!late.includes(w)),cw,n:mine.length+cw+(LEAD()?late.length:0)}}
 /* Today page: one line, worst first */
-/* leadership's "With Haddie" card on Today */
-window.paperworkWith=()=>{const S=split(),A=S.late.concat(S.others).filter(w=>stepsOf(w).some(o=>!o.who.me&&!o.who.portal&&!o.who.none));return{n:A.length,lines:A.map(w=>`${esc(KIND[w.kind])} for ${esc(subject(w))}${(o=>o&&o.due?" "+(o.late?`<span class="pill over">${Math.abs(days(o.due,ymd()))} ${Math.abs(days(o.due,ymd()))===1?"day":"days"} late</span>`:o.today?`<span class="pill due">due today</span>`:"due "+esc(fmtS(o.due))):stepsOf(w).some(x=>x.k==="given")?": the date the family was given the information":"")(stepsOf(w).filter(o=>!o.who.me&&!o.who.portal&&o.due).sort((a,b)=>a.due.localeCompare(b.due))[0])}`)}};
+/* Dec 26, 2026 (Ms. Orr): one dropdown for each case manager, on Today and here, so leadership sees each person's list without opening their view.
+   A case manager is anyone assigned to a child in care, plus Haddie, who has everything that is not assigned. Leadership is never listed. */
+const LEADCM="Haddie Mashburn",isLeadName=n=>(typeof APPROVED==="undefined"?[]:APPROVED).some(a=>a.access==="leadership"&&nk(a.full_name)===nk(n));
+window.caseManagers=()=>{const seen=new Set(),out=[];[LEADCM].concat(PLS.filter(p=>!p.discharge_date&&p.case_manager).map(p=>p.case_manager.trim()).sort()).forEach(n=>{if(seen.has(nk(n))||isLeadName(n))return;seen.add(nk(n));out.push(n)});return out};
+window.cmOfHome=h=>{const L=PLS.filter(x=>nk(x.home_label)===nk(h)&&x.case_manager).sort((a,b)=>!!a.discharge_date-!!b.discharge_date||String(b.placement_date).localeCompare(a.placement_date));return L.length&&!isLeadName(L[0].case_manager)?L[0].case_manager:LEADCM};
+/* what one case manager has to do, by the same rules as her own page: a form the portal is still filling in is not a to-do yet, unless it is due */
+const stepsFor=(w,n)=>nk(cmName(w))!==nk(n)?[]:(S=>{const fill=S.some(o=>o.k==="fill");return S.filter(o=>!["wait","fill","rebuild","write","flag","review","ccr"].includes(o.k)&&!(o.k==="alert"&&DONE(w))&&!(fill&&o.k==="info"&&!o.late&&!o.today))})(stepsOf(w));
+const lineFor=(w,S)=>{const o=S.filter(x=>x.due).sort((a,b)=>a.due.localeCompare(b.due))[0]||S[0],d=Math.abs(days(o.due||ymd(),ymd()));return`<a href="#" data-tmgo="pw:${w.id}">${esc(KIND[w.kind])}</a> for ${esc(subject(w))}: ${esc(o.t.charAt(0).toLowerCase()+o.t.slice(1))}${o.due?o.late?` <span class="pill over">${d} ${d===1?"day":"days"} late</span>`:o.today?` <span class="pill due">due today</span>`:", due "+esc(fmtS(o.due)):""}`};
+window.paperworkWith=n=>{const A=openOnes().map(w=>[w,stepsFor(w,n)]).filter(x=>x[1].length).sort((a,b)=>(a[1].map(o=>o.due||"9999").sort()[0]).localeCompare(b[1].map(o=>o.due||"9999").sort()[0]));return{n:A.length,late:A.filter(x=>x[1].some(o=>o.late)).length,lines:A.map(x=>lineFor(...x))}};
 window.paperworkToday=async function(){try{await load(true)}catch(e){return null}const S=split();if(!S.mine.length&&!S.cw&&!(LEAD()&&S.late.length))return null;
  const nm=L=>L.slice(0,4).map(w=>esc(KIND[w.kind])+" for "+esc(subject(w))).join("; ")+(L.length>4?"; and more":""),ml=S.mine.filter(w=>stepsOf(w).some(o=>o.who.me&&o.late)).length,out=[];
  if(S.mine.length)out.push(`${S.mine.length} ${S.mine.length===1?"document is":"documents are"} waiting on you${ml?`, <b style="color:var(--red)">${ml} past due</b>`:""}: ${nm(S.mine)}.`);
@@ -143,9 +150,13 @@ function list(){dirty=false;flush=null;DN.at("paperwork",null,"Paperwork");
   <td><button class="btn ${k==="me"?"":"ghost"} sm" data-pw="${w.id}">${k==="me"?btn(w):k==="done"?"Open":"View"}</button></td></tr>`).join("")}</tbody></table></div>`;
  const names=[...new Set(S.others.flatMap(w=>stepsOf(w).filter(o=>!o.who.portal&&!o.who.none&&!o.who.me).map(o=>o.who.n)))],oth=names.length===1?"With "+(names[0]==="Leadership"?"leadership":names[0]):names.length?"With others":"Not ready yet",sp=window.SP_COUNT||0;
  const sec=(id,t,A,k,note)=>A.length?`<h2 id="${id}" style="margin:22px 0 6px">${t} (${A.length})</h2>${note?`<p class="small muted" style="margin:0 0 8px">${note}</p>`:""}${table(sorted(A),k)}`:"";
+ /* leadership: closed until the arrow is selected, and it stays open when she comes back to the page */
+ const drop=(k,t,A,note)=>{const lt=A.filter(w=>stepsOf(w).some(o=>o.late&&!o.who.me)).length;return`<details class="card pwteam" data-team="${esc(k)}" ${TEAMOPEN.has(k)?"open":""}><summary><b>${t} (${A.length})</b>${lt?` <span class="pill over">${lt} past due</span>`:""}</summary>${A.length?`${note?`<p class="small muted" style="margin:4px 0 8px">${note}</p>`:""}${table(sorted(A),"o")}`:'<p class="muted" style="margin:4px 0">Nothing is waiting on them right now.</p>'}</details>`};
+ const teamView=()=>{const R=S.late.concat(S.others),used=new Set(),h=window.caseManagers().map(n=>{const A=L.filter(w=>stepsFor(w,n).length);A.forEach(w=>used.add(w));return drop(nk(n),esc(firstN(n))+"'s paperwork",A,"What is waiting on "+esc(firstN(n))+". You can open any of them to look.")}).join(""),rest=R.filter(w=>!used.has(w));
+  return`<h2 style="margin:22px 0 6px">Your case managers</h2><p class="small muted" style="margin:0 0 8px">Select an arrow to see what is on that person's Paperwork page.</p>${h}${rest.length?drop("rest","Not waiting on a case manager",rest,"Being written by the portal, not ready to start yet, or with someone else."):""}`};
  const openView=()=>`<h2 id="pwMe" style="margin:14px 0 6px">For you (${S.mine.length+S.cw})</h2>${S.mine.length?table(sorted(S.mine),"me"):S.cw?"":`<div class="card" style="border-left:5px solid var(--green)"><b>Nothing here needs you.</b>${S.others.length+S.late.length?` ${S.others.length+S.late.length} ${S.others.length+S.late.length===1?"document is":"documents are"} with someone else, listed below so you can follow along.`:""}</div>`}
  ${sp?`<p style="margin:8px 0"><a href="#" id="pwSp">${sp} ${sp===1?"service plan is":"service plans are"} also waiting on you</a> on the Service Plans page.</p>`:""}${cnCard()}${LEAD()?"":classCard()}
- ${sec("pwLate","Past due with others",S.late,"o")}${sec("pwOth",oth,S.others,"o",LEAD()?"Nothing to do here. You can open any of them to look.":"")}`;
+ ${LEAD()?teamView():sec("pwLate","Past due with others",S.late,"o")+sec("pwOth",oth,S.others,"o","")}`;
  $("#view").innerHTML=nav("paperwork")+CSS+`<h1>Paperwork</h1><p class="lead">When a home closes, a child leaves or a child is placed, the document it requires opens here by itself. Each one says whose turn it is.</p>
  <div class="tabs" role="tablist" id="pwList" style="scroll-margin-top:12px"><button role="tab" aria-selected="${tab==="open"}" data-pt="open">Open (${L.length})</button><button role="tab" aria-selected="${tab==="done"}" data-pt="done">Finished (${fin.length})</button></div>
  ${tab==="open"?openView():fin.length?table(fin,"done"):`<div class="card muted">No finished documents yet.</div>`}
@@ -160,6 +171,7 @@ function list(){dirty=false;flush=null;DN.at("paperwork",null,"Paperwork");
   <p><button class="btn sm" id="ngo">Start</button></p></details>
  ${LEAD()?`<div class="card small noprint" id="ntCard" style="display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center"><span><b>Email notices:</b> <span id="ntState">${NOTICES?"On":"Off"}</span>. The child's or home's case manager hears when something opens, when it is due, and 2, 5 and 7 days after, in one email a day with 3 items at most. You hear when something needs approval or is slipping. Each notice shows the state deadline and the minimum standard.</span><button class="btn ghost sm" id="ntGo">${NOTICES?"Turn off":"Turn on"}</button><button class="btn ghost sm" id="ntTry">Send me a sample</button></div>`:""}`;
  wireNav();wireClass();
+ document.querySelectorAll("details[data-team]").forEach(d=>d.ontoggle=()=>d.open?TEAMOPEN.add(d.dataset.team):TEAMOPEN.delete(d.dataset.team));
  wireCN();
  document.querySelectorAll("[data-pt]").forEach(b=>b.onclick=()=>{tab=b.dataset.pt;list()});
  $("#pwSp")&&($("#pwSp").onclick=e=>{e.preventDefault();window.renderPlans()});

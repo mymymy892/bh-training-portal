@@ -4,7 +4,7 @@ let LIST=[],SHOWALL=false;
 const c=()=>BHC.client();
 const fmtT=t=>t?new Date(t).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
 async function load(){const r=await c().from("help_requests").select("*").order("created_at",{ascending:false}).limit(300);if(r.error)throw r.error;LIST=r.data||[];window.HELP_COUNT=LIST.filter(x=>x.status==="open").length}
-window.helpNeeds=link=>LIST.filter(x=>x.status==="open").map(x=>({k:"help",since:x.created_at,html:`${link("help:",esc(x.name||x.email||"Someone"))}${x.home_label?` (${esc(x.home_label)})`:""}: "${esc(String(x.message).length>110?String(x.message).slice(0,110)+"…":x.message)}"`}));
+window.helpNeeds=link=>LIST.filter(x=>x.status==="open").map(x=>({k:"help",home:x.home_label,since:x.created_at,html:`${link("help:",esc(x.name||x.email||"Someone"))}${x.home_label?` (${esc(x.home_label)})`:""}: "${esc(String(x.message).length>110?String(x.message).slice(0,110)+"…":x.message)}"`}));
 window.loadHelpCount=async function(){try{await load()}catch(e){window.CNT_BAD=(window.CNT_BAD||0)+1}};
 window.renderHelp=async function(){DN.at("help",null,"Help Requests");$("#view").innerHTML=nav("help")+`<div class="card">Loading…</div>`;wireNav();try{await load()}catch(e){$("#view").innerHTML=nav("help")+`<div class="card">Help requests are not set up yet: ${esc(e.message)}</div>`;wireNav();return}draw()};
 /* Dec 24, 2026 (Ms. Orr): replies open "Hi Ms. Manning,". The title used last time for this person is filled in; otherwise it is chosen once. */

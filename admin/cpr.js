@@ -24,7 +24,7 @@ const row=r=>{const s=stage(r);return`<div class="cprow" data-cprow="${r.id}" st
 window.cprToday=async function(){if(!allowed())return null;await load();const L=list();if(!L.length)return null;
  if(mine())return{red:L.some(r=>stage(r)==="new"||late(r)),html:`${L.map(row).join("")}`};
  const lt=L.filter(late);if(!lt.length)return null;return{red:true,html:lt.map(r=>`<b style="color:var(--red)">Past due with Haddie:</b> ${who(r)} ${text(r)}`).join("<br>")+` <a href="#" data-cprgo="1">Open</a>`}};
-window.cprWith=()=>{if(!ok)return null;const L=list();return{n:L.length,lines:L.map(r=>`${who(r)} ${text(r)}`)}};
+window.cprWith=n=>{if(!ok)return null;const L=list().filter(r=>!window.cmOfHome||window.cmOfHome(r.home).toLowerCase()===String(n).toLowerCase());return{n:L.length,late:L.filter(late).length,lines:L.map(r=>`${who(r)} ${text(r)}`)}};
 window.renderCpr=async function(){const my=++seq;DN.at("cpr",null,"First Aid and CPR");$("#view").innerHTML=nav("cpr")+`<div class="card">Loading…</div>`;wireNav();
  try{await load()}catch(e){if(my===seq){$("#view").innerHTML=nav("cpr")+`<div class="card">Could not load: ${esc(e.message)}</div>`;wireNav()}return}if(my!==seq||CURPAGE!=="cpr")return;
  const L=list(),dn=ROWS.filter(r=>!open(r)).reverse();

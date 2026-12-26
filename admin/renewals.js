@@ -50,7 +50,7 @@ function rows(){const A=LIST.map(x=>({app:true,hold:!x.home_label&&!!APPS[x.appl
  const D=DOCS.map(x=>{const h=homeOf(x.home_key);return Object.assign(dress(x),{home:h?h.home:x.home,link:!!h})});
  return A.concat(D).map(x=>Object.assign(x,{s:stat(x)})).sort((a,b)=>a.s.o-b.s.o||String(a.due||"").localeCompare(String(b.due||""))||a.home.localeCompare(b.home))}
 window.rnPast=()=>rows().filter(x=>!x.hold&&["over","miss"].includes(x.s.k));
-window.rnNeeds=link=>rows().filter(x=>["rev","up"].includes(x.s.k)).map(x=>({k:"docs",since:x.s.k==="rev"?x.up.submitted_at:x.uploaded_on?x.uploaded_on+"T12:00:00":null,html:`${link(x.s.k==="rev"?"doc:"+x.up.id:"rn:",esc(x.home))}: ${esc(x.item)}, ${x.s.k==="rev"?"uploaded and waiting for review":"uploaded, the date still needs updating"}.`}));
+window.rnNeeds=link=>rows().filter(x=>["rev","up"].includes(x.s.k)).map(x=>({k:"docs",home:x.home,since:x.s.k==="rev"?x.up.submitted_at:x.uploaded_on?x.uploaded_on+"T12:00:00":null,html:`${link(x.s.k==="rev"?"doc:"+x.up.id:"rn:",esc(x.home))}: ${esc(x.item)}, ${x.s.k==="rev"?"uploaded and waiting for review":"uploaded, the date still needs updating"}.`}));
 window.loadRnCount=async function(){try{await load()}catch(e){window.CNT_BAD=(window.CNT_BAD||0)+1}};
 window.renderRenewals=async function(f){DN.at("renewals",null,"Renewals");if(typeof f==="string"){F=f;Q=""}$("#view").innerHTML=nav("renewals")+`<div class="card">Loading…</div>`;wireNav();try{await load()}catch(e){$("#view").innerHTML=nav("renewals")+`<div class="card">Renewals could not load: ${esc(e.message)}</div>`;wireNav();return}draw()};
 const synced=()=>SYNC?`Trackers dates last copied ${esc(new Date(SYNC).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}.`:"";

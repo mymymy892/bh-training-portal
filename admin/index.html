@@ -296,15 +296,15 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.class
 <script src="library.js?v=20261223b" defer></script>
 <script src="classup.js?v=20261221s2" defer></script>
 <script src="placements.js?v=20261226b" defer></script>
-<script src="paperwork.js?v=20261224b" defer></script>
-<script src="plans.js?v=20261226a" defer></script>
+<script src="paperwork.js?v=20261226c" defer></script>
+<script src="plans.js?v=20261226c" defer></script>
 <script src="runs.js?v=20261224p" defer></script>
-<script src="visits.js?v=20261223a" defer></script>
-<script src="cpr.js?v=20261223b" defer></script>
-<script src="todo.js?v=20261225b" defer></script>
+<script src="visits.js?v=20261226c" defer></script>
+<script src="cpr.js?v=20261226c" defer></script>
+<script src="todo.js?v=20261226c" defer></script>
 <script src="search.js?v=20261223b" defer></script>
 <script src="files.js?v=20261226b" defer></script>
-<script src="childrecs.js?v=20261226b" defer></script>
+<script src="childrecs.js?v=20261226c" defer></script>
 <script src="finished.js?v=20261225a" defer></script>
 <script src="glance.js?v=20261221s3" defer></script>
 <script src="activity.js?v=20261226b" defer></script>
@@ -314,13 +314,13 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.class
 <script src="../apply/ap-q.js" defer></script>
 <script src="notes.js?v=20261226b" defer></script>
 <script src="applicants.js?v=20261226b" defer></script>
-<script src="childcare.js?v=20261223c" defer></script>
+<script src="childcare.js?v=20261226c" defer></script>
 <script src="checkin.js?v=20261224a" defer></script>
-<script src="adoptions.js?v=20261224a" defer></script>
-<script src="help.js?v=20261224k" defer></script>
+<script src="adoptions.js?v=20261226c" defer></script>
+<script src="help.js?v=20261226c" defer></script>
 <script src="settings.js?v=20261225a" defer></script>
-<script src="renewals.js?v=20261226b" defer></script>
-<script src="helpers.js?v=20261223a" defer></script>
+<script src="renewals.js?v=20261226c" defer></script>
+<script src="helpers.js?v=20261226c" defer></script>
 <script src="vcerts.js?v=20261223b" defer></script>
 <script src="/timeoff/to-rules.js" defer></script>
 <script src="timeoff.js?v=20261223c" defer></script>
@@ -830,10 +830,16 @@ function renderToday(){DN.at("today",null,"Today");const H=homesList();const by=
   r.out.slice().reverse().forEach(x=>{const li=document.createElement("li");li.dataset.todo="1";if(x.red)li.dataset.red="1";li.innerHTML=`<span class="dot ${x.red?"r":""}" aria-hidden="true"></span><div>${attnTag(x.tag)}${x.html}</div>`;attnPlace(u,li)});if(r.bad)throw new Error("part of the list did not load")});
  /* the page says it is still looking until every check is back, so an unfinished page never looks like an empty one */
  Promise.allSettled(jobs.filter(Boolean)).then(R=>{if(CURPAGE!=="today")return;const p=document.getElementById("attnLoad"),cd=document.getElementById("attnCard");if(!p||!cd)return;const bad=R.some(x=>x.status==="rejected");if(bad)p.textContent="Something did not load. Refresh the page to try again.";else if(cd.querySelector("ul.attn li"))p.remove();else p.textContent="Nothing needs attention right now.";
-  /* leadership: everything the case manager has right now, in one place */
-  const w=document.getElementById("withCard");if(!LEAD()||!w||!area("paperwork"))return;const S=[["First Aid and CPR",window.cprWith&&window.cprWith(),()=>window.renderCpr()],["Visit notes",window.visitsWith&&window.visitsWith(),()=>window.renderVisits()],["Paperwork",window.paperworkWith&&window.paperworkWith(),()=>window.renderPaperwork()],["Service plans",window.plansWith&&window.plansWith(),()=>window.renderPlans()]].concat((window.todoWith?window.todoWith():[]).map(x=>[x[0],x[1],null])).filter(x=>x[1]&&x[1].n);if(!S.length)return;
-  w.innerHTML=`<div class="card"><h2 style="margin-top:0">With Haddie right now</h2><p class="small muted" style="margin-top:0">Nothing for you to do. This is so you can see it.</p>${S.map(([t,d],i)=>`<div style="border-top:1px solid var(--line);padding:10px 0"><b>${t} (${d.n})</b>${S[i][2]?` <a href="#" class="small" data-with="${i}" style="margin-left:8px">Open</a>`:""}${d.lines.slice(0,8).map(l=>`<div class="small" style="margin-top:4px">${l}</div>`).join("")}${d.lines.length>8?`<div class="small muted" style="margin-top:4px">and ${d.lines.length-8} more</div>`:""}</div>`).join("")}</div>`;
-  w.querySelectorAll("[data-with]").forEach(a=>a.onclick=e=>{e.preventDefault();S[+a.dataset.with][2]()})});
+  /* Dec 26, 2026 (Ms. Orr): each case manager's list in its own dropdown, everything on it, so she does not have to open their view */
+  const w=document.getElementById("withCard");if(!LEAD()||!w||!area("paperwork")||!window.caseManagers)return;const GO=[()=>window.renderCpr(),()=>window.renderVisits(),()=>window.renderPaperwork(),()=>window.renderPlans(),()=>cosign2759()];
+  const shared=[...new Set([...document.querySelectorAll("#attnCard ul.attn .atag")].map(x=>x.textContent.trim()))].filter(t=>["Questions","Homes","Trainings","Medical Consent","Time away"].includes(t));
+  const one=n=>{const f=n.split(/\s+/)[0],sg=n===F2759_ISSUER&&can("view_training")?pending2759():[];
+   const T=[["Paperwork",window.paperworkWith&&window.paperworkWith(n),2],["Visit notes",window.visitsWith&&window.visitsWith(n),1],["Service plans",window.plansWith&&window.plansWith(n),3],["Signatures",{n:sg.length,late:0,lines:sg.map(r=>{const x=PEOPLE.find(q=>q.id===r.user_id);return "Form 2759 for "+esc(x?(x.full_name||x.email):"a caregiver")})},4],["First Aid and CPR",window.cprWith&&window.cprWith(n),0]].concat((window.todoWith?window.todoWith(n):[]).map(x=>[x[0],x[1],null])).filter(x=>x[1]&&x[1].n).sort((a,b)=>(b[1].late>0)-(a[1].late>0));
+   const N=T.reduce((a,x)=>a+x[1].n,0),lt=T.reduce((a,x)=>a+(x[1].late||0),0);
+   return `<details class="card" data-cm="${esc(n)}"><summary><b style="font-size:1.05rem">${esc(f)}'s list (${N})</b>${lt?` <span class="pill over">${lt} past due</span>`:""}</summary>${N?"":`<p class="muted" style="margin:6px 0">Nothing is waiting on ${esc(f)} right now.</p>`}${T.map(([t,d,g])=>`<div style="border-top:1px solid var(--line);padding:10px 0"><b>${esc(t)} (${d.n})</b>${d.late?` <span class="pill over">${d.late} past due</span>`:""}${g!=null?` <a href="#" class="small" data-with="${g}" style="margin-left:8px">Open the page</a>`:""}${d.lines.map(l=>`<div class="small" style="margin-top:6px">${l}</div>`).join("")}</div>`).join("")}${shared.length?`<p class="small muted" style="border-top:1px solid var(--line);padding-top:10px;margin:0">${esc(f)} also sees these, the same as on your list above: ${esc(shared.join(", "))}.</p>`:""}</details>`};
+  w.innerHTML=`<h2 style="margin:20px 0 4px">Your case managers</h2><p class="small muted" style="margin:0">Select an arrow to see what is on that person's Needs attention list. Nothing here is for you to do.</p>${bad?'<p class="small" style="color:var(--red);margin:6px 0 0">Part of the list did not load, so these may be missing items. Refresh the page to try again.</p>':""}${window.caseManagers().map(one).join("")}`;
+  w.querySelectorAll("details[data-cm]").forEach(d=>{if((window.CMOPEN=window.CMOPEN||new Set()).has(d.dataset.cm))d.open=true;d.ontoggle=()=>d.open?CMOPEN.add(d.dataset.cm):CMOPEN.delete(d.dataset.cm)});
+  w.querySelectorAll("[data-with]").forEach(a=>a.onclick=e=>{e.preventDefault();GO[+a.dataset.with]()})});
  {const g=document.getElementById("cs2759Go");if(g)g.onclick=e=>{e.preventDefault();cosign2759()}}
  {const g=document.getElementById("mySignGo");if(g)g.onclick=e=>{e.preventDefault();cosign2759()}}
  document.querySelectorAll("[data-thome]").forEach(a=>a.onclick=e=>{e.preventDefault();const x=homesList().find(z=>z.home===a.dataset.thome);if(x)homeHistory(x)});
