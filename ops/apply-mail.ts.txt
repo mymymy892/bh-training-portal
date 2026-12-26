@@ -334,7 +334,12 @@ async function mailPlan(key: string): Promise<{ plan: string; used: number | nul
     const h = r.headers.get("x-resend-daily-quota"), t = await r.text();
     if (r.ok) { const d = JSON.parse(t)?.emails?.daily; if (d && "limit" in d) return { plan: d.limit === null ? "paid" : "free", used: d.used ?? null, note: "limit " + d.limit }; }
     if (h !== null) return { plan: "free", used: Number(h), note: "header" };
-    return { plan: "unknown", used: null, note: r.status + " " + t.slice(0, 120) };
+    // the key can only send, so ask with an empty message: the service refuses it, nothing goes out, and the headers show the allowance
+    const e = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: "{}" });
+    const eh = e.headers.get("x-resend-daily-quota"), em = e.headers.get("x-resend-monthly-quota"); await e.text();
+    if (eh !== null) return { plan: "free", used: Number(eh), note: "header" };
+    if (em !== null) return { plan: "paid", used: null, note: "month " + em };
+    return { plan: "unknown", used: null, note: r.status + "/" + e.status };
   } catch (e) { return { plan: "unknown", used: null, note: String(e).slice(0, 80) }; }
 }
 // one welcome email, sent and recorded. Used by "welcome" (one family) and "binti_batch" (the moved families together).
