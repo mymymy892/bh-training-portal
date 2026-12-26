@@ -5,7 +5,8 @@ const c=()=>BHC.client();
 const SW=[["view_training","View training records","Everyone's trainings, hours and certificates, including leadership's."],
  ["record_trainings","Record and verify trainings","Enter live trainings, verify certificates and send paper copies."],
  ["print_records","Print training logs and certificates","For binders and inspections."],
- ["onboarding","Staff onboarding","New hire checklists and personnel files. Never pay or offer letters."]];
+ ["onboarding","Staff onboarding","New hire checklists and personnel files. Never pay or offer letters."],
+ ["google_drive","Can open Google Drive","Shows the links to Google Drive. Leave this off for staff who only use the portal. It does not share the Drive folder itself."]];
 /* the seven areas that used to be one switch, "Manage families" */
 const AR=[["families","Families","Contact details, statuses, preferences, certificates and the Family File. Changing includes adding people to the portal."],
  ["applicants","Applicants","Families applying: their forms, documents and background check papers, which include Social Security cards and IDs."],

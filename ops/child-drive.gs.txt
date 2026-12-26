@@ -121,10 +121,77 @@ function drivePreview() {
   Logger.log('Active folder: ' + DriveApp.getFolderById(CD_ACTIVE).getName() + '. Discharged folder: ' + DriveApp.getFolderById(CD_LEFT).getName());
   cdRun_(false);
 }
-function driveSync() { cdRun_(true); }
+function driveSync() {
+  var bad = null; try { cdRun_(true); } catch (e) { bad = e; }
+  cdAdds_(); if (bad) throw bad;
+}
+// ---- documents staff add in the portal (ops/file-copies-v1.sql) are saved in Drive too ----
+function cdWalk_(top, path) { // "A / B" inside the child's or family's folder; made if missing
+  String(path || '').split(' / ').map(function (x) { return x.trim(); }).filter(String).forEach(function (name) {
+    var n = cdNorm_(name), hit = cdFolders_(top).filter(function (f) { return cdNorm_(f.getName()) === n; });
+    top = hit.length ? hit[0] : top.createFolder(name);
+  });
+  return top;
+}
+function cdAdds_() {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
+  try {
+    (cdCall_('file_adds_next', {}) || []).forEach(function (a) {
+      var out = { p_id: a.id, p_ok: false, p_drive: null, p_parent: null, p_modified: null, p_note: null };
+      try {
+        var top = DriveApp.getFolderById(a.top_id); if (top.isTrashed()) throw new Error('The Drive folder is in the trash.');
+        var r = cdPost_('/functions/v1/child-file', { key: cdKey_(), op: 'add', id: a.id });
+        if (r.getResponseCode() !== 200) throw new Error('The file could not be read from the portal (' + r.getResponseCode() + ').');
+        var blob = r.getBlob(), size = blob.getBytes().length; if (!size || (a.size && size !== a.size)) throw new Error('The file did not arrive completely.');
+        var sub = cdWalk_(top, a.folder_path), id = cdSave_(sub, a.title, blob), f = DriveApp.getFileById(id);
+        out.p_ok = true; out.p_drive = id; out.p_parent = sub.getId(); out.p_modified = f.getLastUpdated().toISOString();
+      } catch (e) { out.p_note = 'It will try again. ' + String(e.message || e).slice(0, 200); }
+      cdCall_('file_adds_done', out);
+    });
+  } finally { lock.releaseLock(); }
+}
+// ---- the portal's own copy of every child and family file. Reads Drive only; changes nothing in Drive ----
+function cpRun_(ms, part, of) {
+  var start = Date.now(), done = 0, bad = 0;
+  while (Date.now() - start < ms) {
+    var r = cdPost_('/functions/v1/child-file', { key: cdKey_(), op: 'next', n: 40, part: part, of: of });
+    if (r.getResponseCode() !== 200) throw new Error('child-file ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 150));
+    var items = JSON.parse(r.getContentText()).items || []; if (!items.length) break;
+    var batch = [], sum = 0, flush = function () {
+      if (!batch.length) return;
+      var res = []; try { res = UrlFetchApp.fetchAll(batch.map(function (x) { return x.req; })); } catch (e) { res = batch.map(function () { return null; }); }
+      var rows = batch.map(function (x, i) { var c = res[i] ? res[i].getResponseCode() : 0; return { id: x.it.id, path: x.it.path, size: x.size, ok: c >= 200 && c < 300, note: c >= 200 && c < 300 ? null : 'Upload ' + c }; });
+      var n = cdCall_('copy_done', { p_rows: rows }); done += n; bad += rows.length - n; batch = []; sum = 0;
+    };
+    for (var i = 0; i < items.length && Date.now() - start < ms + 40000; i++) {
+      var it = items[i];
+      try {
+        var f = DriveApp.getFileById(it.id), size = f.getSize(), b = f.getBlob();
+        if (sum && sum + size > 30000000) flush();
+        batch.push({ it: it, size: size, req: { url: it.url, method: 'put', contentType: it.mime || 'application/octet-stream', payload: b, headers: { apikey: CD_PUB, 'x-upsert': 'true' }, muteHttpExceptions: true } }); sum += size;
+        if (batch.length >= 20) flush();
+      } catch (e) { cdCall_('copy_done', { p_rows: [{ id: it.id, path: it.path, size: 0, ok: false, note: String(e.message || e).slice(0, 200) }] }); bad++; }
+    }
+    flush();
+  }
+  Logger.log('Copied ' + done + ', not copied ' + bad + ', in ' + Math.round((Date.now() - start) / 1000) + ' seconds');
+}
+/** Every hour. Google allows 90 minutes a day in all, so each run stops after about two. */
+function copySync() { var lock = LockService.getUserLock(); if (!lock.tryLock(1000)) return; try { cpRun_(110000, 0, 1); } finally { lock.releaseLock(); } }
+/** By hand, to work through the first big batch faster. Four can run side by side. */
+function copyNow1() { cpRun_(280000, 0, 4); }
+function copyNow2() { cpRun_(280000, 1, 4); }
+function copyNow3() { cpRun_(280000, 2, 4); }
+function copyNow4() { cpRun_(280000, 3, 4); }
 /** Run once: every 15 minutes. */
 function installDriveSync() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'driveSync') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('driveSync').timeBased().everyMinutes(15).create();
   Logger.log('Paperwork put on file in the portal is now copied to Drive every 15 minutes.');
+}
+/** Run once: every hour. */
+function installCopySync() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'copySync') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('copySync').timeBased().everyHours(1).create();
+  Logger.log('The portal now copies new and changed Drive files every hour.');
 }

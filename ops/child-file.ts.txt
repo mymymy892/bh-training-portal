@@ -1,17 +1,57 @@
-// Benevolent House: hands one child paperwork file to the Drive copy script (December 25, 2026).
-// Name in Supabase: child-file. The caller must hold the script's own key; the database decides which file, never the caller.
+// Benevolent House: the private handoff between the portal's stored files and the Google Drive script (December 25, 2026).
+// Name in Supabase: child-file. The caller must hold the script's own key; the database decides which files, never the caller.
+//   { key, id, n }            one child paperwork file (ops/child-drive-v1.sql)
+//   { key, op: "add", id }    one document staff added, on its way to Drive (ops/file-copies-v1.sql)
+//   { key, op: "next", ... }  the next Drive files to copy, each with a one-time upload address; also emails Ms. Orr when files left Drive
 import { createClient } from "npm:@supabase/supabase-js@2";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const no = (s: number, t: string) => new Response(JSON.stringify({ error: t }), { status: s, headers: { "Content-Type": "application/json" } });
-Deno.serve(async (req) => {
-  if (req.method !== "POST") return no(405, "POST only");
-  let b: { key?: unknown; id?: unknown; n?: unknown };
-  try { b = await req.json(); } catch { return no(400, "Bad request"); }
-  if (!b || typeof b.key !== "string" || !Number.isInteger(b.id) || !Number.isInteger(b.n)) return no(400, "Bad request");
-  const { data: path, error } = await db.rpc("child_drive_file", { p_key: b.key, p_id: b.id, p_n: b.n });
-  if (error) return no(500, "Could not check");
-  if (!path) return no(403, "Not allowed");
-  const f = await db.storage.from("child-records").download(path);
+const J = { "Content-Type": "application/json" };
+const no = (s: number, t: string) => new Response(JSON.stringify({ error: t }), { status: s, headers: J });
+async function send(bucket: string, path: string) {
+  const f = await db.storage.from(bucket).download(path);
   if (f.error || !f.data) return no(404, "File not found");
   return new Response(await f.data.arrayBuffer(), { headers: { "Content-Type": f.data.type || "application/octet-stream", "X-File-Size": String(f.data.size), "Cache-Control": "no-store" } });
+}
+async function alertLead(key: string) {
+  try {
+    const { data: a } = await db.rpc("copy_alert", { p_key: key, p_sent: false });
+    const mail = Deno.env.get("RESEND_API_KEY") || "";
+    if (!a || !a.n || !mail) return;
+    const s = a.n === 1 ? "1 file is" : a.n + " files are";
+    const subject = `${s} no longer in Google Drive`;
+    const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#2b2320;background:#ffffff;padding:20px;max-width:560px"><p>Hi Ms. Orr,</p><p>${s} no longer in Google Drive (${a.people === 1 ? "one child's or family's folder" : a.people + " children's or families' folders"}). The portal still has its own copy, so nothing is lost.</p><p>Open the list to see which ones. You can put a file back, or mark it as removed on purpose.</p><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#2f6b3f" style="background:#2f6b3f;border-radius:8px"><a href="https://portal.benevolenthouse.org/admin/?gone=1" style="display:inline-block;padding:12px 22px;color:#ffffff;background:#2f6b3f;border-radius:8px;text-decoration:none;font-weight:bold">See the files</a></td></tr></table><p style="margin-top:18px">Thank you,<br>Benevolent House</p></div>`;
+    const msg = { from: "Benevolent House <notices@notify.benevolenthouse.org>", to: ["torr@benevolenthouse.org"], reply_to: ["benevolenthouse.2016@gmail.com"], subject, html };
+    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + mail, ...J }, body: JSON.stringify(msg) });
+    let rid: string | null = null, err: string | null = null; const t = await r.text(); try { rid = JSON.parse(t).id || null; } catch { /* none */ } if (!r.ok) err = t.slice(0, 300);
+    await db.from("mail_log").insert({ source: "file-copies", to_addr: msg.to, cc_addr: [], subject, resend_id: rid, status: r.ok ? "sent" : "failed", error: err, attachments: 0, html, private: true, att_names: [], payload: { from: msg.from, reply_to: msg.reply_to, bcc: [] } });
+    if (r.ok) await db.rpc("copy_alert", { p_key: key, p_sent: true });
+  } catch { /* an email problem never stops the copying */ }
+}
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return no(405, "POST only");
+  let b: { key?: unknown; op?: unknown; id?: unknown; n?: unknown; part?: unknown; of?: unknown };
+  try { b = await req.json(); } catch { return no(400, "Bad request"); }
+  if (!b || typeof b.key !== "string") return no(400, "Bad request");
+  if (b.op === "next") {
+    const part = Number.isInteger(b.part) ? b.part as number : 0;
+    const { data, error } = await db.rpc("copy_next", { p_key: b.key, p_n: Number.isInteger(b.n) ? b.n : 10, p_part: part, p_of: Number.isInteger(b.of) ? b.of : 1 });
+    if (error) return no(500, "Could not check");
+    if (!data) return no(403, "Not allowed");
+    if (part === 0) await alertLead(b.key);
+    const out = await Promise.all((data as { id: string; size: number; mime: string; path: string }[]).map(async (x) => {
+      const u = await db.storage.from("file-copies").createSignedUploadUrl(x.path, { upsert: true });
+      return u.error || !u.data ? null : { ...x, url: u.data.signedUrl };
+    }));
+    return new Response(JSON.stringify({ items: out.filter(Boolean) }), { headers: J });
+  }
+  if (!Number.isInteger(b.id)) return no(400, "Bad request");
+  if (b.op === "add") {
+    const { data: path, error } = await db.rpc("file_add_path", { p_key: b.key, p_id: b.id });
+    if (error) return no(500, "Could not check");
+    return path ? await send("file-copies", path) : no(403, "Not allowed");
+  }
+  if (b.op !== undefined || !Number.isInteger(b.n)) return no(400, "Bad request");
+  const { data: path, error } = await db.rpc("child_drive_file", { p_key: b.key, p_id: b.id, p_n: b.n });
+  if (error) return no(500, "Could not check");
+  return path ? await send("child-records", path) : no(403, "Not allowed");
 });
