@@ -327,8 +327,18 @@ const BGC_F: [string, string, boolean, number][] = [["Name", "Full legal name", 
 async function naItems(sb: any, id: string): Promise<string[]> { try { const { data } = await sb.rpc("ap_na_items", { p_id: id }); return Array.isArray(data) ? data : []; } catch (_) { return []; } }
 const okAddr = (x: string) => /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]{2,}$/.test(x);
 
+// the email service's free plan stops at 100 a day, copies included, and sign-in codes use the same allowance. "paid", "free", or "unknown".
+async function mailPlan(key: string): Promise<{ plan: string; used: number | null; note: string }> {
+  try {
+    const r = await fetch("https://api.resend.com/usage", { headers: { Authorization: "Bearer " + key } });
+    const h = r.headers.get("x-resend-daily-quota"), t = await r.text();
+    if (r.ok) { const d = JSON.parse(t)?.emails?.daily; if (d && "limit" in d) return { plan: d.limit === null ? "paid" : "free", used: d.used ?? null, note: "limit " + d.limit }; }
+    if (h !== null) return { plan: "free", used: Number(h), note: "header" };
+    return { plan: "unknown", used: null, note: r.status + " " + t.slice(0, 120) };
+  } catch (e) { return { plan: "unknown", used: null, note: String(e).slice(0, 80) }; }
+}
 // one welcome email, sent and recorded. Used by "welcome" (one family) and "binti_batch" (the moved families together).
-async function sendWelcome(sb: any, key: string, a: any, greeting: string, cc: string[], once = ""): Promise<{ ok: boolean; err: string }> {
+async function sendWelcome(sb: any, key: string, a: any, greeting: string, cc: string[], once = ""): Promise<{ ok: boolean; err: string; free?: boolean }> {
   if (binti(a) && !a.welcome_sent_at) a.timeline_extended_to = addDays(todayChicago(), 90);   // set before the email is written, so the email and the portal show the same date
   const w = welcome(a, greeting);
   const msg: any = { from: FROM, to: w.to, cc, bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: "\u{1F3E1} " + w.subject, html: w.html, text: w.text };
@@ -350,7 +360,7 @@ async function sendWelcome(sb: any, key: string, a: any, greeting: string, cc: s
   // a moved family's 3-month check-in and "next step" emails would count from their Binti dates, so neither goes out the next morning
   if (binti(a) && !a.welcome_sent_at) { upd.timeline_extended_to = a.timeline_extended_to; upd.stage_notified = a.stage; if (!a.timeline_checkin_at) upd.timeline_checkin_at = new Date().toISOString(); }
   const { error: ue } = await sb.from("applicants").update(upd).eq("id", a.id);
-  return { ok: true, err: ue ? ue.message : "" };
+  return { ok: true, err: ue ? ue.message : "", free: res.headers.get("x-resend-daily-quota") !== null };
 }
 
 Deno.serve(async (req) => {
@@ -416,8 +426,10 @@ Deno.serve(async (req) => {
     const was = new Set((done || []).map((x: any) => x.ref));
     const ready = (held || []).filter((a: any) => a.email && String(a.greeting || "").trim() && !was.has("applicant:" + a.id));
     const skipped = (held || []).filter((a: any) => !ready.includes(a)).map((a: any) => a.home_label);
-    if (mode === "binti_batch_check") return json({ held: (held || []).length, ready: ready.length, skipped, today: todayChicago(), hour: chicagoHour() });
+    const plan = await mailPlan(key);
+    if (mode === "binti_batch_check") return json({ plan, held: (held || []).length, ready: ready.length, skipped, today: todayChicago(), hour: chicagoHour() });
     if (todayChicago() !== "2026-12-28" || chicagoHour() < 8) return json({ error: "not the day" }, 409);
+    if (plan.plan === "free") return json({ error: "the email plan allows only 100 a day, so nothing was sent", plan }, 409);
     const t0 = Date.now(); let sent = 0; const failed: string[] = [];
     for (const f of ready) {
       if (Date.now() - t0 > 100000) break;   // the next run picks up the rest
@@ -425,6 +437,7 @@ Deno.serve(async (req) => {
       if (!a || a.welcome_sent_at || !Object.keys(STAGE).includes(a.stage)) continue;
       const r = await sendWelcome(sb, key, a, String(a.greeting).trim().slice(0, 120), [CEO, CMS], "binti-welcome-" + a.id);
       if (r.ok) sent++; else failed.push(a.home_label);
+      if (r.free) return json({ error: "stopped: the email plan allows only 100 a day", sent, left: ready.length - sent }, 409);
       await new Promise((z) => setTimeout(z, 700));
     }
     return json({ sent, failed, skipped, left: ready.length - sent });
