@@ -1,0 +1,22 @@
+[
+ [
+  "// a family moved from Binti gets a fresh 90 days from the day they are invited, so they have one date (Ms. Orr, December 23, 2026)",
+  "// a family moved from Binti has the same time as a new family, counted from the day they are invited: a 3-month goal, closing at 6 months (Ms. Orr, December 28, 2026)"
+ ],
+ [
+  "if (a.timeline_extended_to && /^binti$/i.test(String(a.source || \"\").trim())) return closeDate(a); const t = addDays(a.timeline_start, 90);",
+  "const t = goalDate(a);"
+ ],
+ [
+  "function closeDate(a: any) {",
+  "function goalDate(a: any) { return a.timeline_extended_to && binti(a) ? addDays(a.timeline_extended_to, -90) : addDays(a.timeline_start, 90); }\nfunction closeDate(a: any) {"
+ ],
+ [
+  "a.timeline_extended_to = addDays(todayChicago(), 90);",
+  "a.timeline_extended_to = addDays(todayChicago(), 180);"
+ ],
+ [
+  "today >= addDays(a.timeline_start, 90) && !a.timeline_checkin_at)",
+  "today >= goalDate(a) && (!a.timeline_checkin_at || (binti(a) && String(a.timeline_checkin_at).slice(0, 10) < goalDate(a))))"
+ ]
+]

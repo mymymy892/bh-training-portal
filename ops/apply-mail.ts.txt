@@ -60,8 +60,9 @@ const btn = (href: string, label: string) => `<table role="presentation" cellpad
 function addDays(d: string, n: number) { const x = new Date(String(d).slice(0, 10) + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
 function longDate(d: string) { return new Date(String(d).slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }); }
 function todayChicago() { return new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" }); }
-// a family moved from Binti gets a fresh 90 days from the day they are invited, so they have one date (Ms. Orr, December 23, 2026)
-function targetDate(a: any) { if (a.timeline_extended_to && /^binti$/i.test(String(a.source || "").trim())) return closeDate(a); const t = addDays(a.timeline_start, 90); return t < todayChicago() ? closeDate(a) : t; }
+// a family moved from Binti has the same time as a new family, counted from the day they are invited: a 3-month goal, closing at 6 months (Ms. Orr, December 28, 2026)
+function targetDate(a: any) { const t = goalDate(a); return t < todayChicago() ? closeDate(a) : t; }
+function goalDate(a: any) { return a.timeline_extended_to && binti(a) ? addDays(a.timeline_extended_to, -90) : addDays(a.timeline_start, 90); }
 function closeDate(a: any) { return a.timeline_extended_to || addDays(a.timeline_start, 180); }
 function familyHello(a: any) { return hello(a.greeting || [a.name1, a.name2].filter(Boolean).join(" and ")); }
 function timelineMail(a: any, kind: string) {
@@ -344,7 +345,7 @@ async function mailPlan(key: string): Promise<{ plan: string; used: number | nul
 }
 // one welcome email, sent and recorded. Used by "welcome" (one family) and "binti_batch" (the moved families together).
 async function sendWelcome(sb: any, key: string, a: any, greeting: string, cc: string[], once = ""): Promise<{ ok: boolean; err: string; free?: boolean }> {
-  if (binti(a) && !a.welcome_sent_at) a.timeline_extended_to = addDays(todayChicago(), 90);   // set before the email is written, so the email and the portal show the same date
+  if (binti(a) && !a.welcome_sent_at) a.timeline_extended_to = addDays(todayChicago(), 180);   // set before the email is written, so the email and the portal show the same date
   const w = welcome(a, greeting);
   const msg: any = { from: FROM, to: w.to, cc, bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: "\u{1F3E1} " + w.subject, html: w.html, text: w.text };
   const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", ...(once ? { "Idempotency-Key": once } : {}) }, body: JSON.stringify(msg) });
@@ -905,7 +906,7 @@ Deno.serve(async (req) => {
         if (a.finished_at) continue;   // they finished their part; the work is with Benevolent House
         if (today >= cd) kind = "closed";
         else if (addDays(today, 30) >= cd && a.timeline_warned_for !== cd) kind = "warn";
-        else if (today >= addDays(a.timeline_start, 90) && !a.timeline_checkin_at) kind = "checkin";
+        else if (today >= goalDate(a) && (!a.timeline_checkin_at || (binti(a) && String(a.timeline_checkin_at).slice(0, 10) < goalDate(a)))) kind = "checkin";
         if (!kind) continue;
         if (kind === "closed") { const { data: ok } = await sb.rpc("ap_timeline_close", { p_id: a.id }); if (ok !== true) continue; }
         const m = timelineMail(a, kind);
