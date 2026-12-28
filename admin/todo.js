@@ -13,7 +13,7 @@ const K={bgc:["Background checks",2],house:["Household changes",4],docs:["Docume
 const waited=t=>window.BIZ&&t?window.BIZ(t):0,late=x=>K[x.k][1]!=null&&!x.info&&waited(x.since)>=K[x.k][1];
 const link=(go,t)=>`<a href="#" data-td="${esc(go)}">${t}</a>`;
 async function classNeeds(){const{data,error}=await c().rpc("class_todo");if(error)throw error;
- return(data||[]).filter(t=>t.need_report||!t.paperwork_id).map(t=>({k:"cls",home:t.home,since:t.since,html:`${link("paper:",esc(t.home))}: still needs the ${[t.need_date?"date it was updated in CLASS":"",t.need_report?"home verification report":""].filter(Boolean).join(" and the ")}.`}))}
+ return(data||[]).filter(t=>t.need_report||!t.paperwork_id).map(t=>({k:"cls",id:t.home+"|"+(t.since||""),home:t.home,since:t.since,html:`${link("paper:",esc(t.home))}: still needs the ${[t.need_date?"date it was updated in CLASS":"",t.need_report?"home verification report":""].filter(Boolean).join(" and the ")}.`}))}
 async function load(){bad=[];const fresh=Date.now()-(at||born)<90000;if(!fresh)window.CNT_BAD=0;
  const J=[["applicants",()=>window.apNeeds,window.loadApCount],["renewals",()=>window.rnNeeds,window.loadRnCount],["requests",()=>window.ccNeeds,window.loadCcCount],["requests",()=>window.helpNeeds,window.loadHelpCount],["families",()=>window.hpNeeds],["paperwork",()=>classNeeds],["children",()=>window.adNeeds],["children",()=>window.crNeeds,()=>window.loadCrCount()]].filter(([a,f])=>own(a)&&f());
  /* the page loads the first four lists as it opens; after that they are read again so a finished item leaves */
@@ -22,10 +22,12 @@ async function load(){bad=[];const fresh=Date.now()-(at||born)<90000;if(!fresh)w
  if(window.CNT_BAD)bad.push(new Error("list"));
  MINE=[];if(owner()){MINE.push(...(window.apStalled?window.apStalled(link):[]));if(window.toNeeds)try{MINE.push(...await window.toNeeds(link))}catch(e){bad.push(e)}}}
 const groups=L=>Object.keys(K).map(k=>[k,L.filter(x=>x.k===k).sort((a,b)=>late(b)-late(a)||!!a.info-!!b.info||String(a.since||"").localeCompare(String(b.since||"")))]).filter(g=>g[1].length);
-const row=(x,btn)=>`<div style="margin-top:6px">${x.html}${late(x)?` <span class="pill over">${x.k==="agency"?"past due":"past due, waiting "+waited(x.since)+" business days"}</span>`:""}${btn&&x.btn?" "+x.btn:""}</div>`;
+/* the same line keeps the same key every day, so its notes stay with it */
+const anTd=x=>x.info&&x.k!=="ad"?"":AN("todo|"+x.k+"|"+((/data-td="([^"]+)"/.exec(x.html)||[])[1]||"")+"|"+(x.id||""),K[x.k][0]+": "+(x.home||x.html.replace(/<[^>]*>/g,"").split(":")[0]),x.since);
+const row=(x,btn)=>`<div style="margin-top:6px">${x.html}${late(x)?` <span class="pill over">${x.k==="agency"?"past due":"past due, waiting "+waited(x.since)+" business days"}</span>`:""}${btn&&x.btn?" "+x.btn:""}${anTd(x)}</div>`;
 /* one entry per kind for the Needs attention list */
 window.todoToday=async function(){await load();const out=[];
- if(!LEAD())groups(ITEMS).forEach(([k,L])=>out.push({tag:K[k][0],red:L.some(late),html:L.slice(0,MAX).map(x=>row(x,true)).join("")+(L.length>MAX?`<div class="small muted" style="margin-top:6px">and ${L.length-MAX} more</div>`:"")}));
+ if(!LEAD())groups(ITEMS).forEach(([k,L])=>out.push({tag:K[k][0],red:L.some(late),html:L.slice(0,MAX).map(x=>row(x,true)).join("")+(L.length>MAX?`<details style="margin-top:6px"><summary class="small">and ${L.length-MAX} more</summary>${L.slice(MAX).map(x=>row(x,true)).join("")}</details>`:"")}));
  else{groups(ITEMS.filter(late)).forEach(([k,L])=>out.push({tag:K[k][0],red:true,html:`<b style="color:var(--red)">Past due with Haddie:</b>`+L.slice(0,MAX).map(x=>row(x)).join("")+(L.length>MAX?`<div class="small muted" style="margin-top:6px">and ${L.length-MAX} more</div>`:"")}));
   [["Staff time off","to"],["Stalled applications","stall"]].forEach(([t,k])=>{const L=MINE.filter(x=>x.k===k);if(L.length)out.push({tag:t,red:!!L.find(x=>x.red),html:L.slice(0,MAX).map(x=>`<div style="margin-top:6px">${x.html}</div>`).join("")+(L.length>MAX?`<div class="small muted" style="margin-top:6px">and ${L.length-MAX} more</div>`:"")})})}
  if(LEAD()&&window.adLead)try{const L=await window.adLead(link);if(L.length)out.push({tag:"Adoption billing",red:L.some(x=>x.red),html:L.slice(0,MAX).map(x=>`<div style="margin-top:6px">${x.html}</div>`).join("")+(L.length>MAX?`<div class="small muted" style="margin-top:6px">and ${L.length-MAX} more</div>`:"")})}catch(e){bad.push(e)}
@@ -33,7 +35,7 @@ window.todoToday=async function(){await load();const out=[];
  if(own("applicants")&&window.apNew){const N=window.apNew(link);if(N.length)out.unshift({tag:N.length===1?"New applicant":"New applicants",red:false,html:N.map(x=>`<div data-newrow style="margin-top:6px">${x}</div>`).join("")})}
  return{out,bad:bad.length}};
 /* each case manager's dropdown on leadership's Today page. An item goes to the case manager of its home, and to Haddie when no one is assigned. */
-window.todoWith=n=>groups(ITEMS.filter(x=>!window.cmOfHome||window.cmOfHome(x.home).toLowerCase()===String(n).toLowerCase())).map(([k,L])=>[K[k][0],{n:L.length,late:L.filter(late).length,lines:L.map(x=>x.html+(late(x)?` <span class="pill over">${x.k==="agency"?"past due":"past due, "+waited(x.since)+" business days"}</span>`:""))}]);
+window.todoWith=n=>groups(ITEMS.filter(x=>!window.cmOfHome||window.cmOfHome(x.home).toLowerCase()===String(n).toLowerCase())).map(([k,L])=>[K[k][0],{n:L.length,late:L.filter(late).length,lines:L.map(x=>x.html+(late(x)?` <span class="pill over">${x.k==="agency"?"past due":"past due, "+waited(x.since)+" business days"}</span>`:"")+anTd(x))}]);
 const GO={gone:()=>window.renderGone(),ad:id=>window.adoptionsAt(+id),ap:id=>window.applicantsAt(id),kin:async id=>{await window.applicantsAt(id);const s=document.getElementById("apKids");if(s){s.scrollIntoView({block:"center"});s.focus()}},home:h=>{const x=homesList().find(z=>z.home===h);x?homeHistory(x):toast("That home is not on the list")},care:()=>window.renderChildcare(),help:()=>window.renderHelp(),doc:id=>window.openRenewal(id),rn:()=>window.renderRenewals("attn"),paper:()=>window.renderPaperwork(),to:()=>window.renderTimeoff(),cr:id=>window.renderChildRecs(id)};
 document.addEventListener("click",async e=>{const g=e.target.closest("[data-tmgo]");if(g){e.preventDefault();const[k,i]=g.dataset.tmgo.split(":");k==="pw"?window.renderPaperwork(+i):window.renderPlans(+i);return}
  const a=e.target.closest("[data-td]");if(a){e.preventDefault();const s=a.dataset.td,i=s.indexOf(":");GO[s.slice(0,i)](s.slice(i+1));return}

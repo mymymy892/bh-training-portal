@@ -52,13 +52,14 @@ window.renderPlans=async function(id){const my=++seq;stopSave();$("#view").inner
  try{await load()}catch(e){$("#view").innerHTML=nav("plans")+`<div class="card">Could not load: ${esc(e.message)}</div>`;wireNav();return}
  if(my!==seq||CURPAGE!=="plans")return;const w=id&&ROWS.find(x=>x.id===+id);w?open(w):list()};
 /* Today: what is waiting on this person */
+const anSp=w=>AN("plan|"+w.id,"Service plan for "+kid(w),w.status==="ready"&&w.approved_at||["questions","review"].includes(w.status)&&w.written_at||w.meeting_on),anUn=u=>AN("planstart|"+u.id+"|"+u.on,"Start the service plan for "+u.kid,u.on);
 window.plansWith=n=>{const k=x=>String(x||"").trim().toLowerCase(),own=id=>k((PLS.find(p=>p.id===id)||{}).case_manager||"Haddie Mashburn")===k(n),L=ROWS.filter(w=>["open","extra","questions","ready"].includes(w.status)&&!asked(w)&&w.meeting_on<=ymd()&&own(w.placement_id)),U=unstarted().filter(u=>own(u.id));
- return{n:L.length+U.length,late:L.filter(w=>left(w.due_on)<0).length,lines:L.map(w=>`<a href="#" data-tmgo="sp:${w.id}">${esc(kid(w))}</a>: ${esc(NOW[w.status][1].charAt(0).toLowerCase()+NOW[w.status][1].slice(1))} ${count(w)}`).concat(U.map(u=>`${esc(u.kid)}: the service plan meeting was ${esc(day(u.on))}. Start the service plan.`))}};
+ return{n:L.length+U.length,late:L.filter(w=>left(w.due_on)<0).length,lines:L.map(w=>`<a href="#" data-tmgo="sp:${w.id}">${esc(kid(w))}</a>: ${esc(NOW[w.status][1].charAt(0).toLowerCase()+NOW[w.status][1].slice(1))} ${count(w)}${anSp(w)}`).concat(U.map(u=>`${esc(u.kid)}: the service plan meeting was ${esc(day(u.on))}. Start the service plan.${anUn(u)}`))}};
 window.plansToday=async function(){try{await load()}catch(e){return null}const L=ROWS.filter(mine),U=unstarted(),late=ROWS.filter(w=>!L.includes(w)&&!DONE(w)&&!SENT(w)&&left(w.due_on)<0);
- if(!L.length&&!U.length&&!(LEAD()&&late.length))return null;const a=(w,t)=>`<a href="#" data-sptoday="${w.id}">${esc(kid(w))}</a>: ${t} ${count(w)}`,x=[];
- L.slice(0,6).forEach(w=>x.push(a(w,esc(step(w)[1])+".")));U.slice(0,3).forEach(u=>x.push(`${esc(u.kid)}: the service plan meeting was ${esc(day(u.on))}. ${LEAD()?"Upload the transcript":"Start the service plan"}. <a href="#" data-spstart="1">Open Service Plans</a>`));
+ if(!L.length&&!U.length&&!(LEAD()&&late.length))return null;const a=(w,t)=>`<a href="#" data-sptoday="${w.id}">${esc(kid(w))}</a>: ${t} ${count(w)}${anSp(w)}`,x=[];
+ L.forEach(w=>x.push(a(w,esc(step(w)[1])+".")));U.forEach(u=>x.push(`${esc(u.kid)}: the service plan meeting was ${esc(day(u.on))}. ${LEAD()?"Upload the transcript":"Start the service plan"}. <a href="#" data-spstart="1">Open Service Plans</a>${anUn(u)}`));
  if(LEAD())late.slice(0,5).forEach(w=>x.push(a(w,`<b style="color:var(--red)">past due with ${esc(step(w)[0])}</b>.`)));
- return{red:late.length>0||L.some(w=>left(w.due_on)<0),html:x.join("<br>")}};
+ return{red:late.length>0||L.some(w=>left(w.due_on)<0),html:x.map(t=>`<div style="margin-top:6px">${t}</div>`).join("")}};
 
 const kidsNow=()=>PLS.filter(p=>!p.discharge_date).sort((a,b)=>a.child_name.localeCompare(b.child_name));
 const picker=(id,label)=>`<div class="row2"><div><label for="${id}K">${label}</label><select id="${id}K"><option value="">Choose a child</option>${kidsNow().map(p=>`<option value="${p.id}">${esc(p.child_name)} (${esc(flip(p.home_label))} home)</option>`).join("")}</select></div><div><label for="${id}D">Meeting date</label><input type="date" id="${id}D" value="${ymd()}"></div></div><div id="${id}S"></div>`;
