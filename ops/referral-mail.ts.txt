@@ -42,7 +42,8 @@ async function logMail(sb: any, source: string, msg: any, res: Response | null, 
   } catch (_) { /* logging never stops an email */ }
 }
 function rfParse(m: any): any {
- const subj=String(m.subject||"").replace(/\s+/g," ").trim(),em=String(m.from_email||"").toLowerCase();
+ /* an agency may forward a request ("FW: ER/Initial: ..."); it is read like any other, and only a forward with nothing about a placement is set aside */
+ const raw=String(m.subject||"").replace(/\s+/g," ").trim(),fw=/^(?:external ?: ?)?(?:fwd?|fw) ?:/i.test(raw),subj=raw.replace(/^(?:(?:external|fwd?|fw) ?: ?)+/i,"").trim(),em=String(m.from_email||"").toLowerCase();
  let body=String(m.text||"").replace(/\r/g,"").replace(/[ \u00a0\u200b]+/g," ").replace(/\n\s*\n+/g,"\n").trim();
  const cut=body.search(/\n(?:From|Sent): .+\n/);const top=(cut>120?body.slice(0,cut):body).slice(0,6000);
  const SRC=[[/txfcn\.org$/,"SSCC: TFCN"],[/oc-?ok\.org$/,"SSCC: OCOK"],[/2ingage\.org$/,"SSCC: 2INgage"],[/wearettg\.org|texanstogether/,"SSCC: Texans Together"],[/st-?francis|sfmin/,"SSCC: Saint Francis"],[/empower/,"SSCC: EMPOWER"],[/belong|sjrc|thecwctx/,"SSCC: Belong"],[/4kids4families|arrow\.org/,"SSCC: 4Kids4Families"],[/dfps\.texas\.gov$/,"DFPS"]];
@@ -80,7 +81,7 @@ function rfParse(m: any): any {
  const non=/non[- ]?e(?:r|merg)/i.test(subj+top.slice(0,300)),kind=!non&&/^\W*(?:external:? ?)?(?:er|emergency)\b|\bemergency\b|\btoday\b|immediate/i.test(subj+" "+top.slice(0,500))?"Emergency":non||/^\W*sub/i.test(subj)?"Non-emergency":"",adopt=/legally free|legal[- ]?risk|straight adopt|adoption[- ]only|adoption (?:search|event|match|request)|adoptive (?:home|placement|famil)|broadcast.{0,20}adopt/i.test(subj+"\n"+top.slice(0,2500));
  const lv=(/(?:level of care|\bLOC\b|service level|authorized level)[: -]*((?:therapeutic|treatment|tier|basic|moderate|speciali[sz]ed|intense|mental|t3c|[bmsi]\b)[^\n.;,)]{0,40})/i.exec(top)||/\b(tier ?\d ?\/? ?\w*|basic|moderate|speciali[sz]ed|intense|[BMSI])[- ]?LOC\b/i.exec(subj)||[])[1]||"";
  const LV={b:"Basic",m:"Moderate",s:"Specialized",i:"Intense"},level=(LV[lv.trim().toLowerCase()]||lv.trim()).slice(0,50);
- const all=(subj+"\n"+top),reply=/^(?:external:? ?)?(?:re|fwd?|fw)\b ?:|^(?:accepted|declined|automatic reply|out of office|canceled|cancelled)/i.test(subj),not=/^confirmation|discharge|licensing|\bLOC review|medical|checkup|invoice|payment|training|newsletter|meeting|webinar|collaborative|address and placement intake|records?\b(?!.*placement)|background/i.test(subj);
+ const all=(subj+"\n"+top),reply=(fw&&!(kids.some(k=>k.age!=null&&k.gender)||/^\W*(?:non-?e|er\b|sub\b|emerg)|placement/i.test(subj)))||/^(?:external:? ?)?re\b ?:|^(?:accepted|declined|automatic reply|out of office|canceled|cancelled)/i.test(subj),not=/^confirmation|discharge|licensing|\bLOC review|medical|checkup|invoice|payment|training|newsletter|meeting|webinar|collaborative|address and placement intake|records?\b(?!.*placement)|background/i.test(subj);
  const want=/\bplacement\b|foster home|home for|placement option/i.test(all)||adopt||kids.some(k=>k.age!=null);
  const ask=adopt||/^\W*(?:non-?e|er|sub|emerg)/i.test(subj)||/placement/i.test(subj)||kids.some(k=>k.age!=null&&k.gender)||/(?:placement|option|home)s? for|need(?:s|ed|ing)? (?:a |of )?placement|looking for|seeking/i.test(top.slice(0,1200));
  const is=!!source&&!reply&&!not&&want&&ask;if(!kids.length||kids.some(k=>k.age==null||!k.gender))sure=false;
@@ -188,7 +189,7 @@ Deno.serve(async (req) => {
       await sb.from("referrals").update({ status: "new" }).eq("status", "sending").lt("sending_at", new Date(Date.now() - 6e5).toISOString()); let got = 0, again = 0;
       if (rk) try { const q = await fetch("https://api.resend.com/emails/receiving?limit=100", { headers: { Authorization: "Bearer " + rk } }), L = q.ok ? (await q.json()).data || [] : [], ids = L.filter((m: any) => Date.now() - Date.parse(String(m.created_at).replace(" ", "T")) < 2 * 864e5).map((m: any) => m.id); if (ids.length) { const { data: H } = await sb.from("referrals").select("copy_id,other_copies").gte("received_at", new Date(Date.now() - 4 * 864e5).toISOString()), have = new Set((H || []).flatMap((h: any) => [h.copy_id, ...(h.other_copies || [])])); for (const i of ids.filter((i: string) => !have.has(i)).slice(0, 10)) if (/here|waiting|answered|match|failed|referral/.test(await take(sb, key, rk, i))) got++; } } catch (_) { /* next time */ }
       const { data: W } = await sb.from("referrals").select("*").eq("status", "new").not("alerted_at", "is", null).is("alert2_at", null).limit(20);
-      for (const r of W || []) { const lim = /emerg/i.test(r.kind || "") && /TFCN/.test(r.source || "") ? 8 : 30; if (Date.now() - Date.parse(r.alerted_at) < lim * 6e4) continue; const { data: c } = await sb.from("referrals").update({ alert2_at: now() }).eq("id", r.id).is("alert2_at", null).select("id"); if (c && c.length) { await alertBoth(sb, key, r, r.fits || [], true); again++; } }
+      for (const r of W || []) { const lim = /^emerg/i.test(r.kind || "") && /TFCN/.test(r.source || "") ? 8 : 30; if (Date.now() - Date.parse(r.alerted_at) < lim * 6e4) continue; const { data: c } = await sb.from("referrals").update({ alert2_at: now() }).eq("id", r.id).is("alert2_at", null).select("id"); if (c && c.length) { await alertBoth(sb, key, r, r.fits || [], true); again++; } }
       return json({ ok: true, got, again });
     }
     // ---------- staff ----------
