@@ -84,7 +84,7 @@ function rfParse(m: any): any {
  const want=/\bplacement\b|foster home|home for|placement option/i.test(all)||adopt||kids.some(k=>k.age!=null);
  const ask=adopt||/^\W*(?:non-?e|er|sub|emerg)/i.test(subj)||/placement/i.test(subj)||kids.some(k=>k.age!=null&&k.gender)||/(?:placement|option|home)s? for|need(?:s|ed|ing)? (?:a |of )?placement|looking for|seeking/i.test(top.slice(0,1200));
  const is=!!source&&!reply&&!not&&want&&ask;if(!kids.length||kids.some(k=>k.age==null||!k.gender))sure=false;
- return{is,source,kind:adopt?"Adoption or legal risk":kind,county,level,children:kids,sure};
+ return{is,source,kind:adopt?(/legal[- ]?risk/i.test(subj+"\n"+top.slice(0,2500))?(/legally free|straight adopt/i.test(subj)?"Adoption":"Legal risk"):"Adoption"):kind,county,level,children:kids,sure};
 }
 
 const FROM = "Benevolent House <placements@notify.benevolenthouse.org>", PORTAL = "https://portal.benevolenthouse.org/", LEAD = "torr@benevolenthouse.org", CM = "hmashburn@benevolenthouse.org";
@@ -107,14 +107,14 @@ async function homes(sb: any) {
   return live.map((h) => ({ home: h, o: O.find((o: any) => o.home_label === h) || null }));
 }
 // our homes are in Region 3 (Dallas and Fort Worth); a child from outside it is not a match
-const R3 = ["Tarrant","Parker","Johnson","Erath","Hood","Palo Pinto","Somervell","Collin","Cooke","Dallas","Denton","Ellis","Fannin","Grayson","Hunt","Kaufman","Navarro","Rockwall","Wise"].map((x) => x.toLowerCase()), inR3 = (c: string) => R3.includes(String(c || "").trim().toLowerCase()), adopt = (r: any) => /adopt/i.test(r.kind || ""), away = (r: any) => adopt(r) ? false : r.county ? !inR3(r.county) : /2INgage|Texans Together|Saint Francis|Belong|4Kids4Families/.test(r.source || "");
+const R3 = ["Tarrant","Parker","Johnson","Erath","Hood","Palo Pinto","Somervell","Collin","Cooke","Dallas","Denton","Ellis","Fannin","Grayson","Hunt","Kaufman","Navarro","Rockwall","Wise"].map((x) => x.toLowerCase()), inR3 = (c: string) => R3.includes(String(c || "").trim().toLowerCase()), adopt = (r: any) => /adopt|legal/i.test(r.kind || ""), takes = (o: any, r: any) => { const k = r.kind || "", want = [...(/legal/i.test(k) ? ["legal"] : []), ...(/adopt/i.test(k) ? ["adopt"] : [])], open = o.open_to?.length ? o.open_to : o.adopt_only ? ["legal", "adopt"] : ["foster", "legal", "adopt"]; return (want.length ? want : ["foster"]).some((w) => open.includes(w)); }, away = (r: any) => adopt(r) ? false : r.county ? !inR3(r.county) : /2INgage|Texans Together|Saint Francis|Belong|4Kids4Families/.test(r.source || "");
 function match(K: any[], L: any[], r: any) {
   const fit: string[] = [], near: string[] = []; if (away(r)) return { fit, near, blank: false }; if (!K.length || K.some((k) => k.age == null || !k.gender)) return { fit, near, blank: true };
-  for (const { home, o } of L) { if (!o || !o.beds || !adopt(r) && (o.adopt_only || o.county && !inR3(o.county))) continue; let m = 0, g = false; if (o.beds < K.length) m++; if (o.gender !== "Any" && K.some((k) => k.gender !== o.gender)) { m++; g = true; }
+  for (const { home, o } of L) { if (!o || !o.beds || !takes(o, r) || !adopt(r) && o.county && !inR3(o.county)) continue; let m = 0, g = false; if (o.beds < K.length) m++; if (o.gender !== "Any" && K.some((k) => k.gender !== o.gender)) { m++; g = true; }
     const off = Math.max(...K.map((k) => k.age < o.age_min ? o.age_min - k.age : k.age > o.age_max ? k.age - o.age_max : 0)); if (off) m++; if (!m) fit.push(home); else if (m === 1 && off <= 2 && !g) near.push(home); }
   return { fit, near, blank: false };
 }
-function why(K: any[], L: any[], r: any) { if (away(r)) return "Location or school of origin"; const O = L.map((x) => x.o).filter((o) => o && o.beds); if (!O.length) return "No verified home available that matches the need";
+function why(K: any[], L: any[], r: any) { if (away(r)) return "Location or school of origin"; const O = L.map((x) => x.o).filter((o) => o && o.beds && takes(o, r)); if (!O.length) return "No verified home available that matches the need";
   return K.length > 1 && O.every((o) => o.beds < K.length) && O.some((o) => K.some((k) => (o.gender === "Any" || o.gender === k.gender) && k.age >= o.age_min && k.age <= o.age_max)) ? "Sibling group size" : "Age or gender match"; }
 const SAY: Record<string, string> = { "No verified home available that matches the need": "We do not have an open home that can meet {p} needs at this time.", "Age or gender match": "We do not have an open home that matches {p} age and gender at this time.", "Sibling group size": "We do not have an open home that can take this sibling group together at this time.", "Location or school of origin": "We do not have an open home close enough to {p} school and community at this time." };
 function letter(K: any[], reason: string) { const many = K.length > 1, n = K.map((k) => ini(k.name)).filter(Boolean).join(" and ");
@@ -151,16 +151,23 @@ async function alertBoth(sb: any, key: string, r: any, fit: string[], again: boo
 }
 // ---------- a copy of a placement email ----------
 async function take(sb: any, key: string, rk: string, id: string) {
-  const { data: had } = await sb.from("referrals").select("id").eq("copy_id", id).limit(1); if (had && had.length) return "already here";
+  const { data: had } = await sb.from("referrals").select("id").or(`copy_id.eq.${id},other_copies.cs.{${id}}`).limit(1); if (had && had.length) return "already here";
   const q = await fetch("https://api.resend.com/emails/receiving/" + id, { headers: { Authorization: "Bearer " + rk } }); if (!q.ok) throw new Error("the copy could not be read (" + q.status + ")");
   const m = await q.json(), { data: pv } = await sb.from("referral_private").select("intake_code").eq("id", 1).single(), to = [].concat(m.to || [], m.received_for || []).join(" ").toLowerCase(), fr = (/<([^>]+)>/.exec(m.from) || [0, m.from])[1].trim().toLowerCase(), au = m.authentication || {};
   if (!pv?.intake_code || !to.includes(pv.intake_code) || fr !== LEAD) return "not ours"; if ([au.spf, au.dkim, au.dmarc].some((x) => x != null) && ![au.dkim, au.dmarc].some((x) => /pass/i.test(typeof x === "string" ? x : JSON.stringify(x ?? "")))) return "not verified";
   const T = text(String(m.html || "")) || String(m.text || ""), f = (k: string) => (new RegExp("\\[\\[" + k + "\\]\\]([\\s\\S]*?)(?=\\[\\[(?:SUBJECT|RECEIVED|MID|BODY|END)\\]\\])").exec(T) || [0, ""])[1].trim();
   const from = f("FROM").toLowerCase().replace(/[^\w.+@'-]/g, ""), body = f("BODY").slice(0, 20000), subject = f("SUBJECT").slice(0, 300), at = Date.parse(f("RECEIVED")), mid = f("MID").replace(/\s/g, "").slice(0, 400);
   if (!/^[^@]+@[^@]+\.[a-z]{2,}$/.test(from)) return "no sender"; const x = rfParse({ subject, from_email: from, text: body }), L = await homes(sb), M = match(x.children, L, x);
+  // the same request often reaches Ms. Orr, Haddie and the Placements inbox: one line, whichever copy comes first
+  const same = async () => { const pick = "id,message_id,subject,children,body,received_at,other_copies", { data: A } = mid ? await sb.from("referrals").select(pick).eq("message_id", mid).limit(1) : { data: [] }; if (A && A.length) return A[0];
+    const t = at || Date.now(), { data: B } = await sb.from("referrals").select(pick).eq("from_email", from).eq("subject", subject).gte("received_at", new Date(t - 9e5).toISOString()).lte("received_at", new Date(t + 9e5).toISOString()).limit(20);
+    const kd = (K: any[]) => (K || []).map((k: any) => `${String(k.name || "").toLowerCase()}|${k.age ?? ""}|${k.gender || ""}`).sort().join(";"), bd = (v: any) => String(v || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 1500);
+    return (B || []).find((o: any) => x.is && kd(o.children) === kd(x.children) && bd(o.body) === bd(body)) || null; };
+  const joined = async (o: any) => { await sb.from("referrals").update({ other_copies: [...new Set([...(o.other_copies || []), id])] }).eq("id", o.id); return "already here"; };
+  const twin = await same(); if (twin) return joined(twin);
   const nm = from.split("@")[0], name = /\./.test(nm) ? nm.split(".").map((w: string) => w[0]?.toUpperCase() + w.slice(1)).join(" ") : null;
   const { data: ins, error } = await sb.from("referrals").insert({ copy_id: id, message_id: mid || null, received_at: new Date(at && at < Date.now() + 6e5 ? at : Date.now()).toISOString(), source: x.source || null, from_name: name, from_email: from, subject, body: x.is ? body : null, kind: x.kind || null, county: x.county || null, level: x.level || null, children: x.is ? x.children : [], clear: x.sure, status: x.is ? "new" : "skipped", fits: x.is ? M.fit : [] }).select("*").maybeSingle();
-  if (error) { if (error.code === "23505") return "already here"; throw error; } if (!x.is) return "not a referral";
+  if (error) { if (error.code === "23505") { const o = await same(); return o ? joined(o) : "already here"; } throw error; } if (!x.is) return "not a referral";
   if (M.fit.length) { await sb.from("referrals").update({ alerted_at: new Date().toISOString() }).eq("id", ins.id); await alertBoth(sb, key, ins, M.fit, false); return "possible match"; }
   const { data: set } = await sb.from("referral_settings").select("auto_on").eq("id", 1).single();
   if (set?.auto_on && x.sure && !M.near.length && L.length && L.every((h) => !old(h.o))) { const reason = why(x.children, L, x), reply = letter(x.children, reason), { data: c } = await sb.from("referrals").update({ status: "sending" }).eq("id", ins.id).eq("status", "new").select("id");
@@ -177,7 +184,7 @@ Deno.serve(async (req) => {
     if (b.type === "email.received") { const id = String(b.data?.email_id || ""); if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ ok: true }); return json({ ok: true, did: await take(sb, key, rk, id) }); }
     if (b.action === "tick") {
       await sb.from("referrals").update({ status: "new" }).eq("status", "sending").lt("sending_at", new Date(Date.now() - 6e5).toISOString()); let got = 0, again = 0;
-      if (rk) try { const q = await fetch("https://api.resend.com/emails/receiving?limit=25", { headers: { Authorization: "Bearer " + rk } }), L = q.ok ? (await q.json()).data || [] : [], ids = L.filter((m: any) => Date.now() - Date.parse(String(m.created_at).replace(" ", "T")) < 2 * 864e5).map((m: any) => m.id); if (ids.length) { const { data: H } = await sb.from("referrals").select("copy_id").in("copy_id", ids), have = new Set((H || []).map((h: any) => h.copy_id)); for (const i of ids.filter((i: string) => !have.has(i)).slice(0, 10)) if (/here|waiting|answered|match|failed|referral/.test(await take(sb, key, rk, i))) got++; } } catch (_) { /* next time */ }
+      if (rk) try { const q = await fetch("https://api.resend.com/emails/receiving?limit=100", { headers: { Authorization: "Bearer " + rk } }), L = q.ok ? (await q.json()).data || [] : [], ids = L.filter((m: any) => Date.now() - Date.parse(String(m.created_at).replace(" ", "T")) < 2 * 864e5).map((m: any) => m.id); if (ids.length) { const { data: H } = await sb.from("referrals").select("copy_id,other_copies").gte("received_at", new Date(Date.now() - 4 * 864e5).toISOString()), have = new Set((H || []).flatMap((h: any) => [h.copy_id, ...(h.other_copies || [])])); for (const i of ids.filter((i: string) => !have.has(i)).slice(0, 10)) if (/here|waiting|answered|match|failed|referral/.test(await take(sb, key, rk, i))) got++; } } catch (_) { /* next time */ }
       const { data: W } = await sb.from("referrals").select("*").eq("status", "new").not("alerted_at", "is", null).is("alert2_at", null).limit(20);
       for (const r of W || []) { const lim = /emerg/i.test(r.kind || "") && /TFCN/.test(r.source || "") ? 8 : 30; if (Date.now() - Date.parse(r.alerted_at) < lim * 6e4) continue; const { data: c } = await sb.from("referrals").update({ alert2_at: now() }).eq("id", r.id).is("alert2_at", null).select("id"); if (c && c.length) { await alertBoth(sb, key, r, r.fits || [], true); again++; } }
       return json({ ok: true, got, again });
