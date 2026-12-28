@@ -1,0 +1,198 @@
+// Benevolent House referrals (Ms. Orr, December 28, 2026). Works with ops/referrals-v1.sql.
+//   Resend calls this when a copy of a placement email arrives (type email.received). The copy is read back from Resend by its id, so a made-up call has nothing to read.
+//   The copy must come from Ms. Orr's own address and to the private intake address. Attachments are never sent here.
+//   Staff (signed in, Children "view and change"): answer, push_key, push_test. Timer: tick (stuck replies, missed copies, second alert).
+import { createClient } from "jsr:@supabase/supabase-js@2";
+// LOGO v1 (Dec 28, 2026, Ms. Orr): the logo travels inside every email, at its true shape, so Outlook shows it without "show content".
+// Works on the way out only: the saved copy in Sent Emails keeps the linked logo. If the logo cannot be loaded, the email still goes out with the link.
+const LOGO_SEND = globalThis.fetch.bind(globalThis); let LOGO_B64 = "";
+globalThis.fetch = async (u: any, o?: any) => {
+  try {
+    if (String(u) === "https://api.resend.com/emails" && o && typeof o.body === "string" && o.body.includes("bh-logo.png")) {
+      const m = JSON.parse(o.body), rx = /<img\b[^>]*\bsrc="https:\/\/portal\.benevolenthouse\.org\/bh-logo\.png"[^>]*>/g;
+      if (typeof m.html === "string" && rx.test(m.html)) {
+        const inside = !m.scheduled_at; /* a scheduled email keeps the linked logo, at the right shape */
+        if (inside && !LOGO_B64) try { const r = await LOGO_SEND("https://portal.benevolenthouse.org/bh-logo.png", { signal: AbortSignal.timeout(5000) }); const b = new Uint8Array(await r.arrayBuffer()); if (r.ok && b[0] === 0x89 && b.length < 200000) { let s = ""; for (const x of b) s += String.fromCharCode(x); LOGO_B64 = btoa(s); } } catch (_) { /* the linked logo stays */ }
+        m.html = m.html.replace(rx, (t: string) => { const w = Number((/\bwidth="(\d+)"/.exec(t) || [])[1]) || 56; t = t.replace(/\s(?:width|height)="\d*"/g, "").replace(/^<img/, `<img width="${w}" height="${Math.round(w * 157 / 200)}"`); return inside && LOGO_B64 ? t.replace("https://portal.benevolenthouse.org/bh-logo.png", "cid:bh-logo") : t; });
+        if (inside && LOGO_B64) m.attachments = [...(Array.isArray(m.attachments) ? m.attachments : []), { filename: "bh-logo.png", content: LOGO_B64, content_type: "image/png", content_id: "bh-logo" }];
+        o = { ...o, body: JSON.stringify(m) };
+      }
+    }
+  } catch (_) { /* never stop an email over the logo */ }
+  return LOGO_SEND(u, o);
+};
+async function logMail(sb: any, source: string, msg: any, res: Response | null, extra: { ok?: boolean; err?: string; ref?: string; private?: boolean } = {}) {
+  try {
+    const ok = res ? res.ok : !!extra.ok;
+    let rid: string | null = null, err: string | null = extra.err || null;
+    if (res) { try { const t = await res.clone().text(); try { rid = JSON.parse(t).id || null; } catch (_) { /* none */ } if (!ok) err = t; } catch (_) { /* body unreadable */ } }
+    const arr = (x: unknown) => (Array.isArray(x) ? x : x ? [x] : []).map((e) => String(e));
+    const atts = Array.isArray(msg.attachments) ? msg.attachments : [];
+    let html = String(msg.html || "");
+    const LINK = /((?:[?&]|&amp;)(?:t|token|sig|key|code|access_token|auth|otp|invite)=)[^"'&\s<]{8,}/g;
+    const hasLink = new RegExp(LINK.source).test(html);
+    if (hasLink) html = html.replace(LINK, "$1private");
+    const base: any = { source, ref: extra.ref || null, to_addr: arr(msg.to), cc_addr: arr(msg.cc), subject: String(msg.subject || "").slice(0, 300),
+      resend_id: rid, status: ok ? "sent" : "failed", error: ok ? null : (err || "").slice(0, 300), attachments: atts.length };
+    const full = { ...base, html, private: !!extra.private, no_resend: hasLink ? "link" : atts.length ? "attachment" : null,
+      att_names: atts.map((a: any) => String(a.filename || "attachment")),
+      payload: { from: msg.from, reply_to: arr(msg.reply_to), bcc: arr(msg.bcc), ...(msg.text && !hasLink ? { text: String(msg.text) } : {}) } };
+    const { error } = await sb.from("mail_log").insert(full);
+    if (error) await sb.from("mail_log").insert(base);
+  } catch (_) { /* logging never stops an email */ }
+}
+function rfParse(m: any): any {
+ const subj=String(m.subject||"").replace(/\s+/g," ").trim(),em=String(m.from_email||"").toLowerCase();
+ let body=String(m.text||"").replace(/\r/g,"").replace(/[ \u00a0\u200b]+/g," ").replace(/\n\s*\n+/g,"\n").trim();
+ const cut=body.search(/\n(?:From|Sent): .+\n/);const top=(cut>120?body.slice(0,cut):body).slice(0,6000);
+ const SRC=[[/txfcn\.org$/,"SSCC: TFCN"],[/oc-?ok\.org$/,"SSCC: OCOK"],[/2ingage\.org$/,"SSCC: 2INgage"],[/wearettg\.org|texanstogether/,"SSCC: Texans Together"],[/st-?francis|sfmin/,"SSCC: Saint Francis"],[/empower/,"SSCC: EMPOWER"],[/belong|sjrc|thecwctx/,"SSCC: Belong"],[/4kids4families|arrow\.org/,"SSCC: 4Kids4Families"],[/dfps\.texas\.gov$/,"DFPS"]];
+ const source=(SRC.find(([r])=>r.test(em))||[0,""])[1];
+ const G=s=>/\b(fe?male|f|girls?|sisters?)\b/i.test(s)&&/\b(female|f|girls?|sisters?)\b/i.test(s)?"Female":/\b(male|m|boys?|brothers?)\b/i.test(s)?"Male":"";
+ const W={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17};
+ /* an age in years; babies are 0 */
+ const A=s=>{let x;s=String(s).toLowerCase();if(/newborn|infant|\b\d+ ?-?(?:days?|wks?|weeks?|mos?|months?)\b/.test(s)&&!/\d+ ?-?(?:y|yr)/.test(s)){x=/(\d+) ?-?(?:mos?|months?)\b/.exec(s);return x?Math.floor(+x[1]/12):0}x=/\b(\d{1,2})\b(?!\/\d)|(\d{1,2}) ?-?(?:y)/.exec(s);if(x){const n=+(x[1]||x[2]);return n<=21?n:null}return null};
+ const clean=s=>s.replace(/\bPID:? ?\d+/gi,"").replace(/^(?:(?:ext(?:ernal)?|fwd?|urgent|update[d]?|2nd request|reminder)\b[: ]*)+/i,"").replace(/^(?:(?:non-?e(?:r|mergency)|er|emergency|sub(?:sequent)?|initial|kin|referral|placement)\b[ \/:&-]*)+/i,"").replace(/^(?:and|&|,|with|[-:.\/ ])+|(?:\band|&|,|[-:.\/ ])+$/gi,"").replace(/\s+/g," ").trim();
+ let kids=[],sure=true,z;
+ const br=/[([]([^)\]]{1,40})[)\]]/g;let at=0;
+ while((z=br.exec(subj))){const t=z[1];if(!/[\/&]|\by|\bm|\bf|\d/i.test(t)||/age\/race/i.test(t))continue;const p=t.split("/").map(x=>x.trim()),g=p.slice(1).map(x=>/^(f|m)$/i.test(x)||/female|male/i.test(x)?G(x):"").find(Boolean)||(/\b\d+ ?yo? ?([fm])\b/i.exec(t)?G(/\b\d+ ?yo? ?([fm])\b/i.exec(t)[1]):""),ages=/^\d{1,2} ?& ?\d{1,2}/.test(p[0])?p[0].split("&").map(A):[A(p[0])];if(ages[0]==null&&!g)continue;const nm=clean(subj.slice(at,z.index));ages.forEach(a=>kids.push({name:nm,age:a,gender:g}));at=z.index+z[0].length}
+ const YR="(\\d{1,2}) ?-? ?(?:y\\.?o\\.?|y\\/o|yrs?\\.?(?: old)?|years?(?:[ -]old)?|year[ -]?old)";
+ const scan=(s,far)=>{const out=[],re=new RegExp("\\b"+YR+"(?=$|[^a-z]|[fm]\\b|male|female)","gi");let x;while((x=re.exec(s))){const n=+x[1];if(n>21)continue;let a=s.slice(re.lastIndex,re.lastIndex+(far||34)),nx=a.search(/\d/);if(nx>=0)a=a.slice(0,nx);let g=/^[fm]\b/i.test(a)?G(a[0]):(q=>q?G(q[1]):"")(/\b(females?|males?|girls?|boys?|sisters?|brothers?|f|m)\b/i.exec(a));if(!g){const b=s.slice(Math.max(0,x.index-16),x.index);g=(q=>q?G(q[1]):"")(/\b(female|male|girl|boy)\b[ ,]*$/i.exec(b))}out.push({name:"",age:n,gender:g})}return out};
+ if(!kids.length)kids=scan(subj);
+ if(!kids.length&&/newborn|infant|\b\d+ ?(?:days?|weeks?|months?|mo)\b/i.test(subj)&&!/within|\bby\b/i.test(subj))kids=[{name:"",age:A((/newborn|infant|\b\d+ ?(?:days?|weeks?|months?|mo)\b/i.exec(subj))[0]),gender:G(subj.replace(/\bm\b|\bf\b/gi,""))}];
+ const N=/(?:^|\n) ?(?:child(?:'s|ren)?|youth(?:['’]s)?)? ?(?:full )?names?(?: of child)?: ?([^\n]{2,60})/gi,names=[...top.matchAll(N)].map(x=>x[1].replace(/\bPID.*$/i,"").trim()).filter(x=>!/^(?:n\/?a|tbd)$/i.test(x));
+ const agesL=[...top.matchAll(/(?:^|\n) ?(?:youth['’]s |child['’]s |current )?ages?(?: ?\/ ?dob)?: ?([^\n]{1,40})/gi)].map(x=>A(x[1])),genL=[...top.matchAll(/(?:^|\n) ?(?:gender|sex)(?: ?\/ ?race)?: ?([^\n]{1,30})/gi)].map(x=>G(x[1]));
+ if(!kids.length&&agesL.length)kids=agesL.map((a,i)=>({name:names[i]||"",age:a,gender:genL[i]||""}));
+ if(!kids.length){const b=scan(top,40);if(b.length){kids=b.slice(0,1);const words=/\b(?:sib(?:ling)?s?|brothers|sisters|twins)\b/i.test(subj+" "+top.slice(0,600));if(words)kids=b.slice(0,6)}}
+ if(!kids.length&&/newborn|\b\d+[- ](?:day|week|month)s?[- ]old|\binfant\b/i.test(top.slice(0,900)))kids=[{name:"",age:A((/newborn|\b\d+[- ](?:day|week|month)s?[- ]old|infant/i.exec(top))[0]),gender:""}];
+ let nm=(/^(.{2,40}?)\s+needs? (?:a )?placement/i.exec(subj)||/placement(?:ed)?(?: request| referral)?(?: needed)?(?: today)?(?: [\d\/]+)?(?: for|:| -)\s*([A-Z][\w.'’-]*(?: (?!today|by|needed)[A-Z][\w.'’-]*){0,3})/i.exec(subj)||/^([A-Z][\w.'’-]+(?: [A-Z][\w.'’-]+)?)(?::| ?-) ?placement/i.exec(subj)||/^([A-Z][a-z'’-]+(?: [A-Z][a-z'’-]+){1,2})$/.exec(subj)||[])[1]||"";
+ if(/^(?:request|needed|search|today|emergency|newborn|sibling|the|\d)/i.test(nm))nm="";
+ if(!kids.length&&(nm||names[0]))kids=[{name:nm||names[0],age:null,gender:""}];
+ if(kids.length===1){const k=kids[0];if(!k.name||k.name.length<3)k.name=clean(names[0]||nm||"");if(k.age==null&&agesL.length===1)k.age=agesL[0];if(k.age==null){const b=scan(top,40);if(b.length&&b.every(x=>x.age===b[0].age))k.age=b[0].age}
+  if(!k.gender&&genL.length)k.gender=genL[0];if(!k.gender){const b=scan(top,60).find(x=>x.gender);if(b)k.gender=b.gender}
+  if(!k.gender){const f=(top.match(/\b(?:she|her|hers|girl|daughter|miss)\b/gi)||[]).length,h=(top.match(/\b(?:he|him|his|boy|son|mr)\b/gi)||[]).length;if(f>=1&&!h||f>=4&&f>=6*h){k.gender="Female";sure=false}else if(h>=1&&!f||h>=4&&h>=6*f){k.gender="Male";sure=false}}}
+ else if(names.length===kids.length)kids.forEach((k,i)=>{if(!k.name)k.name=names[i]});
+ if(kids.length>1&&/\b(?:brothers|males|boys)\b/i.test(subj)&&!/female|girl|sister/i.test(subj))kids.forEach(k=>k.gender=k.gender||"Male");
+ if(kids.length>1&&/\b(?:sisters|females|girls)\b/i.test(subj)&&!/\bmale|boy|brother/i.test(subj))kids.forEach(k=>k.gender=k.gender||"Female");
+ const pids=[...new Set([...(subj+"\n"+top).matchAll(/\b(?:PID|person id)\b[#: ]*(\d{7,10})/gi)].map(x=>x[1]))];if(pids.length&&pids.length===kids.length)kids.forEach((k,i)=>k.pid=pids[i]);
+ kids.forEach(k=>{k.name=(k.name||"").slice(0,80);if(/^(?:brothers?|sib(?:ling)?.*|placement.*)$/i.test(k.name))k.name=""});
+ const CO="Tarrant Parker Johnson Erath Hood Palo_Pinto Somervell Collin Cooke Dallas Denton Ellis Fannin Grayson Hunt Kaufman Navarro Rockwall Wise Harris Travis Bexar Bell McLennan Lubbock Smith Taylor Wichita Midland Ector Potter Randall Montgomery Galveston Brazoria Fort_Bend Williamson Nueces Hidalgo Cameron El_Paso Webb Jefferson Angelina Nacogdoches Gregg Bowie Henderson Van_Zandt Wood Hopkins Lamar Brown Tom_Green Hays Comal Guadalupe Brazos Walker Liberty Orange Victoria Hill Coryell Limestone Freestone Anderson Cherokee Rusk Harrison Upshur Titus Red_River Archer Clay Montague Young Jack Stephens Eastland".split(" ").map(x=>x.replace("_"," "));
+ const tail=subj.slice(at),labeled=/(?:^|\n) ?(?:legal |removal )?county(?: of (?:removal|origin))?: ?([A-Za-z ]{3,20})/i.exec(top);let county=CO.find(c=>new RegExp("\\b"+c+"(?: co(?:unty|\\.)?)?\\b","i").test(at?tail:"")||new RegExp("\\b"+c+" co(?:unty|\\.)\\b","i").test(subj))||(labeled&&CO.find(c=>labeled[1].toLowerCase().includes(c.toLowerCase())))||CO.find(c=>new RegExp("\\b"+c+" county\\b","i").test(top.replace(/\| ?Dallas County/i,"").slice(0,1500)))||"";
+ const non=/non[- ]?e(?:r|merg)/i.test(subj+top.slice(0,300)),kind=!non&&/^\W*(?:external:? ?)?(?:er|emergency)\b|\bemergency\b|\btoday\b|immediate/i.test(subj+" "+top.slice(0,500))?"Emergency":non||/^\W*sub/i.test(subj)?"Non-emergency":"";
+ const lv=(/(?:level of care|\bLOC\b|service level|authorized level)[: -]*((?:therapeutic|treatment|tier|basic|moderate|speciali[sz]ed|intense|mental|t3c|[bmsi]\b)[^\n.;,)]{0,40})/i.exec(top)||/\b(tier ?\d ?\/? ?\w*|basic|moderate|speciali[sz]ed|intense|[BMSI])[- ]?LOC\b/i.exec(subj)||[])[1]||"";
+ const LV={b:"Basic",m:"Moderate",s:"Specialized",i:"Intense"},level=(LV[lv.trim().toLowerCase()]||lv.trim()).slice(0,50);
+ const all=(subj+"\n"+top),reply=/^(?:external:? ?)?(?:re|fwd?|fw)\b ?:|^(?:accepted|declined|automatic reply|out of office|canceled|cancelled)/i.test(subj),not=/^confirmation|discharge|licensing|legally free|adoption search|adoption (?:event|match)|\bLOC review|medical|checkup|invoice|payment|training|newsletter|meeting|webinar|collaborative|address and placement intake|records?\b(?!.*placement)|background/i.test(subj);
+ const want=/\bplacement\b|foster home|home for|placement option/i.test(all)||kids.some(k=>k.age!=null);
+ const ask=/^\W*(?:non-?e|er|sub|emerg)/i.test(subj)||/placement/i.test(subj)||kids.some(k=>k.age!=null&&k.gender)||/(?:placement|option|home)s? for|need(?:s|ed|ing)? (?:a |of )?placement|looking for|seeking/i.test(top.slice(0,1200));
+ const is=!!source&&!reply&&!not&&want&&ask;if(!kids.length||kids.some(k=>k.age==null||!k.gender))sure=false;
+ return{is,source,kind,county,level,children:kids,sure};
+}
+
+const FROM = "Benevolent House <placements@notify.benevolenthouse.org>", PORTAL = "https://portal.benevolenthouse.org/", LEAD = "torr@benevolenthouse.org", CM = "hmashburn@benevolenthouse.org";
+const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.org", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+const esc = (x: unknown) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
+const Z = "America/Chicago", ymd = (t?: string) => (t ? new Date(t) : new Date()).toLocaleDateString("en-CA", { timeZone: Z }), hour = () => Number(new Date().toLocaleString("en-US", { timeZone: Z, hour: "numeric", hourCycle: "h23" }));
+const page = (inner: string) => `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;background-color:#ffffff"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#2B2320">${inner}<p style="margin:16px 0 0"><img src="${PORTAL}bh-logo.png" width="52" alt="Benevolent House" style="display:block"></p></td></tr></table></body></html>`;
+const button = (href: string, label: string) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0"><tr><td bgcolor="#226040" style="background-color:#226040;border-radius:8px"><a href="${href}" style="border:2px solid #226040;display:inline-block;padding:13px 24px;font-weight:bold;color:#ffffff;background-color:#226040;border-radius:8px;text-decoration:none"><span style="color:#ffffff">${esc(label)}</span></a></td></tr></table>`;
+const paras = (t: string) => String(t).trim().split(/\n\s*\n/).map((p) => `<p style="margin:0 0 14px">${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+const dec = (s: string) => s.replace(/&nbsp;/gi, " ").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Math.min(+n, 0x10ffff))).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(Math.min(parseInt(n, 16), 0x10ffff))).replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&rsquo;|&lsquo;/gi, "'").replace(/&amp;/gi, "&");
+const text = (h: string) => dec(h.replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, "").replace(/<!--[\s\S]*?-->/g, "").replace(/\r?\n/g, " ").replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d|table)>/gi, "\n").replace(/<\/t[dh]>/gi, " ").replace(/<[^>]*>/g, "")).replace(/[ \t\u00a0\u200b]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+const ini = (n: string) => String(n || "").trim().split(/[\s-]+/).filter((x) => /^[A-Za-z]/.test(x)).map((x) => x[0].toUpperCase() + ".").join("");
+const old = (o: any) => { if (!o) return true; let d = new Date(ymd(o.confirmed_at) + "T12:00:00Z"); do d = new Date(d.getTime() + 864e5); while (d.getUTCDay() % 6 === 0); const n = d.toISOString().slice(0, 10), t = ymd(); return t > n || t === n && hour() >= 12; };
+// the same rules as the Referrals page: beds, girls or boys, and ages. A home on hold, or not Active, is never offered.
+async function homes(sb: any) {
+  const [{ data: P }, { data: H }, { data: O }] = await Promise.all([sb.from("approved_people").select("home_label,standing,caregiver_type,alias_of").eq("access", "caregiver").eq("active", true).not("home_label", "is", null).range(0, 1999), sb.from("placement_holds").select("home_label").is("ended_at", null), sb.from("home_openings").select("*")]);
+  if (!P || !O) throw new Error("homes could not be read");
+  const hold = new Set((H || []).map((h: any) => h.home_label)), live = [...new Set(P.filter((a: any) => !a.alias_of && a.caregiver_type !== "Contracted Provider" && (a.standing || "Active") === "Active" && !hold.has(a.home_label)).map((a: any) => a.home_label))] as string[];
+  return live.map((h) => ({ home: h, o: O.find((o: any) => o.home_label === h) || null }));
+}
+function match(K: any[], L: any[]) {
+  const fit: string[] = [], near: string[] = []; if (!K.length || K.some((k) => k.age == null || !k.gender)) return { fit, near, blank: true };
+  for (const { home, o } of L) { if (!o || !o.beds) continue; let m = 0, g = false; if (o.beds < K.length) m++; if (o.gender !== "Any" && K.some((k) => k.gender !== o.gender)) { m++; g = true; }
+    const off = Math.max(...K.map((k) => k.age < o.age_min ? o.age_min - k.age : k.age > o.age_max ? k.age - o.age_max : 0)); if (off) m++; if (!m) fit.push(home); else if (m === 1 && off <= 2 && !g) near.push(home); }
+  return { fit, near, blank: false };
+}
+function why(K: any[], L: any[]) { const O = L.map((x) => x.o).filter((o) => o && o.beds); if (!O.length) return "No verified home available that matches the need";
+  return K.length > 1 && O.every((o) => o.beds < K.length) && O.some((o) => K.some((k) => (o.gender === "Any" || o.gender === k.gender) && k.age >= o.age_min && k.age <= o.age_max)) ? "Sibling group size" : "Age or gender match"; }
+const SAY: Record<string, string> = { "No verified home available that matches the need": "We do not have an open home that can meet {p} needs at this time.", "Age or gender match": "We do not have an open home that matches {p} age and gender at this time.", "Sibling group size": "We do not have an open home that can take this sibling group together at this time." };
+function letter(K: any[], reason: string) { const many = K.length > 1, n = K.map((k) => ini(k.name)).filter(Boolean).join(" and ");
+  return `${hour() < 12 ? "Good morning" : "Good afternoon"},\n\nThank you for thinking of Benevolent House${n ? " for " + n.replace(/\.$/, "") : ""}. We are not able to accept this placement request. ${SAY[reason].replace("{p}", many ? "these children's" : "this child's")}\n\nThank you,\n\nPlacement Team\nBenevolent House\n(214) 774-4871`; }
+async function mail(sb: any, key: string, msg: any, ref: string) {
+  let r: Response | null = null; try { r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) }); } catch (_) { /* below */ }
+  await logMail(sb, "referral", msg, r, { ref, err: r ? undefined : "no answer from the email service", private: false }); return !!(r && r.ok);
+}
+function sendReply(sb: any, key: string, r: any, reply: string) {
+  const s = String(r.subject || "Placement request"), msg: any = { from: "Benevolent House Placements <placements@notify.benevolenthouse.org>", to: [r.from_email], subject: (/^re:/i.test(s) ? s : "Re: " + s).slice(0, 250), html: page(paras(reply)), text: reply, reply_to: [CM, LEAD] };
+  if (r.message_id && /^<[^<>\s]+>$/.test(r.message_id)) msg.headers = { "In-Reply-To": r.message_id, References: r.message_id };
+  return mail(sb, key, msg, "referral:" + r.id);
+}
+// ---------- phone alerts: nothing about the child is in the alert ----------
+const b64u = (u: Uint8Array) => btoa(String.fromCharCode(...u)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function vapid(sb: any) {
+  let { data: p } = await sb.from("referral_private").select("vapid").eq("id", 1).single();
+  if (!p.vapid) { const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]), v = { jwk: await crypto.subtle.exportKey("jwk", k.privateKey), pub: b64u(new Uint8Array(await crypto.subtle.exportKey("raw", k.publicKey))) };
+    await sb.from("referral_private").update({ vapid: v }).eq("id", 1).is("vapid", null); ({ data: p } = await sb.from("referral_private").select("vapid").eq("id", 1).single()); }
+  return p.vapid;
+}
+async function push(sb: any, S: any[]) {
+  if (!S.length) return 0; const v = await vapid(sb), k = await crypto.subtle.importKey("jwk", v.jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]), E = new TextEncoder(); let n = 0;
+  for (const s of S) try { const h = b64u(E.encode('{"typ":"JWT","alg":"ES256"}')) + "." + b64u(E.encode(JSON.stringify({ aud: new URL(s.endpoint).origin, exp: Math.floor(Date.now() / 1000) + 36000, sub: "mailto:" + LEAD })));
+    const g = b64u(new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k, E.encode(h)))), r = await fetch(s.endpoint, { method: "POST", headers: { TTL: "7200", Urgency: "high", Authorization: `vapid t=${h}.${g}, k=${v.pub}` }, signal: AbortSignal.timeout(8000) });
+    if (r.ok) { n++; await sb.from("phone_alerts").update({ last_ok: new Date().toISOString() }).eq("id", s.id); } else if (r.status === 404 || r.status === 410) await sb.from("phone_alerts").delete().eq("id", s.id); } catch (_) { /* the next one */ }
+  return n;
+}
+async function alertBoth(sb: any, key: string, r: any, fit: string[], again: boolean) {
+  const { data: P } = await sb.from("profiles").select("id,email").in("email", [LEAD, CM]), { data: S } = await sb.from("phone_alerts").select("*"); const ids = (P || []).map((p: any) => p.id), subs = (S || []).filter((s: any) => ids.includes(s.user_id)); await push(sb, subs);
+  const miss = [LEAD, CM].filter((e) => { const p = (P || []).find((x: any) => String(x.email).toLowerCase() === e); return !p || !subs.some((s: any) => s.user_id === p.id); }); if (!miss.length) return;
+  const K = r.children || [], who = K.map((k: any) => `${k.gender === "Female" ? "girl" : "boy"}, ${k.age === 0 ? "under 1" : "age " + k.age}`).join(" and "), one = K.length === 1;
+  await mail(sb, key, { from: FROM, to: miss, reply_to: [CM, LEAD], subject: `\u2B50 ACTION NEEDED (Haddie): ${again ? "Still waiting, " : ""}${one ? (again ? "a child" : "A child") : K.length + " children"} may fit a home`, html: page(`<p>Hi${miss.length === 1 ? miss[0] === CM ? " Haddie" : " Ms. Orr" : ", you two"},</p><p>${esc(String(r.source || "An agency").replace("SSCC: ", ""))} asked about ${one ? "a child" : K.length + " children"} (${esc(who)}). ${fit.length === 1 ? "This home may have room" : "These homes may have room"}: <b>${fit.map(esc).join(", ")}</b>.</p>${button(PORTAL + "admin/?go=referrals", "Open Referrals")}`) }, "referral:" + r.id + ":alert" + (again ? "2" : ""));
+}
+// ---------- a copy of a placement email ----------
+async function take(sb: any, key: string, rk: string, id: string) {
+  const { data: had } = await sb.from("referrals").select("id").eq("copy_id", id).limit(1); if (had && had.length) return "already here";
+  const q = await fetch("https://api.resend.com/emails/receiving/" + id, { headers: { Authorization: "Bearer " + rk } }); if (!q.ok) throw new Error("the copy could not be read (" + q.status + ")");
+  const m = await q.json(), { data: pv } = await sb.from("referral_private").select("intake_code").eq("id", 1).single(), to = [].concat(m.to || [], m.received_for || []).join(" ").toLowerCase(), fr = (/<([^>]+)>/.exec(m.from) || [0, m.from])[1].trim().toLowerCase(), au = m.authentication || {};
+  if (!pv?.intake_code || !to.includes(pv.intake_code) || fr !== LEAD) return "not ours"; if ([au.spf, au.dkim, au.dmarc].some((x) => x != null) && ![au.dkim, au.dmarc].some((x) => /pass/i.test(typeof x === "string" ? x : JSON.stringify(x ?? "")))) return "not verified";
+  const T = text(String(m.html || "")) || String(m.text || ""), f = (k: string) => (new RegExp("\\[\\[" + k + "\\]\\]([\\s\\S]*?)(?=\\[\\[(?:SUBJECT|RECEIVED|MID|BODY|END)\\]\\])").exec(T) || [0, ""])[1].trim();
+  const from = f("FROM").toLowerCase().replace(/[^\w.+@'-]/g, ""), body = f("BODY").slice(0, 20000), subject = f("SUBJECT").slice(0, 300), at = Date.parse(f("RECEIVED")), mid = f("MID").replace(/\s/g, "").slice(0, 400);
+  if (!/^[^@]+@[^@]+\.[a-z]{2,}$/.test(from)) return "no sender"; const x = rfParse({ subject, from_email: from, text: body }), L = await homes(sb), M = match(x.children, L);
+  const nm = from.split("@")[0], name = /\./.test(nm) ? nm.split(".").map((w: string) => w[0]?.toUpperCase() + w.slice(1)).join(" ") : null;
+  const { data: ins, error } = await sb.from("referrals").insert({ copy_id: id, message_id: mid || null, received_at: new Date(at && at < Date.now() + 6e5 ? at : Date.now()).toISOString(), source: x.source || null, from_name: name, from_email: from, subject, body: x.is ? body : null, kind: x.kind || null, county: x.county || null, level: x.level || null, children: x.is ? x.children : [], clear: x.sure, status: x.is ? "new" : "skipped", fits: x.is ? M.fit : [] }).select("*").maybeSingle();
+  if (error) { if (error.code === "23505") return "already here"; throw error; } if (!x.is) return "not a referral";
+  if (M.fit.length) { await sb.from("referrals").update({ alerted_at: new Date().toISOString() }).eq("id", ins.id); await alertBoth(sb, key, ins, M.fit, false); return "possible match"; }
+  const { data: set } = await sb.from("referral_settings").select("auto_on").eq("id", 1).single();
+  if (set?.auto_on && x.sure && !M.near.length && L.length && L.every((h) => !old(h.o))) { const reason = why(x.children, L), reply = letter(x.children, reason), { data: c } = await sb.from("referrals").update({ status: "sending" }).eq("id", ins.id).eq("status", "new").select("id");
+    if (c && c.length) { const ok = await sendReply(sb, key, ins, reply), t = new Date().toISOString(); await sb.from("referrals").update(ok ? { status: "declined", auto: true, reason, reply, decided_at: t, decided_name: "The portal", openings_used: L.map((h) => h.o), history: [{ at: t, by: "The portal", did: "declined", reason }] } : { status: "new" }).eq("id", ins.id); return ok ? "answered" : "reply failed"; } }
+  return "waiting for staff";
+}
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS }); if (req.method !== "POST") return json({ error: "use POST" }, 405);
+  let b: any = {}; try { b = await req.json(); } catch (_) { /* empty */ }
+  const url = Deno.env.get("SUPABASE_URL")!, key = Deno.env.get("RESEND_API_KEY") || "", rk = Deno.env.get("RESEND_READ_KEY") || ""; let admin = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!admin) { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); admin = k.default || Object.values(k)[0] as string || ""; } catch (_) { /* none */ } }
+  const sb = createClient(url, admin, { auth: { persistSession: false } }), now = () => new Date().toISOString();
+  try {
+    if (b.type === "email.received") { const id = String(b.data?.email_id || ""); if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ ok: true }); return json({ ok: true, did: await take(sb, key, rk, id) }); }
+    if (b.action === "tick") {
+      await sb.from("referrals").update({ status: "new" }).eq("status", "sending").lt("sending_at", new Date(Date.now() - 6e5).toISOString()); let got = 0, again = 0;
+      if (rk) try { const q = await fetch("https://api.resend.com/emails/receiving?limit=25", { headers: { Authorization: "Bearer " + rk } }), L = q.ok ? (await q.json()).data || [] : [], ids = L.filter((m: any) => Date.now() - Date.parse(String(m.created_at).replace(" ", "T")) < 2 * 864e5).map((m: any) => m.id); if (ids.length) { const { data: H } = await sb.from("referrals").select("copy_id").in("copy_id", ids), have = new Set((H || []).map((h: any) => h.copy_id)); for (const i of ids.filter((i: string) => !have.has(i)).slice(0, 10)) if (/here|waiting|answered|match|failed|referral/.test(await take(sb, key, rk, i))) got++; } } catch (_) { /* next time */ }
+      const { data: W } = await sb.from("referrals").select("*").eq("status", "new").not("alerted_at", "is", null).is("alert2_at", null).limit(20);
+      for (const r of W || []) { const lim = /emerg/i.test(r.kind || "") && /TFCN/.test(r.source || "") ? 8 : 30; if (Date.now() - Date.parse(r.alerted_at) < lim * 6e4) continue; const { data: c } = await sb.from("referrals").update({ alert2_at: now() }).eq("id", r.id).is("alert2_at", null).select("id"); if (c && c.length) { await alertBoth(sb, key, r, r.fits || [], true); again++; } }
+      return json({ ok: true, got, again });
+    }
+    // ---------- staff ----------
+    const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""), anon = Deno.env.get("SUPABASE_ANON_KEY") || "sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk";
+    const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } }), { data: see } = await me.rpc("rf_can", { p_level: b.action === "push_key" || b.action === "push_test" ? "view" : "edit" }); if (see !== true) return json({ error: "not allowed" }, 403);
+    const { data: u } = await me.auth.getUser(tok), uid = u?.user?.id; if (!uid) return json({ error: "not allowed" }, 403);
+    if (b.action === "push_key") return json({ key: (await vapid(sb)).pub });
+    if (b.action === "push_test") { const { data: S } = await sb.from("phone_alerts").select("*").eq("user_id", uid); return json({ sent: await push(sb, S || []) }); }
+    const id = Number(b.id), ans = String(b.answer || ""), reply = String(b.reply || "").trim().slice(0, 4000), reason = String(b.reason || "").trim().slice(0, 200);
+    if (!Number.isInteger(id) || !["no", "maybe"].includes(ans)) return json({ error: "Choose an answer." }, 400); if (reply.length < 20) return json({ error: "The reply is empty." }, 400); if (ans === "no" && reason.length < 3) return json({ error: "Choose the reason." }, 400);
+    const { data: r } = await sb.from("referrals").select("*").eq("id", id).maybeSingle(); if (!r || !(["new", "maybe"].includes(r.status) || ans === "maybe" && r.status === "declined")) return json({ error: "This one was already answered. Refresh the page." }, 409); if (!r.from_email) return json({ error: "There is no email address to reply to." }, 409);
+    const { data: c } = await sb.from("referrals").update({ status: "sending", sending_at: now() }).eq("id", id).eq("status", r.status).select("id"); if (!c || !c.length) return json({ error: "Someone else is answering this one. Refresh the page." }, 409);
+    if (!await sendReply(sb, key, r, reply)) { await sb.from("referrals").update({ status: r.status }).eq("id", id); return json({ error: "The reply did not go out." }, 502); }
+    const { data: p } = await sb.from("profiles").select("full_name").eq("id", uid).maybeSingle(), by = p?.full_name || u.user.email, L = await homes(sb).catch(() => []), t = now(), note = String(b.note || "").trim().slice(0, 600) || r.note;
+    await sb.from("referrals").update({ status: ans === "no" ? "declined" : "maybe", auto: false, reason: ans === "no" ? reason : null, note, reply, decided_at: t, decided_by: uid, decided_name: by, openings_used: L.map((h: any) => h.o).filter(Boolean), history: [...(r.history || []), { at: t, by, did: ans === "no" ? "declined" : "maybe", reason }] }).eq("id", id);
+    return json({ ok: true });
+  } catch (e) { console.error("referral-mail", String((e as any)?.message || e)); return json({ error: "Something went wrong. Please try again." }, 500); }
+});

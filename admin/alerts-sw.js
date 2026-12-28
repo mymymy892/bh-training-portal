@@ -1,0 +1,5 @@
+/* Phone alerts for the Staff Dashboard (December 28, 2026). It only shows alerts. It never stores pages, and an alert never names a child. */
+self.addEventListener("install",()=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
+self.addEventListener("push",e=>e.waitUntil((async()=>{let t=false;try{const c=await caches.open("bh-alert");if(await c.match("test")){t=true;await c.delete("test")}}catch(_){}
+ await self.registration.showNotification("Benevolent House",{body:t?"Alerts are on for this device.":"A child may fit one of our homes. Open Referrals to answer.",icon:"/favicon-192.png",tag:t?"bh-test":"bh-referral",renotify:true,data:"/admin/?go=referrals"})})()));
+self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil((async()=>{const u=new URL(e.notification.data||"/admin/",self.location.origin).href;for(const w of await self.clients.matchAll({type:"window",includeUncontrolled:true}))if(w.url.includes("/admin/")){await w.focus();try{await w.navigate(u)}catch(_){}return}await self.clients.openWindow(u)})())});
