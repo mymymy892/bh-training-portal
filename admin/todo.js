@@ -33,6 +33,7 @@ window.todoToday=async function(){await load();const out=[];
  if(LEAD()&&window.adLead)try{const L=await window.adLead(link);if(L.length)out.push({tag:"Adoption billing",red:L.some(x=>x.red),html:L.slice(0,MAX).map(x=>`<div style="margin-top:6px">${x.html}</div>`).join("")+(L.length>MAX?`<div class="small muted" style="margin-top:6px">and ${L.length-MAX} more</div>`:"")})}catch(e){bad.push(e)}
  if(LEAD()&&window.goneLead)try{const L=await window.goneLead(link);if(L.length)out.push({tag:"Google Drive",red:true,html:L.map(x=>`<div style="margin-top:6px">${x.html}</div>`).join("")})}catch(e){bad.push(e)}
  if(own("applicants")&&window.apNew){const N=window.apNew(link);if(N.length)out.unshift({tag:N.length===1?"New applicant":"New applicants",red:false,html:N.map(x=>`<div data-newrow style="margin-top:6px">${x}</div>`).join("")})}
+ if(!LEAD()&&window.taskNeeds)try{const k=await window.taskNeeds();if(k)out.unshift(k)}catch(e){bad.push(e)}
  return{out,bad:bad.length}};
 /* each case manager's dropdown on leadership's Today page. An item goes to the case manager of its home, and to Haddie when no one is assigned. */
 window.todoWith=n=>groups(ITEMS.filter(x=>!window.cmOfHome||window.cmOfHome(x.home).toLowerCase()===String(n).toLowerCase())).map(([k,L])=>[K[k][0],{n:L.length,late:L.filter(late).length,lines:L.map(x=>x.html+(late(x)?` <span class="pill over">${x.k==="agency"?"past due":"past due, "+waited(x.since)+" business days"}</span>`:"")+anTd(x))}]);

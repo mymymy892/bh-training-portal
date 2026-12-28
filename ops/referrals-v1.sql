@@ -14,7 +14,7 @@ create index if not exists referrals_received on public.referrals (received_at d
 create index if not exists referrals_open on public.referrals (status) where status in ('new','sending','maybe');
 create table if not exists public.home_openings (
   home_label text primary key, beds int not null default 0 check (beds between 0 and 6), age_min int not null default 0 check (age_min between 0 and 17), age_max int not null default 17 check (age_max between 0 and 17),
-  gender text not null default 'Any' check (gender in ('Any','Female','Male')), note text not null default '' check (length(note) <= 200),
+  gender text not null default 'Any' check (gender in ('Any','Female','Male')), county text not null default '', adopt_only boolean not null default false, note text not null default '' check (length(note) <= 200),
   confirmed_at timestamptz not null default now(), confirmed_by uuid, confirmed_name text, check (age_min <= age_max));
 create table if not exists public.referral_settings (id int primary key default 1 check (id = 1), auto_on boolean not null default false, trial_ends date not null default '2027-01-11', changed_at timestamptz, changed_name text);
 insert into public.referral_settings(id) values (1) on conflict do nothing;
@@ -52,9 +52,9 @@ declare r jsonb; n int := 0; begin
   if not public.rf_can('edit') then raise exception 'Not allowed'; end if;
   for r in select * from jsonb_array_elements(p_rows) loop
     if not exists (select 1 from public.approved_people where home_label = r->>'home_label' and access = 'caregiver') then raise exception 'Choose a home.'; end if;
-    insert into public.home_openings as h (home_label, beds, age_min, age_max, gender, note, confirmed_at, confirmed_by, confirmed_name)
-      values (r->>'home_label', (r->>'beds')::int, (r->>'age_min')::int, (r->>'age_max')::int, r->>'gender', left(btrim(coalesce(r->>'note','')),200), now(), auth.uid(), public.rf_name())
-      on conflict (home_label) do update set beds = excluded.beds, age_min = excluded.age_min, age_max = excluded.age_max, gender = excluded.gender, note = excluded.note, confirmed_at = now(), confirmed_by = excluded.confirmed_by, confirmed_name = excluded.confirmed_name;
+    insert into public.home_openings as h (home_label, beds, age_min, age_max, gender, county, adopt_only, note, confirmed_at, confirmed_by, confirmed_name)
+      values (r->>'home_label', (r->>'beds')::int, (r->>'age_min')::int, (r->>'age_max')::int, r->>'gender', left(btrim(coalesce(r->>'county','')),40), coalesce((r->>'adopt_only')::boolean,false), left(btrim(coalesce(r->>'note','')),200), now(), auth.uid(), public.rf_name())
+      on conflict (home_label) do update set beds = excluded.beds, age_min = excluded.age_min, age_max = excluded.age_max, gender = excluded.gender, county = coalesce(nullif(excluded.county,''), h.county), adopt_only = excluded.adopt_only, note = excluded.note, confirmed_at = now(), confirmed_by = excluded.confirmed_by, confirmed_name = excluded.confirmed_name;
     n := n + 1;
   end loop; return n; end $$;
 

@@ -77,14 +77,14 @@ function rfParse(m: any): any {
  kids.forEach(k=>{k.name=(k.name||"").slice(0,80);if(/^(?:brothers?|sib(?:ling)?.*|placement.*)$/i.test(k.name))k.name=""});
  const CO="Tarrant Parker Johnson Erath Hood Palo_Pinto Somervell Collin Cooke Dallas Denton Ellis Fannin Grayson Hunt Kaufman Navarro Rockwall Wise Harris Travis Bexar Bell McLennan Lubbock Smith Taylor Wichita Midland Ector Potter Randall Montgomery Galveston Brazoria Fort_Bend Williamson Nueces Hidalgo Cameron El_Paso Webb Jefferson Angelina Nacogdoches Gregg Bowie Henderson Van_Zandt Wood Hopkins Lamar Brown Tom_Green Hays Comal Guadalupe Brazos Walker Liberty Orange Victoria Hill Coryell Limestone Freestone Anderson Cherokee Rusk Harrison Upshur Titus Red_River Archer Clay Montague Young Jack Stephens Eastland".split(" ").map(x=>x.replace("_"," "));
  const tail=subj.slice(at),labeled=/(?:^|\n) ?(?:legal |removal )?county(?: of (?:removal|origin))?: ?([A-Za-z ]{3,20})/i.exec(top);let county=CO.find(c=>new RegExp("\\b"+c+"(?: co(?:unty|\\.)?)?\\b","i").test(at?tail:"")||new RegExp("\\b"+c+" co(?:unty|\\.)\\b","i").test(subj))||(labeled&&CO.find(c=>labeled[1].toLowerCase().includes(c.toLowerCase())))||CO.find(c=>new RegExp("\\b"+c+" county\\b","i").test(top.replace(/\| ?Dallas County/i,"").slice(0,1500)))||"";
- const non=/non[- ]?e(?:r|merg)/i.test(subj+top.slice(0,300)),kind=!non&&/^\W*(?:external:? ?)?(?:er|emergency)\b|\bemergency\b|\btoday\b|immediate/i.test(subj+" "+top.slice(0,500))?"Emergency":non||/^\W*sub/i.test(subj)?"Non-emergency":"";
+ const non=/non[- ]?e(?:r|merg)/i.test(subj+top.slice(0,300)),kind=!non&&/^\W*(?:external:? ?)?(?:er|emergency)\b|\bemergency\b|\btoday\b|immediate/i.test(subj+" "+top.slice(0,500))?"Emergency":non||/^\W*sub/i.test(subj)?"Non-emergency":"",adopt=/legally free|legal[- ]?risk|straight adopt|adoption[- ]only|adoption (?:search|event|match|request)|adoptive (?:home|placement|famil)|broadcast.{0,20}adopt/i.test(subj+"\n"+top.slice(0,2500));
  const lv=(/(?:level of care|\bLOC\b|service level|authorized level)[: -]*((?:therapeutic|treatment|tier|basic|moderate|speciali[sz]ed|intense|mental|t3c|[bmsi]\b)[^\n.;,)]{0,40})/i.exec(top)||/\b(tier ?\d ?\/? ?\w*|basic|moderate|speciali[sz]ed|intense|[BMSI])[- ]?LOC\b/i.exec(subj)||[])[1]||"";
  const LV={b:"Basic",m:"Moderate",s:"Specialized",i:"Intense"},level=(LV[lv.trim().toLowerCase()]||lv.trim()).slice(0,50);
- const all=(subj+"\n"+top),reply=/^(?:external:? ?)?(?:re|fwd?|fw)\b ?:|^(?:accepted|declined|automatic reply|out of office|canceled|cancelled)/i.test(subj),not=/^confirmation|discharge|licensing|legally free|adoption search|adoption (?:event|match)|\bLOC review|medical|checkup|invoice|payment|training|newsletter|meeting|webinar|collaborative|address and placement intake|records?\b(?!.*placement)|background/i.test(subj);
- const want=/\bplacement\b|foster home|home for|placement option/i.test(all)||kids.some(k=>k.age!=null);
- const ask=/^\W*(?:non-?e|er|sub|emerg)/i.test(subj)||/placement/i.test(subj)||kids.some(k=>k.age!=null&&k.gender)||/(?:placement|option|home)s? for|need(?:s|ed|ing)? (?:a |of )?placement|looking for|seeking/i.test(top.slice(0,1200));
+ const all=(subj+"\n"+top),reply=/^(?:external:? ?)?(?:re|fwd?|fw)\b ?:|^(?:accepted|declined|automatic reply|out of office|canceled|cancelled)/i.test(subj),not=/^confirmation|discharge|licensing|\bLOC review|medical|checkup|invoice|payment|training|newsletter|meeting|webinar|collaborative|address and placement intake|records?\b(?!.*placement)|background/i.test(subj);
+ const want=/\bplacement\b|foster home|home for|placement option/i.test(all)||adopt||kids.some(k=>k.age!=null);
+ const ask=adopt||/^\W*(?:non-?e|er|sub|emerg)/i.test(subj)||/placement/i.test(subj)||kids.some(k=>k.age!=null&&k.gender)||/(?:placement|option|home)s? for|need(?:s|ed|ing)? (?:a |of )?placement|looking for|seeking/i.test(top.slice(0,1200));
  const is=!!source&&!reply&&!not&&want&&ask;if(!kids.length||kids.some(k=>k.age==null||!k.gender))sure=false;
- return{is,source,kind,county,level,children:kids,sure};
+ return{is,source,kind:adopt?"Adoption or legal risk":kind,county,level,children:kids,sure};
 }
 
 const FROM = "Benevolent House <placements@notify.benevolenthouse.org>", PORTAL = "https://portal.benevolenthouse.org/", LEAD = "torr@benevolenthouse.org", CM = "hmashburn@benevolenthouse.org";
@@ -106,15 +106,17 @@ async function homes(sb: any) {
   const hold = new Set((H || []).map((h: any) => h.home_label)), live = [...new Set(P.filter((a: any) => !a.alias_of && a.caregiver_type !== "Contracted Provider" && (a.standing || "Active") === "Active" && !hold.has(a.home_label)).map((a: any) => a.home_label))] as string[];
   return live.map((h) => ({ home: h, o: O.find((o: any) => o.home_label === h) || null }));
 }
-function match(K: any[], L: any[]) {
-  const fit: string[] = [], near: string[] = []; if (!K.length || K.some((k) => k.age == null || !k.gender)) return { fit, near, blank: true };
-  for (const { home, o } of L) { if (!o || !o.beds) continue; let m = 0, g = false; if (o.beds < K.length) m++; if (o.gender !== "Any" && K.some((k) => k.gender !== o.gender)) { m++; g = true; }
+// our homes are in Region 3 (Dallas and Fort Worth); a child from outside it is not a match
+const R3 = ["Tarrant","Parker","Johnson","Erath","Hood","Palo Pinto","Somervell","Collin","Cooke","Dallas","Denton","Ellis","Fannin","Grayson","Hunt","Kaufman","Navarro","Rockwall","Wise"].map((x) => x.toLowerCase()), inR3 = (c: string) => R3.includes(String(c || "").trim().toLowerCase()), adopt = (r: any) => /adopt/i.test(r.kind || ""), away = (r: any) => adopt(r) ? false : r.county ? !inR3(r.county) : /2INgage|Texans Together|Saint Francis|Belong|4Kids4Families/.test(r.source || "");
+function match(K: any[], L: any[], r: any) {
+  const fit: string[] = [], near: string[] = []; if (away(r)) return { fit, near, blank: false }; if (!K.length || K.some((k) => k.age == null || !k.gender)) return { fit, near, blank: true };
+  for (const { home, o } of L) { if (!o || !o.beds || !adopt(r) && (o.adopt_only || o.county && !inR3(o.county))) continue; let m = 0, g = false; if (o.beds < K.length) m++; if (o.gender !== "Any" && K.some((k) => k.gender !== o.gender)) { m++; g = true; }
     const off = Math.max(...K.map((k) => k.age < o.age_min ? o.age_min - k.age : k.age > o.age_max ? k.age - o.age_max : 0)); if (off) m++; if (!m) fit.push(home); else if (m === 1 && off <= 2 && !g) near.push(home); }
   return { fit, near, blank: false };
 }
-function why(K: any[], L: any[]) { const O = L.map((x) => x.o).filter((o) => o && o.beds); if (!O.length) return "No verified home available that matches the need";
+function why(K: any[], L: any[], r: any) { if (away(r)) return "Location or school of origin"; const O = L.map((x) => x.o).filter((o) => o && o.beds); if (!O.length) return "No verified home available that matches the need";
   return K.length > 1 && O.every((o) => o.beds < K.length) && O.some((o) => K.some((k) => (o.gender === "Any" || o.gender === k.gender) && k.age >= o.age_min && k.age <= o.age_max)) ? "Sibling group size" : "Age or gender match"; }
-const SAY: Record<string, string> = { "No verified home available that matches the need": "We do not have an open home that can meet {p} needs at this time.", "Age or gender match": "We do not have an open home that matches {p} age and gender at this time.", "Sibling group size": "We do not have an open home that can take this sibling group together at this time." };
+const SAY: Record<string, string> = { "No verified home available that matches the need": "We do not have an open home that can meet {p} needs at this time.", "Age or gender match": "We do not have an open home that matches {p} age and gender at this time.", "Sibling group size": "We do not have an open home that can take this sibling group together at this time.", "Location or school of origin": "We do not have an open home close enough to {p} school and community at this time." };
 function letter(K: any[], reason: string) { const many = K.length > 1, n = K.map((k) => ini(k.name)).filter(Boolean).join(" and ");
   return `${hour() < 12 ? "Good morning" : "Good afternoon"},\n\nThank you for thinking of Benevolent House${n ? " for " + n.replace(/\.$/, "") : ""}. We are not able to accept this placement request. ${SAY[reason].replace("{p}", many ? "these children's" : "this child's")}\n\nThank you,\n\nPlacement Team\nBenevolent House\n(214) 774-4871`; }
 async function mail(sb: any, key: string, msg: any, ref: string) {
@@ -155,13 +157,13 @@ async function take(sb: any, key: string, rk: string, id: string) {
   if (!pv?.intake_code || !to.includes(pv.intake_code) || fr !== LEAD) return "not ours"; if ([au.spf, au.dkim, au.dmarc].some((x) => x != null) && ![au.dkim, au.dmarc].some((x) => /pass/i.test(typeof x === "string" ? x : JSON.stringify(x ?? "")))) return "not verified";
   const T = text(String(m.html || "")) || String(m.text || ""), f = (k: string) => (new RegExp("\\[\\[" + k + "\\]\\]([\\s\\S]*?)(?=\\[\\[(?:SUBJECT|RECEIVED|MID|BODY|END)\\]\\])").exec(T) || [0, ""])[1].trim();
   const from = f("FROM").toLowerCase().replace(/[^\w.+@'-]/g, ""), body = f("BODY").slice(0, 20000), subject = f("SUBJECT").slice(0, 300), at = Date.parse(f("RECEIVED")), mid = f("MID").replace(/\s/g, "").slice(0, 400);
-  if (!/^[^@]+@[^@]+\.[a-z]{2,}$/.test(from)) return "no sender"; const x = rfParse({ subject, from_email: from, text: body }), L = await homes(sb), M = match(x.children, L);
+  if (!/^[^@]+@[^@]+\.[a-z]{2,}$/.test(from)) return "no sender"; const x = rfParse({ subject, from_email: from, text: body }), L = await homes(sb), M = match(x.children, L, x);
   const nm = from.split("@")[0], name = /\./.test(nm) ? nm.split(".").map((w: string) => w[0]?.toUpperCase() + w.slice(1)).join(" ") : null;
   const { data: ins, error } = await sb.from("referrals").insert({ copy_id: id, message_id: mid || null, received_at: new Date(at && at < Date.now() + 6e5 ? at : Date.now()).toISOString(), source: x.source || null, from_name: name, from_email: from, subject, body: x.is ? body : null, kind: x.kind || null, county: x.county || null, level: x.level || null, children: x.is ? x.children : [], clear: x.sure, status: x.is ? "new" : "skipped", fits: x.is ? M.fit : [] }).select("*").maybeSingle();
   if (error) { if (error.code === "23505") return "already here"; throw error; } if (!x.is) return "not a referral";
   if (M.fit.length) { await sb.from("referrals").update({ alerted_at: new Date().toISOString() }).eq("id", ins.id); await alertBoth(sb, key, ins, M.fit, false); return "possible match"; }
   const { data: set } = await sb.from("referral_settings").select("auto_on").eq("id", 1).single();
-  if (set?.auto_on && x.sure && !M.near.length && L.length && L.every((h) => !old(h.o))) { const reason = why(x.children, L), reply = letter(x.children, reason), { data: c } = await sb.from("referrals").update({ status: "sending" }).eq("id", ins.id).eq("status", "new").select("id");
+  if (set?.auto_on && x.sure && !M.near.length && L.length && L.every((h) => !old(h.o))) { const reason = why(x.children, L, x), reply = letter(x.children, reason), { data: c } = await sb.from("referrals").update({ status: "sending" }).eq("id", ins.id).eq("status", "new").select("id");
     if (c && c.length) { const ok = await sendReply(sb, key, ins, reply), t = new Date().toISOString(); await sb.from("referrals").update(ok ? { status: "declined", auto: true, reason, reply, decided_at: t, decided_name: "The portal", openings_used: L.map((h) => h.o), history: [{ at: t, by: "The portal", did: "declined", reason }] } : { status: "new" }).eq("id", ins.id); return ok ? "answered" : "reply failed"; } }
   return "waiting for staff";
 }
