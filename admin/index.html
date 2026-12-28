@@ -307,7 +307,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.class
 <script src="tasks.js?v=20261229a" defer></script>
 <script src="attn.js?v=20261228a" defer></script>
 <script src="search.js?v=20261223b" defer></script>
-<script src="files.js?v=20261226b" defer></script>
+<script src="files.js?v=20261229a" defer></script>
 <script src="childrecs.js?v=20261226c" defer></script>
 <script src="finished.js?v=20261225a" defer></script>
 <script src="glance.js?v=20261221s3" defer></script>
@@ -1076,6 +1076,7 @@ async function homeHistory(x){DN.at("home",x.home,x.home);$("#view").innerHTML=n
   return `<div class="card"><h2 style="margin-top:0">Trainings and portal activity</h2><p class="small muted" style="margin-top:0">Every training on file for each person in this home, newest first, and when they were last in the portal.</p>${blocks}</div>`})();
  $("#view").innerHTML=nav("homes")+`<h1>${esc(x.home)}</h1><p class="lead">${stPill(x.standing)} ${holdPill(x.home)}${x.kin?" "+kinPill:""}${x.adopt?" "+adoptPill:""}${x.since?" since "+esc(fmtYmd(x.since)):""}${x.span?" ("+esc(spanTxt(x.span).replace("Started today","today"))+")":""}. ${x.people.map(a=>esc(a.full_name||a.email)).join(" and ")}.</p>
  <p class="noprint">${can("view_training")?x.people.map(a=>`<button class="btn sm" data-pname="${esc(a.email)}" data-pn="${esc(a.full_name||"")}">${x.people.length>1?esc(String(a.full_name||a.email).split(" ")[0])+"'s trainings":"Trainings"}</button> `).join(""):""}${edit?`<button class="btn ghost sm" id="dchange">Change status</button> ${x.standing==="Inactive"?`<button class="btn ghost sm" id="dreason">Add the reason it is inactive</button> `:""}<button class="btn ghost sm" id="dedit">Edit dates and preferences</button> <button class="btn ghost sm" id="dfam">Edit family profile</button> `:""}<button class="btn ghost sm" id="hback">Back to Families</button></p>
+ <div id="famHA"></div>
  ${holdCard(x)}
  ${familyCard(x)}
  <div id="famDue"></div>
