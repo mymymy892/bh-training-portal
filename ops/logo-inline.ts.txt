@@ -1,0 +1,18 @@
+// LOGO v1 (Dec 28, 2026, Ms. Orr): the logo travels inside every email, at its true shape, so Outlook shows it without "show content".
+// Works on the way out only: the saved copy in Sent Emails keeps the linked logo. If the logo cannot be loaded, the email still goes out with the link.
+const LOGO_SEND = globalThis.fetch.bind(globalThis); let LOGO_B64 = "";
+globalThis.fetch = async (u: any, o?: any) => {
+  try {
+    if (String(u) === "https://api.resend.com/emails" && o && typeof o.body === "string" && o.body.includes("bh-logo.png")) {
+      const m = JSON.parse(o.body), rx = /<img\b[^>]*\bsrc="https:\/\/portal\.benevolenthouse\.org\/bh-logo\.png"[^>]*>/g;
+      if (typeof m.html === "string" && rx.test(m.html)) {
+        const inside = !m.scheduled_at; /* a scheduled email keeps the linked logo, at the right shape */
+        if (inside && !LOGO_B64) try { const r = await LOGO_SEND("https://portal.benevolenthouse.org/bh-logo.png", { signal: AbortSignal.timeout(5000) }); const b = new Uint8Array(await r.arrayBuffer()); if (r.ok && b[0] === 0x89 && b.length < 200000) { let s = ""; for (const x of b) s += String.fromCharCode(x); LOGO_B64 = btoa(s); } } catch (_) { /* the linked logo stays */ }
+        m.html = m.html.replace(rx, (t: string) => { const w = Number((/\bwidth="(\d+)"/.exec(t) || [])[1]) || 56; t = t.replace(/\s(?:width|height)="\d*"/g, "").replace(/^<img/, `<img width="${w}" height="${Math.round(w * 157 / 200)}"`); return inside && LOGO_B64 ? t.replace("https://portal.benevolenthouse.org/bh-logo.png", "cid:bh-logo") : t; });
+        if (inside && LOGO_B64) m.attachments = [...(Array.isArray(m.attachments) ? m.attachments : []), { filename: "bh-logo.png", content: LOGO_B64, content_type: "image/png", content_id: "bh-logo" }];
+        o = { ...o, body: JSON.stringify(m) };
+      }
+    }
+  } catch (_) { /* never stop an email over the logo */ }
+  return LOGO_SEND(u, o);
+};
