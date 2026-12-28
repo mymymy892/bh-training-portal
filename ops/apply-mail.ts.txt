@@ -15,7 +15,8 @@
 //   function every time, reminders included, so no one can leave her off. Others can be added. The family's release goes along as one page
 //   with no Social Security or driver's license numbers. These emails cannot be resent from Sent Emails, where the copies can be changed.
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
+import * as PL from "npm:pdf-lib@1.17.1";
+const { PDFDocument, StandardFonts, rgb } = PL as any;
 
 const FROM = "Benevolent House <welcome@notify.benevolenthouse.org>";
 const CEO = "torr@benevolenthouse.org", COO = "corr@benevolenthouse.org", CMS = "hmashburn@benevolenthouse.org";
@@ -251,7 +252,24 @@ function agencyMail(o: { transfer: boolean; agency: string; contact: string; fam
   return { subject, html, text };
 }
 // One page, made from the consent the family already signed. It has no private numbers and says plainly how it was signed.
-async function releasePdf(family: string, address: string, signers: any[]) {
+// the signature each person drew, read from their signed original (same code as apply/sigs.js, kept in step with it)
+const SIGX: any = (() => {
+function find(P: any, src: any, noLogo?: boolean){const N=(n: any)=>P.PDFName.of(n),out: any[]=[];let logo: any=null;
+ src.getPages().forEach((pg: any,pi: number)=>{const res=pg.node.Resources(),xo=res&&res.lookup(N("XObject"));if(!xo||!xo.keys)return;
+  let txt="";const cs=pg.node.Contents(),L=!cs?[]:cs instanceof P.PDFArray?cs.asArray().map((r: any)=>src.context.lookup(r)):[cs];
+  L.forEach((s: any)=>{try{const b=s.getUnencodedContents?s.getUnencodedContents():P.decodePDFRawStream(s).decode();for(let i=0;i<b.length;i+=8192)txt+=String.fromCharCode.apply(null,b.subarray(i,i+8192));txt+="\n"}catch(e){}});
+  const re=/\/([^\s\/]+)\s+Do\b/g;let m: any,k=0;while((m=re.exec(txt))){const ref=xo.get(N(m[1])),im=src.context.lookup(ref);if(!im||!im.dict||String(im.dict.get(N("Subtype")))!=="/Image")continue;const id=String(ref);
+   if(!noLogo&&pi===0&&k++===0){logo=id;continue}if(id===logo)continue;out.push({ref,w:im.dict.lookup(N("Width")).asNumber(),h:im.dict.lookup(N("Height")).asNumber()})}});return out}
+/* put one of them on a page of another PDF, inside a box, keeping its shape */
+function put(P: any,src: any,dst: any,page: any,s: any,x: number,y: number,maxW: number,maxH: number){const cp=P.PDFObjectCopier.for(src.context,dst.context),ref=cp.copy(s.ref),name=page.node.newXObject("Sig",ref),k=Math.min(maxW/s.w,maxH/s.h),w=s.w*k,h=s.h*k;page.pushOperators(...P.drawImage(name,{x,y,width:w,height:h,rotate:P.degrees(0),xSkew:P.degrees(0),ySkew:P.degrees(0)}))}
+/* who signed which copy: each signed PDF holds the signers of that sitting, in order */
+function match(signers: any[],docs: any[]){const L=signers.slice(),out: any[]=[];docs.forEach((d: any)=>d.sigs.forEach((s: any)=>{const p=L.shift();if(p)out.push({name:p.name,role:p.role,at:p.at,src:d.src,sig:s})}));return out}
+  return { find, put, match };
+})();
+async function drawnSigs(sb: any, files: string[], signers: any[]) { const docs: any[] = [];
+  for (const f of (files || []).filter((x) => /\/bgc-\d+\.pdf$/.test(x))) try { const { data } = await sb.storage.from("applicants").download(f); if (!data) continue; const src = await PDFDocument.load(await data.arrayBuffer()); docs.push({ src, sigs: SIGX.find(PL, src) }); } catch (_) { /* the typed name still prints */ }
+  return SIGX.match(signers, docs); }
+async function releasePdf(family: string, address: string, signers: any[], drawn: any[] = []) {
   const doc = await PDFDocument.create(); doc.setTitle("Authorization to Release Information"); doc.setAuthor("Benevolent House"); doc.setCreator("Benevolent House"); doc.setProducer("Benevolent House");
   const F = await doc.embedFont(StandardFonts.Helvetica), B = await doc.embedFont(StandardFonts.HelveticaBold), T = await doc.embedFont(StandardFonts.TimesRomanBold);
   const pg = doc.addPage([612, 792]), brown = rgb(.48, .29, .16), ink = rgb(.17, .14, .13), grey = rgb(.42, .37, .35); let y = 724;
@@ -264,7 +282,7 @@ async function releasePdf(family: string, address: string, signers: any[]) {
   line("By signing the Background Check Consent, Release of Information and Family Violence Disclosure, each person named below allowed Benevolent House to request and receive:", F, 11, ink, 6);
   for (const t of ["Records from law enforcement agencies about any response to the addresses where they have lived in the last two years.", "Records from any other child-placing agency or state agency that has studied, trained, verified or denied their home.", "Information from the references, employers and physicians listed in their application."]) { pg.drawCircle({ x: 68, y: y + 3.5, size: 1.8, color: ink }); line(t, F, 11, ink, 4, 80); }
   y -= 4; line("This information is used only to evaluate the home for foster care or adoption. It is kept confidential and shared only as Texas law allows.", F, 11, ink, 16);
-  for (const s of signers) { line(String(s.name || ""), B, 12, ink, 0); line("Signed electronically" + (s.at ? " on " + new Date(s.at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric", year: "numeric" }) : ""), F, 10, grey, 8); pg.drawLine({ start: { x: 60, y: y + 4 }, end: { x: 320, y: y + 4 }, thickness: .6, color: grey }); y -= 12; }
+  for (const s of signers) { const d = drawn.find((z) => z.role === s.role && z.at === s.at); if (d) { y -= 30; SIGX.put(PL, d.src, doc, pg, d.sig, 60, y, 210, 36); y -= 14; } line(String(s.name || ""), B, 12, ink, 0); line("Signed electronically" + (s.at ? " on " + new Date(s.at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric", year: "numeric" }) : ""), F, 10, grey, 8); pg.drawLine({ start: { x: 60, y: y + 4 }, end: { x: 320, y: y + 4 }, thickness: .6, color: grey }); y -= 12; }
   line("The signed original is on file with Benevolent House.", F, 9.5, grey);
   return doc.saveAsBase64();
 }
@@ -485,7 +503,7 @@ Deno.serve(async (req) => {
     const family = couple(a), address = M.hhStreet ? [M.hhStreet, M.hhCity, "TX " + (M.hhZip || "")].filter(Boolean).join(", ").trim() : "";
     const m = agencyMail({ transfer, agency: ag.name, contact: ag.contact_name || "", family, address, sender: (who && who[0] && who[0].full_name) || "Benevolent House", title: STAFF_TITLE[caller] || "", release: signers.length > 0, sentOn: reminder ? longDate(new Date(prior.sent_at).toLocaleDateString("en-CA", { timeZone: "America/Chicago" })) : undefined });
     const cc = [CEO, ...extra.filter((x) => x !== CEO && x !== ag.contact_email)];   // Ms. Orr is always first and never optional
-    const attName = signers.length ? "Release of Information.pdf" : "", content = signers.length ? await releasePdf(family, address, signers) : "";
+    const attName = signers.length ? "Release of Information.pdf" : "", content = signers.length ? await releasePdf(family, address, signers, await drawnSigs(sb, bg.files, signers)) : "";
     if (b.preview === true) return json({ subject: m.subject, html: m.html, to: ag.contact_email, cc, attachment: attName, pdf: content });
     if (transfer && !reminder && b.told !== true) return json({ error: "Check the box that the family has told their current agency." }, 400);
     const msg: any = { from: "Benevolent House <welcome@notify.benevolenthouse.org>", to: [ag.contact_email], cc, bcc: [ARCHIVE], reply_to: [CMS, CEO], subject: m.subject, html: m.html, text: m.text };

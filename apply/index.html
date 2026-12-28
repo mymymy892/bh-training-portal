@@ -150,7 +150,9 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
 <script src="/help.js?v=20261227a" defer></script>
-<script src="ap-items.js?v=20261228a"></script>
+<script src="ap-items.js?v=20261229a"></script>
+<script src="sigs.js?v=1"></script>
+<script src="f2954.js?v=1"></script>
 <script src="ap-q.js"></script>
 <script src="/resources.js?v=20261228d"></script>
 <script src="/guide.js?v=20261228d"></script>
@@ -412,7 +414,7 @@ function openItem(it){if(it.kind==="invites")return invPage(it);if(it.kind==="vi
  if(st==="approved")h+=`<div class="okbox"><b>Approved.</b> Nothing more to do here.</div>`;
  if(st==="signing"){const sr=(r.signers||[]).map(x=>x.name).join(" and ");h+=awaitsMe(it.key)?`<div class="notice"><b>${esc(sr)} signed this on ${esc(longD(r.submitted_at))}.</b> Please review the answers below, then add your signature at the bottom. It goes to Benevolent House once you have both signed.</div>`:`<div class="okbox"><b>You signed this on ${esc(longD(r.submitted_at))}.</b> It is waiting for the other caregiver to sign from their own sign-in. It goes to Benevolent House once you have both signed. <a href="#" id="nudge">Email them a reminder</a></div>`}
  if(st==="draft"&&r&&r.updated_at)h+=`<div class="notice">You started this on ${esc(longD(r.updated_at))}. Pick up where you left off.</div>`;
- if(r&&r.files&&r.files.length)h+=`<p class="small"><b>${it.kind==="upload"?"Your files":st==="signing"?"Signed so far":"Your signed copy"}:</b> ${r.files.map((f,n)=>`<a href="#" class="ofile" data-p="${esc(f)}">${it.kind==="upload"?"file "+(n+1):n?"attachment "+n:"open the signed PDF"}</a>`).join(" · ")}</p>`;
+ if(r&&r.files&&r.files.length)h+=`<p class="small"><b>${it.kind==="upload"?"Your files":st==="signing"?"Signed so far":"Your signed copy"}:</b> ${r.files.map((f,n)=>`<a href="#" class="ofile" data-p="${esc(f)}">${it.kind==="upload"?"file "+(n+1):it.key==="fvd"?(n===r.files.length-1?"open the signed form":"earlier copy, one signature"):n?"attachment "+n:"open the signed PDF"}</a>`).join(" · ")}</p>`;
  if(it.doc)h+=`<div class="card doc">${DOCS[it.doc](A)}</div>`;
  const own=it.key==="hmbgc",allOwn=own&&A.hm.length>0&&!A.hmForm.length;if(own)h+=bgPeople(A,ro,r);
  if(it.kind==="upload"){h+=`<div class="card doc"><p>${it.help||""}</p>${ro?"":uploadBox(it.key,true)}${it.exp?expBox(it,A,ro):""}</div>`;
@@ -478,6 +480,7 @@ function renderSection(it,sec,si,A,D,ro){let h="";people(sec,A).forEach(pp=>{
    if(v==null&&sec.who==="cg"&&f[0]==="Name")v=A.names[pp.i];
    if(!v&&it.key==="bgc"&&(f[0]==="Cell"||f[0]==="Email")){const ap=(ROWS.application&&ROWS.application.data)||{};v=ap[k]||(f[0]==="Cell"?(pp.i===0?REC.phone:null):(pp.i===0?REC.email:REC.email2))}
    if(v==null&&it.key==="agreements"){if(f[0]==="agEmail")v=REC.email;if(f[0]==="agText")v=A.M.cg1Cell||REC.phone}
+   if(v==null&&it.key==="fvd"){const M=A.M||{};v=({fvStreet:M.hhStreet,fvCity:M.hhCity,fvState:M.hhState||"TX",fvZip:M.hhZip,fvPhone:M.cg1Cell||REC.phone})[f[0]]||null}
    if(v==null&&f[0]==="hhCounty"&&REC.county!=="Other")v=REC.county;if(v==null&&f[0]==="Address"&&(it.key==="bgc"||it.key==="hmbgc")){const M=A.M||{};const ad=[M.hhStreet,M.hhCity,[M.hhState||"TX",M.hhZip].filter(Boolean).join(" ")].filter(Boolean).join(", ");if(M.hhStreet&&!(pp.m&&pp.m.visitor))v=ad}
    const show=f[5]&&f[5].show?(sec.who==="hh"||/^hh/.test(f[5].show)?f[5].show:pp.P+f[5].show):"";buf.push([f,k,{v,show,P:pp.P}])});
   flush();h+=`</section>`});return h}
@@ -531,6 +534,7 @@ function validate(it,o){$$(".miss").forEach(e=>e.classList.remove("miss"));const
  if(it.agree)AGREEMENTS.forEach(a=>{if(!o[a.k]){const e=$("#ag_"+a.k).closest(".ok");e.classList.add("miss");miss.push(e)}});
  if(it.key==="references"){const R=o.hhReferences||[];if(!R.some(r=>r.related==="Related")||R.filter(r=>r.related==="Not related").length<2)return {msg:"Please list at least one relative and at least two people who are not related to you.",el:$('.fld[data-k="hhReferences"]')}}
  if(miss.some(f=>f.dataset.resbad)){const f=miss.find(x=>x.dataset.resbad);delete f.dataset.resbad;return {msg:"Your addresses must cover the full 10 years with no gaps. The total under your addresses shows what is still missing.",el:f}}
+ if(!miss.length&&it.key==="fvd"&&!F2954.words(o))return {msg:"Please answer the question about calls to your home, and finish each call you listed.",el:$('.fld[data-k="fvGate"]')};
  if(miss.length)return {msg:`Please complete the ${miss.length===1?"highlighted question":miss.length+" highlighted questions"}.`,el:miss[0]};return null}
 
 /* ---------- drafts ---------- */
@@ -616,7 +620,14 @@ function blocksOf(html){const d=document.createElement("div");d.innerHTML=html;c
 function clean(s){return String(s).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,", ").replace(/\u2026/g,"...").replace(/\r\n?/g,"\n").replace(/\t/g," ").replace(/[^\n\x20-\x7E\xA0-\xFF]/g,"")}
 function showVal(f,v){const t=f[2];if(v==null||v===""||(Array.isArray(v)&&!v.length))return null;if(t==="date")return fmtD(v);if(t==="money")return "$"+v;if(t==="checks")return v.join(", ");
  if(t==="list")return v.map(r=>f[5].cols.map(([ck,cl,ct])=>r[ck]?(cl+": "+(ct==="date"?fmtD(r[ck]):r[ck])):"").filter(Boolean).join("; ")).join("\n");return String(v)}
-async function buildPdf(it,o,signed,at,A){const{PDFDocument,StandardFonts,rgb}=await pdfLib();const doc=await PDFDocument.create();
+/* Form 2954: both signatures go on one form. When the second caregiver signs later, the first signature is read from the copy they already signed. */
+async function earlier(it){const r=ROWS[it.key];if(!r||r.status!=="signing"||!(r.files||[]).length)return[];const P=await pdfLib(),docs=[];
+ for(const f of r.files){const{data,error}=await sb().storage.from("applicants").download(f);if(error)throw new Error("The first signature could not be read");const src=await P.PDFDocument.load(await data.arrayBuffer());docs.push({src,sigs:SIGX.find(P,src,true)})}
+ const L=SIGX.match(r.signers||[],docs);if(L.length<(r.signers||[]).length)throw new Error("The first signature could not be read");return L}
+async function build2954(it,o,signed,at,A){const P=await pdfLib(),B0=F2954.words(o);if(!B0)throw new Error("Please finish the question about calls to your home");const prev=await earlier(it);
+ return F2954.draw(P,{home:REC.home_label,names:A.names,street:o.fvStreet,city:o.fvCity,state:o.fvState,zip:o.fvZip,phone:o.fvPhone,blocks:B0,order:signers(it,A).map(s=>s.role),
+  sigs:prev.map(s=>({role:s.role,name:s.name,at:s.at,src:s.src,sig:s.sig})).concat(signed.map(s=>({role:s.role,name:s.name,at:at.toISOString(),png:s.png})))},"/files/")}
+async function buildPdf(it,o,signed,at,A){if(it.key==="fvd")return build2954(it,o,signed,at,A);const{PDFDocument,StandardFonts,rgb}=await pdfLib();const doc=await PDFDocument.create();
  const title=it.pdfTitle||it.title;doc.setTitle(clean(title+" - "+REC.home_label));doc.setAuthor("Benevolent House");doc.setCreator("Benevolent House");doc.setProducer("Benevolent House");doc.setSubject(clean(title));
  const F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold),I=await doc.embedFont(StandardFonts.HelveticaOblique);
  const brown=rgb(.48,.29,.16),ink=rgb(.17,.14,.13),muted=rgb(.42,.37,.35),line=rgb(.89,.84,.79);
