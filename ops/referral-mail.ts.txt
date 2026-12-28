@@ -125,7 +125,7 @@ async function mail(sb: any, key: string, msg: any, ref: string) {
   await logMail(sb, "referral", msg, r, { ref, err: r ? undefined : "no answer from the email service", private: false }); return !!(r && r.ok);
 }
 function sendReply(sb: any, key: string, r: any, reply: string) {
-  const s = String(r.subject || "Placement request"), msg: any = { from: "Benevolent House Placements <placements@notify.benevolenthouse.org>", to: [r.from_email], subject: (/^re:/i.test(s) ? s : "Re: " + s).slice(0, 250), html: page(paras(reply)), text: reply, reply_to: [CM, LEAD] };
+  const s = String(r.subject || "Placement request"), msg: any = { from: "Benevolent House Placements <placements@notify.benevolenthouse.org>", to: [r.from_email], cc: [CM], subject: (/^re:/i.test(s) ? s : "Re: " + s).slice(0, 250), html: page(paras(reply)), text: reply, reply_to: [CM] }; /* Ms. Orr, Dec 28, 2026: Haddie is copied and gets any answer; Ms. Orr is not on it */
   if (r.message_id && /^<[^<>\s]+>$/.test(r.message_id)) msg.headers = { "In-Reply-To": r.message_id, References: r.message_id };
   return mail(sb, key, msg, "referral:" + r.id);
 }
