@@ -64,7 +64,8 @@ questionnaire:A=>`<p class="lede">This is the heart of your home study. It tells
 <p>Take your time. Most families finish over two or three sittings, and your answers save as you go. Each caregiver answers their own section personally. Honest answers matter more than polished ones. Your home study writer will talk through your answers with you during your interviews.</p>`,
 plan:A=>`<p class="lede">This plan shows how your household runs day to day, who helps you, and what you will do in an emergency. Benevolent House keeps it in your file, and you will post your emergency plan in your home once you are verified.</p>`,
 homecheck:A=>`<p class="lede">Walk through your home with this checklist before your walk-through. We look at every home through one question: <b>could this be a safety hazard for a child?</b> We are not looking for perfection. We are looking for a home that is clean, organized and safe.</p>
-<p>Anything you mark <b>Needs work</b> is something we would ask you to fix, so take care of it before we come. Mark <b>Not applicable</b> when something does not apply to your home, such as a pool you do not have. These are the same things we check at every quarterly visit after your home is verified.</p>`,
+<p>Anything you mark <b>Needs work</b> is something we would ask you to fix, so take care of it before we come. Mark <b>Not applicable</b> when something does not apply to your home, such as a pool you do not have. These are the same things we check at every quarterly visit after your home is verified.</p>
+<p>Prefer paper? <a href="/files/BH-Home-Walk-Through-Checklist.pdf?v=2" target="_blank" rel="noopener">Open or print the Home Walk-Through Checklist</a>, walk through your home with it, then mark your answers here.</p>`,
 references:A=>`<p class="lede">References help us get to know your family through the eyes of people who know you well. You need <b>at least 1 family reference and 2 community references</b>. You may add up to 2 family references and 5 community references.</p>
 <ul><li><b>Family references</b> are relatives, such as a parent, sibling, aunt or cousin.</li>
 <li><b>Community references</b> are people who are not related to you, such as a friend, neighbor, coworker, pastor or teacher. At least one should have seen you with children.</li></ul>
@@ -288,6 +289,48 @@ const ITEMS=[
  {key:"visit_walk1",stage:"walkthrough",title:"Schedule your walk-through",short:"Pick times that work for you.",kind:"visit",visit:"walk1",basis:"rule",basisText:"26 TAC Chapter 749: the home is inspected for health and safety before verification"},
  {key:"homecheck",stage:"walkthrough",title:"Home readiness checklist",pdfTitle:"Home Readiness Checklist",short:"Walk through your home before we do.",kind:"form",doc:"homecheck",basis:"bh",basisText:"Prepares the family for the health and safety requirements of 26 TAC Chapter 749 and the Benevolent House walk-through",
   sections:[
+   {t:"Safety equipment",who:"hh",f:[["hcSmokeAll","Working smoke detectors in the kitchen, in each bedroom, in the hallway outside the bedrooms, and on each floor","radio",1,R2],
+    ["hcCOAll","Working carbon monoxide detector (needed if you have gas appliances, a propane heater, a fireplace, a wood stove or an attached garage)","radio",1,RN],
+    ["hcExtOk","Fire extinguisher that works, is not expired, and is easy to reach","radio",1,R2],
+    ["hcFirstAid","A stocked first aid kit","radio",1,R2]]},
+   {t:"Medications and chemicals",who:"hh",f:[["hcMedsAll","All medications locked in a lockbox, including any kept in the refrigerator. This includes vitamins, supplements, eye drops, ointments and nasal sprays","radio",1,R2],
+    ["hcMedsExp","No expired medications","radio",1,R2],
+    ["hcPsych","Psychotropic medications double locked (a locked box inside a locked cabinet, for example)","radio",1,RN,{help:"Needed once a child in your care takes a psychotropic medication. Mark Ready if your setup is in place."}],
+    ["hcChemAll","Cleaning supplies, detergents, chemicals, tools and sharp objects put away, out of children's reach","radio",1,R2],
+    ["hcLatches","Safety latches on kitchen and bathroom cabinets that hold cleaning supplies or other unsafe items (if you are open to young children)","radio",1,RN]]},
+   {t:"Kitchen and pantry",who:"hh",f:[["hcFoodExp","No expired food in the refrigerator, freezer or pantry","radio",1,R2],
+    ["hcFoodCover","Food in the refrigerator covered or sealed, with no open bowls or loose food","radio",1,R2],
+    ["hcFoodFloor","No food on the pantry floor. Keep all food at least 6 inches off the floor","radio",1,R2]]},
+   {t:"Inside the home",who:"hh",f:[["hcRepairAll","Nothing broken: furniture, drawers, cabinet doors, windows, screens, steps, railings and light fixtures","radio",1,R2],
+    ["hcBlinds","Blinds in good repair, with no broken, bent or missing slats, and cords out of children's reach","radio",1,RN],
+    ["hcClean","Home clean and free of clutter that could trip, fall or block an exit","radio",1,R2],
+    ["hcPests","No insects or rodents","radio",1,R2],
+    ["hcBeds","A bed for each child, and bedrooms with a window or door to get out in an emergency","radio",1,R2],
+    ["hcMattress","Mattress protectors on the beds foster children will use","radio",1,R2],
+    ["hcOutletsAll","Outlets covered, and electrical cords and fans secured (if you are open to young children)","radio",1,RN],
+    ["hcPinch","Latches or guards on drawers, doors and cabinets that could pinch small fingers (if you are open to young children)","radio",1,RN],
+    ["hcGunsGate","Are there firearms in your home?","radio",1,YN],
+    ["hcGuns","Firearms stored unloaded and locked, with ammunition locked separately","radio",1,R2,{show:"hcGunsGate=Yes"}]]},
+   {t:"Outside the home",who:"hh",f:[["hcYardAll","Yard free of trash, junk, debris and standing water, with no tools left out","radio",1,R2],
+    ["hcAnts","No ant piles or ant beds in the yard","radio",1,R2],
+    ["hcTrash","Outside trash cans covered, with lids that close","radio",1,R2],
+    ["hcCars","No vehicles that do not run, or other equipment children could get into or hurt themselves on","radio",1,RN],
+    ["hcFence","Fence in good repair, with no broken or missing slats and gates that close","radio",1,RN],
+    ["hcPlay","Swings, slides and play equipment in good repair: no rust, sharp edges or loose parts","radio",1,RN],
+    ["hcPets","Pets vaccinated and friendly around children","radio",1,RN],
+    ["hcTrampGate","Do you have a trampoline?","radio",1,YN],
+    ["hcTrampOk","Trampoline in good repair, with no torn net, missing springs or rust, and pads covering the springs, hooks and frame","radio",1,R2,{show:"hcTrampGate=Yes"}],
+    ["hcTrampLadder","Trampoline ladder removed whenever it is not in use","radio",1,RN,{show:"hcTrampGate=Yes"}],
+    ["hcPoolGate","Do you have a pool or hot tub?","radio",1,YN],
+    ["hcPoolBarrier","Pool has a barrier at least 4 feet high on all sides (an outside wall of the house can be one side)","radio",1,RN,{show:"hcPoolGate=Yes"}],
+    ["hcPoolGates","Gates closed and locked when the pool or hot tub is not in use","radio",1,RN,{show:"hcPoolGate=Yes"}],
+    ["hcPoolDoors","Every door from the house to the pool or hot tub has a door alarm, or a lock only an adult can open","radio",1,RN,{show:"hcPoolGate=Yes"}],
+    ["hcPoolFloat","A flotation device you can throw, such as a ring buoy, is kept nearby","radio",1,R2,{show:"hcPoolGate=Yes"}],
+    ["hcPoolWater","Water clear enough to see the bottom, and pool chemicals and equipment locked away from children","radio",1,R2,{show:"hcPoolGate=Yes"}],
+    ["hcPoolLadder","Ladder removed from an above-ground pool when it is not in use","radio",1,RN,{show:"hcPoolGate=Yes"}]]},
+   {t:"What is left",who:"hh",f:[["hcLeft","Anything you marked Needs work, and when you plan to have it done","textarea",0]]}],
+  /* Dec 28, 2026: the first version of this checklist. Shown only for families who sent it before the list changed, so their answers stay next to the words they answered. */
+  sectionsV1:[
    {t:"Safety equipment",who:"hh",f:[["hcSmoke","Working smoke detectors in each bedroom, in the hallway outside the bedrooms, and on each floor","radio",1,R2],
     ["hcCO","A working carbon monoxide detector (needed if you have gas appliances, a fireplace or an attached garage)","radio",1,RN],
     ["hcExt","A fire extinguisher that is charged and easy to reach near the kitchen","radio",1,R2],["hcFirstAid","A stocked first aid kit","radio",1,R2]]},
@@ -459,6 +502,8 @@ function age(dob){if(!dob)return null;const d=new Date(dob+"T12:00:00"),n=new Da
 function hhPeople(A){const M=A.M||{};return (M.hhOthersGate==="Yes"&&Array.isArray(M.hhMembers)?M.hhMembers:[]).filter(r=>r&&r.name&&(age(r.dob)==null||age(r.dob)>=3)).map(r=>({name:r.name.trim(),age:age(r.dob),relation:r.relation==="Other"?(r.other||"Other"):(r.relation||"")}))}
 function adultKids(A){const M=A.M||{};return (M.hhAdultKidsGate==="Yes"&&Array.isArray(M.hhAdultKids)?M.hhAdultKids:[]).filter(r=>r&&r.name&&!/^No/.test(r.contact||"")).map(r=>({name:r.name.trim(),age:age(r.dob),relation:r.relation==="Other"?(r.other||"Other"):(r.relation||""),email:r.email||""}))}
 window.AP={kinOnly,hhPeople,adultKids,ITEMS,STAGES,OPEN_STAGES,DOCS,AGREEMENTS,OFFICE,ONCALL,esc,stageIndex,PRIVATE_FIELD,YN,
+ /* the questions that go with a saved form: a family who sent an earlier version keeps seeing that version. staff=true ignores the status */
+ forRow:(it,r,staff)=>{const d=r&&r.data;return it.sectionsV1&&d&&d.hcSmoke&&!d.hcSmokeAll&&(staff||["submitted","approved","signing"].includes(r.status))?Object.assign({},it,{sections:it.sectionsV1}):it},
  familyItems:A=>ITEMS.filter(i=>i.kind!=="lead"&&(!i.when||i.when(A))),
  required:A=>ITEMS.filter(i=>!i.when||i.when(A)),
  basisLabel:i=>i.basis==="rule"?"Required by Texas rule":i.basis==="law"?"Required by law":"Benevolent House requirement",

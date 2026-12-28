@@ -577,7 +577,7 @@ async function partPdf(a,A,part){const r=(ITEMS[a.id]||{}).bgc,o=(r&&r.data)||{}
  else who.forEach(x=>{const k="cg"+(x.i+1);head();line("Caregiver: "+x.n,B,11,ink,2);line("Family: "+[a.name1,a.name2].filter(Boolean).join(" and "),F,11,ink,14);line("Have you ever been involved in a family violence incident, in any role? Be sure to include anything in the past 24 months.",B,11,ink,3);line(o[k+"DVGate"]||"No answer recorded",F,11,ink,12);if(o[k+"DVGate"]==="Yes"){line("What happened, when, and how it was resolved",B,11,ink,3);line(o[k+"DVExplain"]||"",F,11,ink,12)}line(x.n+" agreed to tell Benevolent House right away about any arrest, charge or family violence incident in the home.",F,11,ink,8);sig(x.n,x.s);foot()});
  return URL.createObjectURL(new Blob([await doc.save()],{type:"application/pdf"}))}
 
-function showAnswers(a,A,key){const it=AP.ITEMS.find(i=>i.key===key);const r=(ITEMS[a.id]||{})[key];if(!it||!r)return;const o=r.data||{};
+function showAnswers(a,A,key){let it=AP.ITEMS.find(i=>i.key===key);const r=(ITEMS[a.id]||{})[key];if(!it||!r)return;it=AP.forRow(it,r,true);const o=r.data||{};
  const val=(f,v)=>{if(v==null||v===""||(Array.isArray(v)&&!v.length))return null;if(f[2]==="list")return v.map(rw=>f[5].cols.map(([ck,cl])=>rw[ck]?esc(cl)+": "+esc(rw[ck]):"").filter(Boolean).join("; ")).join("<br>");if(Array.isArray(v))return esc(v.join(", "));return esc(String(v)).replace(/\n/g,"<br>")};
  const ppl=sec=>sec.who==="cg"?A.names.map((n,i)=>({P:"cg"+(i+1),t:n})):sec.who==="hm"?Object.keys(o).filter(k=>/^hm\d+Name$/.test(k)&&o[k]).map(k=>({P:k.slice(0,-4),t:o[k]})):[{P:"",t:""}];
  let h=`<div class="card" id="apAns"><h2 style="margin-top:0">${esc(it.title)}: answers</h2><p class="small muted">Private numbers are only in the signed PDF.</p>`;

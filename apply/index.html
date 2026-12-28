@@ -109,6 +109,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 @media(max-width:760px){.tnav,.brand small{display:none}.grid,.row{grid-template-columns:1fr}.hero{min-height:290px}.hero h1{font-size:1.5rem}.hero .in{padding:20px}
  .hero::after{background:linear-gradient(0deg,rgba(40,22,10,.88) 0%,rgba(40,22,10,.45) 60%,rgba(0,0,0,0) 90%)}
  .steps .st span{display:none}.st i{width:30px;height:30px;font-size:.8rem}.st::before{top:13px}.next .btn{width:100%}
+ /* Dec 28, 2026: room under the last button so the menu bar never covers it */body::after{content:"";display:block;height:calc(120px + env(safe-area-inset-bottom,0px))}
  .bbar{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:6px 2px calc(8px + env(safe-area-inset-bottom,0px));z-index:30}
  .bbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.74rem;font-weight:700;color:var(--muted);text-decoration:none;min-height:48px}.bbar a.on{color:var(--brown-dk)}
  .bbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}}
@@ -149,7 +150,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
 <script src="/help.js?v=20261227a" defer></script>
-<script src="ap-items.js?v=20261226a"></script>
+<script src="ap-items.js?v=20261228a"></script>
 <script src="ap-q.js"></script>
 <script src="/resources.js?v=20261228d"></script>
 <script src="/guide.js?v=20261228d"></script>
@@ -398,7 +399,7 @@ function timelineNote(){if(!REC.timeline_start)return "";const add=(d,n)=>{const
 
 /* ---------- one item ---------- */
 function prefixKey(sec,P,k){return (sec.who==="hh"||/^hh|^ag|^ep|^ex/.test(k))&&sec.who==="hh"?k:P+k}
-function openItem(it){if(it.kind==="invites")return invPage(it);if(it.kind==="visit")return visitPage(it);clearTimeout(SAVET);const A=ctx();CUR=it;FILES=[];SIGS={};DIRTY=false;
+function openItem(it){if(it.kind==="invites")return invPage(it);if(it.kind==="visit")return visitPage(it);clearTimeout(SAVET);const A=ctx();it=AP.forRow(it,ROWS[it.key]);CUR=it;FILES=[];SIGS={};DIRTY=false;
  const r=ROWS[it.key];const st=stOf(it.key);const ro=PREVIEW||st==="approved"||st==="submitted"&&false||["verified","withdrawn","denied"].includes(REC.stage)&&st!=="returned";
  const D=Object.assign({},A.M,(r&&r.data)||{});
  let h=`<a href="#" class="back" onclick="leaveItem();return false">&larr; Back to my application</a><h1>${esc(it.title)}</h1>`;
