@@ -3,6 +3,24 @@
 //   Writer (header x-pw-key): queue, get, claim, transcript, prefill, ask, document, signed, filed. "daily" needs no key: it sends what is due once.
 //   Nothing goes to the team until staff choose the people and click Send. Works with ops/service-plans-v1.sql.
 import { createClient } from "jsr:@supabase/supabase-js@2";
+// LOGO v1 (Dec 28, 2026, Ms. Orr): the logo travels inside every email, at its true shape, so Outlook shows it without "show content".
+// Works on the way out only: the saved copy in Sent Emails keeps the linked logo. If the logo cannot be loaded, the email still goes out with the link.
+const LOGO_SEND = globalThis.fetch.bind(globalThis); let LOGO_B64 = "";
+globalThis.fetch = async (u: any, o?: any) => {
+  try {
+    if (String(u) === "https://api.resend.com/emails" && o && typeof o.body === "string" && o.body.includes("bh-logo.png")) {
+      const m = JSON.parse(o.body), rx = /<img\b[^>]*\bsrc="https:\/\/portal\.benevolenthouse\.org\/bh-logo\.png"[^>]*>/g;
+      if (typeof m.html === "string" && rx.test(m.html)) {
+        const inside = !m.scheduled_at; /* a scheduled email keeps the linked logo, at the right shape */
+        if (inside && !LOGO_B64) try { const r = await LOGO_SEND("https://portal.benevolenthouse.org/bh-logo.png", { signal: AbortSignal.timeout(5000) }); const b = new Uint8Array(await r.arrayBuffer()); if (r.ok && b[0] === 0x89 && b.length < 200000) { let s = ""; for (const x of b) s += String.fromCharCode(x); LOGO_B64 = btoa(s); } } catch (_) { /* the linked logo stays */ }
+        m.html = m.html.replace(rx, (t: string) => { const w = Number((/\bwidth="(\d+)"/.exec(t) || [])[1]) || 56; t = t.replace(/\s(?:width|height)="\d*"/g, "").replace(/^<img/, `<img width="${w}" height="${Math.round(w * 157 / 200)}"`); return inside && LOGO_B64 ? t.replace("https://portal.benevolenthouse.org/bh-logo.png", "cid:bh-logo") : t; });
+        if (inside && LOGO_B64) m.attachments = [...(Array.isArray(m.attachments) ? m.attachments : []), { filename: "bh-logo.png", content: LOGO_B64, content_type: "image/png", content_id: "bh-logo" }];
+        o = { ...o, body: JSON.stringify(m) };
+      }
+    }
+  } catch (_) { /* never stop an email over the logo */ }
+  return LOGO_SEND(u, o);
+};
 async function logMail(sb: any, source: string, msg: any, res: Response | null, extra: { ok?: boolean; err?: string; ref?: string; private?: boolean } = {}) {
   try {
     const ok = res ? res.ok : !!extra.ok;
@@ -40,11 +58,18 @@ const first = (n: string) => flip(n).split(" ")[0], short = (n: string) => { con
 const hello = () => hour() < 12 ? "Good morning" : "Good afternoon";
 const button = (href: string, label: string) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0"><tr><td bgcolor="#226040" style="background-color:#226040;border-radius:8px"><a href="${href}" style="border:2px solid #226040;display:inline-block;padding:14px 26px;font-size:17px;font-weight:bold;color:#ffffff;background-color:#226040;border-radius:8px;text-decoration:none"><span style="color:#ffffff">${esc(label)}</span></a></td></tr></table>`;
 const page = (inner: string) => `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;background-color:#F3EEE7"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F3EEE7"><tr><td align="center" style="padding:22px 10px"><table role="presentation" width="600" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:12px"><tr><td style="padding:22px 24px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#2B2320"><img src="${PORTAL}bh-logo.png" width="52" alt="Benevolent House" style="display:block;margin:0 0 12px">${inner}<p style="margin:18px 0 0">Thank you,<br>Benevolent House<br>(214) 774-4871</p></td></tr></table></td></tr></table></body></html>`;
-async function mail(sb: any, key: string, to: string[], subject: string, inner: string, ref: string, cc: string[] = [], reply = CM) {
+async function mail(sb: any, key: string, to: string[], subject: string, inner: string, ref: string, cc: string[] = [], reply = CM, priv = true) {
   const msg: any = { from: FROM, to, subject, html: page(inner), reply_to: [reply] }; if (cc.length) msg.cc = cc;
   let r: Response | null = null; try { r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(msg) }); } catch (_) { /* below */ }
-  await logMail(sb, "service-plan", msg, r, { ref, err: r ? undefined : "no answer from the email service", private: true });
+  await logMail(sb, "service-plan", msg, r, { ref, err: r ? undefined : "no answer from the email service", private: priv });
   return r && r.ok ? "" : ("Not sent" + (r ? " (" + r.status + ")" : ""));
+}
+// Dec 28, 2026 (Haddie, through Ms. Orr): one email to print for the child's file, showing everyone the plan went to and when. No one's private signing link is in it.
+async function teamCopy(sb: any, key: string, id: number) {
+  const { data: w } = await sb.from("service_plans").select("id,placement_id,kind,meeting_on").eq("id", id).maybeSingle(), { data: T } = await sb.from("service_plan_people").select("name,role,email,sent_at").eq("plan_id", id).not("sent_at", "is", null).order("sent_at");
+  if (!w || !T || !T.length) return "This plan has not been sent to anyone yet.";
+  const { data: p } = await sb.from("placements").select("child_name").eq("id", w.placement_id).maybeSingle(), child = flip(p?.child_name || ""), what = w.kind === "initial" ? "initial service plan" : "service plan review", at = (d: string) => new Date(d).toLocaleString("en-US", { timeZone: Z, month: "numeric", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }), td = 'style="padding:7px 8px 7px 0;border-top:1px solid #E3D7C9;vertical-align:top;font-size:14px"';
+  return await mail(sb, key, [CM], `Copy for the file: ${what} sent for ${short(p?.child_name || "")}`, `<p>Hi Haddie,</p><p>The ${what} for <b>${esc(child)}</b> from the ${long(w.meeting_on)} meeting was emailed to each person below to read and sign.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td ${td}><b>Name</b></td><td ${td}><b>Email</b></td><td ${td}><b>Sent</b></td></tr>${T.map((t: any) => `<tr><td ${td}>${esc(t.name)}<br><span style="color:#5A4E46">${esc(t.role)}</span></td><td ${td}>${esc(t.email)}</td><td ${td}>${esc(at(t.sent_at))}</td></tr>`).join("")}</table>`, "plan:" + id + ":copy", [], LEAD, false);
 }
 // claim a notice so it can only go out once; give it back if the email fails
 async function once(sb: any, w: any, k: string, send: () => Promise<string>) {
@@ -126,12 +151,13 @@ Deno.serve(async (req) => {
       return json({ child: flip(p?.child_name || ""), kind: w.kind, meeting_on: w.meeting_on, role: s.role, name: s.name, signed_name: s.signed_name, signed_at: s.signed_at, open: w.status === "out", url: u?.signedUrl || "" });
     }
     // ---------- staff ----------
-    if (a === "ping" || a === "send") {
+    if (a === "ping" || a === "send" || a === "copy") {
       const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""), anon = Deno.env.get("SUPABASE_ANON_KEY") || "sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk";
       const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
       const { data: can } = await me.rpc("sp_can", { p_edit: true }); if (can !== true) return json({ error: "not allowed" }, 403);
       const { data: u } = await me.auth.getUser(tok), uid = u?.user?.id || null, id = Number(b.id); if (!Number.isInteger(id)) return json({ error: "Choose a plan." }, 400);
       if (a === "ping") return json({ sent: await notices(sb, key, id, false) });
+      if (a === "copy") { const e = await teamCopy(sb, key, id); return json(e ? { error: e } : { copied: true }, e ? 409 : 200); }
       const { data: w } = await sb.from("service_plans").select("id,placement_id,cycle,kind,meeting_on,due_on,status,pdf_path").eq("id", id).maybeSingle();
       if (!w || !["ready", "out"].includes(w.status) || !w.pdf_path) return json({ error: "Ms. Orr has not approved this plan yet, so it cannot be sent." }, 409);
       const seen = new Set<string>(), L: any[] = [];
@@ -153,6 +179,7 @@ Deno.serve(async (req) => {
           await sb.from("placement_records").upsert({ placement_id: w.placement_id, rec_key: k + f, rec_date: d, rec_text: txt, source: "portal", entered_at: now(), entered_by: uid }, { onConflict: "placement_id,rec_key" }); };
         await put("_copy", ymd(), null); await put("_sigs", null, "Pending");
       }
+      if (ok) try { await teamCopy(sb, key, id); } catch (_) { /* the plan was sent; the copy can be asked for on the page */ }
       return json({ sent: ok, bad }, ok ? 200 : 502);
     }
     // ---------- the scheduled writer ----------
