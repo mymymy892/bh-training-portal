@@ -135,15 +135,16 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
+<script src="/view-as.js?v=20261227a"></script>
 <script src="/help.js" defer></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const OFFICE="(214) 774-4871";const app=$("#app");const sb=()=>BHC.client();let HOME=null,FOLDER=null,ROWS=[],BUSY=false;
+const OFFICE="(214) 774-4871";const app=$("#app");const sb=()=>window.BHVIEW&&BHVIEW.on?BHVIEW.client():BHC.client();const VW=new URLSearchParams(location.search).has("view");let HOME=null,FOLDER=null,ROWS=[],BUSY=false;
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),3800)}
 const longD=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
 async function boot(){if(!window.BHC||!BHC.available()){app.innerHTML=`<div class="card">The portal could not load. Please refresh the page.</div>`;return}
- const s=await BHC.session();if(!s)return signInView();const h=await sb().rpc("my_home");HOME=h.data;const f=await sb().rpc("fam_folder");FOLDER=f.data;
+ const s=await BHC.session();if(!s)return signInView();if(VW){if(!window.BHVIEW){app.innerHTML=`<div class="card">This view could not load. Please refresh the page.</div>`;return}try{await BHVIEW.start();if(!BHVIEW.can("families"))throw new Error("Your Staff Dashboard access does not include this part of the family's records.")}catch(e){app.innerHTML=BHVIEW.stop(e.message);return}app.insertAdjacentHTML("beforebegin",`<div class="wrap" style="padding-bottom:0">${BHVIEW.bar()}</div>`)}const h=await sb().rpc("my_home");HOME=h.data;const f=await sb().rpc("fam_folder");FOLDER=f.data;
  if(!HOME){app.innerHTML=`<div class="card"><h1>My documents</h1><p>This page opens once your home is verified. Applicants keep their documents up to date in their application.</p><p><a class="btn ghost" href="/apply/">Open my application</a></p></div>`;return}
  try{await load()}catch(e){app.innerHTML=`<div class="card">Your documents could not load. Please refresh the page, or call us at ${OFFICE}.</div>`;return}draw();goTo()}
 window.addEventListener("hashchange",()=>goTo());

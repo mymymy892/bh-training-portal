@@ -503,6 +503,7 @@ const T3C_STAFF = {
 </script>
 <script src="vendor/supabase-2.117.3.js"></script>
 <script src="bh-cloud.js"></script>
+<script src="/view-as.js?v=20261227a"></script>
 <script src="/help.js" defer></script>
 <script>
 /* ===================== Portal app ===================== */
@@ -528,13 +529,13 @@ function toggleRead(btn,el){if(reading){stopRead();return}if(!window.speechSynth
 /* ---------- home ---------- */
 
 function homeTabs(cur){if(!window.BH_RESOURCES)return "";const on=k=>cur===k?' aria-current="page"':"",more=S.user&&S.user.cloud&&BH_GROUP(S.user.role)==="caregiver"&&(window.__apKnown||window.__pv)&&!window.__apOpen;
- return `<nav class="htabs" data-cur="${cur}" aria-label="Family portal"><button${on("t")} onclick="renderHome()">My trainings</button><button${on("r")} onclick="renderResources(0)">Family resources</button>${more?[["childcare","Child care"],["documents","My documents"],["certificate","My certificate"]].map(x=>window.__pv?`<button>${x[1]}</button>`:`<a href="/${x[0]}/">${x[1]}</a>`).join(""):""}</nav>`}
+ return `<nav class="htabs" data-cur="${cur}" aria-label="Family portal"><button${on("t")} onclick="renderHome()">My trainings</button><button${on("r")} onclick="renderResources(0)">Family resources</button>${more?[["childcare","Child care"],["documents","My documents"],["certificate","My certificate"]].map(x=>`<a href="/${x[0]}/">${x[1]}</a>`).join(""):""}</nav>`}
 /* once we know this is a verified home and not an open application, the rest of the menu appears in place */
 function menuReady(){window.__apKnown=true;document.querySelectorAll(".htabs").forEach(n=>{n.outerHTML=homeTabs(n.dataset.cur)})}
 function renderResources(ti){const R=window.BH_RESOURCES||[];ti=Math.max(0,Math.min(R.length-1,ti|0));const T=R[ti];if(!T)return;
  const kind=u=>/jotform\.com/.test(u)?"Form":/\.docx?($|\?|&)/i.test(u)?"Word":/\.pdf($|\?)|drive\.google\.com\/file/.test(u)?"PDF":"Website";
  const link=i=>`<li><a href="${esc(i.u)}" target="_blank" rel="noopener">${esc(i.t)}<span class="sr-only"> (${kind(i.u)}, opens in a new tab)</span></a><span class="tag" aria-hidden="true">${kind(i.u)}</span>${i.n?`<span class="n">${esc(i.n)}</span>`:""}</li>`;
- let h=`<div class="hero"><div><h1>Family Resources</h1><p>Policies, forms, benefits and community help, ready whenever you need them.</p></div></div>`+homeTabs("r")+
+ let h=(window.__pv?`<div class="pvbar">Viewing as ${esc(S.user.name)}. This is their view. Nothing here can be changed.</div>`:"")+`<div class="hero"><div><h1>Family Resources</h1><p>Policies, forms, benefits and community help, ready whenever you need them.</p></div></div>`+homeTabs("r")+
  `<div class="rtabs" role="tablist">${R.map((x,i)=>`<button role="tab" aria-selected="${i===ti}" onclick="renderResources(${i})">${esc(x.tab)}</button>`).join("")}</div>`+
  (T.intro?`<p class="lead" style="margin:0 0 12px">${esc(T.intro)}</p>`:"")+
  T.sections.map(sec=>`<div class="rsec${sec.feature?" feature":""}"><h3>${esc(sec.h)}</h3>${sec.body?`<p>${sec.body}</p>`:""}${sec.steps?`<p style="margin-bottom:0"><b>${esc(sec.stepsTitle||"Three ways to order:")}</b></p><ol>${sec.steps.map(x=>`<li>${x}</li>`).join("")}</ol>`:""}${sec.after?`<p>${esc(sec.after)}</p>`:""}${sec.items&&sec.items.length?`<ul class="rlinks">${sec.items.map(link).join("")}</ul>`:""}</div>`).join("");
@@ -550,7 +551,7 @@ function nextHint(c){if(c.status==="live"||c.status==="soon")return "";
  if(c.bhOffer)return `<br><span class="why step">Schedule your class with Benevolent House. If you took it somewhere else, add your date and upload your card.</span>`;return ""}
 function jumpTo(code){const el=document.querySelector('.tcard[data-code="'+code+'"]');if(!el)return;const d=el.closest("details");if(d)d.open=true;el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1800)}
 function renderHome(){
- if(location.hash==="#resources"&&window.BH_RESOURCES&&typeof renderResources==="function"&&(!S.user||!S.user.cloud||window.__bhChecked)){history.replaceState(null,"",location.pathname);return renderResources(0)}
+ if(location.hash==="#resources"&&window.BH_RESOURCES&&typeof renderResources==="function"&&(!S.user||!S.user.cloud||window.__bhChecked)){history.replaceState(null,"",location.pathname+(window.__pv?location.search:""));return renderResources(0)}
  if(S.user&&S.user.cloud&&!window.__bhChecked){$("#userChip").textContent="";$("#view-home").innerHTML=`<div class="card"><p>Loading your trainings…</p></div>`;show("home");return}
  $("#userChip").textContent=userLabel();
  const LIST=CATALOG.filter(c=>(window.BH_FOR(c,S.user&&S.user.cloud?S.user.role:"")&&!(S.user&&S.user.qHold&&c.cycle==="quarter"))||(S.user&&S.done[c.code]&&c.aud!=="none"));const groups=(window.BH_GROUPS||[]).map(g=>g[0]).filter(g=>LIST.some(c=>c.group===g)).concat([...new Set(LIST.map(c=>c.group))].filter(g=>!(window.BH_GROUPS||[]).some(x=>x[0]===g)));const gNote=g=>((window.BH_GROUPS||[]).find(x=>x[0]===g)||[])[1]||"";
@@ -601,17 +602,17 @@ function renderHome(){
  /* Dec 20, 2026 (Ms. Orr): Time off moved off the top of the page, so it is not the first thing staff see. A quiet link at the bottom instead. */
  if(S.user&&S.user.cloud&&!window.__pv&&["staff","leadership"].includes(S.user.access))h+=`<p class="small muted" style="margin:14px 0 0">See the <a href="handbook/">days off and Employee Handbook</a>. Need to request time off? <a href="timeoff/">You can do that here</a>.</p>`;
  if(window.__pv)h=`<div class="pvbar">Viewing as ${esc(S.user.name)} (${esc(S.user.role||"Caregiver")}). This is their view. Nothing here can be changed.</div>`+h;
- $("#view-home").innerHTML=h;if(window.homePeople)window.homePeople($("#hpBox"));show("home");if(window.__pv){$$("#view-home button:not(#moreBtn)").forEach(b=>{b.disabled=true;b.onclick=null;b.removeAttribute("onclick")});$("#homeBtn").disabled=true;return}if($("#bhsHost"))BHSignIn($("#bhsHost"),adoptUser,{profile:window.__bhNeedProfile||null,prefill:S.user&&!S.user.cloud?S.user:null,message:S.user&&!S.user.cloud?"Your trainings are saved on this device. Sign in once with your email so they are kept for good, on any phone or computer.":""})}
+ $("#view-home").innerHTML=h;if(window.homePeople)window.homePeople($("#hpBox"));show("home");if(window.__pv){$$("#view-home button:not(#moreBtn)").filter(b=>!b.closest(".htabs")).forEach(b=>{b.disabled=true;b.onclick=null;b.removeAttribute("onclick")});$("#homeBtn").disabled=true;return}if($("#bhsHost"))BHSignIn($("#bhsHost"),adoptUser,{profile:window.__bhNeedProfile||null,prefill:S.user&&!S.user.cloud?S.user:null,message:S.user&&!S.user.cloud?"Your trainings are saved on this device. Sign in once with your email so they are kept for good, on any phone or computer.":""})}
 /* Dec 25, 2026 (Ms. Orr): a child's medical, dental and therapy paperwork is sent in the portal */
 function kidsCard(){
  const K=window.__kids;
- if(K===undefined){window.__kids=null;if(window.BHC&&BHC.available()&&!window.__pv)BHC.client().rpc("cr_mine").then(r=>{window.__kids=r.error?[]:r.data||[];if(window.__kids.length)renderHome()}).catch(()=>{window.__kids=[]});return ""}
+ if(K===undefined){window.__kids=null;if(window.BHC&&BHC.available())(window.__pv?BHVIEW:BHC).client().rpc("cr_mine").then(r=>{window.__kids=r.error?[]:r.data||[];if(window.__kids.length)renderHome()}).catch(()=>{window.__kids=[]});return ""}
  if(!K||!K.length)return "";
  const back=K.reduce((n,k)=>n+k.sent.filter(x=>x.status==="returned"&&!x.resent).length,0);
  return `<div class="next" id="kidsBox"><h2>After a child's appointment</h2><p style="margin-top:0">Send the medical, dental or therapy paperwork within 24 to 48 hours. A clear photo is fine.</p>${back?`<p><b>${back===1?"One item needs":back+" items need"} to be sent again.</b> Open it to see what to change.</p>`:""}<p style="margin:0"><a class="btn sm" href="/documents/">Send appointment paperwork</a></p></div>`}
 function docsCard(){
  const D=window.__docs;
- if(D===undefined){window.__docs=null;if(window.BHC&&BHC.available()&&!window.__pv){Promise.all([BHC.client().from("family_docs").select("item,due,received_on,h,ikey").order("due").order("item"),BHC.client().from("family_docs_sync").select("synced_at").maybeSingle(),BHC.client().rpc("doc_mine")]).then(([a,b,m])=>{const M=Object.fromEntries((m.data||[]).map(x=>[x.ikey,x]));window.__docs=a.error?{err:true}:{rows:(a.data||[]).map(r=>{const u=M[r.ikey];return u&&u.old_due===r.due?Object.assign(r,{up:u}):r}),at:b.data&&b.data.synced_at};renderHome()}).catch(()=>{window.__docs={err:true};renderHome()})}return ""}
+ if(D===undefined){window.__docs=null;if(window.BHC&&BHC.available()){const DC=(window.__pv?BHVIEW:BHC).client();Promise.all([DC.from("family_docs").select("item,due,received_on,h,ikey").order("due").order("item"),BHC.client().from("family_docs_sync").select("synced_at").maybeSingle(),DC.rpc("doc_mine")]).then(([a,b,m])=>{const M=Object.fromEntries((m.data||[]).map(x=>[x.ikey,x]));window.__docs=a.error?{err:true}:{rows:(a.data||[]).map(r=>{const u=M[r.ikey];return u&&u.old_due===r.due?Object.assign(r,{up:u}):r}),at:b.data&&b.data.synced_at};renderHome()}).catch(()=>{window.__docs={err:true};renderHome()})}return ""}
  if(D===null||D.err||!D.rows.length)return "";
  const today=new Date();today.setHours(0,0,0,0);
  const st=r=>{const d=new Date(r.due+"T12:00:00"),days=Math.floor((d-today)/864e5);if(r.up&&r.up.status==="returned")return{t:"due",l:"Please send again",s:r.up.reason||""};if(r.up&&r.up.status==="accepted")return{t:"ok",l:"On file",s:r.up.new_due?"Renewed through "+fmtShort(new Date(r.up.new_due+"T12:00:00")):""};if(r.up)return{t:"ok",l:"Received",s:"Sent "+fmtShort(new Date(r.up.at))+". Benevolent House will review it."};if(r.received_on)return{t:"ok",l:"Received",s:"Sent "+fmtShort(new Date(r.received_on+"T12:00:00"))+". Benevolent House will update your file."};return days<0?{t:"due",l:"Past due",s:"Was due "+fmtShort(d)}:days<=30?{t:"soon",l:"Due soon",s:"Due "+fmtShort(d)}:{t:"ok",l:"Current",s:"Renews "+fmtShort(d)}};
@@ -927,7 +928,10 @@ async function previewBoot(id){window.__pv=true;$("#view-home").innerHTML=`<div 
  if(!window.BHC||!BHC.available())return fail("This needs an internet connection.");const s=await BHC.session();if(!s)return fail("Please sign in on the admin page first, then open See their view again.");
  const c=BHC.client();let perms=[];try{perms=(await c.rpc("my_permissions")).data||[]}catch(e){}if(!perms.includes("view_training"))return fail("Only Benevolent House staff with access to training records can use this.");try{BHC.log("view_preview",id.startsWith("legacy:")?"earlier record":id)}catch(e){}
  const nm=t=>String(t||"").trim().toLowerCase().replace(/\s+/g," ");let person,comps=[],legacyName="",qHold=false;
- if(id.startsWith("email:")){const em=id.slice(6).toLowerCase();const pr=await c.from("profiles").select("id").eq("email",em).maybeSingle();if(pr.data&&pr.data.id)id=pr.data.id;else{const a=await c.from("approved_people").select("email,full_name,home_label,caregiver_type,access,standing").eq("email",em).maybeSingle();if(a.error||!a.data)return fail("That person was not found.");person={full_name:a.data.full_name,email:a.data.email,home_label:a.data.home_label,caregiver_type:a.data.caregiver_type||"Staff"};
+ if(!window.BHVIEW||!BHVIEW.on)return fail("This view could not load. Please refresh the page.");
+ try{await BHVIEW.start()}catch(e){return fail(e.message||"That person was not found.")}
+ const ap=id.startsWith("ap:")?BHVIEW.applicant:null;if(ap)id="email:"+BHVIEW.email;
+ if(id.startsWith("email:")){const em=id.slice(6).toLowerCase();const pr=await c.from("profiles").select("id").eq("email",em).maybeSingle();if(pr.data&&pr.data.id)id=pr.data.id;else{const a=await c.from("approved_people").select("email,full_name,home_label,caregiver_type,access,standing").eq("email",em).maybeSingle();if(ap&&!a.data)a.data={email:em,full_name:BHVIEW.name,home_label:ap.home_label,caregiver_type:ap.kinship?"Kinship Caregiver":"Foster Caregiver",access:"caregiver",standing:"Applicant"};if(a.error||!a.data)return fail("That person was not found.");person={full_name:a.data.full_name,email:a.data.email,home_label:a.data.home_label,caregiver_type:a.data.caregiver_type||"Staff"};
   S={user:{name:person.full_name,email:person.email,home:person.home_label||"",role:person.caregiver_type,cloud:true,joined:new Date().toISOString(),qHold:a.data.access==="caregiver"&&a.data.standing==="Applicant"},done:{},progress:{}};window.__bhChecked=true;renderHome();return}}
  if(id.startsWith("legacy:")){legacyName=nm(id.slice(7));person={full_name:"",home_label:"",caregiver_type:"Foster Caregiver",email:""}}
  else{const r=await c.from("profiles").select("id,email,full_name,home_label,caregiver_type").eq("id",id).maybeSingle();if(r.error||!r.data)return fail("That person was not found.");person=r.data;

@@ -124,7 +124,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media print{header,.bbar,.actions,.sign{display:none!important}}
 </style>
-<style>.req{border:1px solid var(--line);border-radius:14px;background:#fff;padding:14px 16px;margin:10px 0}.req .top2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.req .top2 b{flex:1}
+<style>.req::after{content:none!important}.req{border:1px solid var(--line);border-radius:14px;background:#fff;padding:14px 16px;margin:10px 0}.req .top2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.req .top2 b{flex:1}
 .kidrow,.cgrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end;border-top:1px dashed #E7DED2;padding:10px 0}.kidrow:first-child,.cgrow:first-child{border-top:0}
 .kidrow label,.cgrow label,.g2 label{font-weight:700;font-size:.9rem;display:block;margin-bottom:3px}.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .need li{margin:6px 0}</style>
@@ -135,11 +135,12 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
+<script src="/view-as.js?v=20261227a"></script>
 <script src="/help.js" defer></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const OFFICE="(214) 774-4871";const app=$("#app");const sb=()=>BHC.client();
+const OFFICE="(214) 774-4871";const app=$("#app");const sb=()=>window.BHVIEW&&BHVIEW.on?BHVIEW.client():BHC.client();const VW=new URLSearchParams(location.search).has("view");
 const F1809="/files/DFPS-Form-1809-Day-Care-Verification.pdf",F1806="/files/DFPS-Form-1806-Self-Employment.pdf";
 const SSCC=["Texas Family Care Network","OCOK","St. Francis","2Ingage","DFPS (no SSCC)","Not sure"];
 let ME=null,HOME=null,FOLDER=null,REQS=[],FILES=[],EDIT=null,BUSY=false;
@@ -147,7 +148,7 @@ function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");cl
 const longD=iso=>new Date(iso).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
 const greet=()=>new Date().getHours()<12?"Good morning":new Date().getHours()<17?"Good afternoon":"Good evening";
 async function boot(){if(!window.BHC||!BHC.available()){app.innerHTML=`<div class="card">The portal could not load. Please refresh the page.</div>`;return}
- const s=await BHC.session();if(!s)return signInView();ME={email:(s.user.email||"").toLowerCase()};
+ const s=await BHC.session();if(!s)return signInView();if(VW){if(!window.BHVIEW){app.innerHTML=`<div class="card">This view could not load. Please refresh the page.</div>`;return}try{await BHVIEW.start();if(!BHVIEW.can("requests"))throw new Error("Your Staff Dashboard access does not include this part of the family's records.")}catch(e){app.innerHTML=BHVIEW.stop(e.message);return}app.insertAdjacentHTML("beforebegin",`<div class="wrap" style="padding-bottom:0">${BHVIEW.bar()}</div>`)}ME={email:(s.user.email||"").toLowerCase()};
  const h=await sb().rpc("my_home");HOME=h.data;const f=await sb().rpc("fam_folder");FOLDER=f.data;
  if(!HOME){app.innerHTML=`<div class="card"><h1>Child care requests</h1><p>Child care requests open once your home is verified. If your home is verified and you see this, please call us at ${OFFICE}.</p><p><a class="btn ghost" href="/">Go to my trainings</a></p></div>`;return}
  await load();home()}

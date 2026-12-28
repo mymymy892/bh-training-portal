@@ -254,14 +254,18 @@ function codeView(e){app.innerHTML=`<div class="card" style="max-width:520px;mar
  $("#again").onclick=async ev=>{ev.preventDefault();const a=$("#again");a.textContent="sending…";try{await BHC.sendCode(e,{});a.textContent="sent, check again"}catch(x){a.textContent="please wait a minute, then try again"}};
  $("#other").onclick=ev=>{ev.preventDefault();location.reload()};$("#go").onclick=async()=>{$("#go").disabled=true;try{await BHC.verify(e,$("#cd").value);location.reload()}catch(x){$("#go").disabled=false;$("#er").textContent="That code did not work. Please try again."}}}
 
+/* Dec 27, 2026: in the staff preview, "Trainings" opens this family's trainings, not the staff member's own */
+document.addEventListener("click",e=>{const a=PREVIEW&&e.target.closest&&e.target.closest("a[href]");if(!a)return;const u=new URL(a.getAttribute("href"),location.href);if(u.origin===location.origin&&["/","/documents/","/childcare/","/certificate/"].includes(u.pathname)&&!u.searchParams.has("view")&&!a.getAttribute("href").startsWith("#")){u.searchParams.set("view","ap:"+REC.id);a.href=u.pathname+u.search+u.hash}},true);
 async function load(){
  let rec=null,error=null;
- if(AS){const r=await sb().from("applicants").select("id,email,email2,name1,name2,home_label,phone,county,stage,stage_since,timeline_start,timeline_extended_to,finished_at,finish_choice,finish_date,paused_until,paused_count,homestudy_status,homestudy_at,kinship,source").eq("id",AS).maybeSingle();rec=r.data;error=r.error}
+ if(AS){const r=await sb().from("applicants").select("id,email,email2,name1,name2,home_label,phone,county,stage,stage_since,timeline_start,timeline_extended_to,finished_at,finish_choice,finish_date,paused_until,paused_count,homestudy_status,homestudy_at,kinship,source,welcome_sent_at").eq("id",AS).maybeSingle();rec=r.data;error=r.error}
  else{const r=await sb().rpc("ap_me");error=r.error;rec=(r.data||[])[0]||null}
  if(!AS&&!error&&!rec){startView();return}
  if(error||!rec){app.innerHTML=`<div class="card"><h1>${AS?"Preview not available":"We could not find your application"}</h1><p>${AS?"Only Benevolent House staff can preview a family's application.":"If you have started an application with Benevolent House, please call "+OFFICE+" so we can check the email address we have for you."}</p><p><a class="btn ghost" href="/">Go to my trainings</a></p></div>`;return}
  if(rec&&!rec.close_date&&rec.timeline_start){const d=new Date(rec.timeline_start+"T12:00:00");d.setDate(d.getDate()+180);rec.close_date=rec.timeline_extended_to||d.toISOString().slice(0,10)}
  REC=rec;PREVIEW=!!AS&&rec.email!==ME.email&&rec.email2!==ME.email;
+ /* a Binti family that is still waiting for its invitation: show the dates it will have, 90 days from today */
+ if(PREVIEW&&isBinti()&&!rec.welcome_sent_at&&!["verified","withdrawn","denied"].includes(rec.stage)){const d=new Date(today0()+"T12:00:00");d.setDate(d.getDate()+90);rec.close_date=d.toISOString().slice(0,10);rec.held=true}
  const{data:rows}=await sb().from("applicant_items").select("*").eq("applicant_id",REC.id);ROWS={};(rows||[]).forEach(r=>ROWS[r.item]=r);
  await loadInv();await loadVis();
  try{const{data:na}=await sb().rpc("ap_my_na",{p_id:PREVIEW?REC.id:null});NAF=na||[]}catch(e){NAF=[]}
@@ -284,7 +288,7 @@ function home(){CUR=null;$$('.tnav a').forEach(a=>a.classList.toggle('on',a.id==
  const who=A.names.map(first).join(" and ");
  const timedOut=REC.close_date&&NOW()>=new Date(REC.close_date+"T23:59:00")&&!["verified","denied"].includes(REC.stage);const closed=["withdrawn","denied"].includes(REC.stage)||timedOut;
  let h=simBar()+`<section class="hero" style="background-image:url(/covers/${REC.stage==="verified"?"tst-8":"ori"}.jpg)"><div class="in"><h1>${greet()}, ${esc(who)}</h1>
-  <p>${REC.stage==="verified"?"Your home is verified. Welcome to the Benevolent House family!":timedOut?"Your application reached the 6-month mark without being finished, so it has been closed. We would love to have you apply again when the time is right. Call us at "+OFFICE+" and we will help you start again.":closed?"Your application is closed. Please call us any time at "+OFFICE+".":"You are on your way to becoming a Benevolent House family. Here is where things stand."}</p>
+  <p>${REC.stage==="verified"?"Your home is verified. Welcome to the Benevolent House family!":timedOut?(isBinti()?"Your application reached its closing date":"Your application reached the 6-month mark")+" without being finished, so it has been closed. We would love to have you apply again when the time is right. Call us at "+OFFICE+" and we will help you start again.":closed?"Your application is closed. Please call us any time at "+OFFICE+".":"You are on your way to becoming a Benevolent House family. Here is where things stand."}</p>
   ${nextIt&&!closed&&REC.stage!=="verified"?`<a class="btn" href="#${nextIt.key}">${awaitsMe(nextIt.key)?"Sign":stOf(nextIt.key)==="draft"?"Continue":"Start"}: ${esc(nextIt.title)} &rarr;</a>`:""}</div></section>`;
  h+=movedCard(fam,closed);
  if(!closed){h+=`<section class="card journey"><h2>Your journey to verification</h2><p class="sub">Step ${Math.min(si+1,7)} of 7: ${esc(AP.stageName(REC.stage==="inquiry"?"application":REC.stage))}</p><div class="steps">${STAGES.map((s,i)=>`<div class="st ${i<si||REC.stage==="verified"?"done":i===si?"now":""}"><i>${i<si||REC.stage==="verified"?"&#10003;":i+1}</i><span>${esc(s[1])}</span></div>`).join("")}</div>
@@ -374,9 +378,16 @@ function celebrate(){const who=ctx().names.map(first).join(" and ");const o=docu
  const P=Array.from({length:160},()=>({x:Math.random()*W,y:-20-Math.random()*H,r:4+Math.random()*6,c:col[Math.floor(Math.random()*col.length)],v:2+Math.random()*3,a:Math.random()*6,s:.05+Math.random()*.1}));
  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;let t=0;(function f(){if(!o.isConnected||t++>420)return;x.clearRect(0,0,W,H);P.forEach(p=>{p.y+=p.v;p.a+=p.s;x.save();x.translate(p.x+Math.sin(p.a)*8,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()});requestAnimationFrame(f)})()}
 
+const today0=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Chicago"}).format(new Date());
 let SIM=0;/* staff preview only: pretend this many days have passed */
 const NOW=()=>new Date(Date.now()+SIM*864e5);
-function simBar(){if(!PREVIEW||!REC.timeline_start)return "";const o=[[0,"Today"],[100,"At 3 months"],[160,"At 5 months"],[181,"After 6 months"]].map(([d,l])=>{const st=new Date(REC.timeline_start+"T12:00:00");const target=Math.max(0,Math.round((st.getTime()+d*864e5-Date.now())/864e5));return `<button class="btn sm ${SIM===(d?target:0)?"":"ghost"}" onclick="SIM=${d?target:0};home()">${l}</button>`}).join(" ");
+/* Dec 27, 2026: a family from Binti has 90 days from the invitation, so its buttons follow its own closing date. A point that has already passed cannot be selected. */
+let SIMK="now";
+const isBinti=()=>/^binti$/i.test(String(REC.source||"").trim());
+function simSet(k,d){SIMK=k;SIM=d;home()}
+function simBar(){if(!PREVIEW||!REC.timeline_start||!REC.close_date)return "";const days=x=>Math.round((new Date(x+"T12:00:00")-new Date(today0()+"T12:00:00"))/864e5),st=days(REC.timeline_start),cl=days(REC.close_date),b=isBinti(),std=cl===st+180;
+ const pts=b?[["now","Today",0],["mid","30 days left",cl-30],["end","After the closing date",cl+1]]:[["now","Today",0],["m3","At 3 months",st+91],["m5","At 5 months",st+150],["end",std?"After 6 months":"After the closing date",cl+1]];
+ const o=pts.map(([k,l,d])=>{const past=k!=="now"&&d<=0;return `<button class="btn sm ${SIMK===k?"":"ghost"}" ${past?`disabled title="This family is already past this point"`:`onclick="simSet('${k}',${d})"`}>${l}${past?" (passed)":""}</button>`}).join(" ")+(b?`<p class="small" style="margin:8px 0 0;flex-basis:100%">${REC.held?"This family has not been invited yet. These dates assume the invitation goes out today.":"This family moved from Binti, so its time is counted from the invitation. Closing date: "+esc(longD(REC.close_date+"T12:00:00"))+"."}</p>`:"");
  const pv=[["","As they are now"],["done","Finished checklist"],["hs","Home study in review"],["ver","Verified, with the welcome video"]].map(([k,l])=>`<button class="btn sm ${PVS===k?"":"ghost"}" onclick="pvState('${k}')">${l}</button>`).join(" ");
  return `<div class="card" style="background:#FFF4D6;border-color:#E9D28A"><b>Staff preview: see the timeline as the family will</b><div class="actions" style="margin-top:8px">${o}</div><b style="display:block;margin-top:12px">See later steps</b><div class="actions" style="margin-top:8px">${pv}</div></div>`}
 let PVS="",PV0=null;function pvState(k){if(!PV0)PV0=Object.assign({},REC);PVS=k;Object.assign(REC,PV0);
