@@ -26,24 +26,30 @@ const FIRST30={tab:"Your First 30 Days",intro:"The first month of a placement is
  {h:"Take care of yourself too",body:"Keep routines simple the first few weeks, accept help, and use your support people. If you need a break, the Respite Care Policy explains babysitting, overnight care and respite, and how to get them approved. Your case manager would much rather hear from you early than late."}]};
 
 const VISITS={tab:"Home Walk-Throughs",intro:"Every Benevolent House home is walked through before verification and again throughout the year. Here is what we look for, so nothing is a surprise.",sections:[
+ {h:"Home Walk-Through Checklist",feature:true,body:"Read it here on your screen, or print it and check off each item as you walk through your home. It covers both your first walk-through and your final one, and the same things are checked at every visit after that.",items:[
+  {t:"Open or print the Home Walk-Through Checklist",n:"Two pages. Prints on the front and back of one sheet.",u:"/files/BH-Home-Walk-Through-Checklist.pdf"}]},
  {h:"The question behind every walk-through",feature:true,body:"We look at every part of a home through one question: <b>could this be a safety hazard for a child?</b> We are not looking for perfection. We are looking for a home that is clean, organized and safe, every day, not only on the day of a visit."},
  {h:"Visits after your home is verified",body:"After verification, your case manager visits each month, and Benevolent House completes a home walk-through every quarter. Two of the quarterly walk-throughs each year are unannounced, so keep your home ready at all times. A home that is kept up every day makes every visit easy."},
  {h:"State inspections: true for every foster home in Texas",feature:true,body:"Texas law requires the state's Child Care Regulation division (part of the Texas Health and Human Services Commission) to inspect a random sample of foster homes from every child-placing agency. This is called <b>sampling</b>, and it applies to every agency in Texas, not only Benevolent House. A state inspector may schedule the visit ahead of time or arrive unannounced. They look at the same health and safety standards we do, may walk through your home, review things like medication logs and your posted emergency plan, and may talk with you and the children. The state also visits when it investigates a report. If an inspector comes, be welcoming, let them in, and call your case manager or our 24-hour line at (214) 774-4871 so we can support you. A home that is kept ready every day has nothing to worry about."},
  {h:"Inside the home",steps:[
-  "Working smoke detectors in each bedroom, the hallway outside the bedrooms and on each floor; a carbon monoxide detector if you have gas appliances, a fireplace or an attached garage; a charged fire extinguisher; and a stocked first aid kit.",
-  "<b>Medications locked</b> in a lockbox, including medications kept in the refrigerator. Psychotropic medications are <b>double locked</b>, such as a locked box inside a locked cabinet.",
-  "Cleaning supplies, chemicals, tools and sharp objects stored out of children's reach.",
-  "<b>Refrigerator and pantry:</b> no expired food, and no food stored on the pantry floor.",
-  "Nothing broken: drawers, cabinet doors, windows, screens, steps, railings and light fixtures all in good repair.",
-  "Clean and free of clutter that could cause a fall or block an exit.",
+  "Working smoke detectors in the kitchen, in each bedroom, in the hallway outside the bedrooms and on each floor; a carbon monoxide detector if you have gas appliances, a propane heater, a fireplace, a wood stove or an attached garage; a fire extinguisher that works and is not expired; and a stocked first aid kit.",
+  "<b>Medications locked</b> in a lockbox, including medications kept in the refrigerator. This includes vitamins, supplements, eye drops, ointments and nasal sprays. No expired medications. Psychotropic medications are <b>double locked</b>, such as a locked box inside a locked cabinet.",
+  "Cleaning supplies, detergents, chemicals, tools and sharp objects put away, out of children's reach.",
+  "<b>Refrigerator and pantry:</b> no expired food, food in the refrigerator covered or sealed, and no food on the pantry floor. Keep all food at least 6 inches off the floor.",
+  "Nothing broken: furniture, drawers, cabinet doors, windows, screens, steps, railings and light fixtures all in good repair.",
+  "<b>Blinds</b> in good repair, with no broken, bent or missing slats, and cords out of children's reach.",
+  "Clean and free of clutter that could cause a fall or block an exit, with no insects or rodents.",
   "A bed for each child, and a way out of each bedroom in an emergency.",
+  "<b>If you are open to young children:</b> safety latches on cabinets that hold cleaning supplies or other unsafe items, latches or guards on drawers and doors that could pinch small fingers, covered outlets, and secured cords and fans.",
   "Firearms stored unloaded and locked, with ammunition locked separately."],stepsTitle:"What we look for:"},
  {h:"Outside the home",steps:[
-  "A yard free of trash, junk, piles of debris, standing water and ant beds.",
+  "A yard free of trash, junk, piles of debris, standing water and ant piles, with no tools left out.",
+  "Outside trash cans covered, with lids that close.",
   "No vehicles that do not run, or other equipment children could get into or be hurt on. If you plan to fix a car, keep it secured and out of children's reach.",
   "Fences in good repair, with no broken or missing slats, and gates that close.",
-  "<b>Pools and hot tubs:</b> enclosed on all sides by a barrier at least 4 feet high (a wall of the house can be one side), gates that close and latch, and a lifesaving device such as a ring buoy or reach pole nearby.",
-  "Trampolines and play equipment in good repair: no torn nets or pads, missing springs, rust or sharp edges.",
+  "<b>Pools and hot tubs:</b> a pool has a barrier at least 4 feet high on all sides (an outside wall of the house can be one side). Gates stay locked when the pool or hot tub is not in use. Every door from the house to the pool or hot tub has a door alarm, or a lock only an adult can open. Keep a flotation device you can throw nearby, such as a ring buoy, keep the water clear enough to see the bottom, and lock pool chemicals and equipment away. Remove the ladder from an above-ground pool when it is not in use.",
+  "<b>Trampolines:</b> no torn nets, missing springs or rust, pads covering the springs, hooks and frame, and the ladder removed when the trampoline is not in use.",
+  "Swings, slides and play equipment in good repair, with no rust, sharp edges or loose parts.",
   "Pets vaccinated and friendly around children."],stepsTitle:"What we look for:"},
  {h:"If something needs fixing",body:"We tell you exactly what, and when it needs to be done. Most items are quick fixes. Applicants can use the Home readiness checklist in their application to check everything before the first walk-through."}]};
 const WORDS={tab:"Words to Know",intro:"Foster care has a language of its own. Here are the words you will hear most, in plain English.",sections:[

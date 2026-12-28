@@ -36,6 +36,7 @@ window.BH_RESOURCES=[
    {t:"Belongings Inventory Form (printable backup)",n:"Use only if you cannot use the portal. Give the completed form to your case manager.",u:"/files/BH-Belongings-Inventory-Form.pdf"},
    {t:"Search Record (printable)",n:"Complete the same day for any search that takes an item or clothing from a child, and give it to your case manager.",u:"/files/BH-Search-Record.pdf"},
    {t:"Daily Medication Administration Log (fillable or print)",n:"One for each child who takes medication. Type in it in your browser or print it.",u:"/files/BH-Daily-Medication-Administration-Log.pdf"},
+   {t:"Home Walk-Through Checklist (read or print)",n:"Everything we look at when we walk through your home, room by room.",u:"/files/BH-Home-Walk-Through-Checklist.pdf"},
    {t:"Fire and Severe Weather Drill Report Form",n:"Report each fire and severe weather drill you practice at home.",u:"https://form.jotform.com/261075999547071"},
    {t:"Monthly Caregiver Progress Note",n:"Due by the 5th of each month for the month before, one for each child.",u:"https://form.jotform.com/252893935007060"}]},
   {h:"Reference",items:[
