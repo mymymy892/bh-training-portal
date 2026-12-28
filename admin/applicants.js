@@ -4,7 +4,7 @@
    Private numbers never come into this page: they live only inside the signed PDFs in the private bucket. */
 (function(){
 let LIST=[],ITEMS={},INVS={},VISITS={},EXPS={},LOGS=[],NAS={},PPL={},AGS={},REQS={},DOCS={},KIND={},OPEN=null,ADD=false,Q="",SHOWCLOSED=false,TILE="";
-let NEWSEEN=new Set(),VIEW="all";
+let NEWSEEN=new Set(),VIEW="all",CALLS={};
 const letters=id=>{const r=(ITEMS[id]||{}).lead_bgc;if(!r||!(r.files||[]).length)return null;const m=/Still needed: (.*?\.)(?: Filed|$)/.exec((r.data||{}).notes||"");return{need:m?m[1]:""}};
 const allIn=(I,since)=>{const l=(I||{}).lead_bgc;return!!l&&l.status==="approved"&&new Date(l.reviewed_at)>new Date(since||0)};
 const c=()=>BHC.client();
@@ -45,6 +45,7 @@ async function load(){const[a,i,l,v,vs,ex,na,pl,ag,rq,dc]=await Promise.all([c()
  VISITS={};(vs.data||[]).forEach(r=>{(VISITS[r.applicant_id]=VISITS[r.applicant_id]||{})[r.kind]=r});EXPS={};(ex.data||[]).forEach(r=>(EXPS[r.applicant_id]=EXPS[r.applicant_id]||[]).push(r));
  if(v.error)throw v.error;INVS={};(v.data||[]).forEach(r=>(INVS[r.applicant_id]=INVS[r.applicant_id]||[]).push(r));
  try{const s=await BHC.session(),me=s&&s.user&&s.user.id;if(me){const k=await c().from("access_log").select("target").eq("actor",me).eq("action","alert_ack").like("target","newap:%").limit(500);NEWSEEN=new Set((k.data||[]).map(x=>x.target))}}catch(e){}
+ {const k=await c().from("staff_notes").select("ref,note,added_at,added_name").eq("scope","applicant").eq("topic","call").order("id",{ascending:false}).limit(1000);if(k.error)throw k.error;CALLS={};(k.data||[]).forEach(n=>(CALLS[n.ref]=CALLS[n.ref]||[]).push(n))}
  if(a.error)throw a.error;if(i.error)throw i.error;LIST=a.data||[];ITEMS={};(i.data||[]).forEach(r=>{(ITEMS[r.applicant_id]=ITEMS[r.applicant_id]||{})[r.item]=r});LOGS=l.data||[];count()}
 function count(){window.AP_COUNT=LIST.filter(x=>OPENST.includes(x.stage)).reduce((n,x)=>n+stats(x).rev+(stalled(x)?1:0),0)}
 /* Dec 23, 2026 (Ms. Orr): what needs staff, for Needs attention on Today (admin/todo.js) */
@@ -53,6 +54,8 @@ window.apNeeds=link=>{const out=[],T=k=>(AP.ITEMS.find(i=>i.key===k)||{}).title|
   ["bgc","hmbgc"].forEach(k=>{const r=I[k];if(!r||!["submitted","approved"].includes(r.status)||r.bgc_requested_at||(r.data||{}).by_link||isNA(a,A,k)||allIn(I,r.submitted_at))return;const who=k==="hmbgc"?"household members and visitors":"the caregivers";
    const L9=k==="bgc"?letters(a.id):null;if(L9&&!L9.need)return;
    out.push({k:"bgc",id:k,since:r.bgc_alerted_at||r.submitted_at,html:L9?`${nm}: some State letters are on file. Still needed: ${esc(L9.need)} Submit those checks. If they were already run, open the family and select Checks submitted.`:(r.data||{}).carried_over?`${nm}: the consent for ${who} came from Binti. Record the background checks if they were already submitted, or submit them now.`:`${nm}: submit the background checks for ${who}.`})});
+  {const s=callSince(a);if(s){const l=lastCall(a),ph=[[A.names[0]||a.name1,A.M.cg1Cell||a.phone],[A.names[1]||a.name2,A.M.cg2Cell]].filter(x=>x[1]).map(([n,p])=>`${esc(n||"")} <a href="tel:${esc(String(p).replace(/[^\d+]/g,""))}">${esc(phone(p))}</a>`).join(", ");
+   out.push({k:"call",id:l?String(l.added_at).slice(0,10):String(a.last_activity).slice(0,10),home:a.home_label,since:s,html:`${nm}: no progress in ${days(a.last_activity)} days. Call to see how they are doing and what they need. ${ph||"No phone number on file yet."}${l?`<div class="small muted">Last time, ${fmt(l.added_at)}, ${esc(l.added_name||"staff")}: ${esc(l.note)}</div>`:""}`,btn:`<button type="button" class="btn ghost sm" data-call="${a.id}">Record the call</button>`})}}
   if(isKin(a,A)&&kidsOf(a,A)==null)out.push({k:"kin",since:[String(a.created_at||""),"2026-12-26T18:00:00Z"].sort().pop(),html:`${link("kin:"+a.id,esc(a.home_label))}: how many kinship children live with them, or would come to live with them? Open the family and choose the number next to Kinship.`});
   (INVS[a.id]||[]).filter(v=>v.kind==="bgc_person"&&v.status==="completed"&&!v.bgc_requested_at&&!allIn(I,v.completed_at)).forEach(v=>out.push({k:"bgc",id:v.id,since:v.completed_at,html:`${nm}: submit the background check for ${esc(v.name)}.`}));
   const W=Object.values(I).filter(r=>r.status==="submitted"&&!r.item.startsWith("lead_")&&!isNA(a,A,r.item)).sort((x,y)=>new Date(x.submitted_at)-new Date(y.submitted_at));
@@ -61,7 +64,14 @@ window.apNeeds=link=>{const out=[],T=k=>(AP.ITEMS.find(i=>i.key===k)||{}).title|
   (REQS[a.id]||[]).filter(r=>!r.received_on&&r.got_request_on).forEach(r=>{const d=new Date(r.got_request_on+"T12:00:00");d.setDate(d.getDate()+10);const k=d.toLocaleDateString("en-CA");if(k>=new Date().toLocaleDateString("en-CA",{timeZone:"America/Chicago"}))return;const g=(AGS[a.id]||[]).find(x=>x.id===r.agency_id);
    out.push({k:"agency",id:r.id,since:k+"T12:00:00",html:`${nm}: records from ${esc(g?g.name:"the prior agency")} were due ${esc(d.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}))}. Send a reminder.`})})});return out};
 /* a family whose invitation is still on hold is waiting on us, not stalled */
-window.apStalled=link=>LIST.filter(a=>stalled(a)&&a.welcome_sent_at).map(a=>({k:"stall",html:`${link("ap:"+a.id,esc(a.home_label))}: no progress in ${days(a.last_activity)} days (${esc(AP.stageName(a.stage))}).`}));
+window.apStalled=link=>LIST.filter(a=>stalled(a)&&a.welcome_sent_at).map(a=>{const l=lastCall(a);return{k:"stall",html:`${link("ap:"+a.id,esc(a.home_label))}: no progress in ${days(a.last_activity)} days (${esc(AP.stageName(a.stage))}). ${l?`Last call ${fmt(l.added_at)} by ${esc(l.added_name||"staff")}: ${esc(l.note.length>160?l.note.slice(0,157)+"...":l.note)}`:a.finished_at?"The family has finished their part.":"No one has called them yet. They are on the case manager's list to call."}`}});
+/* Dec 28, 2026 (Ms. Orr): a family with no progress for 14 days is a call to make, not only an email to leadership. The call is a staff note (topic "call"),
+   so it stays on the family's page no matter who made it. After a talk the family returns in 14 days if there is still no progress; if no one was reached, in 2 business days. */
+const lastCall=a=>(CALLS[a.id]||[]).filter(n=>new Date(n.added_at)>new Date(a.last_activity)).sort((x,y)=>new Date(y.added_at)-new Date(x.added_at))[0];
+const callSince=a=>{if(!stalled(a)||a.finished_at)return null;const l=lastCall(a);if(!l)return addT(a.last_activity,STALL);if(/^We talked/.test(l.note)){const s=addT(l.added_at,STALL);return new Date(s)<=new Date()?s:null}return (window.BIZ?window.BIZ(l.added_at):days(l.added_at))>=2?new Date(window.BIZBY(l.added_at,2)+"T12:00:00").toISOString():null};
+const addT=(t,n)=>new Date(new Date(t).getTime()+n*864e5).toISOString();
+window.apCallSave=async(id,note)=>{const a=LIST.find(x=>x.id===id);const{error}=await c().rpc("sn_add",{p_scope:"applicant",p_ref:id,p_topic:"call",p_title:"Call to the family",p_home:window.NT?NT.key(a.home_label):"",p_note:note,p_files:[],p_names:[]});if(error)throw error;
+ const r=await c().from("staff_notes").select("ref,note,added_at,added_name").eq("scope","applicant").eq("topic","call").eq("ref",id);if(!r.error)CALLS[id]=r.data||[]};
 /* Dec 24, 2026 (Ms. Orr): each new applicant shows on Today until she or Haddie selects Got it. Families moved from Binti are not new. */
 const isNew=a=>OPENST.includes(a.stage)&&!/^\s*binti\s*$/i.test(a.source||"")&&days(a.created_at)<30&&!NEWSEEN.has("newap:"+a.id);
 window.apNew=link=>LIST.filter(isNew).map(a=>`${link("ap:"+a.id,esc(a.home_label))}: ${esc(typeOfFam(a,ctxOf(a)))}, started ${fmt(a.created_at)}${a.welcome_sent_at?"":" (welcome email not sent yet)"}. <button type="button" class="btn ghost sm" data-newap="${a.id}" aria-label="Got it, ${esc(a.home_label)}">Got it</button>`);
@@ -300,6 +310,7 @@ function drawOne(id){OPEN=id;const a=LIST.find(x=>x.id===id);if(!a){drawBoard();
  if(nextS){const cur=AP.ITEMS.filter(i=>i.stage===a.stage&&(!i.noGate||gateYes(A,"ServiceGate")||AP.kinOnly(A))&&(!i.when||i.when(A))&&!isNA(a,A,i.key));const open=cur.filter(i=>(i.kind==="visit"?((VISITS[id]||{})[i.visit]||{}).status!=="confirmed":i.kind==="invites"?invSt(a,i,A)!=="approved":!rows[i.key]||rows[i.key].status!=="approved"));
   if(!open.length)h+=(cur.length?`<div class="card" style="background:#E3F3E9;border-color:#BFDCC9"><b>Everything in ${esc(AP.stageName(a.stage))} is approved.</b> This family is ready to move to ${esc(AP.stageName(nextS))}.</div>`:"")}
  /* Dec 26, 2026 (Ms. Orr): what still needs work first, then every item by subject, with finished items on one line each */
+ h+=`<div class="card" id="apCallCard"><b>Calls with the family</b> <span class="small muted">Staff only</span>${(CALLS[id]||[]).slice().sort((x,y)=>new Date(y.added_at)-new Date(x.added_at)).map(n=>`<div style="margin-top:8px"><b>${fmt(n.added_at)}</b>, ${esc(n.added_name||"Staff")}: <span style="white-space:pre-line">${esc(n.note)}</span></div>`).join("")||'<div class="small muted" style="margin-top:4px">No calls recorded yet.</div>'}${area("applicants","edit")&&OPENST.includes(a.stage)?`<div style="margin-top:8px"><button type="button" class="btn ghost sm" data-call="${id}">Record a call</button></div>`:""}</div>`;
  h+=workCard(a,PG,rows);
  h+=finishCard(a);h+=bintiCard(a);
  /* Dec 21, 2026 (Ms. Orr): return several items at once, so the family gets one email instead of one for each */

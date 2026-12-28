@@ -12,6 +12,8 @@ const time=t=>new Date(t).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-d
 const off=k=>{try{return HOL.closed(k,k).some(x=>!x.half)}catch(e){return false}};
 const biz=t=>{let n=0;const d=new Date(ymd(t)+"T12:00:00"),e=ymd();for(let i=0;i<400;i++){d.setDate(d.getDate()+1);const k=d.toLocaleDateString("en-CA");if(k>e)break;if(d.getDay()%6&&!off(k))n++}return n};
 window.BIZ=biz;
+/* the date n business days after t, counted the same way */
+window.BIZBY=(t,n)=>{const d=new Date(ymd(t)+"T12:00:00");for(let i=0;n>0&&i<400;i++){d.setDate(d.getDate()+1);if(d.getDay()%6&&!off(d.toLocaleDateString("en-CA")))n--}return d.toLocaleDateString("en-CA")};
 async function load(){const{data,error}=await c().rpc("cpr_view");if(error)throw error;ROWS=data||[];ok=true}
 const open=r=>!r.closed_at&&!r.done_on;
 const stage=r=>!r.scheduled_at?"new":new Date(r.scheduled_at)>new Date()?"set":"after";
