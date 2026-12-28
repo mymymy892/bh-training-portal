@@ -313,7 +313,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.class
 <script src="../apply/ap-items.js?v=20261226a" defer></script>
 <script src="../apply/ap-q.js" defer></script>
 <script src="notes.js?v=20261226b" defer></script>
-<script src="apfind.js?v=20261226b" defer></script><script src="applicants.js?v=20261226l" defer></script>
+<script src="apfind.js?v=20261226b" defer></script><script src="applicants.js?v=20261227a" defer></script>
 <script src="childcare.js?v=20261226c" defer></script>
 <script src="checkin.js?v=20261224a" defer></script>
 <script src="adoptions.js?v=20261226c" defer></script>
@@ -581,7 +581,7 @@ const mailLink=v=>`<a href="mailto:${esc(v)}">${esc(v)}</a>`;
 const extraEmails=a=>APPROVED.filter(z=>z.active&&(z.alias_of||"").toLowerCase()===(a.email||"").toLowerCase());
 function addrOf(f){if(!f||!(f.street||f.city))return "";const l2=[f.city,[f.state,f.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ");return [f.street,l2].filter(Boolean).join(", ")}
 function familyCard(x){const f=FP[x.home]||{};const addr=addrOf(f);const edit=area("families","edit");
- const ppl=x.people.map(a=>{const ex=extraEmails(a);return `<tr><td>${esc(a.full_name||a.email)}</td><td>Cell: ${telLink(a.phone)}<br>${mailLink(a.email)}${ex.map(z=>`<br>${mailLink(z.email)} <span class="small muted">(second email)</span>`).join("")}</td></tr>`}).join("");
+ const ppl=x.people.map(a=>{const ex=extraEmails(a);return `<tr><td>${can("view_training")?`<a href="#" data-pname="${esc(a.email)}" data-pn="${esc(a.full_name||"")}" title="Open ${esc(a.full_name||a.email)}'s page">${esc(a.full_name||a.email)}</a>`:esc(a.full_name||a.email)}</td><td>Cell: ${telLink(a.phone)}<br>${mailLink(a.email)}${ex.map(z=>`<br>${mailLink(z.email)} <span class="small muted">(second email)</span>`).join("")}</td></tr>`}).join("");
  const missing=!addr||!x.people.some(a=>a.phone);
  return `<div class="card"><h2 style="margin-top:0">Family profile</h2>
  <table class="kv"><tbody>${ppl}
