@@ -829,8 +829,10 @@ async function submit2759(){if(sending2759)return;if(!$("#ack2759").checked){toa
  sending2759=false}
 let submittingLive=false;
 async function submitLive(code){if(submittingLive)return;const sbtn=document.querySelector('#view-start .btn');submittingLive=true;if(sbtn)sbtn.disabled=true;try{await submitLiveInner(code)}finally{submittingLive=false;if(sbtn)sbtn.disabled=false}}
+async function isForm2759(f){if(!f)return false;if(/2759/.test(f.name||""))return true;if(!/\.pdf$/i.test(f.name||""))return false;try{if(!window.PDFLib)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="pdf-lib.min.js";s.onload=ok;s.onerror=no;document.head.append(s)});return /2759/.test((await PDFLib.PDFDocument.load(await f.arrayBuffer(),{updateMetadata:false})).getTitle()||"")}catch(e){return false}}
 async function submitLiveInner(code){const c=CATALOG.find(x=>x.code===code);const d=$("#rDate").value.trim(),h=String(c.hours),t=readTrainer();
  if(!d||(!t&&c.code!=="CWB"&&!c.selfDone&&!c.form)){toast("Date and trainer are required");return}if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||new Date(d+"T00:00:00")>new Date()){toast("Please enter a valid date that is not in the future");return}if(c.hours>0&&!(parseFloat(h)>0)){toast("Please enter the hours as a number");return}const f0=$("#rFile")&&$("#rFile").files[0];if(needsCert(c)&&S.user&&S.user.cloud&&!f0){toast("Please attach your certificate. The date you enter should match it.");return}if(f0&&f0.size>10*1024*1024){toast("That file is over 10 MB. Please take a smaller photo.");return}
+ if(c.code==="MC"&&await isForm2759(f0)){toast("That is Form 2759. Please attach the certificate you received from DFPS.");return}
  let up0=null;if(needsCert(c)&&S.user&&S.user.cloud){try{up0=await BHC.uploadCert(f0,c.code)}catch(e){}if(!up0){toast("Your certificate did not upload, so nothing was recorded. Please try again.");return}}
  const now=new Date();const dd=d.split("-");const dUS=dd[1]+"/"+dd[2]+"/"+dd[0];
  await logToForms({title:c.title,code:c.code,score:"",pass:"Pass",date:dUS,time:fmtTime(now),hours:h,answers:"Recorded by participant: live/outside completion.",ack:"",sig:"",trainer:t});

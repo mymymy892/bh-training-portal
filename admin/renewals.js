@@ -79,9 +79,9 @@ function draw(){const all=rows();const d90=plus(90);
 /* ---------- What is due: one card on each family's page, documents and trainings together ---------- */
 function trainDue(x){return x.people.map(a=>{const mails=[a.email].concat(APPROVED.filter(z=>z.alias_of===a.email).map(z=>z.email));
   const ps=PEOPLE.filter(z=>mails.includes((z.email||"").toLowerCase())||(a.full_name&&z.id==="legacy:"+nm(a.full_name)));const main=ps.find(z=>!z.legacy)||ps[0];const name=a.full_name||a.email;
-  if(!main)return{name,none:true,L:[]};const m=latestBy(main.id);const L=[];let ok=0;
+  if(!main)return{name,email:a.email,none:true,L:[]};const m=latestBy(main.id);const L=[];let ok=0;
   catFor(main).forEach(k=>{const r=m[k.code];if(!r&&!(k.req&&window.BH_FOR(k,typeOf(main))))return;const s=statusOf(k,r);if(s.k==="ok"){ok++;return}if(["over","due","none"].includes(s.k)){const d=dueOf(k,r);L.push({c:k.code,who:main.full_name||main.email,t:k.title,k:s.k,s:s.t,d:d?window.BH_REMIND.ymd(d):""})}});
-  const o={over:0,due:1,none:2};L.sort((p,q)=>o[p.k]-o[q.k]||p.d.localeCompare(q.d));return{name,ok,L}})}
+  const o={over:0,due:1,none:2};L.sort((p,q)=>o[p.k]-o[q.k]||p.d.localeCompare(q.d));return{name,email:a.email,ok,L}})}
 window.familyDue=async function(x,box){if(!box||!area("renewals"))return;
  const wrap=b=>`<div class="card"><h2 style="margin-top:0">What is due</h2>${b}</div>`;box.innerHTML=wrap(`<p class="muted">Loading…</p>`);
  const[d,s]=await Promise.all([c().from("home_doc_dates").select("*").eq("home_key",hkey(x.home)).order("pos").order("due"),c().from("family_docs_sync").select("synced_at").maybeSingle(),loadUp(hkey(x.home))]);DOCS=d.data||[];SYNC=s.data&&s.data.synced_at;
@@ -94,7 +94,8 @@ window.familyDue=async function(x,box){if(!box||!area("renewals"))return;
  box.innerHTML=wrap(`<p class="small muted" style="margin-top:0">Documents come from the Trackers. ${synced()} Trainings are live from the portal.</p>
  ${h3("Documents")}${d.error?`<p class="small" style="color:var(--red);margin:0">The document dates could not load (${esc(d.error.message)}).</p>`:!R.length?`<p class="muted" style="margin:0">${x.standing==="Active"?"This home has no document dates on the Trackers.":x.standing==="Applicant"?"This family's documents are in their application.":"No document dates are tracked while this home is "+esc(String(x.standing).toLowerCase())+"."}</p>`
   :`${att.length?ul(att.map(doc).join("")):`<p style="margin:0">Nothing is past due, missing or due in the next 30 days.</p>`}${rest.length?`<details style="margin-top:8px"><summary><b>Everything else on file (${rest.length})</b></summary>${ul(rest.map(doc).join(""))}</details>`:""}`}
- ${T.length?h3("Trainings")+T.map(p=>`<p style="margin:8px 0 0"><b>${esc(p.name)}</b> <span class="small muted">${p.none?"No training record yet.":p.ok+" completed and current"+(p.L.length?"":". Nothing due.")}</span></p>${p.L.length?ul(p.L.map(t=>li(esc(t.t),tp[t.k],esc(t.s),t.d&&t.k!=="none"?(t.k==="over"?"Was due ":"Due ")+fmt(t.d):"","","",window.NT?NT.slot("training",NT.name(t.who),t.c,t.t,x.home):"")).join("")):""}`).join(""):""}<div id="fdPanel"></div>`);
+ ${T.length?h3("Trainings")+T.map(p=>`<p style="margin:8px 0 0">${p.none?`<b>${esc(p.name)}</b>`:`<a href="#" data-pname="${esc(p.email)}" data-pn="${esc(p.name)}"><b>${esc(p.name)}</b></a>`} <span class="small muted">${p.none?"No training record yet.":p.ok+" completed and current"+(p.L.length?"":". Nothing due.")}</span></p>${p.L.length?ul(p.L.map(t=>li(`<a href="#" data-gotr="${esc(t.c)}" data-e="${esc(p.email)}" data-n="${esc(p.name)}">${esc(t.t)}</a>`,tp[t.k],esc(t.s),t.d&&t.k!=="none"?(t.k==="over"?"Was due ":"Due ")+fmt(t.d):"","","",window.NT?NT.slot("training",NT.name(t.who),t.c,t.t,x.home):"")).join("")):""}`).join(""):""}<div id="fdPanel"></div>`);
+ box.querySelectorAll("[data-gotr]").forEach(a=>a.onclick=e=>{e.preventDefault();window.openTraining(a.dataset.e,a.dataset.n,a.dataset.gotr)});
  if(window.NT)NT.fill(box);box.querySelectorAll("[data-fo]").forEach(b=>b.onclick=()=>panel(b.dataset.fo,"#fdPanel",()=>window.familyDue(x,box)))};
 
 /* ---------- One item: its history, the upload to review, and adding a document or a note ---------- */
