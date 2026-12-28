@@ -303,7 +303,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.class
 <script src="visits.js?v=20261228a" defer></script>
 <script src="cpr.js?v=20261228h" defer></script>
 <script src="todo.js?v=20261228h" defer></script>
-<script src="referrals.js?v=20261229e" defer></script>
+<script src="referrals.js?v=20261229f" defer></script>
 <script src="tasks.js?v=20261229a" defer></script>
 <script src="attn.js?v=20261228a" defer></script>
 <script src="search.js?v=20261223b" defer></script>
@@ -566,11 +566,11 @@ const holdKey=h=>String(h||"").split(",")[0].split("-")[0].toLowerCase().replace
 /* if a home was renamed after it was marked, match on the last name so the marker is never lost */
 function holdsOf(home){const L=HOLDS||[];const known=new Set(APPROVED.map(a=>a.home_label));return L.filter(h=>h.home_label===home||(!known.has(h.home_label)&&holdKey(h.home_label)===holdKey(home)))}
 const holdOf=home=>holdsOf(home).find(h=>!h.ended_at)||null;
-window.placementHold=home=>holdOf(home);window.placementHoldsLoaded=()=>HOLDS!==null;
+window.placementHold=home=>holdOf(home);window.placementHolds=home=>holdsOf(home);window.loadHoldsNow=()=>loadHolds();window.placementHoldsLoaded=()=>HOLDS!==null;
 const holdPill=home=>holdOf(home)?`<span class="st st-hold">No new placements</span>`:"";window.holdPill=holdPill;
 function holdCard(x){const all=holdsOf(x.home),h=all.find(z=>!z.ended_at),old=all.filter(z=>z.ended_at),lead=LEAD();if(HOLDS===null)return area("families")||area("children")?`<div class="card" role="status" style="border-left:4px solid var(--amber)">The placement marker for this home could not load. Reload the page before placing a child here.</div>`:"";
  const hist=old.length?`<details class="legend"><summary>Earlier markers (${old.length})</summary>${old.map(z=>`<p style="margin:6px 0 0">${esc(fmtYmd(z.since))} to ${esc(fmtYmd(ymdLocal(z.ended_at)))}. ${esc(z.reason)} Turned off by ${esc(z.ended_name||"leadership")}.${z.ended_note?" "+esc(z.ended_note):""}</p>`).join("")}</details>`:"";
- if(h)return `<div class="card" style="border-left:5px solid var(--red)"><h2 style="margin-top:0">No new placements</h2><p style="margin:0 0 6px;white-space:pre-line">${esc(h.reason)}</p><p class="small muted" style="margin:0">Since ${esc(fmtYmd(h.since))}, marked by ${esc(h.created_name||"leadership")}. Only Benevolent House staff see this. Children already in the home are not affected.</p>${lead?`<div class="noprint" style="margin-top:10px"><button class="btn ghost sm" id="hold_off">Allow placements again</button><div id="hold_form"></div></div>`:`<p class="small muted" style="margin:6px 0 0">Ms. Orr or Mr. Orr can turn this off.</p>`}${hist}</div>`;
+ if(h)return `<div class="card" style="border-left:5px solid var(--red)"><h2 style="margin-top:0">${h.pause?"Matches are paused":"No new placements"}</h2><p style="margin:0 0 6px;white-space:pre-line">${esc(h.reason)}</p><p class="small muted" style="margin:0">Since ${esc(fmtYmd(h.since))}, marked by ${esc(h.created_name||"leadership")}. Only Benevolent House staff see this. Children already in the home are not affected.</p>${h.pause?`<p class="small" style="margin:6px 0 0">Start matching again, or change the check back date, on the Openings page.</p>`:lead?`<div class="noprint" style="margin-top:10px"><button class="btn ghost sm" id="hold_off">Allow placements again</button><div id="hold_form"></div></div>`:`<p class="small muted" style="margin:6px 0 0">Ms. Orr or Mr. Orr can turn this off.</p>`}${hist}</div>`;
  if(x.standing==="Withdrawn"||x.standing==="Closed"||(!lead&&!old.length))return "";
  return `<div class="noprint" style="margin:0 0 14px">${lead?`<button class="btn ghost sm" id="hold_on">Mark as no new placements</button><div id="hold_form"></div>`:""}${hist}</div>`}
 const ymdLocal=t=>new Date(t).toLocaleDateString("en-CA",{timeZone:"America/Chicago"});
