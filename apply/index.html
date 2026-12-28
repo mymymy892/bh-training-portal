@@ -151,8 +151,8 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="/help.js?v=20261227a" defer></script>
 <script src="ap-items.js?v=20261226a"></script>
 <script src="ap-q.js"></script>
-<script src="/resources.js?v=20261228c"></script>
-<script src="/guide.js?v=20261228c"></script>
+<script src="/resources.js?v=20261228d"></script>
+<script src="/guide.js?v=20261228d"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const {ITEMS,STAGES,DOCS,AGREEMENTS,esc,OFFICE}=AP;
@@ -785,7 +785,7 @@ function whenLong(iso){if(!iso)return "";const d=new Date(iso);return d.toLocale
 function whenShort(iso){if(!iso)return "";const d=new Date(iso);return d.toLocaleDateString("en-US",{month:"numeric",day:"numeric"})+", "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}
 function visitPage(it){clearTimeout(SAVET);CUR=it;DIRTY=false;const v=VIS[it.visit];const ro=PREVIEW||["verified","withdrawn","denied"].includes(REC.stage);const what=it.visit==="final"?"final walk-through":"walk-through";
  let h=`<a href="#" class="back" onclick="location.hash='';return false">&larr; Back to my application</a><h1>${esc(it.title)}</h1>`;
- h+=`<div class="card doc"><p>A Benevolent House staff member comes to your home for your ${what}. Offer a few days and times that work for you. Benevolent House confirms one, or offers other times, right here. You will get an email each time something changes.</p>${it.visit==="walk1"?`<p>Before the visit, walk through your home with the <a href="#homecheck">Home readiness checklist</a> so you know exactly what we will look at.</p>`:""}<p>You can also <a href="/files/BH-Home-Walk-Through-Checklist.pdf" target="_blank" rel="noopener">open or print the Home Walk-Through Checklist</a> and check off each item as you go through your home.</p></div>`;
+ h+=`<div class="card doc"><p>A Benevolent House staff member comes to your home for your ${what}. Offer a few days and times that work for you. Benevolent House confirms one, or offers other times, right here. You will get an email each time something changes.</p>${it.visit==="walk1"?`<p>Before the visit, walk through your home with the <a href="#homecheck">Home readiness checklist</a> so you know exactly what we will look at.</p>`:""}<p>You can also <a href="/files/BH-Home-Walk-Through-Checklist.pdf?v=2" target="_blank" rel="noopener">open or print the Home Walk-Through Checklist</a> and check off each item as you go through your home.</p></div>`;
  if(v&&v.status==="confirmed")h+=`<div class="okbox"><b>Your ${what} is scheduled for ${esc(whenLong(v.confirmed_at))}.</b>${v.note?"<br>"+esc(v.note):""}</div>`;
  else if(v&&v.status==="family")h+=`<div class="notice"><b>You offered these times.</b> Benevolent House will confirm one or offer others.<ul>${(v.options||[]).map(o=>`<li>${esc(whenLong(o))}</li>`).join("")}</ul>${v.note?`<p class="small">Your note: ${esc(v.note)}</p>`:""}</div>`;
  else if(v&&v.status==="staff"&&!ro)h+=`<div class="retbox"><b>Benevolent House offered these times. Please pick one:</b>${v.note?`<p class="small" style="margin:4px 0">${esc(v.note)}</p>`:""}<div class="opts" style="margin:10px 0">${(v.options||[]).map((o,i)=>`<label><input type="radio" name="pick" value="${esc(o)}" ${i?"":"checked"}> ${esc(whenLong(o))}</label>`).join("")}</div><button class="btn" id="pickBtn">Confirm this time</button></div>`;

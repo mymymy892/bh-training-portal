@@ -27,7 +27,7 @@ const FIRST30={tab:"Your First 30 Days",intro:"The first month of a placement is
 
 const VISITS={tab:"Home Walk-Throughs",intro:"Every Benevolent House home is walked through before verification and again throughout the year. Here is what we look for, so nothing is a surprise.",sections:[
  {h:"Home Walk-Through Checklist",feature:true,body:"Read it here on your screen, or print it and check off each item as you walk through your home. It covers both your first walk-through and your final one, and the same things are checked at every visit after that.",items:[
-  {t:"Open or print the Home Walk-Through Checklist",n:"Two pages. Prints on the front and back of one sheet.",u:"/files/BH-Home-Walk-Through-Checklist.pdf"}]},
+  {t:"Open or print the Home Walk-Through Checklist",n:"Two pages. Prints on the front and back of one sheet.",u:"/files/BH-Home-Walk-Through-Checklist.pdf?v=2"}]},
  {h:"The question behind every walk-through",feature:true,body:"We look at every part of a home through one question: <b>could this be a safety hazard for a child?</b> We are not looking for perfection. We are looking for a home that is clean, organized and safe, every day, not only on the day of a visit."},
  {h:"Visits after your home is verified",body:"After verification, your case manager visits each month, and Benevolent House completes a home walk-through every quarter. Two of the quarterly walk-throughs each year are unannounced, so keep your home ready at all times. A home that is kept up every day makes every visit easy."},
  {h:"State inspections: true for every foster home in Texas",feature:true,body:"Texas law requires the state's Child Care Regulation division (part of the Texas Health and Human Services Commission) to inspect a random sample of foster homes from every child-placing agency. This is called <b>sampling</b>, and it applies to every agency in Texas, not only Benevolent House. A state inspector may schedule the visit ahead of time or arrive unannounced. They look at the same health and safety standards we do, may walk through your home, review things like medication logs and your posted emergency plan, and may talk with you and the children. The state also visits when it investigates a report. If an inspector comes, be welcoming, let them in, and call your case manager or our 24-hour line at (214) 774-4871 so we can support you. A home that is kept ready every day has nothing to worry about."},
@@ -39,7 +39,7 @@ const VISITS={tab:"Home Walk-Throughs",intro:"Every Benevolent House home is wal
   "Nothing broken: furniture, drawers, cabinet doors, windows, screens, steps, railings and light fixtures all in good repair.",
   "<b>Blinds</b> in good repair, with no broken, bent or missing slats, and cords out of children's reach.",
   "Clean and free of clutter that could cause a fall or block an exit, with no insects or rodents.",
-  "A bed for each child, and a way out of each bedroom in an emergency.",
+  "A bed for each child, with a mattress protector on each bed a foster child will use, and a way out of each bedroom in an emergency.",
   "<b>If you are open to young children:</b> safety latches on cabinets that hold cleaning supplies or other unsafe items, latches or guards on drawers and doors that could pinch small fingers, covered outlets, and secured cords and fans.",
   "Firearms stored unloaded and locked, with ammunition locked separately."],stepsTitle:"What we look for:"},
  {h:"Outside the home",steps:[
