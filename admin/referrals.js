@@ -9,6 +9,7 @@ const when=t=>new Date(t).toLocaleString("en-US",{weekday:"short",month:"short",
 const ago=t=>{const h=Math.max(0,Math.floor((Date.now()-new Date(t))/36e5));return h<1?"just came in":h<48?`waiting ${h} ${h===1?"hour":"hours"}`:`waiting ${Math.floor(h/24)} days`};
 /* reason on the tracker: what the reply says. {w} is "this child" or "these children" */
 const WHY={"No verified home available that matches the need":"We do not have an open home that can meet {p} needs at this time.",
+ "Family cannot meet the child's needs":"We do not have an available family who can meet {p} needs at this time.",
  "Age or gender match":"We do not have an open home that matches {p} age and gender at this time.",
  "Sibling group size":"We do not have an open home that can take this sibling group together at this time.",
  "Location or school of origin":"We do not have an open home close enough to {p} school and community at this time.",
