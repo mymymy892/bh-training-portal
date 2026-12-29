@@ -483,8 +483,9 @@ function pageName(t){t=String(t||"");if(/admin/.test(t))return "Admin";if(/t3c-s
 /* a training name on the family page opens that person's record at that training */
 window.openTraining=(email,name,code)=>{if(!openPersonBy(email,name))return;const t=[...document.querySelectorAll("[data-tr]")].find(x=>x.dataset.tr===code);if(!t)return;t.scrollIntoView({block:"center"});t.style.background="#FFF6DC";setTimeout(()=>{t.style.background=""},4000)};
 /* open a person's training record from anywhere a name appears: by sign-in email, by the main email of a second email, or by name */
-function openPersonBy(email,name){const e=(email||"").toLowerCase();const a=APPROVED.find(x=>(x.email||"").toLowerCase()===e);const alias=APPROVED.filter(x=>(x.alias_of||"").toLowerCase()===e).map(x=>(x.email||"").toLowerCase());
- let p=PEOPLE.find(x=>(x.email||"").toLowerCase()===e)||PEOPLE.find(x=>alias.includes((x.email||"").toLowerCase()));
+/* Dec 29, 2026: a person who has not signed in has no email, so they are found by name only (a blank email used to match the first person on the list) */
+function openPersonBy(email,name){const e=(email||"").toLowerCase();const a=e?APPROVED.find(x=>(x.email||"").toLowerCase()===e):null;const alias=!e?[]:APPROVED.filter(x=>(x.alias_of||"").toLowerCase()===e).map(x=>(x.email||"").toLowerCase());
+ let p=e?PEOPLE.find(x=>(x.email||"").toLowerCase()===e)||PEOPLE.find(x=>alias.includes((x.email||"").toLowerCase())):null;
  if(!p&&a&&a.alias_of)p=PEOPLE.find(x=>(x.email||"").toLowerCase()===(a.alias_of||"").toLowerCase());
  const n=nm(name||(a&&a.full_name)||"");if(!p&&n)p=PEOPLE.find(x=>nm(x.full_name||"")===n);
  if(p){LOGONLY=null;renderPerson(p.id);window.scrollTo(0,0);return true}toast("No training record yet for "+(name||email));return false}
