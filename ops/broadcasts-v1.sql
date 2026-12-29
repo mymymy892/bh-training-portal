@@ -6,7 +6,7 @@ begin;
 create table if not exists public.broadcasts (
   referral_id bigint primary key references public.referrals(id) on delete cascade,
   due_on date, submit_to text check (submit_to is null or submit_to ~* '^[^@\s]+@[^@\s]+\.[a-z]{2,}$'), worker_name text check (length(worker_name) <= 100),
-  max_studies int check (max_studies between 1 and 10), about text check (length(about) <= 1200), photo_path text, answer_by date,
+  max_studies int check (max_studies between 1 and 10), about text check (length(about) <= 8000), photo_path text, answer_by date,
   closed_at timestamptz, closed_name text, closed_why text, staff_nudged_at timestamptz, saved_at timestamptz not null default now(), saved_name text);
 create table if not exists public.broadcast_families (
   id bigint generated always as identity primary key, referral_id bigint not null references public.referrals(id) on delete cascade, home_label text not null,
@@ -32,7 +32,7 @@ begin
   if not public.rf_can('edit') then raise exception 'Not allowed'; end if;
   if not exists (select 1 from public.referrals where id = p_id and kind ~* 'adopt|legal') then raise exception 'This is not an adoption broadcast.'; end if;
   insert into public.broadcasts as b (referral_id, due_on, submit_to, worker_name, max_studies, about, answer_by, photo_path, saved_name)
-    values (p_id, nullif(p->>'due_on','')::date, nullif(lower(btrim(p->>'submit_to')),''), left(nullif(btrim(p->>'worker_name'),''),100), nullif(p->>'max_studies','')::int, left(nullif(btrim(p->>'about'),''),1200), nullif(p->>'answer_by','')::date, nullif(p->>'photo_path',''), public.rf_name())
+    values (p_id, nullif(p->>'due_on','')::date, nullif(lower(btrim(p->>'submit_to')),''), left(nullif(btrim(p->>'worker_name'),''),100), nullif(p->>'max_studies','')::int, left(nullif(btrim(p->>'about'),''),8000), nullif(p->>'answer_by','')::date, nullif(p->>'photo_path',''), public.rf_name())
     on conflict (referral_id) do update set due_on = excluded.due_on, submit_to = excluded.submit_to, worker_name = excluded.worker_name, max_studies = excluded.max_studies, about = excluded.about, answer_by = excluded.answer_by,
       photo_path = excluded.photo_path, saved_at = now(), saved_name = excluded.saved_name where b.closed_at is null;
   if not found then raise exception 'This broadcast is closed.'; end if;
