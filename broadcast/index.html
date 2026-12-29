@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Benevolent House</title><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<style>body{margin:0;background:#FBF7F2;color:#2B2320;font:17px/1.55 Arial,Helvetica,sans-serif}main{max-width:560px;margin:0 auto;padding:28px 18px 60px}.c{background:#fff;border:1px solid #E3D7C9;border-radius:18px;padding:24px 22px}h1{color:#5E3920;font-size:1.5rem;line-height:1.25;margin:0 0 10px}img{height:52px;display:block;margin:0 0 18px}button{font:inherit;font-weight:700;width:100%;min-height:54px;border-radius:12px;margin-top:12px;cursor:pointer;border:2px solid #226040;background:#226040;color:#fff}button.n{background:#EFE6DA;border-color:#7B4B2A;color:#5E3920}button:disabled{opacity:.55}button:focus-visible{outline:3px solid #C9A227;outline-offset:2px}.k{font-weight:700;font-size:1.1rem;margin:0 0 14px}.m{color:#6B5F58;font-size:.95rem}.ok{background:#E3F3E9;border-radius:12px;padding:12px 14px;margin:0 0 14px}.e{color:#B23A3A;font-weight:700}</style></head>
+<body><main><img src="/bh-logo.png" alt="Benevolent House"><div class="c" id="v" aria-live="polite">Loading…</div><p class="m">Questions? Call Benevolent House at <a href="tel:+12147744871" style="color:#226040">(214) 774-4871</a>.</p></main>
+<script>
+(function(){
+var U="https://vlnkonohruekslfoazzx.supabase.co/functions/v1/broadcast-mail",P=new URLSearchParams(location.search),t=P.get("t")||"",want=P.get("a")||"",v=document.getElementById("v"),esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+history.replaceState(null,"",location.pathname);/* the private link does not stay in the address bar */
+function call(b){return fetch(U,{method:"POST",headers:{"Content-Type":"application/json",apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"");return j})})}
+function bad(m){v.innerHTML='<h1>We could not open this</h1><p>'+esc(m||"Please check your connection and open the link from the email again.")+"</p>"}
+function show(d,just){
+ var kids='<p class="k">'+d.kids.map(esc).join("<br>")+"</p>";
+ if(d.sent){v.innerHTML="<h1>Your home study was sent in</h1>"+kids+"<p>We will email you as soon as we hear back.</p>";return}
+ if(d.done){v.innerHTML="<h1>This one is closed now</h1><p>Thank you. We will keep looking for the right match for your family.</p>";return}
+ if(d.answer&&!show.ch){v.innerHTML="<h1>"+(d.answer==="yes"?"Thank you. We have your yes.":"Thank you for letting us know.")+"</h1>"+kids+'<div class="ok">'+(d.answer==="yes"?"Ms. Haddie will send in your home study. You will get an email when it is done.":"You do not need to do anything else.")+'</div><button class="n" id="c">Change our answer</button>';document.getElementById("c").onclick=function(){show.ch=1;want="";show(d)};return}
+ var one=want==="yes"||want==="no",Y='<button id="y">Yes, we are interested</button>',N='<button class="n" id="n">Not this time</button>';
+ v.innerHTML="<h1>"+(one?"Press once to send your answer":"Would you like us to send in your home study?")+"</h1>"+kids+(want==="no"?N+Y:Y+N)+'<p class="e" id="e" role="alert"></p><p class="m">Saying yes does not commit you to anything.'+(d.by?" Please answer by "+esc(d.by)+".":"")+"</p>";
+ ["y","n"].forEach(function(i){document.getElementById(i).onclick=function(){var B=v.querySelectorAll("button");B.forEach(function(b){b.disabled=true});call({action:"reply",t:t,answer:i==="y"?"yes":"no"}).then(function(j){show.ch=0;show(j,1)},function(x){B.forEach(function(b){b.disabled=false});document.getElementById("e").textContent=x.message||"It did not go through. Please try again."})}})}
+if(!t)bad("Please open the link from the email again.");else call({action:"view",t:t}).then(function(d){show(d)},function(x){bad(x.message)});
+})();
+</script></body></html>

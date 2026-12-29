@@ -46,7 +46,7 @@ function rfParse(m: any): any {
  const raw=String(m.subject||"").replace(/\s+/g," ").trim(),fw=/^(?:external ?: ?)?(?:fwd?|fw) ?:/i.test(raw),subj=raw.replace(/^(?:(?:external|fwd?|fw) ?: ?)+/i,"").trim(),em=String(m.from_email||"").toLowerCase();
  let body=String(m.text||"").replace(/\r/g,"").replace(/[ \u00a0\u200b]+/g," ").replace(/\n\s*\n+/g,"\n").trim();
  const cut=body.search(/\n(?:From|Sent): .+\n/);const top=(cut>120?body.slice(0,cut):body).slice(0,6000);
- const SRC=[[/txfcn\.org$/,"SSCC: TFCN"],[/oc-?ok\.org$/,"SSCC: OCOK"],[/2ingage\.org$/,"SSCC: 2INgage"],[/wearettg\.org|texanstogether/,"SSCC: Texans Together"],[/st-?francis|sfmin/,"SSCC: Saint Francis"],[/empower/,"SSCC: EMPOWER"],[/belong|sjrc|thecwctx/,"SSCC: Belong"],[/4kids4families|arrow\.org/,"SSCC: 4Kids4Families"],[/dfps\.texas\.gov$/,"DFPS"]];
+ const SRC=[[/txfcn\.org$/,"SSCC: TFCN"],[/oc-?ok\.org$/,"SSCC: OCOK"],[/2ingage\.org$/,"SSCC: 2INgage"],[/wearettg\.org|texanstogether/,"SSCC: Texans Together"],[/st-?francis|saintfrancis|sfmin/,"SSCC: Saint Francis"],[/empower/,"SSCC: EMPOWER"],[/belong|sjrc|thecwctx/,"SSCC: Belong"],[/4kids4families|arrow\.org/,"SSCC: 4Kids4Families"],[/dfps\.texas\.gov$/,"DFPS"]];
  const source=(SRC.find(([r])=>r.test(em))||[0,""])[1];
  const G=s=>/\b(fe?male|f|girls?|sisters?)\b/i.test(s)&&/\b(female|f|girls?|sisters?)\b/i.test(s)?"Female":/\b(male|m|boys?|brothers?)\b/i.test(s)?"Male":"";
  const W={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17};
@@ -188,6 +188,7 @@ async function take(sb: any, key: string, rk: string, id: string) {
   const nm = from.split("@")[0], name = /\./.test(nm) ? nm.split(".").map((w: string) => w[0]?.toUpperCase() + w.slice(1)).join(" ") : null;
   const { data: ins, error } = await sb.from("referrals").insert({ copy_id: id, message_id: mid || null, received_at: new Date(at && at < Date.now() + 6e5 ? at : Date.now()).toISOString(), source: x.source || null, from_name: name, from_email: from, subject, body: x.is ? body : null, kind: x.kind || null, county: x.county || null, level: x.level || null, children: x.is ? x.children : [], clear: x.sure, status: x.is ? "new" : "skipped", fits: x.is ? M.fit : [] }).select("*").maybeSingle();
   if (error) { if (error.code === "23505") { const o = await same(); return o ? joined(o) : "already here"; } throw error; } if (!x.is) return "not a referral";
+  if (adopt(x)) return "a broadcast, waiting for staff"; /* adoption broadcasts have their own tab: no placement alert and never an instant reply */
   if (M.fit.length) { await sb.from("referrals").update({ alerted_at: new Date().toISOString() }).eq("id", ins.id); await alertBoth(sb, key, ins, M.fit, false); return "possible match"; }
   const { data: set } = await sb.from("referral_settings").select("auto_on").eq("id", 1).single();
   if (set?.auto_on && x.sure && !M.near.length && L.length && L.every((h) => !old(h.o))) { const reason = why(x.children, L, x), reply = letter(x.children, reason), { data: c } = await sb.from("referrals").update({ status: "sending" }).eq("id", ins.id).eq("status", "new").select("id");
