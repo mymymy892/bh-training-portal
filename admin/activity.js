@@ -181,4 +181,8 @@ function renderActivity(){const D=ACTDATA;const role=id=>{const p=actPerson(id);
  $("#actSearch").oninput=e=>{actSearch=e.target.value;clearTimeout(window._asT);window._asT=setTimeout(()=>{if(!$("#actSearch"))return;const pos=e.target.selectionStart;renderActivity();const i=$("#actSearch");i.focus();try{i.setSelectionRange(pos,pos)}catch(x){}},350)};
  $("#actGo")&&($("#actGo").onclick=()=>{actFrom=($("#actFrom")||{}).value||"";actTo=($("#actTo")||{}).value||"";if(!actFrom){toast("Choose a start date");return}showActivity()})}
 window.showActivity=showActivity;
+/* for Haddie's Day on leadership's Today page: today's sign-ins and what was changed, in the same words as the Activity page */
+window.dayActivity=async mail=>{const c=BHC.client(),f=new Date();f.setHours(0,0,0,0);const a={p_from:f.toISOString(),p_to:new Date(Date.now()+60000).toISOString()};const[m,e]=await Promise.all([c.rpc("staff_activity",Object.assign({p_actor:null},a)),c.rpc("activity_extra",a)]);if(m.error)throw m.error;
+ const D=m.data||{},p=(D.people||[]).find(x=>String(x.email).toLowerCase()===mail);if(!p)return{sessions:[],done:[]};const was=[ACTDATA,X];ACTDATA=Object.assign({changes:[],events:[],sessions:[],people:[]},D);X=e.error?{}:(e.data||{});
+ try{return{sessions:(D.sessions||[]).filter(s=>s.user_id===p.id).sort((a,b)=>a.started_at<b.started_at?1:-1),done:groupChanges((D.changes||[]).filter(x=>x.actor===p.id&&x.tbl!=="attention_notes")).map(g=>({at:g.at,html:actSentence(g)}))}}finally{if(CURPAGE!=="activity"){}[ACTDATA,X]=was}};
 })();

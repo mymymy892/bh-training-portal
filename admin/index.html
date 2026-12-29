@@ -302,23 +302,24 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.class
 <script src="runs.js?v=20261224p" defer></script>
 <script src="visits.js?v=20261228a" defer></script>
 <script src="cpr.js?v=20261228h" defer></script>
-<script src="todo.js?v=20261229z" defer></script>
-<script src="broadcasts.js?v=20261229b" defer></script><script src="referrals.js?v=20261229h" defer></script>
+<script src="todo.js?v=20261229y2" defer></script>
+<script src="day.js?v=20261229a" defer></script>
+<script src="broadcasts.js?v=20261229b" defer></script><script src="referrals.js?v=20261229y" defer></script>
 <script src="tasks.js?v=20261229a" defer></script>
-<script src="attn.js?v=20261228a" defer></script>
+<script src="attn.js?v=20261229y" defer></script>
 <script src="search.js?v=20261223b" defer></script>
 <script src="files.js?v=20261229z" defer></script>
 <script src="childrecs.js?v=20261226c" defer></script>
 <script src="finished.js?v=20261225a" defer></script>
 <script src="glance.js?v=20261221s3" defer></script>
-<script src="activity.js?v=20261228a" defer></script>
+<script src="activity.js?v=20261229y" defer></script>
 <script src="../onboard/ob-items.js?v=20261221" defer></script>
 <script src="onboarding.js?v=20261223b" defer></script>
 <script src="../apply/ap-items.js?v=20261229b" defer></script>
 <script src="../apply/sigs.js?v=1" defer></script>
 <script src="../apply/ap-q.js" defer></script>
 <script src="notes.js?v=20261226b" defer></script>
-<script src="apfind.js?v=20261226b" defer></script><script src="applicants.js?v=20261229p" defer></script>
+<script src="apfind.js?v=20261226b" defer></script><script src="applicants.js?v=20261229y" defer></script>
 <script src="childcare.js?v=20261228a" defer></script>
 <script src="checkin.js?v=20261224a" defer></script>
 <script src="adoptions.js?v=20261226c" defer></script>
@@ -850,7 +851,7 @@ function renderToday(){DN.at("today",null,"Today");const H=homesList();const by=
  <div id="glance"></div>
  <div id="finished"></div>
  <div class="card" id="attnCard"><div class="attn-h"><h2 style="margin:0">Needs attention</h2><div class="attn-c">${tr?stat(over.length,over.length===1?"person past due on a training":"people past due on a training","over"):""}${stat(six.length,six.length===1?"home inactive 6 months or more":"homes inactive 6 months or more","Inactive")}</div></div>${items.length?`<ul class="attn">${items.map((i,n)=>[i,n]).sort((a,b)=>(b[0].c==="r")-(a[0].c==="r")||a[1]-b[1]).map(([i])=>`<li${i.c==="r"?' data-red="1"':""}><span class="dot ${i.c}" aria-hidden="true"></span><div>${attnTag(i.k)}${i.h}</div></li>`).join("")}</ul>`:""}<p class="small" id="attnLoad" role="status" style="margin:10px 0 0;color:var(--muted)">Still checking the rest of the list…</p></div><div id="withCard"></div>`;
- $("#view").innerHTML=h;wireNav();if(window.HOL)HOL.show(BHC.client(),"offLine","../handbook/");if(window.renderFinished)window.renderFinished();if(window.renderGlance)window.renderGlance();
+ $("#view").innerHTML=h;wireNav();if(window.HOL)HOL.show(BHC.client(),"offLine","../handbook/");if(window.renderFinished)window.renderFinished();if(window.renderGlance)window.renderGlance();if(window.renderDay)window.renderDay();
  if(area("requests"))BHC.client().from("time_away").select("id,home_label,start_at,kind,status,created_at").eq("status","pending").order("start_at").then(({data})=>{const L=data||[];if(!L.length)return;const now=Date.now();
   const soon=L.filter(x=>{const d=(new Date(x.start_at)-now)/864e5;return d>=0&&d<=3}).length,late=L.filter(x=>new Date(x.start_at)<now&&x.kind!=="emergency").length;
   const card=document.querySelector("#attnCard ul.attn")||(()=>{const c=document.getElementById("attnCard");if(!c)return null;const m=c.querySelector("p.muted");if(m)m.remove();const u=document.createElement("ul");u.className="attn";c.appendChild(u);return u})();if(!card)return;
