@@ -166,7 +166,7 @@ window.apHsOpen=()=>OPEN;
 window.apHsIds=()=>LIST.filter(a=>OPENST.includes(a.stage)).map(a=>a.id);
 window.apHsCtx=id=>{const a=LIST.find(x=>x.id===id);if(!a)return null;const A=ctxOf(a),rows=ITEMS[id]||{},k2=ckOf(a,2),st=k=>(rows[k]||{}).status==="approved";
  const ok=k=>{const it=AP.ITEMS.find(i=>i.key===k);if(!it||(it.when&&!it.when(A))||(it.noGate&&!gateYes(A,"ServiceGate")&&!AP.kinOnly(A))||isNA(a,A,k))return true;return it.kind==="invites"?invSt(a,it,A)==="approved"||k==="references"&&st("lead_refs"):st(k)};
- return{a,A,rows,ok,inv:INVS[id]||[],type:typeOfFam(a,A),pre:preSvc(a),catalog:window.CATALOG||[],trained:st("lead_training"),live:OPENST.includes(a.stage),ckAt:k2&&k2.done_at,ck:!!(k2&&k2.done_at&&(!k2.concern||k2.answer_at))}};
+ return{a,A,rows,ok,na:k=>{const it=AP.ITEMS.find(i=>i.key===k);return!it||!!(it.when&&!it.when(A))||!!(it.noGate&&!gateYes(A,"ServiceGate")&&!AP.kinOnly(A))||isNA(a,A,k)},binti:/^binti$/i.test(String(a.source||"").trim()),inv:INVS[id]||[],type:typeOfFam(a,A),pre:preSvc(a),catalog:window.CATALOG||[],trained:st("lead_training"),live:OPENST.includes(a.stage),ckAt:k2&&k2.done_at,ck:!!(k2&&k2.done_at&&(!k2.concern||k2.answer_at))}};
 window.applicantsAt=id=>{OPEN=id;return window.renderApplicants()};
 /* Dec 24, 2026 (Ms. Orr, with three reviewers): one list in priority order in place of the six columns.
    Percent counts every step to verification: the family's forms and documents AND Benevolent House's own steps. Only approved items count. */

@@ -226,7 +226,7 @@ function haCard(x,files,strip){const b=$("#famHA");if(!b)return;const P=pickHA(f
  b.innerHTML=css+`<div class="card ff" style="border-left:5px solid var(--green)"><h2>Home assessment and addendums</h2>
  <p style="margin:0 0 6px">${P.cur?`${go(P.cur,'class="btn sm" style="text-decoration:none"',"Open the current home assessment")}${wd(P.cur)} <span class="small muted">${P.all?"Includes the addendums it was saved with. ":""}Last changed ${esc(dShort(P.cur.on))}</span>`:"No final home assessment is filed yet."}</p>
  ${P.add.length?`<ul class="ff-list">${P.add.slice(0,3).map(line).join("")}</ul>${P.add.length>3?`<details><summary class="small">${P.add.length-3} earlier ${P.add.length===4?"addendum":"addendums"}</summary><ul class="ff-list">${P.add.slice(3).map(line).join("")}</ul></details>`:""}`:""}
- ${P.guide?`<p class="small" style="margin:8px 0 0">${go(P.guide,"","Screening guide")}</p>`:""}</div>`}
+ ${P.guide?`<p class="small" style="margin:8px 0 0">${go(P.guide,"","Screening guide")}</p>`:""}${window.hsHomeBtn?window.hsHomeBtn(x.home):""}</div>`}
 /* ---------- Family File, shown on each family's page ---------- */
 window.familyFile=async function(x,box){if(!box||!area("families"))return;box.innerHTML=css+`<div class="card ff"><h2>Family File</h2><p class="muted">Loading…</p></div>`;
  try{await loadBase()}catch(e){box.innerHTML=`<div class="card ff"><h2 style="margin-top:0">Family File</h2><p class="small" style="color:var(--red)">Could not load (${esc(e.message||e)}).</p></div>`;return}

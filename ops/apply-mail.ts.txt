@@ -855,28 +855,28 @@ Deno.serve(async (req) => {
     return res.ok ? json({ sent: true }) : json({ error: "The email could not be sent." }, 502);
   }
 
-  // mode "home_study" (Dec 30, 2026, Ms. Orr): a home study is ready to write, was sent back, or is finished (ops/home-study-ready-v1.sql). Each one is sent once.
+  // mode "home_study" (Dec 30, 2026, Ms. Orr): a home study or a reverification is ready to write, was sent back, or is finished (ops/home-studies-v1.sql). Each one is sent once.
   if (mode === "home_study") {
     const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const me = createClient(url, anon, { global: { headers: { Authorization: "Bearer " + tok } }, auth: { persistSession: false } });
-    const { data: ok } = await me.rpc("can_area", { p_level: "edit", p_areas: ["applicants"] });
+    const { data: ok } = await me.rpc("can_area", { p_level: "edit", p_areas: ["applicants", "families"] });
     if (ok !== true) return json({ error: "Not allowed." }, 403);
     const ev = String(b.event || ""), id = String(b.id || "");
-    const { data: h } = await sb.from("applicant_hs").select("*").eq("applicant_id", id).maybeSingle();
-    const { data: a } = await sb.from("applicants").select("id,home_label").eq("id", id).maybeSingle();
+    const { data: h } = await sb.from("home_studies").select("*").eq("id", id).maybeSingle();
+    const a = h ? { id: h.id, home_label: h.home } : null, re = !!h && h.kind === "reverify", what = re ? "reverification" : "home study";
     const want: Record<string, string> = { sent: "sent", returned: "returned", done: "done" };
     if (!h || !a || !want[ev] || h.status !== want[ev]) return json({ error: "Nothing to send." }, 400);
     const tag = ev + ":" + h[ev + "_at"]; if ((h.mailed || []).includes(tag)) return json({ sent: false });
     const P = (t: string) => `<p style="margin:0 0 16px 0">${t}</p>`, hi = chicagoHour() < 12 ? "Good morning" : "Good afternoon";
-    const n = (h.missing || []).length, open = BOARD + "&family=" + a.id;
-    let to = CMS, cc = [CEO], subject = "", body = "", label = "Open the family's page";
-    if (ev === "sent") { to = CEO; cc = []; subject = STAR + `Home study ready to write: ${a.home_label}`; label = "Read it"; body = P(`${hi}, Ms. Orr,`) + P(`${esc(h.sent_name || "Haddie")} sent the home study information for <b>${esc(a.home_label)}</b>. It is needed by <b>${esc(longDate(h.need_by))}</b>.`) + P(n ? `${n === 1 ? "1 item is" : n + " items are"} still open. The reason and the expected date are with each one.` : "Everything is in."); }
-    else if (ev === "returned") { subject = STAR_H + `Home study information needed: ${a.home_label}`; body = P(`${hi}, Haddie,`) + P(`Before the home study for <b>${esc(a.home_label)}</b> can be written, Ms. Orr needs:`) + `<blockquote style="margin:0 0 16px 0;padding:10px 14px;border-left:4px solid #C9A227;background:#FBF7F2;white-space:pre-wrap">${esc(h.returned_note)}</blockquote>` + P("Your answers are saved. Update them on the family's page and send it again."); }
-    else { subject = STAR_H + `Home assessment finished: ${a.home_label}`; body = P(`${hi}, Haddie,`) + P(`The home assessment for <b>${esc(a.home_label)}</b> is finished and on the family's page. Next are the final walk-through and the agreements.`); }
+    const n = (h.missing || []).filter((m: any) => m.st === "open").length, open = "https://portal.benevolenthouse.org/admin/?homestudy=" + h.id;
+    let to = CMS, cc = [CEO], subject = "", body = "", label = "Open it in the portal";
+    if (ev === "sent") { to = CEO; cc = []; subject = STAR + `${re ? "Reverification" : "Home study"} ready to write: ${a.home_label}`; label = "Read it"; body = P(`${hi}, Ms. Orr,`) + P(`${esc(h.sent_name || "Haddie")} sent the ${what} information for <b>${esc(a.home_label)}</b>. It is needed by <b>${esc(longDate(h.need_by))}</b>.`) + P(n ? `${n === 1 ? "1 item is" : n + " items are"} still open. The reason and the expected date are with each one.` : "Nothing is marked as still open."); }
+    else if (ev === "returned") { subject = STAR_H + `${re ? "Reverification" : "Home study"} information needed: ${a.home_label}`; body = P(`${hi}, Haddie,`) + P(`Before the ${what} for <b>${esc(a.home_label)}</b> can be written, Ms. Orr needs:`) + `<blockquote style="margin:0 0 16px 0;padding:10px 14px;border-left:4px solid #C9A227;background:#FBF7F2;white-space:pre-wrap">${esc(h.returned_note)}</blockquote>` + P("Your answers are saved. Update them in the portal and send it again."); }
+    else { subject = STAR_H + `${re ? "Reverification" : "Home assessment"} finished: ${a.home_label}`; body = P(`${hi}, Haddie,`) + P(`The ${re ? "reverification" : "home assessment"} for <b>${esc(a.home_label)}</b> is finished. ${re ? "You can open it in the portal to read or print it for the file." : "It is on the family's page. Next are the final walk-through and the agreements."}`); }
     const html = frame("Home study", body + btn(open, label) + `<p style="margin:0">Thank you,<br>Benevolent House</p>`);
-    const res = await sendMail(sb, key, { from: FROM, to: [to], cc, bcc: [ARCHIVE], reply_to: ev === "sent" ? [CMS] : [CEO], subject, html, text: body.replace(/<\/(p|blockquote)>/g, "\n").replace(/<[^>]+>/g, "") + "\n" + open + "\n\nThank you,\nBenevolent House" }, "home-study", "applicant:" + a.id);
+    const res = await sendMail(sb, key, { from: FROM, to: [to], cc, bcc: [ARCHIVE], reply_to: ev === "sent" ? [CMS] : [CEO], subject, html, text: body.replace(/<\/(p|blockquote)>/g, "\n").replace(/<[^>]+>/g, "") + "\n" + open + "\n\nThank you,\nBenevolent House" }, "home-study", "homestudy:" + h.id);
     if (!res.ok) return json({ error: "The email could not be sent." }, 502);
-    await sb.from("applicant_hs").update({ mailed: [...(h.mailed || []), tag] }).eq("applicant_id", id);
+    await sb.from("home_studies").update({ mailed: [...(h.mailed || []), tag] }).eq("id", id);
     return json({ sent: true });
   }
 
