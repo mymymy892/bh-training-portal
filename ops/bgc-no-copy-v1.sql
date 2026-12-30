@@ -4,6 +4,7 @@ begin;
 alter table public.applicant_items add column if not exists bgc_nocopy jsonb;
 alter table public.applicant_invites add column if not exists bgc_nocopy jsonb;
 alter table public.home_people add column if not exists bgc_nocopy jsonb;
+grant select (bgc_nocopy) on public.home_people to authenticated;
 
 create or replace function public.bgc_no_copy(p_kind text, p_id uuid, p_item text, p_on date, p_why text) returns void language plpgsql security definer set search_path = public as $$
 declare w text := btrim(coalesce(p_why,'')); t date := (now() at time zone 'America/Chicago')::date; who text := public.ap_reviewer_name(auth.uid()); j jsonb; ap uuid; hm uuid; n int;
