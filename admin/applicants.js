@@ -46,7 +46,7 @@ async function load(){const[a,i,l,v,vs,ex,na,pl,ag,rq,dc,ck,ct]=await Promise.al
  if(v.error)throw v.error;INVS={};(v.data||[]).forEach(r=>(INVS[r.applicant_id]=INVS[r.applicant_id]||[]).push(r));
  try{const s=await BHC.session(),me=s&&s.user&&s.user.id;if(me){const k=await c().from("access_log").select("target").eq("actor",me).eq("action","alert_ack").like("target","newap:%").limit(500);NEWSEEN=new Set((k.data||[]).map(x=>x.target))}}catch(e){}
  {const k=await c().from("staff_notes").select(CALLCOLS).eq("scope","applicant").eq("topic","call").order("id",{ascending:false}).limit(1000);if(k.error)throw k.error;CALLS={};(k.data||[]).forEach(n=>(CALLS[n.ref]=CALLS[n.ref]||[]).push(n))}
- if(a.error)throw a.error;if(i.error)throw i.error;LIST=a.data||[];ITEMS={};(i.data||[]).forEach(r=>{(ITEMS[r.applicant_id]=ITEMS[r.applicant_id]||{})[r.item]=r});LOGS=l.data||[];count()}
+ if(a.error)throw a.error;if(i.error)throw i.error;LIST=a.data||[];ITEMS={};(i.data||[]).forEach(r=>{(ITEMS[r.applicant_id]=ITEMS[r.applicant_id]||{})[r.item]=r});LOGS=l.data||[];if(window.hsLoad)await window.hsLoad();count()}
 function count(){window.AP_COUNT=LIST.filter(x=>OPENST.includes(x.stage)).reduce((n,x)=>n+stats(x).rev+(stalled(x)?1:0),0)}
 /* Dec 23, 2026 (Ms. Orr): what needs staff, for Needs attention on Today (admin/todo.js) */
 window.apNeeds=link=>{const out=[],T=k=>(AP.ITEMS.find(i=>i.key===k)||{}).title||k,when=t=>{const o=x=>new Date(t).toLocaleString("en-US",Object.assign({timeZone:"America/Chicago"},x)),n=+o({day:"numeric"});return `${o({weekday:"long"})}, ${o({month:"long"})} ${n}${n%100>10&&n%100<14?"th":["th","st","nd","rd"][n%10]||"th"} at ${o({hour:"numeric",minute:"2-digit"})}`};
@@ -161,6 +161,12 @@ function tileList(){if(!TILE)return"";const open=LIST.filter(a=>OPENST.includes(
  else if(TILE==="ver"){title="Verified here";empty="No family has been verified through this page yet.";rows=LIST.filter(a=>a.stage==="verified").map(a=>[a,`Verified ${fmt(a.stage_since)}`])}
  return `<div class="card" style="margin:-4px 0 16px"><h3 style="margin-top:0">${title}</h3>${rows.length?`<div class="tscroll"><table class="hometable"><tbody>${rows.map(([a,t])=>`<tr><td style="width:32%"><a href="#" data-ap="${a.id}"><b>${esc(a.home_label)}</b></a></td><td>${t}</td></tr>`).join("")}</tbody></table></div><p class="small muted" style="margin:6px 0 0">Select a family to open it.</p>`:`<p class="small muted" style="margin:0">${empty}</p>`}</div>`}
 /* ---------- the board ---------- */
+/* Dec 30, 2026 (Ms. Orr): what homestudy.js needs to know about a family */
+window.apHsOpen=()=>OPEN;
+window.apHsIds=()=>LIST.filter(a=>OPENST.includes(a.stage)).map(a=>a.id);
+window.apHsCtx=id=>{const a=LIST.find(x=>x.id===id);if(!a)return null;const A=ctxOf(a),rows=ITEMS[id]||{},k2=ckOf(a,2),st=k=>(rows[k]||{}).status==="approved";
+ const ok=k=>{const it=AP.ITEMS.find(i=>i.key===k);if(!it||(it.when&&!it.when(A))||(it.noGate&&!gateYes(A,"ServiceGate")&&!AP.kinOnly(A))||isNA(a,A,k))return true;return it.kind==="invites"?invSt(a,it,A)==="approved"||k==="references"&&st("lead_refs"):st(k)};
+ return{a,A,rows,ok,inv:INVS[id]||[],type:typeOfFam(a,A),pre:preSvc(a),catalog:window.CATALOG||[],trained:st("lead_training"),live:OPENST.includes(a.stage),ckAt:k2&&k2.done_at,ck:!!(k2&&k2.done_at&&(!k2.concern||k2.answer_at))}};
 window.applicantsAt=id=>{OPEN=id;return window.renderApplicants()};
 /* Dec 24, 2026 (Ms. Orr, with three reviewers): one list in priority order in place of the six columns.
    Percent counts every step to verification: the family's forms and documents AND Benevolent House's own steps. Only approved items count. */
@@ -381,7 +387,7 @@ function drawOne(id){OPEN=id;const a=LIST.find(x=>x.id===id);if(!a){drawBoard();
  if(nextS){const cur=AP.ITEMS.filter(i=>i.stage===a.stage&&(!i.noGate||gateYes(A,"ServiceGate")||AP.kinOnly(A))&&(!i.when||i.when(A))&&!isNA(a,A,i.key));const open=cur.filter(i=>(i.kind==="visit"?((VISITS[id]||{})[i.visit]||{}).status!=="confirmed":i.kind==="invites"?invSt(a,i,A)!=="approved":!rows[i.key]||rows[i.key].status!=="approved"));
   if(!open.length)h+=(cur.length?`<div class="card" style="background:#E3F3E9;border-color:#BFDCC9"><b>Everything in ${esc(AP.stageName(a.stage))} is approved.</b> This family is ready to move to ${esc(AP.stageName(nextS))}.</div>`:"")}
  /* Dec 26, 2026 (Ms. Orr): what still needs work first, then every item by subject, with finished items on one line each */
- h+=ckCard(a);
+ h+=ckCard(a);if(window.hsCard)h+=window.hsCard(id);
  h+=`<div class="card" id="apCallCard"><b>Calls with the family</b> <span class="small muted">Staff only</span>${planned(a)?`<div style="margin-top:6px"><b>Next planned call:</b> ${fmt(planned(a)+"T12:00:00")}</div>`:""}${(CALLS[id]||[]).slice().sort((x,y)=>new Date(y.added_at)-new Date(x.added_at)).map(n=>callLine(id,n)).join("")||'<div class="small muted" style="margin-top:4px">No calls recorded yet.</div>'}${area("applicants","edit")&&OPENST.includes(a.stage)?`<div style="margin-top:8px"><button type="button" class="btn ghost sm" data-call="${id}">Record a call</button></div>`:""}</div>`;
  h+=workCard(a,PG,rows);
  h+=finishCard(a);h+=bintiCard(a);
@@ -804,7 +810,7 @@ function leadForm(a,key){const it=AP.ITEMS.find(i=>i.key===key);const r=(ITEMS[a
   let vnote;if(key==="lead_verify"&&done&&a.stage!=="verified"){vnote=await readyToVerify(a,"lf_err");if(vnote===false)return}
   const paths=[];try{for(const [k,,t] of it.fields){if(t!=="file")continue;for(const f of $("#lf_"+k).files){if(f.size>15*1024*1024)throw new Error(f.name+" is larger than 15 MB");const ext=(f.name.split(".").pop()||"pdf").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5);const p=`staff/${a.id}/${key}-${Date.now()}-${paths.length+1}.${ext}`;const{error}=await c().storage.from("applicants").upload(p,f,{contentType:f.type||"application/octet-stream"});if(error)throw error;paths.push(p)}}
    if(key==="lead_training"&&done){$("#lf_err").style.color="var(--muted)";$("#lf_err").textContent="Adding the training certificates…";try{paths.push(...await window.apTrainingCerts(a))}catch(x){toast("Saved, but the certificates could not be added: "+(x.message||x))}$("#lf_err").textContent="";$("#lf_err").style.color=""}
-   const{error}=await c().rpc("ap_lead_record",{p_id:a.id,p_item:key,p_data:out,p_files:paths,p_done:done});if(error)throw error;BHC.log("applicant_step",a.home_label+": "+key);toast("Saved");
+   const{error}=await c().rpc("ap_lead_record",{p_id:a.id,p_item:key,p_data:out,p_files:paths,p_done:done});if(error)throw error;BHC.log("applicant_step",a.home_label+": "+key);toast("Saved");if(key==="lead_homestudy"&&done&&window.hsDone)await window.hsDone(a.id);
    if(vnote!==undefined){const v=await c().rpc("ap_set_stage",{p_id:a.id,p_stage:"verified",p_note:vnote||"Verified "+(out.date||"")});if(v.error)throw v.error;BHC.log("applicant_stage",a.home_label+": verified");if(typeof loadApproved==="function")await loadApproved()}
    await window.renderApplicants(a.id)}catch(x){$("#lf_err").textContent=x.message||String(x)}};
  $("#lf_done").onclick=()=>save(true);$("#lf_prog").onclick=()=>save(false)}
