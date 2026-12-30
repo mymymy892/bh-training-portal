@@ -46,11 +46,11 @@ function preHome(x){const o={vf:"0",vt:"17",healthBy:"Benevolent House"},a=OPN[x
  if(a){if(a.beds)o.fcap=String(a.beds);o.pf=String(a.age_min);o.pt=String(a.age_max)}return o}
 /* the household as the family entered it: read only here, and kept with what was sent */
 function house(x){if(x.home){const f=(typeof FP!=="undefined"&&FP[x.home])||{};return[["Caregivers",x.A.names.join(" and ")],["Address",[f.street,f.city,[f.state,f.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ")||"Not in the portal yet"],["Status",x.H.standing+(x.H.since?", since "+D(x.H.since):"")],["First verified",x.H.initial?D(x.H.initial):"Not in the portal yet"],["Children placed",x.kids==null?"Not loaded":x.kids.join(", ")||"None"]]}
- if(x.thin)return[["Caregivers",x.A.names.join(" and ")],["From the portal","This family applied in Binti, so please fill in the household details below."]];
+ if(x.thin)return[["Caregivers",x.A.names.join(" and ")],["Address",[x.A.M.hhStreet,x.A.M.hhCity,x.A.M.hhZip].filter(Boolean).join(", ")||"Not entered yet"],["From the portal","This family applied in Binti, so please fill in the household details below."]];
  const M=x.A.M,o=[],add=(t,v)=>o.push([t,v||"Not answered yet"]),ag=d=>{if(!d)return"";const b=new Date(d+"T12:00:00"),n=new Date();let y=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))y--;return y};
  const who=r=>`${r.name}, ${r.relation==="Other"&&r.other?r.other:r.relation||""}${r.dob?`, born ${D(r.dob)} (${ag(r.dob)})`:""}`,ok=k=>({approved:"on file",submitted:"waiting for review"})[(x.rows[k]||{}).status]||"not on file";
  x.A.names.forEach((n,i)=>{const p="cg"+(i+1);add(n,[M[p+"EmployedGate"]==="No"?"Not employed":list(M[p+"Jobs"]).map(j=>[j.position,j.employer].filter(Boolean).join(" with ")).join("; "),M[p+"Education"]].filter(Boolean).join(". "))});
- add("Relationship",[M.hhMarital,M.hhMarriageDate?"since "+D(M.hhMarriageDate):""].filter(Boolean).join(" "));
+ add("Address",[M.hhStreet,M.hhCity,M.hhZip].filter(Boolean).join(", "));add("Relationship",[M.hhMarital,M.hhMarriageDate?"since "+D(M.hhMarriageDate):""].filter(Boolean).join(" "));
  add("Others in the home",M.hhOthersGate==="No"?"None":list(M.hhMembers).map(who).join("\n"));
  add("Adult children outside the home",M.hhAdultKidsGate==="No"?"None":list(M.hhAdultKids).map(r=>who(r)+(r.city?", "+r.city:"")).join("\n"));
  if(/^Kinship|^Fictive/.test(x.type))add("Kinship children",M.hhKinWho);
@@ -65,7 +65,7 @@ const inPortal=x=>x.home?[]:NEED.filter(([k])=>x.ok(k)&&!x.na(k)).map(([,t])=>t)
 const STANDS={binti:"Done, in Binti",jotform:"Done, in Jotform",paper:"Done, on paper in the agency file",portal:"Done, in the portal",here:"Done, uploaded here",open:"Still open",na:"Not applicable"};
 const standsFor=(k,x)=>Object.entries(STANDS).filter(([s])=>(s!=="portal"||x.home)&&(k!=="check2"||["binti","open"].includes(s))&&(s!=="binti"||x.home||x.binti||k==="check2")).map(([s,t])=>[s,k==="check2"&&s==="binti"?"Done, we already talked":t]);
 const ready=x=>ON&&x.live&&x.ck&&!HS[x.ref]&&x.ok("lead_walk1")&&x.ok("lead_training")&&!x.ok("lead_homestudy")&&(x.rows.lead_homestudy||{}).status!=="submitted";
-const ctx=ref=>{const v=ref.slice(2);if(!isH(ref)){const x=window.apHsCtx(v);if(!x)return null;x.ref=ref;x.name=x.a.home_label;x.thin=!x.A.M.hhStreet&&!x.A.M.hhOthersGate;x.can=area("applicants","edit")&&x.live;return x}
+const ctx=ref=>{const v=ref.slice(2);if(!isH(ref)){const x=window.apHsCtx(v);if(!x)return null;x.ref=ref;x.name=x.a.home_label;x.thin=!x.A.M.hhMarital&&!x.A.M.hhOthersGate;x.can=area("applicants","edit")&&x.live;return x}
  const H=homesList().find(h=>h.home===v);if(!H)return null;const P=H.people.map(p=>p.full_name||p.email);return{ref,home:v,name:v,H,A:{names:P.length?P:[v],M:{}},type:"",thin:true,live:true,ck:true,can:area("families","edit"),kids:KIDS[v]||null}};let KIDS={};
 /* what a home's form needs that is not already on the page */
 const loadHome=async h=>{const[o,p]=await Promise.all([c().from("home_openings").select("home_label,beds,age_min,age_max").eq("home_label",h),c().from("placements").select("home_label,child_name,discharge_date").eq("home_label",h)]);OPN[h]=((o&&o.data)||[])[0]||null;KIDS[h]=p&&!p.error?(p.data||[]).filter(k=>!k.discharge_date).map(k=>k.child_name):null};

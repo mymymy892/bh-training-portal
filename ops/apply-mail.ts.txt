@@ -500,7 +500,7 @@ Deno.serve(async (req) => {
     const bad = extra.filter((x) => !okAddr(x)); if (bad.length) return json({ error: "Please check this address: " + bad.join(", ") }, 400);
     if (extra.length > 15) return json({ error: "Please copy 15 people or fewer." }, 400);
     const { data: who } = await sb.from("approved_people").select("full_name").eq("email", caller).limit(1);
-    const family = couple(a), address = M.hhStreet ? [M.hhStreet, M.hhCity, "TX " + (M.hhZip || "")].filter(Boolean).join(", ").trim() : "";
+    const AD: any = (a as any).address, family = couple(a), address = AD && AD.street ? [AD.street, AD.city, "TX " + (AD.zip || "")].filter(Boolean).join(", ").trim() : M.hhStreet ? [M.hhStreet, M.hhCity, "TX " + (M.hhZip || "")].filter(Boolean).join(", ").trim() : "";
     const m = agencyMail({ transfer, agency: ag.name, contact: ag.contact_name || "", family, address, sender: (who && who[0] && who[0].full_name) || "Benevolent House", title: STAFF_TITLE[caller] || "", release: signers.length > 0, sentOn: reminder ? longDate(new Date(prior.sent_at).toLocaleDateString("en-CA", { timeZone: "America/Chicago" })) : undefined });
     const cc = [CEO, ...extra.filter((x) => x !== CEO && x !== ag.contact_email)];   // Ms. Orr is always first and never optional
     const attName = signers.length ? "Release of Information.pdf" : "", content = signers.length ? await releasePdf(family, address, signers, await drawnSigs(sb, bg.files, signers)) : "";
