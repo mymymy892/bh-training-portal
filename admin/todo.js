@@ -18,10 +18,12 @@ const dueBy=x=>{const n=K[x.k][1];if(n==null||n<2||x.info||!x.since||!window.BIZ
 const link=(go,t)=>`<a href="#" data-td="${esc(go)}">${t}</a>`;
 async function classNeeds(){const{data,error}=await c().rpc("class_todo");if(error)throw error;
  return(data||[]).filter(t=>t.need_report||!t.paperwork_id).map(t=>({k:"cls",id:t.home+"|"+(t.since||""),home:t.home,since:t.since,html:`${link("paper:",esc(t.home))}: still needs the ${[t.need_date?"date it was updated in CLASS":"",t.need_report?"home verification report":""].filter(Boolean).join(" and the ")}.`}))}
-async function load(){bad=[];const fresh=Date.now()-(at||born)<90000;if(!fresh)window.CNT_BAD=0;
+/* Dec 30, 2026 (Haddie): a finished item stayed on the list for up to 90 seconds. The lists are now read again after any click; only a redraw no one asked for reuses them. */
+let clicked=0;document.addEventListener("click",()=>{clicked=Date.now()},true);
+async function load(){bad=[];const t0=Date.now(),fresh=t0-(at||born)<90000&&clicked<(at||born);if(!fresh)window.CNT_BAD=0;
  const J=[["applicants",()=>window.apNeeds,window.loadApCount],["renewals",()=>window.rnNeeds,window.loadRnCount],["requests",()=>window.ccNeeds,window.loadCcCount],["requests",()=>window.helpNeeds,window.loadHelpCount],["families",()=>window.hpNeeds],["paperwork",()=>classNeeds],["children",()=>window.adNeeds],["children",()=>window.crNeeds,()=>window.loadCrCount()],["children",()=>window.rfNeeds,()=>window.loadRefCount()]].filter(([a,f])=>own(a)&&f());
  /* the page loads the first four lists as it opens; after that they are read again so a finished item leaves */
- const R=await Promise.allSettled(J.map(async([a,f,l])=>{if(l&&!fresh)await l();return f()(link)}));at=Date.now();
+ const R=await Promise.allSettled(J.map(async([a,f,l])=>{if(l&&!fresh)await l();return f()(link)}));at=t0;
  ITEMS=[];R.forEach(r=>{if(r.status==="fulfilled")ITEMS.push(...(r.value||[]));else bad.push(r.reason)});
  if(window.CNT_BAD)bad.push(new Error("list"));
  MINE=[];if(owner()){if(window.hsLead)MINE.push(...window.hsLead(link));MINE.push(...(window.apCheckLead?window.apCheckLead(link):[]),...(window.apStalled?window.apStalled(link):[]));if(window.apNoCopy)MINE.push(...window.apNoCopy(link));if(window.hpNoCopy)try{MINE.push(...await window.hpNoCopy(link))}catch(e){bad.push(e)}if(window.toNeeds)try{MINE.push(...await window.toNeeds(link))}catch(e){bad.push(e)}}}
