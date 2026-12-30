@@ -75,15 +75,26 @@ window.CATALOG=[
 /* When a training is due again: renew = months between completions (0 = once). */
 /* calendar month and year in Central time, so a check-in late on the last evening of a quarter counts for that quarter */
 window.BH_CT=function(d){try{const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"numeric"}).formatToParts(d);return{y:+p.find(x=>x.type==="year").value,m:+p.find(x=>x.type==="month").value-1}}catch(e){return{y:d.getFullYear(),m:d.getMonth()}}};
-/* Dec 11, 2026 (Ms. Orr): BH's quarters end on the last day of January, April, July and October
-   (November to January, February to April, May to July, August to October), the same months as the quarterly visits */
-window.BH_QEND=function(d){const t=window.BH_CT(d);const k=(t.m+2)%12,em=Math.floor(k/3)*3,y=t.y+(t.m>=10?1:0);return new Date(y,em+1,0,12)};
-window.BH_DUE=function(c,iso,now){now=now||new Date();
- /* quarterly items keep every family on the same calendar quarter. Never done: due by the end of this quarter.
-    Done: due by the end of the quarter after the one it was done in, so a missed quarter shows as past due. */
- if(c&&c.cycle==="quarter"){const st=c.start?new Date(c.start+"T12:00:00"):null;
-  /* a quarterly item with a start date is first due at the end of its first quarter; anything done before then counts for that first quarter */
-  if(iso){let t=new Date(iso);if(!isNaN(t)){if(st&&t<st)t=st;const q=window.BH_QEND(t);return new Date(q.getFullYear(),q.getMonth()+4,0,12)}}return window.BH_QEND(st&&now<st?st:now)}
+/* Dec 30, 2026 (Ms. Orr): BH's quarters are January to March, April to June, July to September and October to December,
+   each due by the last day of its first month (January 31, April 30, July 31, October 31), for every quarterly item. */
+window.BH_QIDX=function(d){const t=window.BH_CT(d);return t.y*4+Math.floor(t.m/3)};
+window.BH_QDAY=function(i){return new Date(Math.floor(i/4),(i%4)*3+1,0,12)};
+/* Next due date of a quarterly item. dates: every day it was completed. since: the day the home became active or the staff member joined.
+   A completion counts for the quarter it falls in, so one turned in late in February or March still counts for January and April stays due.
+   Once a quarter is done, another completion in the 45 days before the next due date counts for that next quarter.
+   Never done: the first quarter due on or after "since" stays due, and shows as past due, until it is done.
+   The portal counts from the quarter due January 31, 2027; anything done in the last two months of 2026 counts for it. */
+window.BH_QNEXT=function(c,dates,since,now){const first=2027*4,open=Date.UTC(2026,10,1,6);let last=-1;
+ (dates||[]).map(x=>new Date(x)).filter(t=>!isNaN(t)).sort((a,b)=>a-b).filter((t,k,A)=>!k||t.toDateString()!==A[k-1].toDateString()).forEach(t=>{let i=window.BH_QIDX(t);
+  if(i<first)i=(c.start||t.getTime()>=open)?first:i;
+  else if(i<=last&&window.BH_QDAY(i+1)-t<=45*864e5)i++;
+  if(i>last)last=i});
+ if(last>=0)return window.BH_QDAY(Math.max(last+1,first));
+ const from=since?new Date(String(since).slice(0,10)+"T12:00:00"):now;let i=window.BH_QIDX(isNaN(from)?now:from);
+ if(window.BH_QDAY(i)<from&&window.BH_CT(from).m%3>0)i++;
+ return window.BH_QDAY(Math.max(i,first))};
+window.BH_DUE=function(c,iso,now,all){now=now||new Date();
+ if(c&&c.cycle==="quarter")return window.BH_QNEXT(c,(all||[]).concat(iso||[]),c.qSince,now);
  if(!c||!iso)return null;const m=+c.renew||0;if(!m)return null;const t=new Date(iso);if(isNaN(t))return null;const n=new Date(t);n.setMonth(n.getMonth()+m);return n};
 /* Which trainings a person sees: caregivers see caregiver trainings, staff see staff trainings,
    contracted providers see their orientation and the T3C core session. */

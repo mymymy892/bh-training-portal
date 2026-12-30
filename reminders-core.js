@@ -21,17 +21,18 @@
   const compsBy={};(o.comps||[]).forEach(r=>{if(!r.voided)(compsBy[r.user_id]=compsBy[r.user_id]||[]).push(r)});
   const out=[];
   /* a second email for the same caregiver (alias_of) follows that caregiver's home status */
-  const mainOf={};(o.people||[]).forEach(a=>{if(!a.alias_of)mainOf[nm(a.email)]=a});const stOf=a=>{const m=a.alias_of&&mainOf[nm(a.alias_of)];return (m?m.standing:a.standing)||"Active"};
+  const mainOf={};(o.people||[]).forEach(a=>{if(!a.alias_of)mainOf[nm(a.email)]=a});/* when the quarterly items began for this person: the day the home became active, or the day a staff member joined */
+  const sinceOf=(a,prof)=>{const m=(a.alias_of&&mainOf[nm(a.alias_of)])||a;return a.access==="caregiver"?m.standing_since||"2026-01-01":(prof&&prof.created_at)||null};const stOf=a=>{const m=a.alias_of&&mainOf[nm(a.alias_of)];return (m?m.standing:a.standing)||"Active"};
   (o.people||[]).filter(a=>a.active&&a.email&&!HOLD.has(nm(a.email))&&(stOf(a)==="Active"||stOf(a)==="Applicant")).forEach(a=>{const applicant=stOf(a)==="Applicant";const prof=profByEmail[nm(a.email)];const type=(prof&&prof.caregiver_type)||a.caregiver_type||(a.access==="caregiver"?"Foster Caregiver":"Staff");
-   const name=(prof&&prof.full_name)||a.full_name||"";const latest={};
-   const add=(code,iso)=>{if(!latest[code]||new Date(iso)>new Date(latest[code]))latest[code]=iso};
+   name=(prof&&prof.full_name)||a.full_name||"";const latest={},every={};
+   const add=(code,iso)=>{(every[code]=every[code]||[]).push(iso);if(!latest[code]||new Date(iso)>new Date(latest[code]))latest[code]=iso};
    if(prof)(compsBy[prof.id]||[]).forEach(r=>add(r.course_code,r.completed_at));
    if(a.full_name&&nameCount[nm(a.full_name)]===1)(legByName[nm(a.full_name)]||[]).forEach(l=>add(l.course_code,l.completed_on+"T18:00:00Z"));
    CAT.forEach(c=>{if(!W.BH_FOR(c,type))return;if(applicant&&c.cycle==="quarter")return;const iso=latest[c.code];
     /* Form 2759 not signed yet by someone who has the Medical Consent training: due 30 days after that training, and never before December 22, 2026 (when this reminder began) */
     const f2759=c.code==="F2759"&&!iso&&latest["MC"]?new Date(Math.max(new Date(latest["MC"]).getTime()+30*864e5,Date.parse("2026-12-22T18:00:00Z"))):null;
     if(!iso&&!f2759&&c.cycle!=="quarter")return;
-    const due=f2759||W.BH_DUE(c,iso||null,now);if(!due)return;const dueStr=ymd(due);const days=dayNum(dueStr)-t0;
+    const due=f2759||W.BH_DUE(c.cycle==="quarter"?Object.assign({},c,{qSince:sinceOf(a,prof)}):c,iso||null,now,every[c.code]);if(!due)return;const dueStr=ymd(due);const days=dayNum(dueStr)-t0;
     const marks=marksFor(c).filter(m=>m>=days&&m-days<=CATCH_UP);
     out.push({email:nm(a.email),name,home:(prof&&prof.home_label)||a.home_label||"",type,code:c.code,title:c.title,link:c.link||"",linkLabel:c.linkLabel||"Go to the training",linkNote:c.linkNote||"",status:c.status,hours:c.hours,due:dueStr,days,
      window:+(c.window)||60,marks,staff:STAFF_MARKS.includes(days)})})});

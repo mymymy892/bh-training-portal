@@ -25,9 +25,20 @@ function tsUS_(a) { return a[1] + '/' + a[2] + '/' + a[0]; }
 function tsLast_(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
 function tsAdd_(a, months) { var k = a[0] * 12 + a[1] - 1 + months, y = Math.floor(k / 12), m = k % 12 + 1; return [y, m, Math.min(a[2], tsLast_(y, m))]; }
 function tsDays_(a, b) { return (Date.UTC(a[0], a[1] - 1, a[2]) - Date.UTC(b[0], b[1] - 1, b[2])) / 864e5; }
-// quarters end the last day of January, April, July and October; anything before 2027 counts for the first one
-function tsQuarter_(a) { if (a[0] < 2027) a = [2027, 1, 1]; var m = Math.floor(((a[1] + 1) % 12) / 3) * 3 + 1, y = a[0] + (a[1] >= 11 ? 1 : 0); var n = tsAdd_([y, m, 1], 3); return [n[0], n[1], tsLast_(n[0], n[1])]; }
-function tsDue_(code, a) { return code === 'TST-Q' ? tsQuarter_(a) : tsAdd_(a, TS_MAP[code][1]); }
+// quarters are January to March and so on, due the last day of their first month; one turned in late in February or March counts for January.
+// A second completion in the 45 days before the next due date counts for that next one. Anything before 2027 counts for the first one.
+// all: every day it was completed, as [y, m, d]
+function tsQuarter_(all) {
+  var last = -1, day = function (i) { var y = Math.floor(i / 4), m = i % 4 * 3 + 1; return [y, m, tsLast_(y, m)]; };
+  all.slice().sort(function (x, y) { return tsN_(x) - tsN_(y); }).filter(function (a, k, A) { return !k || tsN_(a) !== tsN_(A[k - 1]); }).forEach(function (a) {
+    if (a[0] < 2027) a = [2027, 1, 1];
+    var i = a[0] * 4 + Math.floor((a[1] - 1) / 3);
+    if (i <= last && tsDays_(day(i + 1), a) <= 45) i++;
+    if (i > last) last = i;
+  });
+  return day(last + 1);
+}
+function tsDue_(code, a) { return code === 'TST-Q' ? tsQuarter_([a]) : tsAdd_(a, TS_MAP[code][1]); }
 /** The same rule the portal uses: the newest record counts, except that an online run-through soon after a staff-entered
  *  training is a review, not a renewal. rec = [ref, code, 'YYYY-MM-DD', staffEntered] */
 function tsBetter_(r, cur) {
@@ -48,7 +59,7 @@ function tsPlan_(feed, T, H) {
     Object.keys(best).forEach(function (code) {
       var r = best[code], i = rows[tsNorm_(p.n) + '|' + tsSq_(TS_MAP[code][0])];
       if (i === undefined) return;                                       // no such row on the Trackers
-      var done = tsP_(r[2]), due = tsDue_(code, done), cur = T[i][4];
+      var done = tsP_(r[2]), due = code === 'TST-Q' ? tsQuarter_(p.r.filter(function (q) { return q[1] === code; }).map(function (q) { return tsP_(q[2]); })) : tsDue_(code, done), cur = T[i][4];
       if (cur instanceof Array) {
         if (tsN_(due) > tsN_(cur)) out.train.push({ row: i + 1, ref: r[0], done: done, due: due, old: cur, who: p.n, what: TS_MAP[code][0] });
         else out.log.push({ ref: r[0], status: 'current', new_due: tsIso_(cur) });
