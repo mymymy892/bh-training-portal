@@ -93,6 +93,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 .sign{background:var(--sand);border-radius:18px;padding:18px 22px;margin-top:18px}
 .sigp{background:#fff;border-radius:14px;padding:14px 16px;margin:12px 0}
 .chk{display:flex;gap:10px;align-items:flex-start;font-weight:400}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+.txtok{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0 0;background:#FFFDF9}
 .sigbox{border:2px dashed #C9BBA8;border-radius:12px;background:#FFFDF9;position:relative;height:140px;touch-action:none}
 .sigbox canvas{width:100%;height:100%;display:block;cursor:crosshair}
 .sigbox .hint{position:absolute;left:14px;bottom:8px;color:#B5A89A;font-size:.85rem;pointer-events:none}
@@ -142,7 +143,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <a class="skip" href="#app">Skip to content</a>
 <header><div class="wrap top"><img src="/bh-logo.png" alt="Benevolent House"><div class="brand">Benevolent House<small>Family Portal</small></div><div class="sp"></div>
 <nav class="tnav" aria-label="Family portal"><a href="#" class="on" id="tnHome">My application</a><a href="/">Trainings</a><a href="#resources" id="tnRes">Resources</a></nav>
-<button class="av" id="av" aria-haspopup="true" aria-expanded="false" aria-label="Account menu">BH</button><div class="menu" id="menu"><span id="who"></span><a href="/">My trainings</a><a href="#" id="out">Sign out</a></div></div></header>
+<button class="av" id="av" aria-haspopup="true" aria-expanded="false" aria-label="Account menu">BH</button><div class="menu" id="menu"><span id="who"></span><a href="/">My trainings</a><a href="#texts">Text messages</a><a href="#" id="out">Sign out</a></div></div></header>
 <div id="pv"></div>
 <main class="wrap" id="app" tabindex="-1"><div class="card">Loading your application…</div></main>
 <nav class="bbar" aria-label="Quick menu"><a href="#" class="on"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Application</a><a href="/"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z"/><path d="M7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9"/></svg>Trainings</a><a href="#resources"><svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 5l3.5-1 3 15.5-3.5 1z"/></svg>Resources</a><a href="tel:+12147744871"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Call us</a></nav>
@@ -161,7 +162,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const {ITEMS,STAGES,DOCS,AGREEMENTS,esc,OFFICE}=AP;
 const app=$("#app");
 const AS=(new URLSearchParams(location.search).get("as")||"").trim();let PREVIEW=false;
-let ME=null,REC=null,NAF=[],ROWS={},INV=[],VIS={},EXPS=[],CKS=[],CUR=null,SIGS={},FILES=[],BUSY=false,DIRTY=false,SAVET=null;
+let ME=null,REC=null,NAF=[],ROWS={},INV=[],VIS={},EXPS=[],CKS=[],TXT=[],CUR=null,SIGS={},FILES=[],BUSY=false,DIRTY=false,SAVET=null;
 const sb=()=>BHC.client();
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),3400)}
 const fmtD=s=>{if(!s)return "";const p=String(s).slice(0,10).split("-");return p.length===3?p[1]+"/"+p[2]+"/"+p[0]:s};
@@ -270,7 +271,7 @@ async function load(){
  /* a Binti family that is still waiting for its invitation: show the dates it will have, 6 months from today */
  if(PREVIEW&&isBinti()&&!rec.welcome_sent_at&&!["verified","withdrawn","denied"].includes(rec.stage)){const d=new Date(today0()+"T12:00:00");d.setDate(d.getDate()+180);rec.close_date=d.toISOString().slice(0,10);rec.held=true}
  const{data:rows}=await sb().from("applicant_items").select("*").eq("applicant_id",REC.id);ROWS={};(rows||[]).forEach(r=>ROWS[r.item]=r);
- await loadInv();await loadVis();await loadCk();
+ await loadInv();await loadVis();await loadCk();await loadTxt();
  try{const{data:na}=await sb().rpc("ap_my_na",{p_id:PREVIEW?REC.id:null});NAF=na||[]}catch(e){NAF=[]}
  if(!PREVIEW){try{const{data:ls}=await sb().rpc("ap_my_lead_status");(ls||[]).forEach(x=>ROWS[x.item]={item:x.item,status:x.status,data:{},files:[]})}catch(e){}}
  if(PREVIEW)$("#pv").innerHTML=`<div class="preview"><div class="wrap"><b>Preview:</b> this is what ${esc(REC.home_label)} sees. Nothing can be signed or sent from here.</div></div>`;
@@ -280,7 +281,7 @@ async function loadVis(){try{const r=PREVIEW?await sb().from("applicant_visits")
  try{const r=await sb().from("home_expirations").select("*").eq("applicant_id",REC.id).is("home_label",null);EXPS=r.data||[]}catch(e){EXPS=[]}}
 async function loadInv(){try{const r=PREVIEW?await sb().from("applicant_invites").select("id,kind,name,email,phone,relation,years,related,mode,status,created_at,sent_at,opened_at,completed_at,send_count").eq("applicant_id",REC.id).neq("status","cancelled").order("created_at"):await sb().rpc("ap_my_invites");INV=r.data||[]}catch(e){INV=[]}}
 window.addEventListener("hashchange",()=>{if(REC)route()});
-function route(){if(CUR&&DIRTY&&CUR.kind==="form"&&!PREVIEW)saveDraft(false);clearTimeout(SAVET);const k=location.hash.slice(1);if(k==="resources"){CUR=null;return resourcesView(0)}if(k==="plans"){CUR=null;return plansView()}if(k==="checkin"){CUR=null;home();const c=$("#checkin")||$("#checklist");if(c)c.scrollIntoView();return}if(k==="checklist"){CUR=null;home();const c=$("#checklist");if(c)c.scrollIntoView();return}const it=famItems().find(i=>i.key===k);if(it&&!locked(it))openItem(it);else home()}
+function route(){if(CUR&&DIRTY&&CUR.kind==="form"&&!PREVIEW)saveDraft(false);clearTimeout(SAVET);const k=location.hash.slice(1);if(k==="resources"){CUR=null;return resourcesView(0)}if(k==="plans"){CUR=null;return plansView()}if(k==="checkin"){CUR=null;home();const c=$("#checkin")||$("#checklist");if(c)c.scrollIntoView();return}if(k==="texts"){CUR=null;home();const c=$("#txtCard");if(c)c.scrollIntoView();else toast("Sign the first consent, and you can choose there.");return}if(k==="checklist"){CUR=null;home();const c=$("#checklist");if(c)c.scrollIntoView();return}const it=famItems().find(i=>i.key===k);if(it&&!locked(it))openItem(it);else home()}
 
 /* ---------- home: journey tracker and checklist ---------- */
 const ICON={doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',cap:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',pen:'<path d="M4 20h4L20 8l-4-4L4 16z"/>'};
@@ -294,7 +295,7 @@ function home(){CUR=null;$$('.tnav a').forEach(a=>a.classList.toggle('on',a.id==
  let h=simBar()+`<section class="hero" style="background-image:url(/covers/${REC.stage==="verified"?"tst-8":"ori"}.jpg)"><div class="in"><h1>${greet()}, ${esc(who)}</h1>
   <p>${REC.stage==="verified"?"Your home is verified. Welcome to the Benevolent House family!":timedOut?"Your application reached the 6-month mark without being finished, so it has been closed. We would love to have you apply again when the time is right. Call us at "+OFFICE+" and we will help you start again.":closed?"Your application is closed. Please call us any time at "+OFFICE+".":"You are on your way to becoming a Benevolent House family. Here is where things stand."}</p>
   ${nextIt&&!closed&&REC.stage!=="verified"?`<a class="btn" href="#${nextIt.key}">${awaitsMe(nextIt.key)?"Sign":stOf(nextIt.key)==="draft"?"Continue":"Start"}: ${esc(nextIt.title)} &rarr;</a>`:""}</div></section>`;
- h+=movedCard(fam,closed);h+=checkCard(closed);
+ h+=movedCard(fam,closed);h+=txtCard(closed,location.hash==="#texts");h+=checkCard(closed);
  if(!closed){h+=`<section class="card journey"><h2>Your journey to verification</h2><p class="sub">Step ${Math.min(si+1,7)} of 7: ${esc(AP.stageName(REC.stage==="inquiry"?"application":REC.stage))}</p><div class="steps">${STAGES.map((s,i)=>`<div class="st ${i<si||REC.stage==="verified"?"done":i===si?"now":""}"><i>${i<si||REC.stage==="verified"?"&#10003;":i+1}</i><span>${esc(s[1])}</span></div>`).join("")}</div>
   ${REC.stage==="verified"?"":`<div class="next"><div class="ic" style="background:#fff">${svg("cap")}</div><div><b>${esc(AP.stageName(REC.stage==="inquiry"?"application":REC.stage))}</b><span class="muted">${esc((STAGES.find(s=>s[0]===(REC.stage==="inquiry"?"application":REC.stage))||[])[2]||"")}</span></div><span class="muted small">${done} of ${fam.length} items sent</span></div>${timelineNote()}`}</section>`}
  h+=finishLine(fam,closed);
@@ -313,7 +314,7 @@ function home(){CUR=null;$$('.tnav a').forEach(a=>a.classList.toggle('on',a.id==
  if(REC.stage!=="verified"&&!closed){const leads=AP.ITEMS.filter(i=>i.kind==="lead"&&!i.staffOnly);h+=`<div class="grp"><div class="gh"><div class="num">${svg("home")}</div><div class="gt"><b>Steps Benevolent House completes</b><span>You will see each one checked off here.</span></div></div>${leads.map(i=>{const s=stOf(i.key);return `<div class="item ${s==="approved"?"approved":""}"><div class="ck">${s==="approved"?"&#10003;":""}</div><div class="it"><b>${esc(i.title)}</b></div><span class="pill ${s==="approved"?"ok":"todo"}">${s==="approved"?"Done":"Not yet"}</span></div>`}).join("")}</div>`}
  if(!["verified","withdrawn","denied"].includes(REC.stage))h+=`<p class="small" style="margin-top:22px">Need a pause, or did something change? <a href="#plans">Update our plans</a></p>`;
  h+=`<p class="fine" style="margin-top:22px">Your information is private. Only your household and Benevolent House staff can see it.</p>`;
- app.innerHTML=h;wireFinish();wireCheck();window.scrollTo(0,0)}
+ app.innerHTML=h;txtWire();wireFinish();wireCheck();window.scrollTo(0,0)}
 
 /* Dec 29, 2026 (Ms. Orr, Haddie): two required check-ins by phone. They never stop the family from working ahead. */
 const ckGet=n=>CKS.find(x=>x.step===n),ckSt=n=>{if(!n)return "";const k=ckGet(n);return k?(k.done_at?"done":k.ask?"":"open"):"later"};
@@ -559,6 +560,17 @@ async function saveDraft(say){if(!CUR||CUR.kind!=="form"||PREVIEW||BUSY)return;c
 /* ---------- signatures ---------- */
 function signers(it,A){if(it.sign==="cg"){const nm=it.key==="application"&&A.names.length<2?A.names.concat([REC.name2||"Second caregiver"]):A.names;return nm.map((n,i)=>({id:"s"+i,name:n,role:i?"Caregiver 2":"Caregiver 1"}))}if(it.sign==="cg1")return [{id:"s0",name:A.names[0],role:"Caregiver 1"}];
  if(it.sign==="hm")return A.hmForm.map((m,i)=>({id:"s"+i,name:m.name,role:m.minor?"Parent signing for "+m.name:"Household member",minor:m.minor}));return []}
+/* ---------- May we text you? (Ms. Orr, Dec 31, 2026) ----------
+   Optional, for each caregiver, with the cell number it is for. It is on the first consent, and on the home page for a family that signed before. Rules: ops/text-choice-v1.sql */
+const TXTW="Benevolent House may text me about my application, trainings and appointments. Message and data rates may apply. I can reply STOP at any time.";
+async function loadTxt(){try{const{data,error}=await sb().from("text_choices").select("role,ok,cell,at").eq("applicant_id",REC.id).order("id",{ascending:false});TXT=error?null:data||[]}catch(e){TXT=null}}
+const txtOf=role=>(TXT||[]).find(t=>t.role===role),cellOf=v=>{let d=String(v||"").replace(/\D/g,"");if(d.length===11&&d[0]==="1")d=d.slice(1);return/^[2-9]\d{9}$/.test(d)?d:""},cellShow=v=>{const d=cellOf(v);return d?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:""};
+const cellFor=role=>{const M=ctx().M||{};return cellShow((txtOf(role)||{}).cell)||cellShow(role==="Caregiver 2"?M.cg2Cell:M.cg1Cell||REC.phone)};
+const txtBox=(id,role)=>TXT===null?"":`<div class="txtok"><label class="chk"><input type="checkbox" id="${id}_tx" ${(txtOf(role)||{}).ok?"checked":""} onchange="document.getElementById('${id}_txw').hidden=!this.checked"> <span><b>Optional: yes, you may text me.</b> ${TXTW}</span></label><div class="fld" id="${id}_txw" ${(txtOf(role)||{}).ok?"":"hidden"}><label for="${id}_txc">Cell number for texts</label><input type="tel" id="${id}_txc" autocomplete="tel" inputmode="tel" value="${esc(cellFor(role))}" style="max-width:260px"></div></div>`;
+async function txtSave(role,name,ok,cell){const r=await sb().rpc("ap_text_set",{p_role:role,p_name:name,p_ok:ok,p_cell:cell||null});if(r.error)throw new Error(r.error.message);await loadTxt()}
+function txtCard(closed,open){const role=MYROLE()||(PREVIEW?"Caregiver 1":null),es=(ROWS.esign||{}).status;if(closed||TXT===null||!role||!["signing","submitted","approved"].includes(es)||awaitsMe("esign"))return "";const t=txtOf(role);if(t&&!open)return "";
+ return `<section class="card" id="txtCard"><h2 style="margin-top:0">May we text you?</h2>${t?`<p class="small muted" style="margin:0 0 8px">Your choice now: ${t.ok?"yes, at "+esc(cellShow(t.cell)):"no texts"}.</p>`:""}<p style="margin:0 0 10px">${TXTW.replace("may text me about my","would like to text you about your").replace("I can reply","You can reply")} This is optional and does not affect your application.</p><div class="fld" style="margin-top:0"><label for="txC">Your cell number</label><input type="tel" id="txC" autocomplete="tel" inputmode="tel" value="${esc(cellFor(role))}" style="max-width:260px"></div><div class="err" id="txE" role="alert"></div><div class="actions"><button class="btn" id="txY">Yes, you may text me</button><button class="btn ghost" id="txN">No, thank you</button></div></section>`}
+function txtWire(){const y=$("#txY"),n=$("#txN");if(!y)return;const go=async ok=>{const er=$("#txE"),c=$("#txC").value;er.textContent="";if(PREVIEW){toast("Preview only. Nothing was saved.");return}if(ok&&!cellOf(c)){er.textContent="Please enter your 10-digit cell number.";$("#txC").focus();return}const role=MYROLE();y.disabled=n.disabled=true;try{await txtSave(role,ctx().names[role==="Caregiver 2"?1:0]||"",ok,c);toast(ok?"Thank you. You can change this from your account menu.":"Saved. We will not text you from this application.");if(location.hash==="#texts")location.hash="";else home()}catch(x){er.textContent="That did not save. Please try again.";y.disabled=n.disabled=false}};y.onclick=()=>go(true);n.onclick=()=>go(false)}
 function canLater(it,S){return it.sign==="cg"&&S.length===2&&!!REC.email2&&!!MYROLE()&&ROWS[it.key]?.status!=="signing"}
 function signArea(it,A){const all=signers(it,A);const done=signedRoles(it.key);const S=all.filter(s=>!done.includes(s.role));const later=canLater(it,all);const today=new Date().toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
  if(!S.length)return `<div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Send to Benevolent House</button>${it.kind==="form"?`<button class="btn ghost" id="draft">Save and finish later</button>`:""}</div>`;
@@ -566,6 +578,7 @@ function signArea(it,A){const all=signers(it,A);const done=signedRoles(it.key);c
   ${later&&s.role!==MYROLE()?`<label class="later"><input type="checkbox" data-p="${s.role==="Caregiver 1"?"cg1":"cg2"}" id="${s.id}_later"> <span><b>${esc(first(s.name))} will sign later from their own sign-in.</b> We will save your signature and email ${esc(first(s.name))} to review and sign. ${it.private?esc(first(s.name))+" enters their own private numbers then.":""}</span></label>`:""}
   <label class="chk"><input type="checkbox" id="${s.id}_ok"> <span>I agree, and I intend my electronic signature below to be my legal signature.</span></label>
   <div class="fld"><label for="${s.id}_nm" class="req">Type your full legal name</label><input type="text" id="${s.id}_nm" value="${s.minor?"":esc(s.name)}" autocomplete="name"></div>
+  ${it.key==="esign"?txtBox(s.id,s.role):""}
   <div class="fld"><div class="lab">Draw your signature</div><div class="sigbox"><canvas data-s="${s.id}" aria-label="Signature pad for ${esc(s.name)}"></canvas><div class="sigline"></div><div class="hint">Sign with your finger, mouse or stylus</div></div>
   <p class="small"><a href="#" onclick="sigClear('${s.id}');return false">Clear</a> · ${esc(today)}</p></div></div>`).join("")}
   <div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Sign and send</button>${it.kind==="form"?`<button class="btn ghost" id="draft">Save and finish later</button>`:""}</div></div>`}
@@ -588,6 +601,7 @@ async function sendSigned(){if(BUSY||PREVIEW)return;clearTimeout(SAVET);const it
  for(const s of S){if(!$("#"+s.id+"_ok").checked){er.textContent=`Please check the box to agree${S.length>1?" for "+(s.minor?"the parent of "+s.name:s.name):""}.`;return}
   const nm=$("#"+s.id+"_nm").value.trim();if(nm.length<3){er.textContent="Please type the full legal name of each person signing.";$("#"+s.id+"_nm").focus();return}
   const Sg=SIGS[s.id];if(!Sg||Sg.ink<6){er.textContent=`Please draw ${S.length>1?(s.minor?"the parent's":first(s.name)+"'s"):"your"} signature in the box.`;return}
+  if(it.key==="esign"&&$("#"+s.id+"_tx")&&$("#"+s.id+"_tx").checked&&!cellOf($("#"+s.id+"_txc").value)){er.textContent="Please enter a 10-digit cell number for texts, or uncheck the box.";$("#"+s.id+"_txc").focus();return}
   signed.push({name:nm,role:s.role,for:s.minor?s.name:null,png:sigPng(Sg)})}
  BUSY=true;const b=$("#send");b.disabled=true;b.textContent="Saving your signed copy…";
  try{const at=new Date();const pdf=await buildPdf(it,o,signed,at,A);
@@ -598,6 +612,8 @@ async function sendSigned(){if(BUSY||PREVIEW)return;clearTimeout(SAVET);const it
   const sg=signed.map(s=>({name:s.name,role:s.role,for:s.for,at:at.toISOString()}));
   const{data,error}=await sb().rpc("ap_submit",{p_item:it.key,p_data:Object.assign(publicOnly(o),{signed_ua:navigator.userAgent.slice(0,160)}),p_files:[path].concat(extra),p_signers:sg,p_final:true,p_partial:partial});
   if(error)throw new Error(error.message);ROWS[it.key]=data;DIRTY=false;if(REC.stage==="inquiry")REC.stage="application";
+  /* the text choice is saved after the signature, so it can never hold the consent up. If it does not save, the home page asks again. */
+  if(it.key==="esign")for(const s of S){const x=$("#"+s.id+"_tx");if(x)try{await txtSave(s.role,s.name,x.checked,$("#"+s.id+"_txc").value)}catch(e){}}
   if(partial){const j=await callMail({mode:"cosign",item:it.key,title:it.title});toast(j.sent?`Signed and saved. We emailed ${first(LATER[0].name)} to add their signature.`:`Signed and saved. Let ${first(LATER[0].name)} know to sign in and add their signature.`)}
   else{toast(S.length?"Signed and sent. Thank you!":"Sent. Thank you!");if(it.key==="bgc"||it.key==="hmbgc")callMail({mode:"bgc_ready",item:it.key}).catch(()=>{})}location.hash=""}
  catch(x){er.textContent="That did not save: "+(x.message||x)+". Please try again.";b.disabled=false;b.textContent=S.length?"Sign and send":"Send to Benevolent House"}finally{BUSY=false}}
