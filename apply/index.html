@@ -151,7 +151,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
 <script src="/help.js?v=20261227a" defer></script>
-<script src="ap-items.js?v=20261229b"></script>
+<script src="ap-items.js?v=20261231s"></script>
 <script src="sigs.js?v=1"></script>
 <script src="f2954.js?v=2"></script>
 <script src="ap-q.js"></script>
@@ -271,17 +271,18 @@ async function load(){
  /* a Binti family that is still waiting for its invitation: show the dates it will have, 6 months from today */
  if(PREVIEW&&isBinti()&&!rec.welcome_sent_at&&!["verified","withdrawn","denied"].includes(rec.stage)){const d=new Date(today0()+"T12:00:00");d.setDate(d.getDate()+180);rec.close_date=d.toISOString().slice(0,10);rec.held=true}
  const{data:rows}=await sb().from("applicant_items").select("*").eq("applicant_id",REC.id);ROWS={};(rows||[]).forEach(r=>ROWS[r.item]=r);
- await loadInv();await loadVis();await loadCk();await loadTxt();
+ await loadInv();await loadVis();await loadCk();await loadTxt();await loadSends();
  try{const{data:na}=await sb().rpc("ap_my_na",{p_id:PREVIEW?REC.id:null});NAF=na||[]}catch(e){NAF=[]}
  if(!PREVIEW){try{const{data:ls}=await sb().rpc("ap_my_lead_status");(ls||[]).forEach(x=>ROWS[x.item]={item:x.item,status:x.status,data:{},files:[]})}catch(e){}}
  if(PREVIEW)$("#pv").innerHTML=`<div class="preview"><div class="wrap"><b>Preview:</b> this is what ${esc(REC.home_label)} sees. Nothing can be signed or sent from here.</div></div>`;
  route()}
 async function loadCk(){try{const r=await sb().rpc("ap_my_checkins",{p_id:PREVIEW?REC.id:null});if(r.error)throw r.error;CKS=r.data||[]}catch(e){CKS=[]}}
 async function loadVis(){try{const r=PREVIEW?await sb().from("applicant_visits").select("*").eq("applicant_id",REC.id):await sb().rpc("ap_my_visits");VIS={};(r.data||[]).forEach(v=>VIS[v.kind]=v)}catch(e){VIS={}}
- try{const r=await sb().from("home_expirations").select("*").eq("applicant_id",REC.id).is("home_label",null);EXPS=r.data||[]}catch(e){EXPS=[]}}
+ try{const r=await sb().from("home_expirations").select("*").eq("applicant_id",REC.id).is("home_label",null).is("renewed_by",null).order("id");EXPS=r.data||[]}catch(e){EXPS=[]}}
+async function loadSends(){try{const r=await sb().rpc("fs_mine",{p_place:"apply",p_app:PREVIEW?REC.id:null});SENDS=r.data||[]}catch(e){SENDS=[]}}
 async function loadInv(){try{const r=PREVIEW?await sb().from("applicant_invites").select("id,kind,name,email,phone,relation,years,related,mode,status,created_at,sent_at,opened_at,completed_at,send_count").eq("applicant_id",REC.id).neq("status","cancelled").order("created_at"):await sb().rpc("ap_my_invites");INV=r.data||[]}catch(e){INV=[]}}
 window.addEventListener("hashchange",()=>{if(REC)route()});
-function route(){if(CUR&&DIRTY&&CUR.kind==="form"&&!PREVIEW)saveDraft(false);clearTimeout(SAVET);const k=location.hash.slice(1);if(k==="resources"){CUR=null;return resourcesView(0)}if(k==="plans"){CUR=null;return plansView()}if(k==="checkin"){CUR=null;home();const c=$("#checkin")||$("#checklist");if(c)c.scrollIntoView();return}if(k==="texts"){CUR=null;home();const c=$("#txtCard");if(c)c.scrollIntoView();else toast("Sign the first consent, and you can choose there.");return}if(k==="checklist"){CUR=null;home();const c=$("#checklist");if(c)c.scrollIntoView();return}const it=famItems().find(i=>i.key===k);if(it&&!locked(it))openItem(it);else home()}
+function route(){if(CUR&&DIRTY&&CUR.kind==="form"&&!PREVIEW)saveDraft(false);clearTimeout(SAVET);const k=location.hash.slice(1);if(k==="resources"){CUR=null;return resourcesView(0)}if(k==="plans"){CUR=null;return plansView()}if(k==="send"||k.startsWith("send-")){CUR=null;return sendView(+k.slice(5)||0)}if(k==="checkin"){CUR=null;home();const c=$("#checkin")||$("#checklist");if(c)c.scrollIntoView();return}if(k==="texts"){CUR=null;home();const c=$("#txtCard");if(c)c.scrollIntoView();else toast("Sign the first consent, and you can choose there.");return}if(k==="checklist"){CUR=null;home();const c=$("#checklist");if(c)c.scrollIntoView();return}const it=famItems().find(i=>i.key===k);if(it&&!locked(it))openItem(it);else home()}
 
 /* ---------- home: journey tracker and checklist ---------- */
 const ICON={doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',cap:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M7 9v5c0 1.7 2.2 3 5 3s5-1.3 5-3V9"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',pen:'<path d="M4 20h4L20 8l-4-4L4 16z"/>'};
@@ -300,6 +301,7 @@ function home(){CUR=null;$$('.tnav a').forEach(a=>a.classList.toggle('on',a.id==
   ${REC.stage==="verified"?"":`<div class="next"><div class="ic" style="background:#fff">${svg("cap")}</div><div><b>${esc(AP.stageName(REC.stage==="inquiry"?"application":REC.stage))}</b><span class="muted">${esc((STAGES.find(s=>s[0]===(REC.stage==="inquiry"?"application":REC.stage))||[])[2]||"")}</span></div><span class="muted small">${done} of ${fam.length} items sent</span></div>${timelineNote()}`}</section>`}
  h+=finishLine(fam,closed);
  if(ret.length)h+=`<div class="retbox"><b>${ret.length===1?"One item needs":ret.length+" items need"} an update from you.</b> Select the name to send it.<ul class="rlist">${ret.map(i=>`<li><a href="#${i.key}">${esc(i.title)}</a>${noteOf(i)?`<span>${esc(noteOf(i))}</span>`:""}</li>`).join("")}</ul></div>`;
+ if(!closed&&REC.stage!=="verified")h+=sendBack();
  h+=`<div class="grid">
  <div class="tile"><div class="ph" style="background-image:url(/covers/tst-8.jpg)"></div><div class="bd"><h3>My trainings</h3><p>Your pre-service trainings are on your trainings page. Each caregiver completes their own.</p><a class="go" href="/">Go to my trainings &rarr;</a></div></div>
  <div class="tile"><div class="ph" style="background-image:url(/apply/forms/paperwork.jpg)"></div><div class="bd"><h3>Forms and documents</h3><div class="bar"><span style="width:${fam.length?Math.round(done/fam.length*100):0}%"></span></div><p>${done} of ${fam.length} sent to Benevolent House</p><a class="go" href="#checklist">See my checklist &rarr;</a></div></div>
@@ -312,7 +314,7 @@ function home(){CUR=null;$$('.tnav a').forEach(a=>a.classList.toggle('on',a.id==
   const line=i=>{const s0=locked(i)?"":stOf(i.key);const s=s0==="waiting"||s0==="signing"?"submitted":s0==="visit_reply"?"returned":s0;return `<a class="item ${s}" ${locked(i)?'aria-disabled="true" style="cursor:default;opacity:.6"':`href="#${i.key}"`}><div class="ck">${s==="approved"?"&#10003;":s==="returned"?"!":""}</div><div class="it"><b>${esc(i.title)}</b><span>${esc(i.short)}</span></div>${pill(i)}</a>`},dn=L.filter(i=>!locked(i)&&stOf(i.key)==="approved"),todo=L.filter(i=>!dn.includes(i));
   const ckL=ckLine({application:1,walkthrough:2}[sk],ckS);h+=(ckS==="open"?ckL:"")+todo.map(line).join("")+(ckS==="open"?"":ckL)+(dn.length?`<details class="fdone"><summary>&#10003; ${dn.length} finished ${dn.length===1?"item":"items"}</summary>${dn.map(line).join("")}</details>`:"")+`</div>`});
  if(REC.stage!=="verified"&&!closed){const leads=AP.ITEMS.filter(i=>i.kind==="lead"&&!i.staffOnly);h+=`<div class="grp"><div class="gh"><div class="num">${svg("home")}</div><div class="gt"><b>Steps Benevolent House completes</b><span>You will see each one checked off here.</span></div></div>${leads.map(i=>{const s=stOf(i.key);return `<div class="item ${s==="approved"?"approved":""}"><div class="ck">${s==="approved"?"&#10003;":""}</div><div class="it"><b>${esc(i.title)}</b></div><span class="pill ${s==="approved"?"ok":"todo"}">${s==="approved"?"Done":"Not yet"}</span></div>`}).join("")}</div>`}
- if(!["verified","withdrawn","denied"].includes(REC.stage))h+=`<p class="small" style="margin-top:22px">Need a pause, or did something change? <a href="#plans">Update our plans</a></p>`;
+ if(!["verified","withdrawn","denied"].includes(REC.stage))h+=sendTile()+`<p class="small" style="margin-top:22px">Need a pause, or did something change? <a href="#plans">Update our plans</a></p>`;
  h+=`<p class="fine" style="margin-top:22px">Your information is private. Only your household and Benevolent House staff can see it.</p>`;
  app.innerHTML=h;txtWire();wireFinish();wireCheck();window.scrollTo(0,0)}
 
@@ -425,13 +427,13 @@ function openItem(it){if(it.kind==="invites")return invPage(it);if(it.kind==="vi
  if(st==="returned"&&it.key==="esign"&&!r.review_note)h+=`<div class="retbox"><b>Both caregivers need to sign this consent.</b> Please sign it again together.</div>`;
  if(st==="submitted"&&it.key==="hmbgc"&&!(r&&r.submitted_at&&!(r.data||{}).by_link))h+=`<div class="okbox"><b>Everything for this step is in.</b> Benevolent House is reviewing it.</div>`;
  else if(st==="submitted")h+=`<div class="okbox">${r.data&&r.data.not_applicable?(it.key==="up_education"?"You told us a caregiver did not finish high school. Benevolent House will contact you to set up the test.":"You told us this does not apply to your home."):"You sent this on "+esc(longD(r.submitted_at))+"."} Benevolent House is reviewing it. If something changes, you can update it and send it again.</div>`;
- if(st==="approved")h+=`<div class="okbox"><b>Approved.</b> Nothing more to do here.</div>`;
+ if(st==="approved")h+=`<div class="okbox"><b>Approved.</b>${sendsOf(it.key).some(s=>s.status==="returned")?"":" Nothing more to do here."}</div>`+(canNewer(it)?newerCard(it,A):"");
  if(st==="signing"){const sr=(r.signers||[]).map(x=>x.name).join(" and ");h+=awaitsMe(it.key)?`<div class="notice"><b>${esc(sr)} signed this on ${esc(longD(r.submitted_at))}.</b> Please review the answers below, then add your signature at the bottom. It goes to Benevolent House once you have both signed.</div>`:`<div class="okbox"><b>You signed this on ${esc(longD(r.submitted_at))}.</b> It is waiting for the other caregiver to sign from their own sign-in. It goes to Benevolent House once you have both signed. <a href="#" id="nudge">Email them a reminder</a></div>`}
  if(st==="draft"&&r&&r.updated_at)h+=`<div class="notice">You started this on ${esc(longD(r.updated_at))}. Pick up where you left off.</div>`;
  if(r&&r.files&&r.files.length)h+=`<p class="small"><b>${it.kind==="upload"?"Your files":st==="signing"?"Signed so far":"Your signed copy"}:</b> ${r.files.map((f,n)=>`<a href="#" class="ofile" data-p="${esc(f)}">${it.kind==="upload"?"file "+(n+1):it.key==="fvd"?(n===r.files.length-1?"open the signed form":"earlier copy, one signature"):n?"attachment "+n:"open the signed PDF"}</a>`).join(" · ")}</p>`;
  if(it.doc)h+=`<div class="card doc">${DOCS[it.doc](A)}</div>`;
  const own=it.key==="hmbgc",allOwn=own&&A.hm.length>0&&!A.hmForm.length;if(own)h+=bgPeople(A,ro,r);
- if(it.kind==="upload"){h+=`<div class="card doc"><p>${it.help||""}</p>${ro?"":uploadBox(it.key,true)}${it.exp?expBox(it,A,ro):""}</div>`;
+ if(it.kind==="upload"&&!(st==="approved"&&canNewer(it))){h+=`<div class="card doc"><p>${it.help||""}</p>${ro?"":uploadBox(it.key,true)}${it.exp?expBox(it,A,ro):""}</div>`;
   if(!ro)h+=`<div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Send to Benevolent House</button>${NA[it.key]?`<button class="btn ghost" id="na">${NA[it.key][0]}</button>`:""}</div>`}
  if((it.kind==="form"||it.kind==="sign")&&!allOwn){
   if(own&&A.hmForm.length&&!ro)h+=`<h2>Fill out the form here for ${esc(andList(A.hmForm.map(m=>first(m.name))))}</h2>`;
@@ -442,6 +444,7 @@ function openItem(it){if(it.kind==="invites")return invPage(it);if(it.kind==="vi
   if(!ro)h+=signArea(it,A)}
  app.innerHTML=h;window.scrollTo(0,0);if(own)wireBg(it,A);
  $$(".ofile").forEach(a=>a.onclick=e=>{e.preventDefault();openFile(a.dataset.p)});
+ if($("#nwGo"))$("#nwGo").onclick=()=>sendDoc(it);wireNone();
  $$(".drop").forEach(wireDrop);$$(".sigbox canvas").forEach(sigInit);
  app.querySelectorAll("input,select,textarea").forEach(e=>{e.addEventListener("input",onEdit);e.addEventListener("change",onEdit)});
  applyShow();totals();liveLists();
@@ -628,11 +631,12 @@ function drawFiles(){$$(".flist").forEach(ul=>{const k=ul.id.slice(3);ul.innerHT
 async function uploadAll(prefix){const out=[];for(const x of FILES){const ext=(x.f.name.split(".").pop()||"pdf").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"pdf";const path=`${REC.id}/${prefix}-${x.k}-${Date.now()}-${out.length+1}.${ext}`;
  const{error}=await sb().storage.from("applicants").upload(path,x.f,{contentType:x.f.type||(/\.heif$/i.test(x.f.name)?"image/heif":/\.heic$/i.test(x.f.name)?"image/heic":"application/octet-stream"),upsert:false});if(error)throw new Error("Upload failed: "+error.message);out.push(path)}return out}
 async function sendUpload(){if(BUSY||PREVIEW)return;const it=CUR,er=$("#er");er.textContent="";if(!FILES.length){er.textContent="Please choose a file first.";return}
- let exps=null;if(it.exp){exps=$$(".exprow").map(r=>({label:r.querySelector(".x_who").value.trim(),date:r.querySelector(".x_date").value})).filter(x=>x.label||x.date);
-  if(!exps.length||exps.some(x=>!x.label||!x.date)){er.textContent=`Please add the ${it.exp.date.toLowerCase()} date for each one.`;$(".expbox").scrollIntoView({behavior:"smooth",block:"center"});return}}
+ let exps=null;if(it.exp){exps=$$(".exprow").map(r=>({label:r.querySelector(".x_who").value.trim(),date:r.querySelector(".x_date").value,...(isNone(r)?{none:true,date:""}:{})})).filter(x=>x.label||x.date);
+  if(it.exp.none&&exps.some(x=>x.date&&x.date<todayC())){er.textContent="That expiration date has already passed. Please upload a current license or ID.";return}
+  if(!exps.length||exps.some(x=>!x.label||!(x.date||x.none))){er.textContent=it.exp.none?"Add each person's name and expiration date, or check \"This ID has no expiration date.\"":`Please add the ${it.exp.date.toLowerCase()} date for each one.`;$(".expbox").scrollIntoView({behavior:"smooth",block:"center"});return}}
  BUSY=true;const b=$("#send");b.disabled=true;b.textContent="Uploading…";
  try{const ok=await ensureEsign();if(!ok)throw new Error("Please start with the consent to sign electronically");const paths=await uploadAll(it.key);const prev=ROWS[it.key]&&ROWS[it.key].status!=="returned"&&!(ROWS[it.key].data||{}).not_applicable?(ROWS[it.key].files||[]):[];const{data,error}=await sb().rpc("ap_submit",{p_item:it.key,p_data:exps?{expirations:exps}:{},p_files:prev.concat(paths),p_signers:[],p_final:true});if(error)throw new Error(error.message);ROWS[it.key]=data;
-  if(exps){const rows=exps.map(x=>{let d=x.date;if(it.exp.plusYear){const t=new Date(d+"T12:00:00");t.setFullYear(t.getFullYear()+1);d=t.toISOString().slice(0,10)}return {label:it.exp.label+": "+x.label,expires:d}});await sb().rpc("ap_set_expirations",{p_item:it.key,p_rows:rows});await loadVis()}
+  if(exps){const rows=exps.filter(x=>!x.none).map(x=>{let d=x.date;if(it.exp.plusYear){const t=new Date(d+"T12:00:00");t.setFullYear(t.getFullYear()+1);d=t.toISOString().slice(0,10)}return {label:it.exp.label+": "+x.label,expires:d}});await sb().rpc("ap_set_expirations",{p_item:it.key,p_rows:rows});await loadVis()}
   toast("Uploaded. Thank you!");location.hash=""}
  catch(x){er.textContent=(x.message||x)+".";b.disabled=false;b.textContent="Send to Benevolent House"}finally{BUSY=false}}
 async function ensureEsign(){return !!(ROWS.esign&&ROWS.esign.status!=="returned")||(toast("First, agree to sign electronically."),location.hash="esign",false)}
@@ -816,9 +820,65 @@ function resourcesView(ti){const R=[AP_RES,AP_FAQ].concat((window.BH_RESOURCES||
  app.innerHTML=h;$$(".tnav a").forEach(a=>a.classList.toggle("on",a.id==="tnRes"));window.scrollTo(0,0)}
 
 /* ---------- expiration dates at upload ---------- */
-function expBox(it,A,ro){const prev=((ROWS[it.key]||{}).data||{}).expirations||[];const names=it.exp.ppl==="cg"?A.names:[];const rows=prev.length?prev:(names.length?names.map(n=>({label:n})):[{}]);
- const row=x=>`<div class="kidrow exprow" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end;padding:8px 0"><div><label style="font-weight:700;font-size:.9rem">${esc(it.exp.per)}</label><input type="text" class="x_who" value="${esc(x.label||"")}" ${ro?"disabled":""}></div><div><label style="font-weight:700;font-size:.9rem">${esc(it.exp.date)}</label><input type="date" class="x_date" value="${esc(x.date||"")}" ${ro?"disabled":""}></div></div>`;
+function expBox(it,A,ro){/* a date Benevolent House added or renewed is newer than the one on the form */
+ const on=EXPS.filter(e=>e.item===it.key).map(e=>({label:shortL(e.label),date:e.expires_on})),was=((ROWS[it.key]||{}).data||{}).expirations||[],prev=on.length?on.concat(was.filter(x=>x.none)):was;const names=it.exp.ppl==="cg"?A.names:[];const rows=prev.length?prev:(names.length?names.map(n=>({label:n})):[{}]);
+ const row=x=>`<div class="kidrow exprow" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end;padding:8px 0"><div><label style="font-weight:700;font-size:.9rem">${esc(it.exp.per)}<input type="text" class="x_who" value="${esc(x.label||"")}" ${ro?"disabled":""}></label></div><div><label style="font-weight:700;font-size:.9rem">${esc(it.exp.date)}<input type="date" class="x_date" value="${esc(x.date||"")}" ${ro||x.none?"disabled":""}></label></div>${it.exp.none?noneBox(x.none,ro):""}</div>`;
  return `<div class="expbox" style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px"><b>${it.exp.plusYear?"Test dates":"Expiration dates"}</b><p class="small muted" style="margin:2px 0 6px">We use these dates to remind you before anything expires, now and after your home is verified.</p><div id="exprows">${rows.map(row).join("")}</div>${ro?"":`<button type="button" class="btn sm ghost" onclick="document.getElementById('exprows').insertAdjacentHTML('beforeend',${JSON.stringify(row({})).replace(/"/g,"&quot;")})">+ Add another</button>`}</div>`}
+
+/* ---------- Dec 31, 2026 (Ms. Orr): everything is sent here, never by email. ops/family-sends-v1.sql ----------
+   "Send a newer copy" on an approved upload: the item stays approved and nothing already on file is replaced.
+   "Send another document" for anything that has no place of its own. Neither one counts as a checklist item. */
+let SENDS=[];const SKEY={};
+const shortL=l=>String(l||"").replace(/^[^:]*: /,""),todayC=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Chicago"});
+const noneBox=(on,ro)=>`<label class="small" style="grid-column:1/-1;display:flex;gap:8px;align-items:center;min-height:32px"><input type="checkbox" class="x_none" style="width:20px;height:20px;flex:none" ${on?"checked":""} ${ro?"disabled":""}> This ID has no expiration date</label>`;
+const isNone=r=>!!(r.querySelector(".x_none")||{}).checked;
+function wireNone(){if(wireNone.on)return;wireNone.on=true;document.addEventListener("change",e=>{if(!e.target.matches(".x_none"))return;const d=e.target.closest(".exprow").querySelector(".x_date");d.disabled=e.target.checked;if(e.target.checked)d.value=""})}
+const canNewer=it=>it.kind==="upload"&&!["verified","withdrawn","denied"].includes(REC.stage);
+const sendsOf=k=>SENDS.filter(s=>s.item===k);
+const fileWord=n=>n+(n===1?" file":" files");
+function sendLine(s){const st={submitted:["sub","Being reviewed"],filed:["ok","On file"],returned:["ret","Please send again"]}[s.status];
+ return `<div style="padding:12px 0;border-top:1px solid #F1EAE1"><div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start"><b style="overflow-wrap:anywhere">${esc(s.title)}</b><span class="pill ${st[0]}" style="flex:none">${st[1]}</span></div><div class="small muted">Sent ${esc(longD(s.at))}, ${fileWord(s.files.length)}</div>${s.status==="returned"?`<div class="small" style="margin-top:4px"><b>What we need from you:</b> <span style="white-space:pre-line">${esc(s.reason||"")}</span></div><a class="btn ghost sm" style="margin-top:8px" href="#${s.item||"send-"+s.id}">Send it again</a>`:""}</div>`}
+/* the same date rows for a newer copy: what is on file now, with room for the new date */
+function newerDates(it,A,old){if(!it.exp)return "";const E=EXPS.filter(e=>e.item===it.key),was=x=>((old&&old.dates)||[]).find(d=>String(d.id||"")===String(x.id)||(!d.id&&d.label===x.label))||{};
+ const now=E.map(e=>`<div class="exprow" data-id="${e.id}" data-l="${esc(e.label)}" style="padding:10px 0;border-top:1px solid #F1EAE1"><label for="nd${e.id}" style="font-weight:700">${esc(shortL(e.label))}</label><div class="small muted" style="margin-bottom:4px">On file: ${it.exp.plusYear?"good through":"expires"} ${esc(longD(e.expires_on+"T12:00:00"))}</div><input type="date" class="x_date" id="nd${e.id}" min="${todayC()}" value="${esc(was(e).expires||"")}" style="max-width:240px" ${PREVIEW||was(e).none?"disabled":""}>${it.exp.none?noneBox(was(e).none,PREVIEW):""}</div>`).join("");
+ const row=n=>`<div class="exprow" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end;padding:10px 0;border-top:1px solid #F1EAE1"><div><label style="font-weight:700;font-size:.9rem">${esc(it.exp.per)}<input type="text" class="x_who" value="${esc(n||"")}" ${PREVIEW?"disabled":""}></label></div><div><label style="font-weight:700;font-size:.9rem">New expiration date<input type="date" class="x_date" min="${todayC()}" ${PREVIEW?"disabled":""}></label></div>${it.exp.none?noneBox(false,PREVIEW):""}</div>`;
+ const low=x=>String(x||"").trim().toLowerCase(),more=(it.exp.ppl==="cg"?A.names.filter(n=>!E.some(e=>low(shortL(e.label))===low(n))):E.length?[]:[""]).map(row).join("");
+ return `<h3 style="margin:16px 0 2px">New ${it.key==="up_pets"?"due date":"expiration date"}</h3><p class="small muted" style="margin:0 0 6px">${E.length>1?"Fill in the new date only for what this copy covers. Leave the rest blank.":E.length||it.exp.ppl!=="cg"||A.names.length<2?"Use the date shown on the new document.":"Fill in only the person this copy is for."}</p><div id="nwRows">${now}${more}</div>${PREVIEW?"":`<button type="button" class="btn ghost sm" id="nwAdd" onclick="document.getElementById('nwRows').insertAdjacentHTML('beforeend',${JSON.stringify(row("")).replace(/"/g,"&quot;")})">+ Add ${it.key==="up_vehicle"?"another vehicle":it.key==="up_pets"?"another pet":"another person"}</button>`}`}
+function newerCard(it,A){const AL=sendsOf(it.key),L=AL.filter(s=>s.status!=="filed").concat(AL.filter(s=>s.status==="filed").slice(0,1)),back=L.find(s=>s.status==="returned");
+ return `<section class="card" id="newer"><h2 style="margin-top:0">${it.key==="up_id"?"Got a new license or ID?":"Have a newer copy?"}</h2><p style="margin:0">Send it here. This item stays approved, and the copy we already have stays on file.</p>${L.length?`<div style="margin-top:10px">${L.map(s=>sendLine(s).replace(/<a class="btn ghost sm".*?<\/a>/,"")).join("")}</div>`:""}
+ <details style="margin-top:12px" ${back?"open":""}><summary class="btn ghost" style="display:inline-block;cursor:pointer">${back?"Send it again":L.some(s=>s.status==="submitted")?"Send another copy":"Send a newer copy"}</summary><div style="margin-top:14px">${uploadBox("newer",true)}${newerDates(it,A,back)}
+ <div class="fld"><label for="nwN">Anything we should know? (optional)</label><input type="text" id="nwN" maxlength="500" ${PREVIEW?"disabled":""}></div><div class="err" id="nwE" role="alert"></div><div class="actions"><button type="button" class="btn" id="nwGo" data-back="${back?back.id:""}" ${PREVIEW?"disabled":""}>Send to Benevolent House</button></div></div></details></section>`}
+const SKIND=[["address","Proof of address"],["asked","Something we asked for"],["other","Something else"]];
+/* anything with its own place on the checklist goes there, so its dates and reminders stay right */
+function sendView(id){FILES=[];DIRTY=false;const closed=["verified","withdrawn","denied"].includes(REC.stage),re=SENDS.find(s=>s.id===id&&s.status==="returned"&&!s.item);
+ const own=famItems().filter(i=>i.kind==="upload"&&!locked(i));
+ let h=`<a class="back" href="#">&larr; Back to my application</a><h1>${re?"Send it again":"Send another document"}</h1>`;
+ if(REC.stage==="verified"){app.innerHTML=h+`<div class="card"><p style="margin-top:0">Your home is verified, so your documents have a new place. Please send them on My documents.</p><a class="btn" href="/documents/#send">Open My documents</a></div>`;return}
+ if(closed){app.innerHTML=h+`<div class="card">Your application is closed. Please call us at ${OFFICE} any time.</div>`;return}
+ h+=re?`<div class="retbox"><b>What we need from you:</b> <span style="white-space:pre-line">${esc(re.reason||"")}</span></div>`:`<p class="muted" style="margin-top:0">Use this page for anything that is not on your checklist. There is no need to email or text documents to us.</p>`;
+ h+=`<section class="card"><div class="fld" style="margin-top:0"><label for="sdK">What are you sending?</label><select id="sdK" ${PREVIEW?"disabled":""}><option value="">Choose one</option><optgroup label="On my checklist">${own.map(i=>`<option value="#${i.key}">${esc(i.title)}</option>`).join("")}</optgroup><optgroup label="Anything else">${SKIND.map(([k,t])=>`<option value="${k}" ${re&&re.kind===k?"selected":""}>${t}</option>`).join("")}</optgroup></select></div>
+ <div id="sdGo" hidden><p id="sdT"></p><a class="btn" id="sdA" href="#">Take me there</a></div>
+ <div id="sdF" ${re?"":"hidden"}><div class="fld" id="sdW" ${re&&re.kind==="address"||!re?"hidden":""}><label for="sdN">What is it?</label><input type="text" id="sdN" maxlength="160" value="${esc(re?re.title:"")}" placeholder="For example: letter from my employer"></div>
+ <div style="margin-top:14px">${uploadBox("doc",true)}</div><div class="fld"><label for="nwN">Anything we should know? (optional)</label><input type="text" id="nwN" maxlength="500"></div><div class="err" id="nwE" role="alert"></div><div class="actions"><button type="button" class="btn" id="nwGo" data-back="${re?re.id:""}" ${PREVIEW?"disabled":""}>Send to Benevolent House</button></div></div></section>`;
+ const L=SENDS.filter(s=>!s.item);if(L.length)h+=`<section class="card"><h2 style="margin-top:0">What you have sent</h2>${L.map(sendLine).join("")}</section>`;
+ app.innerHTML=h;window.scrollTo(0,0);$$(".drop").forEach(wireDrop);
+ $("#sdK").onchange=e=>{const v=e.target.value,it=v[0]==="#"&&own.find(i=>i.key===v.slice(1));$("#sdGo").hidden=!it;$("#sdF").hidden=!v||!!it;$("#sdW").hidden=v==="address";$("#nwE").textContent="";
+  if(it){$("#sdA").href=v;$("#sdT").innerHTML=`<b>${esc(it.title)}</b> has its own place on your checklist${it.exp?", so we can keep its expiration date and remind you":""}.`}};
+ $("#nwGo").onclick=()=>sendDoc(null)}
+async function sendDoc(it){if(BUSY||PREVIEW)return;const er=$("#nwE"),b=$("#nwGo"),no=(t,f)=>{er.textContent=t;if(f)f.focus();return false};er.textContent="";let kind="newer",title=it?it.title:"",dates=[];
+ if(!it){kind=$("#sdK").value;title=kind==="address"?"Proof of address":$("#sdN").value.trim();if(!kind||kind[0]==="#")return no("Choose what you are sending.",$("#sdK"));if(title.length<2)return no("Tell us what it is.",$("#sdN"))}
+ if(!FILES.length)return no("Please choose a file first.");if(FILES.length>10)return no("Please send 10 files or fewer at a time.");
+ if(it&&it.exp){let any=false,bad="";$$("#nwRows .exprow").forEach(r=>{const d=r.querySelector(".x_date").value,w=r.querySelector(".x_who"),n=isNone(r);if(!w){if(d||n){any=true;dates.push(Object.assign({id:r.dataset.id,label:r.dataset.l},n?{none:true}:{expires:d}))}return}
+   const l=w.value.trim();if(n&&l){any=true;dates.push({label:it.exp.label+": "+l,none:true});return}if(!d&&(!l||it.exp.ppl==="cg"&&$$("#nwRows .exprow").length>1))return;if(!l||!d){bad=bad||(l?"Add the new date for "+l+".":"Tell us who or what the new date is for.");return}any=true;dates.push({label:it.exp.label+": "+l,expires:d})});
+  if(bad)return no(bad);if(!any)return no("Please add the new date shown on the document.",$("#nwRows .x_date"));const p=dates.find(d=>d.expires<todayC());if(p)return no("The date for "+shortL(p.label)+" has already passed. Please check it.")}
+ const note=$("#nwN").value.trim(),sig=JSON.stringify([kind,title,note,dates,FILES.map(x=>[x.f.name,x.f.size,x.f.lastModified])]);if(SKEY.sig!==sig){SKEY.sig=sig;SKEY.id=crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16))}
+ BUSY=true;b.disabled=true;b.textContent="Sending…";
+ try{const names=FILES.map(x=>x.f.name.slice(0,120)),paths=await uploadAll(it?it.key:"send");const{data:id,error}=await sb().rpc("fs_send",{p_place:"apply",p_kind:kind,p_item:it?it.key:null,p_title:title,p_note:note||null,p_files:paths,p_names:names,p_dates:dates,p_replaces:+b.dataset.back||null,p_key:SKEY.id});if(error)throw new Error(error.message);
+  try{await callMail({mode:"fs_sent",id})}catch(e){/* it still shows on the staff list */}
+  SKEY.sig="";FILES=[];await loadSends();toast("Sent. Thank you!");if(it){openItem(it);const n=$("#newer");if(n)n.scrollIntoView({block:"center"})}else{if(location.hash!=="#send")history.replaceState(null,"","#send");sendView(0)}}
+ catch(x){er.textContent=/fetch|network|load failed/i.test(x.message||"")?"It could not be sent. Check your connection and try again.":x.message||String(x);b.disabled=false;b.textContent="Send to Benevolent House"}finally{BUSY=false}}
+function sendBack(){const L=SENDS.filter(s=>s.status==="returned");return L.length?`<div class="retbox"><b>${L.length===1?"A document you sent needs":L.length+" documents you sent need"} a change.</b><ul class="rlist">${L.map(s=>`<li><a href="#${s.item||"send-"+s.id}">${esc(s.title)}</a><span>${esc(s.reason||"")}</span></li>`).join("")}</ul></div>`:""}
+const sendTile=()=>`<section class="card" style="margin-top:22px"><h2 style="margin-top:0">Something else to send us?</h2><p style="margin:0 0 12px">Proof of address, something we asked for, or anything that is not on your checklist. You never need to email us a document.</p><a class="btn ghost" href="#send">Send another document</a></section>`;
 
 /* ---------- scheduling a walk-through ---------- */
 const ord=d=>{const n=d.getDate(),s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
