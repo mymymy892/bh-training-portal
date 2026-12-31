@@ -162,6 +162,8 @@ tbody tr:last-child td{border-bottom:0}
 td .sub{display:block;font-size:.8rem;color:var(--muted);margin-top:2px;font-weight:400}
 /* row actions: one quiet link, the rest under the "more" menu */
 td.act{white-space:nowrap;text-align:right;width:1%}
+/* smaller screens: the buttons on a training line stack instead of running past the edge */
+@media(min-width:901px) and (max-width:1340px){#logwrap td.act{white-space:normal;min-width:136px}#logwrap td.act .btn{white-space:nowrap}}
 td .btn.ghost.sm,.hcard .acts .btn.ghost.sm{background:none;border:0;color:var(--green-dk);font-weight:600;padding:6px 8px;border-radius:6px}
 td .btn.ghost.sm:hover,.hcard .acts .btn.ghost.sm:hover{background:#F4EFE8;text-decoration:underline}
 .rowmenu{display:inline-block;position:relative;vertical-align:middle}
