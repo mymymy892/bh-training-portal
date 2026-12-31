@@ -224,7 +224,7 @@ create or replace function public.ap_set_expirations(p_item text, p_rows jsonb) 
 declare me uuid := public.ap_my_id(); r jsonb; n int := 0;
 begin
   if me is null then raise exception 'No application is open for this account.'; end if;
-  if p_item not in ('up_cpr','up_vehicle','up_pets','up_id','up_home_ins') then raise exception 'Unknown item'; end if;
+  if p_item not in ('up_cpr','up_vehicle','up_pets','up_id') then raise exception 'Unknown item'; end if;
   if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 20 then raise exception 'Too many dates'; end if;
   -- once staff approve an item, its dates change only through a newer copy that staff confirm. Earlier, renewed dates are never deleted.
   if exists (select 1 from public.applicant_items where applicant_id = me and item = p_item and status = 'approved') then raise exception 'This item is already approved.'; end if;
