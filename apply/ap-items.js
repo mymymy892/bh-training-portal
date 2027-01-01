@@ -78,7 +78,7 @@ questionnaire:A=>`<p class="lede">This is the heart of your home study. It tells
 <p><b>Tip:</b> on a phone, tap the microphone on your keyboard and say your answer out loud.</p>
 <h4>Who answers what</h4>
 <ul><li><b>Your household's questions:</b> ${A&&A.second?"the two of you answer these together. If you see something differently, say so in the answer":"you answer these"}.</li>
-<li><b>Questions with a caregiver's name:</b> ${A&&A.second?"each of you answers your own. You can work at the same time on your own phones: each of you signs in with your own email, and the answers come together in one questionnaire. Sign once both parts are done":"these are about you"}.</li>${A&&A.second?`
+<li><b>Questions with a caregiver's name:</b> ${A&&A.second?"each of you answers your own. You can work at the same time on your own phones: each of you signs in with your own email, and the answers come together in one questionnaire. <b>If you share one email,</b> use the same sign-in, together or at different times. Sign once both parts are done":"these are about you"}.</li>${A&&A.second?`
 <li><b>Something you would rather tell us privately?</b> You can each see the other's answers here. Write "I would like to talk about this" and we will talk with you alone during your own interview, or call us at ${OFFICE}.</li>`:""}${A&&hhPeople(A).length?`
 <li><b>Everyone else in your home, at any age:</b> they do not answer here. Each one has a short questionnaire of their own under <b>Household member questionnaires</b> on your home page.</li>`:""}
 <li><b>Your children who live somewhere else, at any age:</b> list them here. Then each one answers their own, from <b>Questionnaires for your children who live elsewhere</b> on your home page.</li></ul>`,

@@ -154,7 +154,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
 <script src="/help.js?v=20261227a" defer></script>
-<script src="ap-items.js?v=20261231y"></script>
+<script src="ap-items.js?v=20261231z"></script>
 <script src="sigs.js?v=1"></script>
 <script src="f2954.js?v=2"></script>
 <script src="ap-q.js?v=20261231x"></script>
@@ -199,7 +199,9 @@ function famItems(){const A=ctx();return AP.familyItems(A).filter(i=>!NAF.some(x
 function low(s){return String(s||"").trim().toLowerCase()}
 const MYROLE=()=>!ME||!REC?null:ME.email===REC.email?"Caregiver 1":ME.email===REC.email2?"Caregiver 2":null;
 function signedRoles(k){const r=ROWS[k];return r&&r.status==="signing"?(r.signers||[]).map(x=>x.role):[]}
-function awaitsMe(k){const r=ROWS[k];const me=MYROLE();return !!(r&&r.status==="signing"&&me&&!signedRoles(k).includes(me))}
+/* Dec 31, 2026 (Ms. Orr): two caregivers who share one email are never held up. The same sign-in works for both, together or at different times. */
+const SHARED=()=>!!REC&&!REC.email2&&ctx().second;
+function awaitsMe(k){const r=ROWS[k];const me=MYROLE();if(SHARED()&&me)return !!(r&&r.status==="signing");return !!(r&&r.status==="signing"&&me&&!signedRoles(k).includes(me))}
 function invFor(sub){const K=AP.kindsOf({sub});return INV.filter(v=>K.includes(v.kind))}
 function invState(it){const A=ctx();if(it.sub==="reference"){const R=invFor("reference"),c=x=>R.filter(v=>v.related===x&&v.status==="completed").length;
   if(c("family")>=1&&c("community")>=2)return "approved";return R.length?"waiting":"todo"}
@@ -208,7 +210,7 @@ function invState(it){const A=ctx();if(it.sub==="reference"){const R=invFor("ref
 function stOf(k){const it=ITEMS.find(i=>i.key===k);if(it&&it.kind==="invites")return ROWS[k]&&ROWS[k].status==="approved"?"approved":invState(it);if(it&&it.kind==="visit"){const v=VIS[it.visit];return !v||v.status==="cancelled"?"todo":v.status==="confirmed"?"approved":v.status==="staff"?"visit_reply":"waiting"}if(k==="hmbgc")return bgState();const r=ROWS[k];if(k==="esign"&&r&&["submitted","approved"].includes(r.status)&&REC&&ctx().second&&(r.signers||[]).length<2)return "returned";return r?r.status:"todo"}
 function locked(it){if(PREVIEW)return false;return it.stage==="final"&&AP.stageIndex(REC.stage)<AP.stageIndex("final")}
 function pill(it){if(locked(it))return `<span class="pill lock">Opens at your final walk-through</span>`;const s=stOf(it.key);
- const m={approved:["ok",it.kind==="invites"?"Complete":it.kind==="visit"?"Scheduled "+whenShort((VIS[it.visit]||{}).confirmed_at):"Approved"],submitted:["sub","Sent, being reviewed"],returned:["ret","Needs an update"],draft:["dr","Started"],waiting:["sub",it.kind==="visit"?"Waiting for Benevolent House":"Waiting on others"],visit_reply:["ret","Pick a time"],signing:awaitsMe(it.key)?["ret","Needs your signature"]:["sub","Waiting for a second signature"]}[s]||["todo",it.kind==="upload"?"To upload":"To do"];
+ const m={approved:["ok",it.kind==="invites"?"Complete":it.kind==="visit"?"Scheduled "+whenShort((VIS[it.visit]||{}).confirmed_at):"Approved"],submitted:["sub","Sent, being reviewed"],returned:["ret","Needs an update"],draft:["dr","Started"],waiting:["sub",it.kind==="visit"?"Waiting for Benevolent House":"Waiting on others"],visit_reply:["ret","Pick a time"],signing:awaitsMe(it.key)?["ret",SHARED()?"Needs "+first(ctx().names[signedRoles(it.key).includes("Caregiver 1")?1:0]||"")+"'s signature":"Needs your signature"]:["sub","Waiting for a second signature"]}[s]||["todo",it.kind==="upload"?"To upload":"To do"];
  if(s==="submitted"&&ROWS[it.key].data&&ROWS[it.key].data.not_applicable)m[1]="Marked does not apply";return `<span class="pill ${m[0]}">${m[1]}</span>`}
 
 /* ---------- sign in ---------- */
@@ -228,7 +230,7 @@ function startView(){const C=["Collin","Dallas","Denton","Ellis","Fannin","Grays
  <label class="lab" for="s1" style="font-weight:700">Your full name</label><input type="text" id="s1" autocomplete="name">
  <p class="fine" style="margin:6px 0 2px">Signed in as <b>${esc(ME.email)}</b>. This is the email we will use for you.</p>
  <label style="font-weight:700;margin-top:14px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="s2c"> Someone else in my home is applying with me</label>
- <div id="s2w" hidden><label class="lab" for="s2" style="font-weight:700">Their full name</label><input type="text" id="s2"><label class="lab" for="s2e" style="font-weight:700">Their email</label><input id="s2e" type="email"><p class="fine">They will sign in with their own email and work on the same application.</p></div>
+ <div id="s2w" hidden><label class="lab" for="s2" style="font-weight:700">Their full name</label><input type="text" id="s2"><label class="lab" for="s2e" style="font-weight:700">Their email</label><input id="s2e" type="email"><p class="fine">They will sign in with their own email and work on the same application. <b>Do you share one email?</b> Leave this blank. You can both use the same sign-in.</p></div>
  <label class="lab" for="sg" style="font-weight:700">How should we address you in emails?</label><input type="text" id="sg" placeholder="For example: Mr. and Mrs. Smith, or Ms. Rowan">
  <label class="lab" for="sp" style="font-weight:700">Phone</label><input id="sp" type="tel" autocomplete="tel">
  <label class="lab" for="sc" style="font-weight:700">County you live in</label><select id="sc"><option value="">Choose…</option>${C.map(c=>`<option>${c}</option>`).join("")}</select>
@@ -243,14 +245,16 @@ function startView(){const C=["Collin","Dallas","Denton","Ellis","Fannin","Grays
  $("#s1").oninput=guess;$("#s2").oninput=guess;$("#sg").oninput=()=>$("#sg").dataset.t=1;
  $("#go").onclick=async()=>{const v=id=>$(id).value.trim(),er=$("#er");er.textContent="";const two=$("#s2c").checked;
   if(v("#s1").split(/\s+/).length<2){er.textContent="Please enter your first and last name.";return}
-  if(two&&(v("#s2").split(/\s+/).length<2||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("#s2e")))){er.textContent="Please enter the other person's full name and email.";return}
+  const em2=ME&&v("#s2e").toLowerCase()===String(ME.email||"").toLowerCase()?"":v("#s2e").toLowerCase();/* a shared email counts as blank */
+  if(two&&v("#s2").split(/\s+/).length<2){er.textContent="Please enter the other person's full name.";return}
+  if(two&&em2&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em2)){er.textContent="Please check the other person's email, or leave it blank if you share one.";return}
   if(v("#sg").length<3){er.textContent="Please tell us how to address you, for example Ms. Rowan.";return}
   if(v("#sp").replace(/\D/g,"").length<10){er.textContent="Please enter a phone number we can reach you at.";return}
   if(!v("#sc")){er.textContent="Please choose the county you live in.";return}
   if(v("#sc")==="Other"&&v("#sco").length<3){er.textContent="Please type the county you live in.";return}
   const county=v("#sc")==="Other"?v("#sco").replace(/\s+county$/i,""):v("#sc");
   const b=$("#go");b.disabled=true;b.textContent="Starting…";
-  const{error}=await sb().rpc("ap_self_start",{p_name1:v("#s1"),p_name2:two?v("#s2"):null,p_email2:two?v("#s2e").toLowerCase():null,p_phone:v("#sp"),p_county:county,p_interest:$("#si").value,p_source:v("#ss")||"Website",p_greeting:v("#sg")});
+  const{error}=await sb().rpc("ap_self_start",{p_name1:v("#s1"),p_name2:two?v("#s2"):null,p_email2:two&&em2?em2:null,p_phone:v("#sp"),p_county:county,p_interest:$("#si").value,p_source:v("#ss")||"Website",p_greeting:v("#sg")});
   if(error){b.disabled=false;b.textContent="Start my application";er.textContent=error.message||"Something went wrong. Please call "+OFFICE+".";return}
   try{const ses=await BHC.session();await fetch("https://vlnkonohruekslfoazzx.supabase.co/functions/v1/apply-mail",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+ses.access_token,apikey:"sb_publishable_Q2sWd7f1pxDzDhpjPBgrZQ_MJolelnk"},body:JSON.stringify({mode:"welcome"})})}catch(x){}
   await load()}}
@@ -293,7 +297,7 @@ const svg=k=>`<svg class="isv" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}
 function home(){CUR=null;$$('.tnav a').forEach(a=>a.classList.toggle('on',a.id==='tnHome'));const A=ctx();const fam=famItems();const si=Math.max(1,AP.stageIndex(REC.stage));
  const done=fam.filter(i=>["approved","submitted","waiting","signing"].includes(stOf(i.key))).length;
  const ret=fam.filter(i=>stOf(i.key)==="returned");
- const nextIt=fam.find(i=>!locked(i)&&(awaitsMe(i.key)||stOf(i.key)==="visit_reply"))||fam.find(i=>!locked(i)&&["todo","draft","returned"].includes(stOf(i.key)));
+ const nextIt=fam.find(i=>!locked(i)&&((!SHARED()&&awaitsMe(i.key))||stOf(i.key)==="visit_reply"))||fam.find(i=>!locked(i)&&["todo","draft","returned"].includes(stOf(i.key)))||fam.find(i=>!locked(i)&&awaitsMe(i.key));
  const who=A.names.map(first).join(" and ");
  const timedOut=REC.close_date&&NOW()>=new Date(REC.close_date+"T23:59:00")&&!["verified","denied"].includes(REC.stage);const closed=["withdrawn","denied"].includes(REC.stage)||timedOut;
  let h=simBar()+`<section class="hero" style="background-image:url(/covers/${REC.stage==="verified"?"tst-8":"ori"}.jpg)"><div class="in"><h1>${greet()}, ${esc(who)}</h1>
@@ -431,7 +435,7 @@ function openItem(it){if(it.kind==="invites")return invPage(it);if(it.kind==="vi
  if(st==="submitted"&&it.key==="hmbgc"&&!(r&&r.submitted_at&&!(r.data||{}).by_link))h+=`<div class="okbox"><b>Everything for this step is in.</b> Benevolent House is reviewing it.</div>`;
  else if(st==="submitted")h+=`<div class="okbox">${r.data&&r.data.not_applicable?(it.key==="up_education"?"You told us a caregiver did not finish high school. Benevolent House will contact you to set up the test.":"You told us this does not apply to your home."):"You sent this on "+esc(longD(r.submitted_at))+"."} Benevolent House is reviewing it. If something changes, you can update it and send it again.</div>`;
  if(st==="approved")h+=`<div class="okbox"><b>Approved.</b>${sendsOf(it.key).some(s=>s.status==="returned")?"":" Nothing more to do here."}</div>`+(canNewer(it)?newerCard(it,A):"");
- if(st==="signing"){const sr=(r.signers||[]).map(x=>x.name).join(" and ");h+=awaitsMe(it.key)?`<div class="notice"><b>${esc(sr)} signed this on ${esc(longD(r.submitted_at))}.</b> Please review the answers below, then add your signature at the bottom. It goes to Benevolent House once you have both signed.</div>`:`<div class="okbox"><b>You signed this on ${esc(longD(r.submitted_at))}.</b> It is waiting for the other caregiver to sign from their own sign-in. It goes to Benevolent House once you have both signed. <a href="#" id="nudge">Email them a reminder</a></div>`}
+ if(st==="signing"){const sr=(r.signers||[]).map(x=>x.name).join(" and ");h+=awaitsMe(it.key)?`<div class="notice"><b>${esc(sr)} signed this on ${esc(longD(r.submitted_at))}.</b> ${SHARED()?esc(first(A.names[signedRoles(it.key).includes("Caregiver 1")?1:0]||"The other caregiver"))+", please":"Please"} review the answers below, then add your signature at the bottom. It goes to Benevolent House once you have both signed.</div>`:`<div class="okbox"><b>You signed this on ${esc(longD(r.submitted_at))}.</b> It is waiting for the other caregiver to sign from their own sign-in. It goes to Benevolent House once you have both signed. <a href="#" id="nudge">Email them a reminder</a></div>`}
  if(st==="draft"&&r&&r.updated_at)h+=`<div class="notice">You started this on ${esc(longD(r.updated_at))}. Pick up where you left off.</div>`;
  if(r&&r.files&&r.files.length)h+=`<p class="small"><b>${it.kind==="upload"?"Your files":st==="signing"?"Signed so far":"Your signed copy"}:</b> ${r.files.map((f,n)=>`<a href="#" class="ofile" data-p="${esc(f)}">${it.kind==="upload"?"file "+(n+1):it.key==="fvd"?(n===r.files.length-1?"open the signed form":"earlier copy, one signature"):n?"attachment "+n:"open the signed PDF"}</a>`).join(" · ")}</p>`;
  if(it.doc)h+=`<div class="card doc">${DOCS[it.doc](A)}</div>`;if(it.key==="questionnaire"&&!ro)h+=`<div class="card" id="parts"></div>`;
@@ -598,7 +602,7 @@ function takeIn(row,sent){const old=(ROWS[CUR.key]||{}).data||{},d=(row&&row.dat
   if(theirs){putVal(fl,d[k]);n++}
   SEEN[k]={v:valOf(fl),on:true}});
  if(row)ROWS[CUR.key]=row;applyShow();totals();liveLists();const v2=screenVals();Object.keys(v2).forEach(k=>{if(SEEN[k])SEEN[k].on=v2[k].on;else SEEN[k]={v:v2[k].v,on:v2[k].on}});AGREEMENTS.forEach(a=>{if(v2[a.k])SEEN[a.k]=v2[a.k]});parts();return n}
-const otherName=()=>{const A=ctx();return first((MYROLE()==="Caregiver 2"?A.names[0]:A.names[1])||"The other caregiver")};
+const otherName=()=>{const A=ctx();if(SHARED())return "The other caregiver";return first((MYROLE()==="Caregiver 2"?A.names[0]:A.names[1])||"The other caregiver")};
 function takenOver(row,key){/* the other caregiver signed or sent it while it was open here */if(!row||!["signing","submitted","approved"].includes(row.status)||["signing","submitted","approved"].includes(stOf(key)))return false;ROWS[key]=row;DIRTY=false;const it=ITEMS.find(i=>i.key===key);if(CUR&&CUR.key===key){openItem(it);toast(row.status==="signing"?`${otherName()} just signed this. Please look over the answers.`:"This was just sent to Benevolent House. You are seeing the latest copy.")}return true}
 async function saveNow(){/* one save at a time; throws if it cannot save. Returns how many of the other caregiver's answers came in */
  if(SAVING){try{await SAVING}catch(e){}}const key=CUR.key,c=myChanges();
@@ -608,7 +612,7 @@ async function saveNow(){/* one save at a time; throws if it cannot save. Return
 async function saveDraft(say){if(!CUR||CUR.kind!=="form"||PREVIEW||BUSY)return;clearTimeout(SAVET);const st=stOf(CUR.key);if(st==="approved")return;
  if(st==="signing")return;if(st==="submitted"){if(say)toast("This was already sent. To change it, update your answers and press Sign and send again.");return}
  try{const n=await saveNow();if(n===-1)return;if(say){toast("Saved. You can finish later.");location.hash=""}else if(n)toast(`${otherName()}'s newest answers are on your screen.`)}catch(x){if(say)toast("That did not save: "+(x.message||x))}}
-async function lookAgain(){if(!CUR||CUR.kind!=="form"||PREVIEW||BUSY||SAVING||document.visibilityState==="hidden"||!REC||!REC.email2||["signing","submitted","approved"].includes(stOf(CUR.key)))return;const key=CUR.key;
+async function lookAgain(){if(!CUR||CUR.kind!=="form"||PREVIEW||BUSY||SAVING||document.visibilityState==="hidden"||!REC||!(REC.email2||SHARED())||["signing","submitted","approved"].includes(stOf(CUR.key)))return;const key=CUR.key;
  const{data}=await sb().from("applicant_items").select("*").eq("applicant_id",REC.id).eq("item",key).maybeSingle();if(!data||!CUR||CUR.key!==key||BUSY||SAVING)return;if(takenOver(data,key))return;
  if(data.updated_at===(ROWS[key]||{}).updated_at)return;if(takeIn(data,null))toast(`${otherName()}'s newest answers are on your screen.`)}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")lookAgain().catch(()=>{})});
@@ -631,14 +635,14 @@ const txtOf=role=>(TXT||[]).find(t=>t.role===role),cellOf=v=>{let d=String(v||""
 const cellFor=role=>{const M=ctx().M||{};return cellShow((txtOf(role)||{}).cell)||cellShow(role==="Caregiver 2"?M.cg2Cell:M.cg1Cell||REC.phone)};
 const txtBox=(id,role)=>TXT===null?"":`<div class="txtok"><label class="chk"><input type="checkbox" id="${id}_tx" ${(txtOf(role)||{}).ok?"checked":""} onchange="document.getElementById('${id}_txw').hidden=!this.checked"> <span><b>Optional: yes, you may text me.</b> ${TXTW}</span></label><div class="fld" id="${id}_txw" ${(txtOf(role)||{}).ok?"":"hidden"}><label for="${id}_txc">Cell number for texts</label><input type="tel" id="${id}_txc" autocomplete="tel" inputmode="tel" value="${esc(cellFor(role))}" style="max-width:260px"></div></div>`;
 async function txtSave(role,name,ok,cell){const r=await sb().rpc("ap_text_set",{p_role:role,p_name:name,p_ok:ok,p_cell:cell||null});if(r.error)throw new Error(r.error.message);await loadTxt()}
-function txtCard(closed,open){const role=MYROLE()||(PREVIEW?"Caregiver 1":null),es=(ROWS.esign||{}).status;if(closed||TXT===null||!role||!["signing","submitted","approved"].includes(es)||awaitsMe("esign"))return "";const t=txtOf(role);if(t&&!open)return "";
+function txtCard(closed,open){const role=MYROLE()||(PREVIEW?"Caregiver 1":null),es=(ROWS.esign||{}).status;if(closed||TXT===null||!role||!["signing","submitted","approved"].includes(es)||(SHARED()?(es==="signing"&&!signedRoles("esign").includes(role)):awaitsMe("esign")))return "";const t=txtOf(role);if(t&&!open)return "";
  return `<section class="card" id="txtCard"><h2 style="margin-top:0">May we text you?</h2>${t?`<p class="small muted" style="margin:0 0 8px">Your choice now: ${t.ok?"yes, at "+esc(cellShow(t.cell)):"no texts"}.</p>`:""}<p style="margin:0 0 10px">${TXTW.replace("may text me about my","would like to text you about your").replace("I can reply","You can reply")} This is optional and does not affect your application.</p><div class="fld" style="margin-top:0"><label for="txC">Your cell number</label><input type="tel" id="txC" autocomplete="tel" inputmode="tel" value="${esc(cellFor(role))}" style="max-width:260px"></div><div class="err" id="txE" role="alert"></div><div class="actions"><button class="btn" id="txY">Yes, you may text me</button><button class="btn ghost" id="txN">No, thank you</button></div></section>`}
 function txtWire(){const y=$("#txY"),n=$("#txN");if(!y)return;const go=async ok=>{const er=$("#txE"),c=$("#txC").value;er.textContent="";if(PREVIEW){toast("Preview only. Nothing was saved.");return}if(ok&&!cellOf(c)){er.textContent="Please enter your 10-digit cell number.";$("#txC").focus();return}const role=MYROLE();y.disabled=n.disabled=true;try{await txtSave(role,ctx().names[role==="Caregiver 2"?1:0]||"",ok,c);toast(ok?"Thank you. You can change this from your account menu.":"Saved. We will not text you from this application.");if(location.hash==="#texts")location.hash="";else home()}catch(x){er.textContent="That did not save. Please try again.";y.disabled=n.disabled=false}};y.onclick=()=>go(true);n.onclick=()=>go(false)}
-function canLater(it,S){return it.sign==="cg"&&S.length===2&&!!REC.email2&&!!MYROLE()&&ROWS[it.key]?.status!=="signing"}
+function canLater(it,S){return it.sign==="cg"&&S.length===2&&(!!REC.email2||SHARED())&&!!MYROLE()&&ROWS[it.key]?.status!=="signing"}
 function signArea(it,A){const all=signers(it,A);const done=signedRoles(it.key);const S=all.filter(s=>!done.includes(s.role));const later=canLater(it,all);const today=new Date().toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
  if(!S.length)return `<div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Send to Benevolent House</button>${it.kind==="form"?`<button class="btn ghost" id="draft">Save and finish later</button>`:""}</div>`;
  return `<div class="sign"><h2 style="margin-top:0">Sign</h2><p>${esc(it.attest)}</p>${S.map(s=>`<div class="sigp" ${s.id==="s1"&&it.sign==="cg"?'data-p="cg2"':""}><h3>${esc(s.minor?"Parent or guardian signing for "+s.name:s.name)}</h3>
-  ${later&&s.role!==MYROLE()?`<label class="later"><input type="checkbox" data-p="${s.role==="Caregiver 1"?"cg1":"cg2"}" id="${s.id}_later"> <span><b>${esc(first(s.name))} will sign later from their own sign-in.</b> We will save your signature and email ${esc(first(s.name))} to review and sign. ${it.private?esc(first(s.name))+" enters their own private numbers then.":""}</span></label>`:""}
+  ${later&&(SHARED()||s.role!==MYROLE())?`<label class="later"><input type="checkbox" data-p="${s.role==="Caregiver 1"?"cg1":"cg2"}" id="${s.id}_later"> <span>${SHARED()?`<b>${esc(first(s.name))} is not here right now and will sign later.</b> We will save the other signature. ${esc(first(s.name))} can sign in with this same email any time and add theirs.`:`<b>${esc(first(s.name))} will sign later from their own sign-in.</b> We will save your signature and email ${esc(first(s.name))} to review and sign.`} ${it.private?esc(first(s.name))+" enters their own private numbers then.":""}</span></label>`:""}
   <label class="chk"><input type="checkbox" id="${s.id}_ok"> <span>I agree, and I intend my electronic signature below to be my legal signature.</span></label>
   <div class="fld"><label for="${s.id}_nm" class="req">Type your full legal name</label><input type="text" id="${s.id}_nm" value="${s.minor?"":esc(s.name)}" autocomplete="name"></div>
   ${it.key==="esign"?txtBox(s.id,s.role):""}
@@ -660,10 +664,11 @@ async function sendSigned(){if(BUSY||PREVIEW)return;clearTimeout(SAVET);const it
   if(n){er.textContent=`${otherName()} added answers while you had this open. They are on your screen now. Please look them over, then press the button again.`;return}}
  const o=readAll();const bad=validate(it,o);if(bad){er.textContent=bad.msg;bad.el&&bad.el.scrollIntoView({behavior:"smooth",block:"center"});return}
  {const S=shortOnes();if(S.length){er.textContent=`${S.length===1?"One answer is":S.length+" answers are"} short. Add a few more details, or check "This is my full answer" under ${S.length===1?"it":"each one"}. Then press the button again.`;S[0].closest(".fld").scrollIntoView({behavior:"smooth",block:"center"});return}}
- if(it.key!=="esign"&&awaitsMe("esign")){toast("First, add your signature to the consent to sign electronically.");location.hash="esign";return}
+ if(it.key!=="esign"&&!SHARED()&&awaitsMe("esign")){toast("First, add your signature to the consent to sign electronically.");location.hash="esign";return}
  const doneR=signedRoles(it.key);const LATER=signers(it,A).filter(s=>$("#"+s.id+"_later")&&$("#"+s.id+"_later").checked);
  const S=signers(it,A).filter(s=>!doneR.includes(s.role)&&!LATER.includes(s)&&$("#"+s.id+"_ok")&&!gone($("#"+s.id+"_ok")));const signed=[];const partial=LATER.length>0;
  if(signers(it,A).length&&!S.length){er.textContent="Please sign before sending.";return}
+ if(SHARED()&&it.sign==="cg"&&it.key!=="esign"&&(ROWS.esign||{}).status==="signing"){const no=S.find(s=>!signedRoles("esign").includes(s.role));if(no){toast(`First, ${first(no.name)} needs to sign the consent to sign electronically.`);location.hash="esign";return}}
  for(const s of S){if(!$("#"+s.id+"_ok").checked){er.textContent=`Please check the box to agree${S.length>1?" for "+(s.minor?"the parent of "+s.name:s.name):""}.`;return}
   const nm=$("#"+s.id+"_nm").value.trim();if(nm.length<3){er.textContent="Please type the full legal name of each person signing.";$("#"+s.id+"_nm").focus();return}
   const Sg=SIGS[s.id];if(!Sg||Sg.ink<6){er.textContent=`Please draw ${S.length>1?(s.minor?"the parent's":first(s.name)+"'s"):"your"} signature in the box.`;return}
@@ -680,7 +685,8 @@ async function sendSigned(){if(BUSY||PREVIEW)return;clearTimeout(SAVET);const it
   if(error)throw new Error(error.message);ROWS[it.key]=data;DIRTY=false;if(REC.stage==="inquiry")REC.stage="application";
   /* the text choice is saved after the signature, so it can never hold the consent up. If it does not save, the home page asks again. */
   if(it.key==="esign")for(const s of S){const x=$("#"+s.id+"_tx");if(x)try{await txtSave(s.role,s.name,x.checked,$("#"+s.id+"_txc").value)}catch(e){}}
-  if(partial){const j=await callMail({mode:"cosign",item:it.key,title:it.title});toast(j.sent?`Signed and saved. We emailed ${first(LATER[0].name)} to add their signature.`:`Signed and saved. Let ${first(LATER[0].name)} know to sign in and add their signature.`)}
+  if(partial&&SHARED())toast(`Signed and saved. ${first(LATER[0].name)} can sign in with this same email any time to add their signature.`);
+  else if(partial){const j=await callMail({mode:"cosign",item:it.key,title:it.title});toast(j.sent?`Signed and saved. We emailed ${first(LATER[0].name)} to add their signature.`:`Signed and saved. Let ${first(LATER[0].name)} know to sign in and add their signature.`)}
   else{toast(S.length?"Signed and sent. Thank you!":"Sent. Thank you!");if(it.key==="bgc"||it.key==="hmbgc")callMail({mode:"bgc_ready",item:it.key}).catch(()=>{})}location.hash=""}
  catch(x){er.textContent="That did not save: "+(x.message||x)+". Please try again.";b.disabled=false;b.textContent=S.length?"Sign and send":"Send to Benevolent House"}finally{BUSY=false}}
 
