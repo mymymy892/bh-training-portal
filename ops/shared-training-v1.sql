@@ -4,6 +4,7 @@
 -- No training record changes. No one is emailed.
 begin;
 alter table public.approved_people add column if not exists shares_email text;
+alter table public.approved_people add column if not exists shared_uid uuid;  -- trainings waiting to move to this person's own sign-in (see shared_to_own)
 alter table public.approved_people drop constraint if exists approved_people_shares_ok;
 alter table public.approved_people add constraint approved_people_shares_ok check (
   (shares_email is null) = (email not like '%@shared.benevolenthouse.org')
@@ -30,20 +31,32 @@ begin
 end $$;
 revoke all on function public.shared_make(text, text) from public, anon, authenticated;
 
--- internal: the second caregiver gets an email of their own. Their training record moves with them.
-create or replace function public.shared_to_own(p_shared text, p_new text) returns void language plpgsql security definer set search_path = public, auth as $$
+-- internal: the second caregiver gets an email of their own. The portal never changes a sign-in's email, so their records wait under the new
+-- address (staff see them as before) and move to their own sign-in the first time they use it.
+create or replace function public.shared_to_own(p_shared text, p_new text) returns void language plpgsql security definer set search_path = public as $$
 declare u uuid; n text := lower(btrim(p_new));
 begin
   if n like '%@shared.benevolenthouse.org' or n !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$' then raise exception 'Enter a valid email'; end if;
-  if exists (select 1 from public.approved_people where email = n) or exists (select 1 from auth.users where lower(email) = n) then raise exception 'That email is already in use in the portal.'; end if;
-  select id into u from auth.users where lower(email) = p_shared;
-  update public.approved_people set email = n, shares_email = null where email = p_shared;
+  if exists (select 1 from public.approved_people where email = n) or exists (select 1 from public.profiles where lower(email) = n) then raise exception 'That email is already in use in the portal.'; end if;
+  select id into u from public.profiles where lower(email) = p_shared limit 1;
+  update public.approved_people set email = n, shares_email = null, shared_uid = u where email = p_shared;
   update public.standing_history set email = n where email = p_shared;
-  if u is not null then
-    update auth.users set email = n where id = u;
-    update auth.identities set identity_data = identity_data || jsonb_build_object('email', n) where user_id = u and provider = 'email';
-    update public.profiles set email = n where id = u; end if;
+  if u is not null then update public.profiles set email = n where id = u; end if;
 end $$;
+create or replace function public.shared_arrive() returns trigger language plpgsql security definer set search_path = public as $$
+declare u uuid;
+begin
+  select shared_uid into u from public.approved_people where email = lower(new.email) and shared_uid is not null and shared_uid <> new.id;
+  if u is null then return null; end if;
+  update public.completions set user_id = new.id where user_id = u;
+  update public.course_progress set user_id = new.id where user_id = u;
+  update public.profiles set email = coalesce((select lower(email) from auth.users where id = u), 'moved') where id = u;
+  update public.approved_people set shared_uid = null where email = lower(new.email);
+  return null;
+end $$;
+drop trigger if exists shared_arrive on public.profiles;
+create trigger shared_arrive after insert on public.profiles for each row execute function public.shared_arrive();
+revoke all on function public.shared_arrive() from public, anon, authenticated;
 revoke all on function public.shared_to_own(text, text) from public, anon, authenticated;
 
 -- an applicant couple: the record follows the application
@@ -52,7 +65,7 @@ declare e text;
 begin
   select email into e from public.approved_people where shares_email = new.email limit 1;
   if new.email2 is not null then
-    if e is not null and not exists (select 1 from public.approved_people where email = new.email2) and not exists (select 1 from auth.users where lower(email) = new.email2) then perform public.shared_to_own(e, new.email2);
+    if e is not null and not exists (select 1 from public.approved_people where email = new.email2) and not exists (select 1 from public.profiles where lower(email) = new.email2) then perform public.shared_to_own(e, new.email2);
     elsif e is not null then update public.approved_people set active = false where email = e; end if;
   elsif coalesce(new.name2,'') <> '' and new.stage not in ('withdrawn','denied') then perform public.shared_make(new.email, new.name2); end if;
   return null;
