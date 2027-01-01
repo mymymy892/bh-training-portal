@@ -77,13 +77,14 @@ h4{color:var(--brown-dk);margin:1.1rem 0 .3rem;font-size:1.02rem}
 input[type=text],input[type=tel],input[type=date],input[type=month],input[type=datetime-local],input[type=email],input[type=number],select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid #c9c2b4;border-radius:9px;background:#fff}
 textarea{min-height:96px;resize:vertical}
 input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outline:3px solid #BFE0CB;border-color:var(--green)}
-.miss input,.miss select,.miss textarea,.miss .opts{border-color:var(--red)!important;background:#FFF8F8}
+.miss[data-t="list"] .cellmiss,.miss:not([data-t="list"]) input,.miss:not([data-t="list"]) select,.miss textarea,.miss .opts{border-color:var(--red)!important;background:#FFF8F8}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 .opts{display:flex;flex-wrap:wrap;gap:8px;border-radius:10px}.opts label{display:flex;gap:9px;align-items:center;font-weight:400;border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;background:#fff;min-height:44px}
 .opts input{width:20px;height:20px;margin:0}.opts label:has(input:checked){border-color:var(--green);background:#F3FAF5}
 .money{position:relative}.money::before{content:"$";position:absolute;left:12px;top:11px;color:var(--muted)}.money input{padding-left:26px}
 .lst{border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:#FFFDF9}
 .lrow{display:grid;gap:8px;padding:10px 64px 10px 0;border-top:1px dashed #E7DED2;position:relative}.lrow:first-child{border-top:0}
+@media(max-width:560px){.lrow{grid-template-columns:minmax(0,1fr)!important;padding-right:0!important}.lrow .rm{position:static!important;justify-self:start}}
 .lrow .cl{font-size:.78rem;color:var(--muted);font-weight:700;margin-bottom:2px;display:block}
 .lrow .rm{position:absolute;right:0;top:6px;background:none;border:0;color:var(--red);font:inherit;font-size:.85rem;cursor:pointer;text-decoration:underline}
 .addrow{margin:8px 0 4px}
@@ -151,10 +152,10 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
 <script src="/help.js?v=20261227a" defer></script>
-<script src="ap-items.js?v=20261231s"></script>
+<script src="ap-items.js?v=20261231u"></script>
 <script src="sigs.js?v=1"></script>
 <script src="f2954.js?v=2"></script>
-<script src="ap-q.js"></script>
+<script src="ap-q.js?v=20261231u"></script>
 <script src="/resources.js?v=20261228d"></script>
 <script src="/guide.js?v=20261228d"></script>
 <script>
@@ -170,7 +171,7 @@ const longD=iso=>new Date(iso).toLocaleDateString("en-US",{month:"long",day:"num
 const greet=()=>new Date().getHours()<12?"Good morning":new Date().getHours()<17?"Good afternoon":"Good evening";
 
 /* ---------- the family's answers, merged across every form ---------- */
-function merged(){const m={};ITEMS.forEach(i=>{const r=ROWS[i.key];if(r&&r.data)Object.assign(m,r.data)});return m}
+function merged(){return AP.mergeRows(ROWS)}
 /* background checks are due 45 days before a household member turns 14 or 18 */
 function ageSoon(dob){if(!dob)return null;const d=new Date(dob+"T12:00:00"),n=new Date(Date.now()+45*864e5);let a=n.getFullYear()-d.getFullYear();if(n<new Date(n.getFullYear(),d.getMonth(),d.getDate()))a--;return a}
 function ageOn(dob){if(!dob)return null;const d=new Date(dob+"T12:00:00"),n=new Date();let a=n.getFullYear()-d.getFullYear();if(n<new Date(n.getFullYear(),d.getMonth(),d.getDate()))a--;return a}
@@ -200,8 +201,8 @@ function awaitsMe(k){const r=ROWS[k];const me=MYROLE();return !!(r&&r.status==="
 function invFor(sub){return INV.filter(v=>v.kind===sub)}
 function invState(it){const A=ctx();if(it.sub==="reference"){const R=invFor("reference"),c=x=>R.filter(v=>v.related===x&&v.status==="completed").length;
   if(c("family")>=1&&c("community")>=2)return "approved";return R.length?"waiting":"todo"}
- const P=it.sub==="household"?AP.hhPeople(A):AP.adultKids(A);const V=invFor(it.sub);const has=p=>V.find(v=>v.name.toLowerCase()===p.name.toLowerCase());
- if(P.length&&P.every(p=>has(p)&&has(p).status==="completed"))return "approved";return P.some(has)?"waiting":"todo"}
+ const P=it.sub==="household"?AP.hhPeople(A):AP.adultKids(A);const V=invFor(it.sub);const has=p=>AP.inviteFor(p,V,P);
+ if(P.length&&P.every(p=>has(p)&&has(p).status==="completed"))return "approved";return P.length&&P.every(has)?"waiting":P.some(has)?"draft":"todo"}
 function stOf(k){const it=ITEMS.find(i=>i.key===k);if(it&&it.kind==="invites")return ROWS[k]&&ROWS[k].status==="approved"?"approved":invState(it);if(it&&it.kind==="visit"){const v=VIS[it.visit];return !v||v.status==="cancelled"?"todo":v.status==="confirmed"?"approved":v.status==="staff"?"visit_reply":"waiting"}if(k==="hmbgc")return bgState();const r=ROWS[k];if(k==="esign"&&r&&["submitted","approved"].includes(r.status)&&REC&&ctx().second&&(r.signers||[]).length<2)return "returned";return r?r.status:"todo"}
 function locked(it){if(PREVIEW)return false;return it.stage==="final"&&AP.stageIndex(REC.stage)<AP.stageIndex("final")}
 function pill(it){if(locked(it))return `<span class="pill lock">Opens at your final walk-through</span>`;const s=stOf(it.key);
@@ -419,7 +420,7 @@ function timelineNote(){if(!REC.timeline_start)return "";const add=(d,n)=>{const
 function prefixKey(sec,P,k){return (sec.who==="hh"||/^hh|^ag|^ep|^ex/.test(k))&&sec.who==="hh"?k:P+k}
 function openItem(it){if(it.kind==="invites")return invPage(it);if(it.kind==="visit")return visitPage(it);clearTimeout(SAVET);const A=ctx();it=AP.forRow(it,ROWS[it.key]);CUR=it;FILES=[];SIGS={};DIRTY=false;
  const r=ROWS[it.key];const st=stOf(it.key);const ro=PREVIEW||st==="approved"||st==="submitted"&&false||["verified","withdrawn","denied"].includes(REC.stage)&&st!=="returned";
- const D=Object.assign({},A.M,(r&&r.data)||{});
+ const D=Object.assign({},A.M,(r&&r.data)||{});if(!ro&&st!=="submitted")AP.KIDK.forEach(k=>{if(A.M[k]!==undefined)D[k]=A.M[k]});
  let h=`<a href="#" class="back" onclick="leaveItem();return false">&larr; Back to my application</a><h1>${esc(it.title)}</h1>`;
  if(st==="returned"&&r.review_note)h+=`<div class="retbox"><b>What we need from you:</b> <span style="white-space:pre-line">${esc(r.review_note)}</span></div>`;
  /* Dec 19, 2026: a short note from Benevolent House for this family only (for example, something their Binti file was missing) */
@@ -475,7 +476,7 @@ window.addEventListener("beforeunload",e=>{if(DIRTY&&CUR&&CUR.kind==="form"&&!PR
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&DIRTY&&CUR&&CUR.kind==="form"&&!PREVIEW)saveDraft(false)});
 function ageText(dob){const a=ageOn(dob);return a==null||a<0||a>120?"":String(a)}
 function liveLists(){$$(".lrow").forEach(r=>{const d=r.querySelector('[data-c="dob"]'),a=r.querySelector('[data-c="age"]');if(d&&a)a.value=d.value?ageText(d.value):"";
-  const rel=r.querySelector('select[data-c="relation"]'),ot=r.querySelector('[data-c="other"]');if(rel&&ot){const on=rel.value==="Other";ot.closest("div").style.opacity=on?1:.45;ot.disabled=!on;if(!on)ot.value=""}});
+  const rel=r.querySelector('select[data-c="relation"]'),ot=r.querySelector('[data-c="other"]');if(rel&&ot){const on=rel.value==="Other";ot.closest("div").hidden=!on;ot.disabled=!on;if(!on)ot.value=""}});
  $$('.lst[data-res="1"]').forEach(box=>{const out=document.getElementById("res_"+box.id);if(out)out.innerHTML=resSummary(box).html})}
 const ym=v=>{const m=/^(\d{4})-(\d{2})$/.exec(v||"");return m?(+m[1])*12+(+m[2]-1):null};
 const ymText=n=>new Date(Math.floor(n/12),n%12,1).toLocaleDateString("en-US",{month:"short",year:"numeric"});
@@ -539,12 +540,15 @@ function totals(){if(!CUR||CUR.key!=="finance"||!$("#tIn"))return;const o=readAl
  $("#tIn").textContent=money(inc);$("#tEx").textContent=money(ex);$("#tNet").textContent=money(inc-ex);$("#tNetRow").style.background=inc-ex<0?"#FBE0E0":"var(--green-bg)"}
 
 /* ---------- validation ---------- */
-function validate(it,o){$$(".miss").forEach(e=>e.classList.remove("miss"));const miss=[];
+function validate(it,o){$$(".miss").forEach(e=>e.classList.remove("miss"));$$(".cellmiss").forEach(e=>e.classList.remove("cellmiss"));$$(".lerr").forEach(e=>e.remove());const miss=[];
  $$(".fld").forEach(fl=>{if(gone(fl)||fl.dataset.req!=="1")return;const t=fl.dataset.t,v=valOf(fl);let bad=false;
   if(t==="list"){const L=fl.querySelector(".lst");const min=+(L.dataset.min||1);const rows=v||[];const CX={};colsOf(L.dataset.k).forEach(cc=>{if(cc[4])CX[cc[0]]=cc[4]});const optional=(c,r)=>{const x=CX[c];if(!x)return false;if(x.opt)return true;if(x.optIf){const[k2,v2]=x.optIf.split("=");return (r[k2]||"")===v2}return false};
    bad=rows.length<min||rows.some(r=>Object.entries(r).some(([c,x])=>!x&&c!=="age"&&!optional(c,r)&&!(c==="email"&&L.dataset.k!=="hhAdultKids")&&!(c==="to"&&L.dataset.res)&&!(c==="other"&&r.relation!=="Other")));
    if(!bad&&L.dataset.res&&!resSummary(L).ok){bad=true;fl.classList.add("miss");miss.push(fl);fl.dataset.resbad="1";return}}
   else if(t==="checks")bad=!v.length;else if(t==="file")bad=!FILES.some(f=>f.k===fl.dataset.k)&&!(it.key==="hmbgc"?bgOld(fl.dataset.k).length:ROWS[it.key]&&ROWS[it.key].files.length>1);else bad=!v;
+  fl.querySelectorAll(".cellmiss").forEach(e=>e.classList.remove("cellmiss"));const ow=fl.querySelector(".lerr");if(ow)ow.remove();
+  if(t==="list"&&bad){const L=fl.querySelector(".lst"),C=colsOf(L.dataset.k),say=[];const filled=[...L.querySelectorAll(".lrow")].map(r=>{const o={};r.querySelectorAll("[data-c]").forEach(e=>o[e.dataset.c]=e.value.trim());return [r,o]}),use=filled.filter(x=>Object.values(x[1]).some(z=>z));(use.length?use:filled.slice(0,1)).forEach(([r,o],n)=>{const need=C.filter(c=>{const x=c[4]||{};if(o[c[0]]||c[2]==="age"||x.opt)return false;if(x.optIf){const[a,b]=x.optIf.split("=");if((o[a]||"")===b)return false}if(c[0]==="other")return o.relation==="Other";if(c[0]==="email"&&L.dataset.k!=="hhAdultKids")return false;return !(c[0]==="to"&&L.dataset.res)});need.forEach(c=>{const e=r.querySelector(`[data-c="${c[0]}"]`);if(e)e.classList.add("cellmiss")});if(need.length)say.push(`${o.name||"Row "+(n+1)}: please fill in ${need.slice(0,3).map(c=>c[1].replace(/ \(.*\)$/,"")).join(", ")}${need.length>3?" and "+(need.length-3)+" more":""}.`)});
+   fl.insertAdjacentHTML("beforeend",`<div class="lerr" role="alert" style="color:var(--red);font-weight:600;margin-top:8px">${say.map(esc).join("<br>")}</div>`)}
   if(t==="ssn"&&v&&v.replace(/\D/g,"").length!==9){bad=true}
   if(fl.dataset.k.endsWith("routing")&&v&&!/^\d{9}$/.test(v.replace(/\D/g,"")))bad=true;
   if(bad){fl.classList.add("miss");miss.push(fl)}});
@@ -552,7 +556,7 @@ function validate(it,o){$$(".miss").forEach(e=>e.classList.remove("miss"));const
  if(it.key==="references"){const R=o.hhReferences||[];if(!R.some(r=>r.related==="Related")||R.filter(r=>r.related==="Not related").length<2)return {msg:"Please list at least one relative and at least two people who are not related to you.",el:$('.fld[data-k="hhReferences"]')}}
  if(miss.some(f=>f.dataset.resbad)){const f=miss.find(x=>x.dataset.resbad);delete f.dataset.resbad;return {msg:"Your addresses must cover the full 10 years with no gaps. The total under your addresses shows what is still missing.",el:f}}
  if(!miss.length&&it.key==="fvd"&&!F2954.words(o))return {msg:"Please answer the question about calls to your home, and finish each call you listed.",el:$('.fld[data-k="fvGate"]')};
- if(miss.length)return {msg:`Please complete the ${miss.length===1?"highlighted question":miss.length+" highlighted questions"}.`,el:miss[0]};return null}
+ if(miss.length)return {msg:`Please complete the ${miss.length===1?"highlighted question":miss.length+" highlighted questions"}.`,el:miss[0].querySelector(".cellmiss")||miss[0]};return null}
 
 /* ---------- drafts ---------- */
 function publicOnly(o){const p={};Object.keys(o).forEach(k=>{if(!AP.PRIVATE_FIELD(k))p[k]=o[k]});return p}
@@ -725,12 +729,14 @@ function invPage(it){clearTimeout(SAVET);CUR=it;DIRTY=false;const A=ctx();const 
  }else{
   const P=it.sub==="household"?AP.hhPeople(A):AP.adultKids(A);const V=invFor(it.sub);
   if(!P.length)h+=`<div class="notice">We use the people listed in your application. Once your application lists them, they will appear here.</div>`;
-  P.forEach((p,i)=>{const v=V.find(x=>x.name.toLowerCase()===p.name.toLowerCase());const sub=[p.relation,p.age!=null?"age "+p.age:""].filter(Boolean).join(" · ");
+  P.forEach((p,i)=>{const v=AP.inviteFor(p,V,P);const sub=[p.relation,p.age!=null?"age "+p.age:""].filter(Boolean).join(" · ");
    if(v){h+=invRow(Object.assign({},v,{relation:sub,years:""}));return}
    h+=`<div class="inv" style="display:block"><div class="who2"><b>${esc(p.name)}</b><span>${esc(sub)}</span></div>${ro?`<span class="pill todo">Not started</span>`:`
-    <div class="addf" data-p="${i}" style="margin:10px 0 0"><div class="row3"><div><label>${esc(first(p.name))}'s email</label><input type="email" data-f="email" autocomplete="off" value="${esc(p.email||"")}"></div></div>
+    <div class="addf" data-p="${i}" style="margin:10px 0 0"><div class="row3"><div><label>${esc(first(p.name))}'s email</label><input type="email" data-f="email" autocomplete="off" value="${esc(p.email||"")}"></div>${it.sub==="adult_child"?`<div><label>${esc(first(p.name))}'s phone</label><input type="tel" data-f="phone" autocomplete="off" value="${esc(p.phone||"")}"></div>`:""}</div>
     <div class="err" role="alert"></div><div class="actions" style="margin-top:8px"><button class="btn sm" data-link="${i}">Email ${esc(first(p.name))} a link</button><span class="muted small">or</span><button class="btn sm ghost" data-tog="${i}">${it.sub==="household"?"Fill it out together now":"No email? Fill it out with them now"}</button></div></div>`}</div>`});
-  h+=`<p class="small muted" style="margin-top:14px">Has someone moved in or out? Please call us at ${OFFICE} so we can update your application.</p>`}
+  const lost=V.filter(v=>!P.some(p=>AP.inviteFor(p,V,P)===v));if(lost.length)h+=`<p style="margin:16px 0 4px"><b>Not on your list now</b></p><p class="small muted" style="margin:0 0 6px">You sent these before the list changed. If a name was corrected, remove the old one and send a new link above.</p>`+lost.map(v=>invRow(v,v.status==="completed"?`<p class="small" style="margin:6px 0 0">These answers are on file. Call us at ${OFFICE} if this is the same person as someone above.</p>`:"")).join("");
+  const open=k=>!(k==="questionnaire"&&["submitted"].includes(stOf(k))&&!("hhReimburse" in ((ROWS[k]||{}).data||{})))&&ITEMS.some(i=>i.key===k&&(!i.when||i.when(A)))&&!["approved","signing"].includes(stOf(k)),q=it.sub==="household"?(open("household_today")?"household_today":open("application")?"application":""):(open("questionnaire")?"questionnaire":"");
+  h+=`<p class="small muted" style="margin-top:14px">${it.sub==="household"?"Is someone missing, or has someone moved in or out?":"Is a child missing, or is something wrong?"} ${q?`Update the list in <a href="#${q}">${esc(ITEMS.find(i=>i.key===q).title)}</a> and send it, and they will appear here.`:`Please call us at ${OFFICE} and we will update it.`}</p>`}
  app.innerHTML=h;window.scrollTo(0,0);
  const busy=b=>{b.disabled=true;b.dataset.t=b.textContent;b.textContent="Sending…"},free=b=>{b.disabled=false;b.textContent=b.dataset.t};
  $$("[data-add]").forEach(b=>b.onclick=async()=>{const box=b.closest(".addf"),er=box.querySelector(".err");er.textContent="";const f={};box.querySelectorAll("[data-f]").forEach(e=>f[e.dataset.f]=e.value.trim());
@@ -740,7 +746,7 @@ function invPage(it){clearTimeout(SAVET);CUR=it;DIRTY=false;const A=ctx();const 
   if(r.error){free(b);return er.textContent=r.error.message}const j=await callMail({mode:"invite",id:r.data});await loadInv();invPage(it);toast(j.sent?`Sent to ${first(f.name)}.`:`Saved, but the email did not send: ${j.error||""} Use Send now to try again.`)});
  $$("[data-link]").forEach(b=>b.onclick=async()=>{const p=(it.sub==="household"?AP.hhPeople(A):AP.adultKids(A))[+b.dataset.link];const box=b.closest(".addf"),er=box.querySelector(".err");er.textContent="";const em=box.querySelector("[data-f=email]").value.trim();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return er.textContent="Please enter a valid email address.";if(!(await esignOk()))return;busy(b);
-  const r=await sb().rpc("ap_invite_add",{p_kind:it.sub,p_name:p.name,p_email:em,p_phone:null,p_relation:p.relation,p_years:null,p_related:null,p_mode:"link"});
+  const r=await sb().rpc("ap_invite_add",{p_kind:it.sub,p_name:p.name,p_email:em,p_phone:((box.querySelector("[data-f=phone]")||{}).value||"").trim().slice(0,30)||null,p_relation:p.relation,p_years:null,p_related:null,p_mode:"link"});
   if(r.error){free(b);return er.textContent=r.error.message}const j=await callMail({mode:"invite",id:r.data});await loadInv();invPage(it);toast(j.sent?`Sent to ${first(p.name)}.`:`Saved, but the email did not send: ${j.error||""}`)});
  $$("[data-tog]").forEach(b=>b.onclick=async()=>{if(!(await esignOk()))return;together(it,(it.sub==="household"?AP.hhPeople(A):AP.adultKids(A))[+b.dataset.tog])});
  $$("[data-send]").forEach(a=>a.onclick=async e=>{e.preventDefault();a.textContent="Sending…";const j=await callMail({mode:"invite",id:a.dataset.send});await loadInv();invPage(it);toast(j.sent?"Sent.":"Not sent: "+(j.error||"please try again"))});
@@ -750,13 +756,13 @@ async function esignOk(){if(ROWS.esign&&ROWS.esign.status!=="returned")return tr
 /* a household questionnaire filled out together, such as a parent with a young child */
 function together(parent,p){clearTimeout(SAVET);const A=ctx();const kind=parent.sub==="adult_child"?"adult_child":"household";const Qd=APQ[kind];const secs=Qd.sections({}).map(x=>Object.assign({},x,{who:"hh"}));
  const it={key:"together",kind:"qform",title:"Household member questionnaire",sections:secs};CUR=it;FILES=[];SIGS={};DIRTY=false;
- const D={acName:p.name,acRelation:p.relation,hmName:p.name,hmRelation:p.relation,hmYoung:p.age!=null?(p.age<=10?"A child 10 or younger (a parent may help)":"Someone 11 or older"):""};
- let h=`<a href="#" class="back" id="tback">&larr; Back to ${kind==="household"?"household":"adult children"} questionnaires</a><h1>Questionnaire for ${esc(p.name)}</h1><div class="card doc">${kind==="household"?`<p>Sit down together and fill this out with ${esc(first(p.name))}. For a young child, or anyone who needs help, ask each question and write their answers in their own words. There are no right or wrong answers.</p>`:`<p>Hand your phone or computer to ${esc(first(p.name))} so they can answer in their own words. Their answers go to Benevolent House.</p>`}</div>`;
+ const D={acName:p.name,acRelation:p.relation,acPhone:p.phone||"",acEmail:p.email||"",acStreet:p.street||"",acCity:p.city||"",hmName:p.name,hmRelation:p.relation,hmYoung:p.age!=null?(p.age<=10?"A child 10 or younger (a parent may help)":"Someone 11 or older"):""};
+ let h=`<a href="#" class="back" id="tback">&larr; Back to ${kind==="household"?"household":"adult children"} questionnaires</a><h1>Questionnaire for ${esc(p.name)}</h1><div class="card doc">${kind==="household"&&!(p.age!=null&&p.age>=11)?`<p>Sit down together and fill this out with ${esc(first(p.name))}. Ask each question and write their answers in their own words. There are no right or wrong answers.</p>`:`<p>Hand your phone or computer to ${esc(first(p.name))} so they can answer on their own, in their own words. Once sent, the answers go only to Benevolent House and do not show in your portal.</p>`}<p><b>Please finish in one sitting.</b> These answers are not saved until you press Send.</p></div>`;
  secs.forEach((sec,si)=>{h+=renderSection(it,sec,si,A,D,false)});
  h+=`<div class="sign"><h2 style="margin-top:0">Finish</h2><p>${esc(Qd.attest)}</p><div class="sigp"><div class="fld"><label for="tg_nm" class="req">Name of the person filling this out</label><input type="text" id="tg_nm" autocomplete="name"></div></div>
   <div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Send to Benevolent House</button></div></div>`;
  app.innerHTML=h;window.scrollTo(0,0);app.querySelectorAll("input,select,textarea").forEach(e=>{e.addEventListener("input",onEdit);e.addEventListener("change",onEdit)});applyShow();
- $("#tback").onclick=e=>{e.preventDefault();invPage(parent)};
+ $("#tback").onclick=e=>{e.preventDefault();if(DIRTY&&!window.confirm("Leave without sending? These answers will be lost."))return;invPage(parent)};
  $("#send").onclick=async()=>{if(BUSY)return;const er=$("#er");er.textContent="";const o=readAll();const bad=validate(it,o);if(bad){er.textContent=bad.msg;bad.el&&bad.el.scrollIntoView({behavior:"smooth",block:"center"});return}
   const nm=$("#tg_nm").value.trim();if(nm.length<3){er.textContent="Please type the name of the person filling this out.";return}
   BUSY=true;const b=$("#send");b.disabled=true;b.textContent="Sending…";

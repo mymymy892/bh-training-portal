@@ -24,6 +24,13 @@ const YN=["Yes","No"];
 const R2=["Ready","Needs work"],RN=["Ready","Needs work","Not applicable"];
 const STATES="AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" ");
 const EDU=["Some high school","High school diploma or GED","Some college or trade school","Associate degree","Bachelor's degree","Master's degree","Doctorate or professional degree"];
+/* children outside the home: asked in the application, and checked again in the questionnaire so no address or phone number is missed (Ms. Orr, Dec 31, 2026) */
+const KIDS_OUT=[];
+const adopting=A=>/adopt/i.test([].concat((A.M||{}).hhCareType||[]).join(" ")||((A.rec||{}).interest||""));
+/* questions added Dec 31, 2026. A family who already sent the questionnaire keeps seeing the version they answered, unless it is returned to them */
+const Q_NEW=/^(hhMet|hhCourtship|hhTogetherNow|hhDisagree|hhHardTime|hhProtect|hhAdultKids(Gate)?|hhMinorKids(Gate)?|hhReimburse|Disciplined|KidsStory|DisciplineChange|Skills(Help)?|hhMore|Looks|hhBudget|hhChildInsurance|hhDevelopment|hhResources|hhSiblingContact|JobHistory|Infertility)$/;
+/* questions reworded the same day: an earlier answer keeps showing under the question that was asked */
+const Q_OLD={Self:"Describe yourself in your own words",hhExpectations:"What will you expect of a child in your home, and how will you build their self-esteem?",CurrentRelationship:"Describe your current relationship, if you are married or partnered, or your life as a single applicant",TraumaStory:"How did it affect you, and what has helped you heal?",hhDiscipline:"How do you guide behavior and set house rules? What do you do when a child breaks a rule?",hhMembersHealthGate:"Does anyone else in your home have a physical health, mental health or substance use concern we should know about?",hhTrauma:"How might a child who has experienced abuse, neglect or loss act, and how would you respond?",hhConditions:"Are there behaviors or needs you do not feel ready for? Why?",hhHouseholdAttitudes:"How do the others in your home, including your children, feel about fostering?",hhExtendedFamily:"Tell us about your extended family, how they feel about foster care, and how they will support you"};
 /* ---------- reading documents (what the family reads before signing) ---------- */
 const DOCS={
 esign:A=>`<p class="lede">Benevolent House would like to give you your application, forms and agreements electronically, and let you sign them on screen. Before we do, we need your consent.</p>
@@ -62,8 +69,13 @@ hmbgc:A=>`<p class="lede">Everyone 14 or older who lives in your home, or is a f
 <p class="note">Social Security and driver's license numbers go only into the signed PDF, which only your household and Benevolent House can open.</p>`,
 finance:A=>`<p class="lede">Texas rules ask us to understand your household's finances so we can confirm that your family can meet its own needs without depending on foster care reimbursement.</p>
 <p>Foster care reimbursement is for the child's care. It begins only after a child is placed in your home, and it is paid for each day the child is in your care. Monthly amounts are fine as close estimates. You will upload proof of income separately.</p>`,
-questionnaire:A=>`<p class="lede">This is the heart of your home study. It tells your family's story in your own words: how you were raised, how you handle hard days, and how you would care for a child who has been through loss and trauma.</p>
-<p>Take your time. Most families finish over two or three sittings, and your answers save as you go. Each caregiver answers their own section personally. Honest answers matter more than polished ones. Your home study writer will talk through your answers with you during your interviews.</p>`,
+questionnaire:A=>`<p class="lede">This is the heart of your home study. It tells your family's story in your own words: how you were raised, ${A&&A.second?"how your relationship began, ":""}how you handle hard days, and how you would care for a child who has been through loss and trauma.</p>
+<p>Take your time. Most families finish over two or three sittings, and your answers save as you go. Honest answers matter more than polished ones. Your home study writer will talk through your answers with you during your interviews.</p>
+<h4>Who answers what</h4>
+<ul><li><b>Your household's questions:</b> ${A&&A.second?"the two of you answer these together":"you answer these"}.</li>
+<li><b>Questions with a caregiver's name:</b> ${A&&A.second?"each of you answers your own. Not together right now? Press Save and finish later. Then the other caregiver signs in with their own email and answers their part. Sign once both parts are done":"these are about you"}.</li>${A&&hhPeople(A).length?`
+<li><b>Everyone else in your home, age 3 and older:</b> they do not answer here. Each one has a short questionnaire of their own under <b>Household member questionnaires</b> on your home page.</li>`:""}
+<li><b>Children 18 and older who live somewhere else:</b> list them here. Then send each one their own questionnaire from <b>Adult children questionnaires</b> on your home page.</li></ul>`,
 plan:A=>`<p class="lede">This plan shows how your household runs day to day, who helps you, and what you will do in an emergency. Benevolent House keeps it in your file, and you will post your emergency plan in your home once you are verified.</p>`,
 homecheck:A=>`<p class="lede">Walk through your home with this checklist before your walk-through. We look at every home through one question: <b>could this be a safety hazard for a child?</b> We are not looking for perfection. We are looking for a home that is clean, organized and safe.</p>
 <p>Anything you mark <b>Needs work</b> is something we would ask you to fix, so take care of it before we come. Mark <b>Not applicable</b> when something does not apply to your home, such as a pool you do not have. These are the same things we check at every quarterly visit after your home is verified.</p>
@@ -72,10 +84,18 @@ references:A=>`<p class="lede">References help us get to know your family throug
 <ul><li><b>Family references</b> are relatives, such as a parent, sibling, aunt or cousin.</li>
 <li><b>Community references</b> are people who are not related to you, such as a friend, neighbor, coworker, pastor or teacher. At least one should have seen you with children.</li></ul>
 <p>Enter each person's name and email and press Send. We email them a short form to complete online. You will see here when each one has opened and finished it. Their answers are confidential and go only to Benevolent House.</p>`,
-household_q:A=>`<p class="lede">Everyone age 3 and older who lives in your home, other than the caregivers, completes a short questionnaire for your home study.</p>
-<p>For each person, choose how to complete it. <b>Email them a link</b> so they can answer on their own, which works well for teens and adults. Or <b>fill it out together now</b> with a younger child, writing their answers for them. A questionnaire sent by link is private: only Benevolent House sees the answers.</p>`,
-adult_q:A=>`<p class="lede">Texas asks us to hear from your adult children who live outside your home as part of your home study.</p>
-<p>Enter each adult child's email and press Send. We email them a short questionnaire to complete online. You will see here when each one has finished it. Their answers are confidential and go only to Benevolent House.</p>`,
+household_q:A=>`<p class="lede">Everyone age 3 and older who lives in your home, other than the caregivers, answers a short questionnaire for your home study. It takes about 10 minutes.</p>
+<h4>How to do it</h4>
+<ol><li>Find each person's name below.</li>
+<li><b>Teens and adults:</b> enter their email and press <b>Email them a link</b>. They answer on their own phone or computer, and no sign-in is needed. Only Benevolent House sees their answers.</li>
+<li><b>Younger children, or anyone without email:</b> press <b>Fill it out together now</b>. Ask each question and type their answers in their own words.</li></ol>
+<p>This page shows when each person is done. We will also talk with each person during your home study. If someone cannot find the email, have them check their spam folder, or press Resend.</p>`,
+adult_q:A=>`<p class="lede">Texas asks us to hear from each of your children who is 18 or older and lives outside your home. It takes about 15 minutes.</p>
+<h4>How to do it</h4>
+<ol><li>Find each child's name below, and check their email and phone number.</li>
+<li>Press <b>Email them a link</b>. They answer on their own phone or computer, and no sign-in is needed.</li>
+<li><b>No email?</b> They can answer on your phone or computer instead, the next time you are together. Hand it to them so they can answer on their own.</li></ol>
+<p>Their answers are confidential and go only to Benevolent House. This page shows when each one is done. We will also talk with each of them. If you are not in contact with a child, we will talk with you about it and try to reach them ourselves.</p>`,
 agreements:A=>`<p class="lede">These are the agreements every Benevolent House caregiver signs before verification. Please read each section, check the box under it, and then sign at the bottom. Each caregiver signs.</p>
 <p>Your signed copy stays in your portal, and the full policies are always available on your <a href="/" target="_blank" rel="noopener">portal home page</a> under Family resources.</p>`,
 dd:A=>`<p class="lede">Benevolent House pays foster care reimbursement by direct deposit or by check. Direct deposit is faster and is the way most families choose.</p>
@@ -201,17 +221,17 @@ const ITEMS=[
     ["EmployedGate","Are you currently employed or self-employed?","radio",1,YN],
     ["Jobs","Current job(s)","list",1,null,{show:"EmployedGate=Yes",cols:[["employer","Employer","text"],["position","Position","text"],["city","City","text"],["start","Start date","date"],["hours","Hours per week","text"],["schedule","Schedule","select",["Days","Nights","Rotating","Remote or flexible"]]]}],
     ["NotEmployed","How is your household supported, and what was your most recent job?","textarea",1,null,{show:"EmployedGate=No"}]])},
-   {t:"Where you have lived",who:"cg",intro:"List every address for the last 10 years, starting with your current home. Texas rules ask us to check records for each one.",f:[
+   {t:"Where you have lived",who:"cg",intro:"List every address for the last 10 years, starting with your current home.",f:[
     ["Residences","Your addresses for the last 10 years","list",1,null,{residence:1,help:"Start with your current home and work back. Leave \"To\" blank for the home you live in now. The total below adds up as you go, and the list must cover the full 10 years with no gaps.",cols:[["from","From (month and year)","month"],["to","To (month and year)","month"],["street","Street address","text"],["city","City","text"],["state","State","select",STATES.concat(["Outside the U.S.","Military (APO/FPO)"])],["zip","ZIP code","text"]]}]]},
    {t:"Everyone else in your home",who:"hh",f:[
     ["hhOthersGate","Does anyone besides the caregiver(s) live in your home, full time or part time?","radio",1,YN],
-    ["hhMembers","Household members (everyone except the caregivers)","list",1,null,{show:"hhOthersGate=Yes",help:"Include everyone who lives in your home, children and adults, full time or part time. The age fills in from the date of birth, so you can check it.",cols:[["name","Full legal name","text"],["dob","Date of birth","date"],["age","Age","age"],["sex","Sex","select",["Female","Male"]],["relation","Relationship to you","select",["Biological child","Adopted child","Stepchild","Foster child","Kinship child","Grandchild","Niece","Nephew","Cousin","Sibling","Mother","Father","Grandmother","Grandfather","Aunt","Uncle","Mother-in-law","Father-in-law","Partner","Friend","Other"]],["other","If other, what is the relationship?","text"],["lives","Lives here","select",["Full time","Part time"]]]}],
+    ["hhMembers","Household members (everyone except the caregivers)","list",1,null,{show:"hhOthersGate=Yes",help:"Include everyone who lives in your home, children and adults, full time or part time. The age fills in from the date of birth, so you can check it. <b>What happens next:</b> each person age 3 or older answers a short questionnaire. You will find it under <b>Household member questionnaires</b> on your home page. Add an email for teens and adults so they can get their own private link. You answer together with younger children.",cols:[["name","Full legal name","text"],["dob","Date of birth","date"],["age","Age","age"],["sex","Sex","select",["Female","Male"]],["relation","Relationship to you","select",["Biological child","Adopted child","Stepchild","Foster child","Kinship child","Grandchild","Niece","Nephew","Cousin","Sibling","Mother","Father","Grandmother","Grandfather","Aunt","Uncle","Mother-in-law","Father-in-law","Partner","Friend","Other"]],["other","If other, what is the relationship?","text"],["lives","Lives here","select",["Full time","Part time"]],["phone","Phone (18 and older)","tel",null,{opt:1}],["email","Email (if they have one)","email",null,{opt:1}]]}],
     ["hhVisitorsGate","Do you have any frequent visitors 14 or older, or anyone who will help with your placement(s) as a babysitter, respite care provider or backup caregiver?","radio",1,YN],
     ["hhVisitors","Frequent visitors and helpers 14 and older","list",1,null,{show:"hhVisitorsGate=Yes",help:"List people who do not live with you. Anyone who lives with you goes in the household list above.",cols:[["name","Full legal name","text"],["dob","Date of birth","date"],["relation","Relationship to you","text"],["role","What best describes them?","select",["Frequent visitor","Babysitter","Respite care provider","Backup caregiver"]],["often","How often they visit, stay or help","text"],["phone","Phone","tel",null,{opt:1}],["email","Email (we can send them their background check form)","email",null,{opt:1}]]}],
-    ["hhAdultKidsGate","Do you have any children 18 or older who do not live in your home?","radio",1,YN,{help:"Biological, adopted or stepchildren. Texas asks us to hear from each of them, so we ask for their email."}],
-    ["hhAdultKids","Adult children who live outside your home","list",1,null,{show:"hhAdultKidsGate=Yes",cols:[["name","Full legal name","text"],["dob","Date of birth","date"],["age","Age","age"],["relation","Relationship","select",["Biological child","Adopted child","Stepchild","Other"]],["other","If other, what is the relationship?","text"],["contact","In contact?","select",["Yes","No, we are not in contact"]],["city","City and state where they live","text",null,{optIf:"contact=No, we are not in contact"}],["phone","Phone","tel",null,{optIf:"contact=No, we are not in contact"}],["email","Email (if they have one)","email",null,{opt:1}]]}],
+    ["hhAdultKidsGate","Do you have any children 18 or older who do not live in your home?","radio",1,YN,{help:"Biological, adopted or stepchildren. Texas asks us to hear from each of them, so please give us the best way to reach them."}],
+    ["hhAdultKids","Adult children who live outside your home","list",1,null,{show:"hhAdultKidsGate=Yes",help:"Each one you are in contact with gets a private link to a short questionnaire. You send it from <b>Adult children questionnaires</b> on your home page. If you do not know something, type Unknown. You may leave a birthday blank. If you are not in contact, give us what you have, and we will try to reach them ourselves.",cols:[["name","Full legal name","text"],["dob","Date of birth","date",null,{opt:1}],["age","Age","age"],["relation","Relationship","select",["Biological child","Adopted child","Stepchild","Other"]],["other","If other, what is the relationship?","text"],["contact","In contact?","select",["Yes","No, we are not in contact"]],["street","Street address","text",null,{optIf:"contact=No, we are not in contact"}],["city","City, state and ZIP","text",null,{optIf:"contact=No, we are not in contact"}],["phone","Phone","tel",null,{optIf:"contact=No, we are not in contact"}],["email","Email (if they have one)","email",null,{opt:1}]]}],
     ["hhMinorKidsGate","Do you have any children under 18 who do not live in your home?","radio",1,YN],
-    ["hhMinorKids","Children under 18 who live outside your home","list",1,null,{show:"hhMinorKidsGate=Yes",cols:[["name","Full legal name","text"],["dob","Date of birth","date"],["age","Age","age"],["relation","Relationship","select",["Biological child","Adopted child","Stepchild","Other"]],["other","If other, what is the relationship?","text"],["where","Who they live with, and where","text"],["visits","How often you see them","text"],["support","Child support paid or received (amount, or None)","text"]]}]]},
+    ["hhMinorKids","Children under 18 who live outside your home","list",1,null,{show:"hhMinorKidsGate=Yes",help:"If you do not know something, type Unknown. You may leave a birthday blank. You do not send them a questionnaire. If you hope to adopt, we also need to talk with each child 12 or older, and we will plan that with you first.",cols:[["name","Full legal name","text"],["dob","Date of birth","date",null,{opt:1}],["age","Age","age"],["relation","Relationship","select",["Biological child","Adopted child","Stepchild","Other"]],["other","If other, what is the relationship?","text"],["where","Who they live with","text"],["street","Street address","text"],["city","City, state and ZIP","text"],["phone","Phone to reach them, or the adult they live with","tel"],["email","Email (if they have one)","email",null,{opt:1}],["visits","How often you see them","text"],["support","Child support paid or received (amount, or None)","text"]]}]]},
    {t:"What you are applying for",who:"hh",intro:"These are your first thoughts. We will talk through them together during your home study.",f:[
     ["hhCareType","Type of care (check all that apply)","checks",1,["Foster care","Foster care with a goal of adoption","Adoption only","Kinship care for a child I know"]],
     ["hhAdoptNote","","info",0,null,{show:"hhCareType~Adoption only|Foster care with a goal of adoption",help:"<b>A note about adoption.</b> Most children in Texas who are waiting for an adoptive family are school age, are brothers and sisters who need to stay together, or have medical, developmental or emotional needs that will last a lifetime. Very young children are rarely waiting to be adopted. Each child's caseworker and support team choose the family that best meets that child's needs. Benevolent House shares your home study with them, but neither we nor any agency can promise a particular age, gender or background. Families who are open to older children, sibling groups and children with special needs are usually chosen sooner, and they make a lasting difference for children who have waited the longest."}],
@@ -374,7 +394,7 @@ const ITEMS=[
  {key:"lead_training",stage:"training",title:"Pre-service training complete",short:"Confirmed by Benevolent House.",kind:"lead",basis:"rule",basisText:"26 TAC §749.803 and §749.805: pre-service training before verification",
   fields:[["date","Date confirmed","date",1],["notes","Notes","textarea",0]]},
  /* ---------------- Home study ---------------- */
- {key:"questionnaire",stage:"homestudy",title:"Home study questionnaire",pdfTitle:"Home Study Questionnaire",short:"Your family's story, in your own words.",kind:"form",doc:"questionnaire",sign:"cg",basis:"rule",basisText:"26 TAC §749.901(c), §749.903 and §749.903: information the home assessment must cover",
+ {key:"questionnaire",stage:"homestudy",title:"Home study questionnaire",pdfTitle:"Home Study Questionnaire",short:"Your family's story, in your own words.",kind:"form",doc:"questionnaire",sign:"cg",basis:"rule",basisText:"26 TAC §749.901(c) and §749.903: information the home assessment must cover",
   sections:[
    {t:"Your home and safety",who:"hh",f:[
     ["hhHomeType","Type of home","select",1,["Single-family house","Duplex or townhome","Apartment","Mobile or manufactured home","Other"]],["hhOwnRent","Do you own or rent?","select",1,["Own","Rent","Living with family","Other"]],
@@ -394,32 +414,43 @@ const ITEMS=[
     ["hhWaterSafety","Describe the safety measures for each one (fences, gates, alarms, covers)","textarea",1,null,{show:"hhWater~In-ground pool|Above-ground pool|Hot tub or spa|Pond, lake, river or creek"}]]},
    {t:"Your household",who:"hh",f:[
     ["hhDecisions","How do you make decisions and share responsibilities in your home?","textarea",1],
-    ["hhExtendedFamily","Tell us about your extended family, how they feel about foster care, and how they will support you","textarea",1],
-    ["hhHouseholdAttitudes","How do the others in your home, including your children, feel about fostering?","textarea",1],
-    ["hhMembersHealthGate","Does anyone else in your home have a physical health, mental health or substance use concern we should know about?","radio",1,YN],
+    ["hhExtendedFamily","Tell us about your extended family, how they feel about you fostering or adopting, and how they will support you","textarea",1],
+    ["hhHouseholdAttitudes","How do the others in your home, including your children, feel about fostering or adopting, and how will each one help?","textarea",1],
+    ["hhMembersHealthGate","Does anyone else in your home have, or have they ever had, a physical health, mental health, alcohol or drug concern?","radio",1,YN],
     ["hhMembersHealth","Please explain","textarea",1,null,{show:"hhMembersHealthGate=Yes"}],
     ["hhSupport","Who supports you? Friends, church, community groups and others you can lean on","textarea",1],
     ["hhReligion","What role does faith or spirituality play in your home, if any? How would you support a child whose beliefs are different from yours?","textarea",1],
     ["hhReligionMedical","Would any belief affect your willingness to get medical or mental health care for a child?","radio",1,YN],
     ["hhReligionMedicalExplain","Please explain, and how you would make sure the child still receives the care their support team directs","textarea",1,null,{show:"hhReligionMedical=Yes"}]]},
+   {t:"Your story together",who:"hh",when:A=>A.second,intro:"Your home study tells your relationship as a story, so please write it like one. Places, dates and small moments all help. Answer these together. If you are applying with a relative or friend instead of a spouse or partner, tell us the story of that relationship.",f:[
+    ["hhMet","How did you meet? Tell us when, where, and what drew you to each other","textarea",1],
+    ["hhCourtship","How did your relationship grow from there? Walk us through it with dates, such as when you started dating, moved in together, got engaged and married","textarea",1,null,{help:"Share the moments that mattered most. Skip any part that does not apply to you."}],
+    ["hhTogetherNow","What does your relationship look like today? What do you enjoy doing together, and how do you stay close?","textarea",1],
+    ["hhDisagree","Every couple disagrees. What do you disagree about most, and how do you work it out?","textarea",1],
+    ["hhHardTime","What is the hardest thing you have been through together, and how did it change your relationship?","textarea",1],
+    ["hhProtect","How will you support each other, and protect your time together, once a child joins your home?","textarea",1]]},
+   {t:"Your children who live outside your home",who:"hh",intro:"Anything you already told us is filled in. Please check it, and add each child's address, phone number and email. If you have no children who live somewhere else, answer No to both questions.",f:KIDS_OUT},
    {t:"Parenting",who:"hh",f:[
     ["hhParenting","What do you believe children need to grow and thrive?","textarea",1],
-    ["hhExpectations","What will you expect of a child in your home, and how will you build their self-esteem?","textarea",1],
-    ["hhDiscipline","How do you guide behavior and set house rules? What do you do when a child breaks a rule?","textarea",1],
-    ["hhTrauma","How might a child who has experienced abuse, neglect or loss act, and how would you respond?","textarea",1],
+    ["hhExpectations","What will you expect of a child in your home, and how will you build their self-esteem? How would you adjust if a child is not ready for what you expect?","textarea",1],
+    ["hhDiscipline","How do you guide behavior and set house rules? What do you do when a rule is broken, and how do you change that for a child's age and needs?","textarea",1],
+    ["hhTrauma","How might abuse, neglect, being taken advantage of, or being separated from family affect a child, and how would you respond?","textarea",1],
     ["hhBirthFamily","How do you feel about a child's birth family, and how would you support visits and reunification?","textarea",1],
     ["hhCulture","How would you honor a child's race, culture, language and background if they are different from yours?","textarea",1],
     ["hhSexEd","How would you teach body safety and answer a child's questions about their body and relationships, at their age level?","textarea",1],
-    ["hhTeamwork","How will you work with the child's caseworker, therapist, school and Benevolent House?","textarea",1]]},
+    ["hhTeamwork","How will you work with the child's caseworker, therapist, school and Benevolent House?","textarea",1],
+    ["hhReimburse","In your own words, how does foster care reimbursement work, and how will you cover a child's needs until the first payment arrives?","textarea",1,null,{help:"Reimbursement begins after a child is placed and helps pay for that child's care. It is not income for household bills. The first payment can come four to eight weeks after a child arrives. If you are applying only to adopt, write Not applicable."}]]},
    {t:"Children you hope to care for",who:"hh",f:[
     ["hhLevel","Needs you feel ready to care for","checks",1,["Children with typical needs","Children with emotional or behavioral needs","Children with medical needs","Children with developmental or intellectual disabilities","Pregnant or parenting teens","Not sure yet"]],
-    ["hhConditions","Are there behaviors or needs you do not feel ready for? Why?","textarea",1]]},
+    ["hhConditions","Which behaviors or needs do you feel able to handle? Which do you not feel ready for, and why?","textarea",1]]},
    {t:"Your motivation",who:"cg",f:[["Inspired","What inspired you to foster or adopt?","textarea",1],["Ready","How long have you considered it, and what makes you feel ready now?","textarea",1],
     ["HomeHope","What kind of home do you hope to give a child?","textarea",1],["Permanency","How do you feel about reunification, adoption and a child's long-term future?","textarea",1]]},
-   {t:"Your story",who:"cg",f:[["Self","Describe yourself in your own words","textarea",1],
+   {t:"Your story",who:"cg",f:[["Looks","Describe yourself physically, such as your height, build, hair and eye color","textarea",1,null,{help:"Your home study describes each person so a reader can picture your family."}],
+    ["Self","Describe your personality. What are your best qualities, what would the people who know you say, and what are you working on?","textarea",1],
     ["Parents","Your parents, or the adults who raised you","list",1,null,{cols:[["name","Name","text"],["relation","Relationship","text"],["living","Living","select",["Yes","No"]],["city","City and state","text",null,{optIf:"living=No"}],["contact","How often you are in contact","text",null,{optIf:"living=No"}]]}],
     ["ParentsValues","What values or habits from how you were raised shape how you parent today?","textarea",1],
     ["Childhood","Describe your childhood","textarea",1],
+    ["Disciplined","How were you disciplined as a child? How did you feel about it then, and how do you see it now?","textarea",1],
     ["Siblings","Your brothers and sisters (or None)","textarea",1],
     ["Stress","How do you manage stress?","textarea",1],["Anger","How do you handle anger or frustration?","textarea",1]]},
    {t:"Your health",who:"cg",intro:"Health conditions rarely stop a family from fostering. We ask so we can plan support if you need it.",f:[
@@ -431,18 +462,34 @@ const ITEMS=[
     ["MedsExplain","Please explain","textarea",1,null,{show:"MedsGate=Yes"}],
     ["Wellbeing","How do you care for your physical, mental and emotional health today?","textarea",1]]},
    {t:"Relationships",who:"cg",f:[
-    ["CurrentRelationship","Describe your current relationship, if you are married or partnered, or your life as a single applicant","textarea",1],
+    ["CurrentRelationship","What is strong in your relationship, and what would you like to work on? If you are single, tell us about your life and whether you are dating anyone","textarea",1,null,{help:"Each caregiver answers this one personally."}],
     ["PrevGate","Have you had any previous marriages or long-term relationships?","radio",1,YN],
-    ["Previous","Previous marriages and long-term relationships","list",1,null,{show:"PrevGate=Yes",cols:[["name","Former partner's name","text"],["type","Type","select",["Marriage","Long-term relationship","Lived together"]],["years","Years together","text"],["ended","How it ended","text"]]}],
+    ["Previous","Previous marriages and long-term relationships","list",1,null,{show:"PrevGate=Yes",cols:[["name","Former partner's name","text"],["type","Type","select",["Marriage","Long-term relationship","Lived together"]],["years","Years together","text"],["ended","How it ended","text"],["now","Children together, and how you get along now","text",null,{opt:1}]]}],
     ["PrevLearned","What did you learn from those relationships?","textarea",1,null,{show:"PrevGate=Yes"}]]},
    {t:"Life experiences",who:"cg",intro:"These questions are personal. What matters most is how you have healed and grown.",f:[
     ["TraumaGate","Have you ever experienced abuse, neglect or another trauma, yourself or through someone close to you?","radio",1,YN],
-    ["TraumaStory","How did it affect you, and what has helped you heal?","textarea",1,null,{show:"TraumaGate=Yes"}],
+    ["TraumaStory","How did it affect you, and what has helped you heal? How might it shape the way you care for a child who has been hurt?","textarea",1,null,{show:"TraumaGate=Yes"}],
     ["SubstanceGate","Have you ever used, or been affected by someone else's use of, alcohol or drugs in a way that mattered in your life?","radio",1,YN],
     ["SubstanceStory","Please describe it and how it was resolved","textarea",1,null,{show:"SubstanceGate=Yes"}],
     ["Alcohol","Your alcohol use today","select",1,["None","Occasional (a few times a month or less)","Weekly","Daily"]],
     ["Loss","Describe a time you experienced separation or loss, and how you got through it","textarea",1],
-    ["ChildExperience","What experience do you have caring for children?","textarea",1]]}],
+    ["ChildExperience","What experience do you have caring for children?","textarea",1]]},
+   {t:"You and your children",who:"cg",f:[
+    ["KidsStory","Tell us about your relationship with each of your children, including grown children and any who live somewhere else","textarea",1,null,{help:"Name each child. What is going well, and what has been hard? How might it affect a child placed with you? If you have no children, write None."}],
+    ["DisciplineChange","What would you change about the way you discipline, so that it fits the Benevolent House Discipline Policy?","textarea",1,null,{help:"Children in care may never be spanked or physically disciplined in any way. <a href=\"/files/BH-Discipline-Policy.pdf\" target=\"_blank\" rel=\"noopener\">Read the Discipline Policy</a>, then tell us what is new to you."}]]},
+   {t:"Everyday skills",who:"cg",f:[
+    ["Skills","Caring for a child takes reading, writing and math, such as reading medicine labels, keeping records and helping with homework. Are you comfortable doing these?","radio",1,["Yes","Yes, with some help","No"]],
+    ["SkillsHelp","Who can help you right away when you need it, and how do you reach them?","textarea",1,null,{show:"Skills=Yes, with some help|No"}]]},
+   {t:"If you hope to adopt",who:"hh",when:adopting,intro:"Texas asks a few more questions of families who hope to adopt.",f:[
+    ["hhBudget","How do you plan your spending and pay your bills?","textarea",1],
+    ["hhChildInsurance","What medical insurance would cover a child you adopt?","text",1],
+    ["hhDevelopment","What do you know about how children grow and learn at the ages you hope to adopt?","textarea",1],
+    ["hhResources","What help in your community could you use for a child who has been hurt, such as counseling, support groups or your church?","textarea",1],
+    ["hhSiblingContact","How would you support a child's ties to brothers and sisters, and possible contact with their birth family, after adoption?","textarea",1]]},
+   {t:"If you hope to adopt: about you",who:"cg",when:adopting,f:[
+    ["JobHistory","What jobs did you have before your current one, and about when?","textarea",1],
+    ["Infertility","If infertility is part of your story, how do you feel about it today, and about raising a child not born to you?","textarea",1,null,{help:"If it is not part of your story, write Does not apply."}]]},
+   {t:"Last question",who:"hh",f:[["hhMore","Is there anything else you would like us to know about your family?","textarea",0]]}],
   attest:"These answers are true and complete to the best of my knowledge, and I answered my own section personally."},
  {key:"plan",stage:"homestudy",title:"Household plan",pdfTitle:"Household Plan: Daily Life, Child Care and Emergencies",short:"Your routine, child care, schools, doctors and emergency plan.",kind:"form",doc:"plan",sign:"cg",basis:"rule",basisText:"26 TAC §749.901(c)(12), child care plans, and §749.1009, emergency plans",
   sections:[
@@ -452,7 +499,7 @@ const ITEMS=[
     ["hhChildCarePlan","What is your plan for child care while you work or have other commitments?","textarea",1],
     ["hhLicensedCare","Have you found a licensed child care provider?","select",1,["Yes","Still looking","Not needed, a caregiver is home"]],["hhLicensedName","Name of the provider","text",1,null,{show:"hhLicensedCare=Yes"}],
     ["hhEmergency","Adults you would like approved as babysitters or backup caregivers","list",0,null,{cols:[["name","Full name","text"],["relation","Relationship","text"],["phone","Phone","tel"],["city","City","text"]]}],
-    ["hhGuardian","If something happened to you, who would care for your own children?","text",1],
+    ["hhGuardian","If something happened to you, who would raise your children, including any child you adopt?","text",1],
     ["hhCrisis","Who would help if you became ill, lost your transportation, or had a death in the family?","textarea",1]]},
    {t:"Schools and doctors",who:"hh",f:[
     ["hhSchools","Schools a placed child would attend","list",1,null,{cols:[["level","Level","select",["Child care or pre-K","Elementary","Middle","High school"]],["name","School","text"],["district","District","text"]]}],
@@ -470,8 +517,8 @@ const ITEMS=[
     ["epContact","An emergency contact outside your home (name and phone)","text",1]]}],
   attest:"This plan describes how our household will care for children and respond in an emergency. We will keep it current, post our emergency plan in our home, and practice it as Benevolent House requires."},
  {key:"references",stage:"homestudy",title:"References",short:"1 family and 2 community references, sent by email.",kind:"invites",sub:"reference",doc:"references",basis:"rule",basisText:"26 TAC §749.903(a)(5): references for the home assessment"},
- {key:"household_q",stage:"homestudy",title:"Household member questionnaires",short:"For each person age 3 and older who lives with you.",kind:"invites",sub:"household",doc:"household_q",when:A=>hhPeople(A).length>0,basis:"rule",basisText:"26 TAC §749.903: information about each household member for the home assessment"},
- {key:"adult_q",stage:"homestudy",title:"Adult children questionnaires",short:"For each adult child who lives outside your home.",kind:"invites",sub:"adult_child",doc:"adult_q",when:A=>adultKids(A).length>0,basis:"rule",basisText:"26 TAC §749.903: information from adult children outside the home for the home assessment"},
+ {key:"household_q",stage:"homestudy",title:"Household member questionnaires",short:"Each person age 3 and older who lives with you answers their own, by email or with you.",kind:"invites",sub:"household",doc:"household_q",when:A=>hhPeople(A).length>0,basis:"rule",basisText:"26 TAC §749.903: information about each household member for the home assessment"},
+ {key:"adult_q",stage:"homestudy",title:"Adult children questionnaires",short:"Each of your children 18 and older who lives somewhere else gets a private link.",kind:"invites",sub:"adult_child",doc:"adult_q",when:A=>adultKids(A).length>0,basis:"rule",basisText:"26 TAC §749.903: information from adult children outside the home for the home assessment"},
  {key:"lead_bgc",stage:"homestudy",title:"Background checks cleared",short:"Recorded by Benevolent House for every person 14 and older.",kind:"lead",basis:"rule",basisText:"Human Resources Code Chapter 42 and 26 TAC Chapter 745",
   fields:[["requested","Date requested in CLASS","date",1],["cleared","Date every result was eligible","date",0],["notes","People checked and any notes","textarea",0],["proof","Eligibility letters and FBI results","file",0]]},
  {key:"lead_refs",stage:"homestudy",title:"References received",short:"Recorded by Benevolent House.",kind:"lead",basis:"rule",basisText:"26 TAC §749.903(a)(5)",
@@ -508,11 +555,19 @@ function age(dob){if(!dob)return null;const d=new Date(dob+"T12:00:00"),n=new Da
     ["hhKinCount","How many children from your family or circle live with you now, or would come to live with you?","select",1,["1","2","3","4","5","6","7","8"]],
     ["hhKinWho","Their first names, ages and how you know them","textarea",1,null]]}]});
  DOCS.household_today=A=>`<p class="lede">Your application came over from Binti, so most of it is already done. Please confirm who lives in your home <b>today</b>, including anyone who has moved in or out since you started. Everyone 14 or older will get a background check form, and each person 3 or older gets a short questionnaire.</p>`})();
-function hhPeople(A){const M=A.M||{};return (M.hhOthersGate==="Yes"&&Array.isArray(M.hhMembers)?M.hhMembers:[]).filter(r=>r&&r.name&&(age(r.dob)==null||age(r.dob)>=3)).map(r=>({name:r.name.trim(),age:age(r.dob),relation:r.relation==="Other"?(r.other||"Other"):(r.relation||"")}))}
-function adultKids(A){const M=A.M||{};return (M.hhAdultKidsGate==="Yes"&&Array.isArray(M.hhAdultKids)?M.hhAdultKids:[]).filter(r=>r&&r.name&&!/^No/.test(r.contact||"")).map(r=>({name:r.name.trim(),age:age(r.dob),relation:r.relation==="Other"?(r.other||"Other"):(r.relation||""),email:r.email||""}))}
-window.AP={kinOnly,hhPeople,adultKids,ITEMS,STAGES,OPEN_STAGES,DOCS,AGREEMENTS,OFFICE,ONCALL,esc,stageIndex,PRIVATE_FIELD,YN,
+KIDS_OUT.push(...ITEMS.find(i=>i.key==="application").sections.flatMap(x=>x.f).filter(f=>/^hh(Adult|Minor)Kids(Gate)?$/.test(f[0])));
+function hhPeople(A){const M=A.M||{};return (M.hhOthersGate==="Yes"&&Array.isArray(M.hhMembers)?M.hhMembers:[]).filter(r=>r&&r.name&&(age(r.dob)==null||age(r.dob)>=3)).map(r=>({name:r.name.trim(),age:age(r.dob),relation:r.relation==="Other"?(r.other||"Other"):(r.relation||""),email:r.email||""}))}
+function adultKids(A){const M=A.M||{};return (M.hhAdultKidsGate==="Yes"&&Array.isArray(M.hhAdultKids)?M.hhAdultKids:[]).filter(r=>r&&r.name&&!/^No/.test(r.contact||"")).map(r=>({name:r.name.trim(),age:age(r.dob),relation:r.relation==="Other"?(r.other||"Other"):(r.relation||""),email:r.email||"",phone:/\d{7}/.test(String(r.phone||"").replace(/\D/g,""))?r.phone:"",street:r.street||"",city:r.city||""}))}
+const KIDK=["hhAdultKidsGate","hhAdultKids","hhMinorKidsGate","hhMinorKids"];
+function mergeRows(rows){const m={},best={};ITEMS.forEach(i=>{const r=rows[i.key],d=r&&r.data;if(!d)return;
+  const near=r.reviewed_at&&r.updated_at&&Math.abs(new Date(r.updated_at)-new Date(r.reviewed_at))<5000,t=new Date((near?r.submitted_at:r.updated_at)||r.submitted_at||0).getTime()||0;   /* an approval is not an edit */
+  Object.keys(d).forEach(k=>{if(KIDK.includes(k)||(/Gate$/.test(k)&&d[k]===""&&m[k]))return;m[k]=d[k]});
+  ["hhAdultKids","hhMinorKids"].forEach(k=>{if(d[k+"Gate"]&&(!best[k]||t>=best[k])){best[k]=t;m[k+"Gate"]=d[k+"Gate"];m[k]=d[k]||[]}})});return m}
+const nmk=x=>String(x||"").trim().toLowerCase();
+function inviteFor(p,V,P){const a=V.find(v=>nmk(v.name)===nmk(p.name));if(a)return a;return p.email?V.find(v=>nmk(v.email)===nmk(p.email)&&!P.some(q=>nmk(q.name)===nmk(v.name))):undefined}
+window.AP={mergeRows,inviteFor,KIDK,adopting,kinOnly,hhPeople,adultKids,ITEMS,STAGES,OPEN_STAGES,DOCS,AGREEMENTS,OFFICE,ONCALL,esc,stageIndex,PRIVATE_FIELD,YN,
  /* the questions that go with a saved form: a family who sent an earlier version keeps seeing that version. staff=true ignores the status */
- forRow:(it,r,staff)=>{const d=r&&r.data;return it.sectionsV1&&d&&d.hcSmoke&&!d.hcSmokeAll&&(staff||["submitted","approved","signing"].includes(r.status))?Object.assign({},it,{sections:it.sectionsV1}):it},
+ forRow:(it,r,staff)=>{const d=r&&r.data;if(it.key==="questionnaire"&&d&&["submitted","approved","signing"].includes(r.status)&&!("hhReimburse" in d))return Object.assign({},it,{old:true,sections:it.sections.map(z=>Object.assign({},z,{f:z.f.filter(f=>!Q_NEW.test(f[0])).map(f=>Q_OLD[f[0]]?[f[0],Q_OLD[f[0]]].concat(f.slice(2)):f)})).filter(z=>z.f.length)});return it.sectionsV1&&d&&d.hcSmoke&&!d.hcSmokeAll&&(staff||["submitted","approved","signing"].includes(r.status))?Object.assign({},it,{sections:it.sectionsV1}):it},
  familyItems:A=>ITEMS.filter(i=>i.kind!=="lead"&&(!i.when||i.when(A))),
  required:A=>ITEMS.filter(i=>!i.when||i.when(A)),
  basisLabel:i=>i.basis==="rule"?"Required by Texas rule":i.basis==="law"?"Required by law":"Benevolent House requirement",

@@ -52,7 +52,8 @@ function house(x){if(x.home){const f=(typeof FP!=="undefined"&&FP[x.home])||{};r
  x.A.names.forEach((n,i)=>{const p="cg"+(i+1);add(n,[M[p+"EmployedGate"]==="No"?"Not employed":list(M[p+"Jobs"]).map(j=>[j.position,j.employer].filter(Boolean).join(" with ")).join("; "),M[p+"Education"]].filter(Boolean).join(". "))});
  add("Address",[M.hhStreet,M.hhCity,M.hhZip].filter(Boolean).join(", "));add("Relationship",[M.hhMarital,M.hhMarriageDate?"since "+D(M.hhMarriageDate):""].filter(Boolean).join(" "));
  add("Others in the home",M.hhOthersGate==="No"?"None":list(M.hhMembers).map(who).join("\n"));
- add("Adult children outside the home",M.hhAdultKidsGate==="No"?"None":list(M.hhAdultKids).map(r=>who(r)+(r.city?", "+r.city:"")).join("\n"));
+ add("Adult children outside the home",M.hhAdultKidsGate==="No"?"None":list(M.hhAdultKids).map(r=>who(r)+[r.street,r.city,r.phone,r.email].filter(Boolean).map(z=>", "+z).join("")+(/^No/.test(r.contact||"")?" (not in contact)":"")).join("\n"));
+ add("Children under 18 outside the home",M.hhMinorKidsGate==="No"?"None":list(M.hhMinorKids).map(r=>who(r)+[r.where?"lives with "+r.where:"",r.street,r.city,r.phone,r.email,r.visits?"sees them: "+r.visits:"",r.support?"child support: "+r.support:""].filter(Boolean).map(z=>", "+z).join("")).join("\n"));
  if(/^Kinship|^Fictive/.test(x.type))add("Kinship children",M.hhKinWho);
  add("Verified with",`Photo ID ${ok("up_id")}. Birth certificate ${ok("up_birth")}.`);
  add("Prior agencies",M.hhPriorAgencyGate==="No"?"None":list(M.hhPriorAgencies).map(r=>[r.agency,r.dates,r.outcome].filter(Boolean).join(", ")).join("\n"));return o}
