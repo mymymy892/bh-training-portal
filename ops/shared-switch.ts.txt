@@ -24,21 +24,17 @@ Deno.serve(async (req) => {
     const make = () => sb.auth.admin.generateLink({ type: "magiclink", email: t.email });
     if (to === "second") {
       // the first time: give the record its own sign-in. No email goes out.
-      const { data: p } = await sb.from("profiles").select("id,full_name,home_label").eq("email", t.email).maybeSingle();
-      if (!p) {
-        const { data: nu, error } = await sb.auth.admin.createUser({ email: t.email, email_confirm: true, user_metadata: { full_name: t.full_name, home_label: t.home_label, caregiver_type: t.caregiver_type } });
+      // The portal fills in the profile by itself from the approved list (handle_new_user); this program never writes to profiles.
+      const { data: p, error: pe } = await sb.from("profiles").select("id").eq("email", t.email).limit(1);
+      if (pe) throw pe;
+      if (!p || !p.length) {
+        const { error } = await sb.auth.admin.createUser({ email: t.email, email_confirm: true });
         if (error && !/already/i.test(error.message)) throw error;
-        if (nu?.user) {
-          const { data: p2 } = await sb.from("profiles").select("id").eq("id", nu.user.id).maybeSingle();
-          const row = { email: t.email, full_name: t.full_name, home_label: t.home_label, caregiver_type: t.caregiver_type };
-          const r = p2 ? await sb.from("profiles").update(row).eq("id", nu.user.id) : await sb.from("profiles").insert({ id: nu.user.id, ...row });
-          if (r.error) throw r.error;
-        }
-      } else if (p.full_name !== t.full_name || p.home_label !== t.home_label) await sb.from("profiles").update({ full_name: t.full_name, home_label: t.home_label }).eq("id", p.id);
+      }
     }
     const { data: l, error } = await make();
     if (error || !l?.properties?.hashed_token) throw error || new Error("no link");
-    await sb.from("access_log").insert({ actor: u!.user!.id, action: "switch_person", target: t.full_name || t.email });
+    const { error: le } = await sb.from("access_log").insert({ actor: u!.user!.id, action: "switch_person", target: t.full_name || t.email }); if (le) console.warn("shared-switch log", le.message);
     return json({ token_hash: l.properties.hashed_token });
   } catch (e) { console.error("shared-switch", (e as Error).message); return json({ error: "We could not switch just now. Please try again." }, 500); }
 });

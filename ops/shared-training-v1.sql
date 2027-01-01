@@ -20,6 +20,7 @@ begin
   select email into e from public.approved_people where shares_email = m.email order by active desc limit 1;
   if e is not null then
     update public.approved_people set active = true, full_name = case when array_length(string_to_array(n,' '),1) >= 2 then n else full_name end where email = e and (not active or (n <> '' and full_name is distinct from n));
+    if array_length(string_to_array(n,' '),1) >= 2 then update public.profiles set full_name = left(n,120) where lower(email) = e and full_name is distinct from left(n,120); end if;
     return e; end if;
   if coalesce(array_length(string_to_array(n,' '),1),0) < 2 or lower(n) = lower(btrim(coalesce(m.full_name,''))) then return null; end if;
   -- already on the list for this home under an address of their own
