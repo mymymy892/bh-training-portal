@@ -528,7 +528,7 @@ function renderResources(ti){const R=window.BH_RESOURCES||[];ti=Math.max(0,Math.
  T.sections.map(sec=>`<div class="rsec${sec.feature?" feature":""}"><h3>${esc(sec.h)}</h3>${sec.body?`<p>${sec.body}</p>`:""}${sec.steps?`<p style="margin-bottom:0"><b>${esc(sec.stepsTitle||"Three ways to order:")}</b></p><ol>${sec.steps.map(x=>`<li>${x}</li>`).join("")}</ol>`:""}${sec.after?`<p>${esc(sec.after)}</p>`:""}${sec.items&&sec.items.length?`<ul class="rlinks">${sec.items.map(link).join("")}</ul>`:""}</div>`).join("");
  $("#view-resources").innerHTML=h;show("resources")}
 function renderHome(){
- if(S.user&&S.user.cloud&&!window.__bhChecked){$("#userChip").textContent="";$("#view-home").innerHTML=`<div class="card"><p>Loading your trainings…</p></div>`;show("home");return}
+ if(!window.__bhChecked&&((S.user&&S.user.cloud)||(!S.user&&!window.__pv&&window.BHC&&BHC.available()&&(()=>{try{return !!localStorage.getItem("bh-portal-auth")}catch(e){return false}})()))){$("#userChip").textContent="";$("#view-home").innerHTML=`<div class="card"><p>Loading your trainings…</p></div>`;show("home");return}
  $("#userChip").textContent=userLabel();
  const LIST=CATALOG.filter(c=>(window.BH_FOR(c,S.user&&S.user.cloud?S.user.role:"")&&!(S.user&&S.user.qHold&&c.cycle==="quarter"))||(S.user&&S.done[c.code]&&c.aud!=="none"));const groups=(window.BH_GROUPS||[]).map(g=>g[0]).filter(g=>LIST.some(c=>c.group===g)).concat([...new Set(LIST.map(c=>c.group))].filter(g=>!(window.BH_GROUPS||[]).some(x=>x[0]===g)));const gNote=g=>((window.BH_GROUPS||[]).find(x=>x[0]===g)||[])[1]||"";
  const forWho=S.user&&S.user.cloud?(BH_GROUP(S.user.role)==="staff"?"your staff trainings":BH_GROUP(S.user.role)==="provider"?"your trainings":"your caregiver trainings"):"every Benevolent House training";
