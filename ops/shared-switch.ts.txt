@@ -34,7 +34,9 @@ Deno.serve(async (req) => {
     }
     const { data: l, error } = await make();
     if (error || !l?.properties?.hashed_token) throw error || new Error("no link");
-    const { error: le } = await sb.from("access_log").insert({ actor: u!.user!.id, action: "switch_person", target: t.full_name || t.email }); if (le) console.warn("shared-switch log", le.message);
+    // written as the signed-in caregiver, under the log's own rule; this program has no write access to the log itself
+    const own = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: "Bearer " + tok } } });
+    const { error: le } = await own.from("access_log").insert({ actor: u!.user!.id, action: "switch_person", target: t.full_name || t.email }); if (le) console.warn("shared-switch log", le.message);
     return json({ token_hash: l.properties.hashed_token });
   } catch (e) { console.error("shared-switch", (e as Error).message); return json({ error: "We could not switch just now. Please try again." }, 500); }
 });
