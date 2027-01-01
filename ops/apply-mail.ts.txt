@@ -185,6 +185,12 @@ function inviteMail(v: any, a: any, reminder: boolean) {
     subject = `${reminder ? "Reminder: " : ""}A questionnaire about ${who}`;
     lines = [`${esc(who)} ${plural} applied with Benevolent House to become ${careWord(a)}. Texas asks us to hear from adult children who live outside the home as part of every home study.`,
       `Your honest answers help us get to know your family. What you share is kept confidential: the applicants do not see your answers.`];
+  } else if (v.kind === "minor_child") {
+    // Dec 31, 2026 (Ms. Orr): children under 18 who live somewhere else have a written questionnaire too; an adult may help
+    kicker = "Family questionnaire"; label = "Open the questionnaire"; time = "about 10 minutes";
+    subject = `${reminder ? "Reminder: " : ""}${v.name.split(" ")[0]}'s questionnaire for Benevolent House`;
+    lines = [`${esc(who)} ${plural} applied with Benevolent House to become ${careWord(a)}. Each of their children completes a short questionnaire as part of the home study, and this one is for ${esc(v.name)}.`,
+      `There are no right or wrong answers. A parent or another adult may help a younger child, and answers for a baby or toddler. The answers go to Benevolent House only. After we read them, we follow up with a phone call.`];
   } else if (v.kind === "bgc_person") {
     kicker = "Background check"; label = "Complete my form"; time = "about 5 minutes";
     const role = ({ "Household member": "someone who lives in their home", "Frequent visitor": "a frequent visitor to their home", "Babysitter": "a babysitter", "Respite care provider": "a respite care provider", "Backup caregiver": "a backup caregiver" } as Record<string, string>)[v.relation] || "a frequent visitor to their home";
@@ -957,7 +963,7 @@ Deno.serve(async (req) => {
       for (const v of wait || []) {
         const { data: a } = await sb.from("applicants").select("*").eq("id", v.applicant_id).maybeSingle();
         if (!a || !Object.keys(STAGE).includes(a.stage)) continue;
-        const itemOf = ({ household: "household_q", adult_child: "adult_q" } as Record<string, string>)[v.kind];
+        const itemOf = ({ household: "household_q", adult_child: "adult_q", minor_child: "adult_q" } as Record<string, string>)[v.kind];
         if (itemOf && (await naItems(sb, a.id)).includes(itemOf)) continue;   // staff marked this not applicable
         const m = inviteMail(v, a, true);
         const res = await sendMail(sb, key, { from: FROM, to: [v.email], bcc: [ARCHIVE], reply_to: [CEO, CMS], subject: m.subject, html: m.html, text: m.text }, "applicant-reminder", "applicant:" + a.id);

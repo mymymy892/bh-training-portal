@@ -153,10 +153,10 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
 <script src="/help.js?v=20261227a" defer></script>
-<script src="ap-items.js?v=20261231w"></script>
+<script src="ap-items.js?v=20261231x"></script>
 <script src="sigs.js?v=1"></script>
 <script src="f2954.js?v=2"></script>
-<script src="ap-q.js?v=20261231w"></script>
+<script src="ap-q.js?v=20261231x"></script>
 <script src="/resources.js?v=20261228d"></script>
 <script src="/guide.js?v=20261228d"></script>
 <script>
@@ -199,10 +199,10 @@ function low(s){return String(s||"").trim().toLowerCase()}
 const MYROLE=()=>!ME||!REC?null:ME.email===REC.email?"Caregiver 1":ME.email===REC.email2?"Caregiver 2":null;
 function signedRoles(k){const r=ROWS[k];return r&&r.status==="signing"?(r.signers||[]).map(x=>x.role):[]}
 function awaitsMe(k){const r=ROWS[k];const me=MYROLE();return !!(r&&r.status==="signing"&&me&&!signedRoles(k).includes(me))}
-function invFor(sub){return INV.filter(v=>v.kind===sub)}
+function invFor(sub){const K=AP.kindsOf({sub});return INV.filter(v=>K.includes(v.kind))}
 function invState(it){const A=ctx();if(it.sub==="reference"){const R=invFor("reference"),c=x=>R.filter(v=>v.related===x&&v.status==="completed").length;
   if(c("family")>=1&&c("community")>=2)return "approved";return R.length?"waiting":"todo"}
- const P=it.sub==="household"?AP.hhPeople(A):AP.adultKids(A);const V=invFor(it.sub);const has=p=>AP.inviteFor(p,V,P);
+ const P=AP.peopleFor(it,A);const V=invFor(it.sub);const has=p=>AP.inviteFor(p,V,P);
  if(P.length&&P.every(p=>has(p)&&has(p).status==="completed"))return "approved";return P.length&&P.every(has)?"waiting":P.some(has)?"draft":"todo"}
 function stOf(k){const it=ITEMS.find(i=>i.key===k);if(it&&it.kind==="invites")return ROWS[k]&&ROWS[k].status==="approved"?"approved":invState(it);if(it&&it.kind==="visit"){const v=VIS[it.visit];return !v||v.status==="cancelled"?"todo":v.status==="confirmed"?"approved":v.status==="staff"?"visit_reply":"waiting"}if(k==="hmbgc")return bgState();const r=ROWS[k];if(k==="esign"&&r&&["submitted","approved"].includes(r.status)&&REC&&ctx().second&&(r.signers||[]).length<2)return "returned";return r?r.status:"todo"}
 function locked(it){if(PREVIEW)return false;return it.stage==="final"&&AP.stageIndex(REC.stage)<AP.stageIndex("final")}
@@ -741,13 +741,13 @@ function invPage(it){clearTimeout(SAVET);CUR=it;DIRTY=false;const A=ctx();const 
     <div><label>How long you have known them</label><input type="text" data-f="years" placeholder="For example: 8 years"></div></div>
     <div class="err" role="alert"></div><div class="actions" style="margin-top:8px"><button class="btn sm" data-add="${g}">Send</button></div></div>`});
  }else{
-  const P=it.sub==="household"?AP.hhPeople(A):AP.adultKids(A);const V=invFor(it.sub);
+  const P=AP.peopleFor(it,A);const V=invFor(it.sub);
   if(!P.length)h+=`<div class="notice">We use the people listed in your application. Once your application lists them, they will appear here.</div>`;
   P.forEach((p,i)=>{const v=AP.inviteFor(p,V,P);const sub=[p.relation,p.age!=null?"age "+p.age:""].filter(Boolean).join(" · ");
    if(v){h+=invRow(Object.assign({},v,{relation:sub,years:""}));return}
    h+=`<div class="inv" style="display:block"><div class="who2"><b>${esc(p.name)}</b><span>${esc(sub)}</span></div>${ro?`<span class="pill todo">Not started</span>`:`
     <div class="addf" data-p="${i}" style="margin:10px 0 0"><div class="row3"><div><label>${esc(first(p.name))}'s email</label><input type="email" data-f="email" autocomplete="off" value="${esc(p.email||"")}"></div>${it.sub==="adult_child"?`<div><label>${esc(first(p.name))}'s phone</label><input type="tel" data-f="phone" autocomplete="off" value="${esc(p.phone||"")}"></div>`:""}</div>
-    <div class="err" role="alert"></div><div class="actions" style="margin-top:8px"><button class="btn sm" data-link="${i}">Email ${esc(first(p.name))} a link</button><span class="muted small">or</span><button class="btn sm ghost" data-tog="${i}">${it.sub==="household"?"Fill it out together now":"No email? Fill it out with them now"}</button></div></div>`}</div>`});
+    <div class="err" role="alert"></div><div class="actions" style="margin-top:8px"><button class="btn sm" data-link="${i}">Email ${esc(first(p.name))} a link</button><span class="muted small">or</span><button class="btn sm ghost" data-tog="${i}">${it.sub==="household"?"Fill it out together now":"Fill it out with them now"}</button></div></div>`}</div>`});
   const lost=V.filter(v=>!P.some(p=>AP.inviteFor(p,V,P)===v));if(lost.length)h+=`<p style="margin:16px 0 4px"><b>Not on your list now</b></p><p class="small muted" style="margin:0 0 6px">You sent these before the list changed. If a name was corrected, remove the old one and send a new link above.</p>`+lost.map(v=>invRow(v,v.status==="completed"?`<p class="small" style="margin:6px 0 0">These answers are on file. Call us at ${OFFICE} if this is the same person as someone above.</p>`:"")).join("");
   const open=k=>!(k==="questionnaire"&&["submitted"].includes(stOf(k))&&!("hhReimburse" in ((ROWS[k]||{}).data||{})))&&ITEMS.some(i=>i.key===k&&(!i.when||i.when(A)))&&!["approved","signing"].includes(stOf(k)),q=it.sub==="household"?(open("household_today")?"household_today":open("application")?"application":""):(open("questionnaire")?"questionnaire":"");
   h+=`<p class="small muted" style="margin-top:14px">${it.sub==="household"?"Is someone missing, or has someone moved in or out?":"Is a child missing, or is something wrong?"} ${q?`Update the list in <a href="#${q}">${esc(ITEMS.find(i=>i.key===q).title)}</a> and send it, and they will appear here.`:`Please call us at ${OFFICE} and we will update it.`}</p>`}
@@ -758,20 +758,20 @@ function invPage(it){clearTimeout(SAVET);CUR=it;DIRTY=false;const A=ctx();const 
   if(!f.relation)return er.textContent="Please tell us how they are related to you or know you.";if(!f.years)return er.textContent="Please tell us how long you have known them.";
   if(!(await esignOk()))return;busy(b);const r=await sb().rpc("ap_invite_add",{p_kind:"reference",p_name:f.name,p_email:f.email,p_phone:f.phone,p_relation:f.relation,p_years:f.years,p_related:b.dataset.add,p_mode:"link"});
   if(r.error){free(b);return er.textContent=r.error.message}const j=await callMail({mode:"invite",id:r.data});await loadInv();invPage(it);toast(j.sent?`Sent to ${first(f.name)}.`:`Saved, but the email did not send: ${j.error||""} Use Send now to try again.`)});
- $$("[data-link]").forEach(b=>b.onclick=async()=>{const p=(it.sub==="household"?AP.hhPeople(A):AP.adultKids(A))[+b.dataset.link];const box=b.closest(".addf"),er=box.querySelector(".err");er.textContent="";const em=box.querySelector("[data-f=email]").value.trim();
+ $$("[data-link]").forEach(b=>b.onclick=async()=>{const p=(AP.peopleFor(it,A))[+b.dataset.link];const box=b.closest(".addf"),er=box.querySelector(".err");er.textContent="";const em=box.querySelector("[data-f=email]").value.trim();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return er.textContent="Please enter a valid email address.";if(!(await esignOk()))return;busy(b);
-  const r=await sb().rpc("ap_invite_add",{p_kind:it.sub,p_name:p.name,p_email:em,p_phone:((box.querySelector("[data-f=phone]")||{}).value||"").trim().slice(0,30)||null,p_relation:p.relation,p_years:null,p_related:null,p_mode:"link"});
+  const r=await sb().rpc("ap_invite_add",{p_kind:p.kind||it.sub,p_name:p.name,p_email:em,p_phone:((box.querySelector("[data-f=phone]")||{}).value||"").trim().slice(0,30)||null,p_relation:p.relation,p_years:null,p_related:null,p_mode:"link"});
   if(r.error){free(b);return er.textContent=r.error.message}const j=await callMail({mode:"invite",id:r.data});await loadInv();invPage(it);toast(j.sent?`Sent to ${first(p.name)}.`:`Saved, but the email did not send: ${j.error||""}`)});
- $$("[data-tog]").forEach(b=>b.onclick=async()=>{if(!(await esignOk()))return;together(it,(it.sub==="household"?AP.hhPeople(A):AP.adultKids(A))[+b.dataset.tog])});
+ $$("[data-tog]").forEach(b=>b.onclick=async()=>{if(!(await esignOk()))return;together(it,(AP.peopleFor(it,A))[+b.dataset.tog])});
  $$("[data-send]").forEach(a=>a.onclick=async e=>{e.preventDefault();a.textContent="Sending…";const j=await callMail({mode:"invite",id:a.dataset.send});await loadInv();invPage(it);toast(j.sent?"Sent.":"Not sent: "+(j.error||"please try again"))});
  $$("[data-rm]").forEach(a=>a.onclick=async e=>{e.preventDefault();if(!confirmRm())return;const r=await sb().rpc("ap_invite_cancel",{p_id:a.dataset.rm});if(r.error)return toast(r.error.message);await loadInv();invPage(it);toast("Removed.")})}
 function confirmRm(){return window.confirm?window.confirm("Remove this person? Their link will stop working."):true}
 async function esignOk(){if(ROWS.esign&&ROWS.esign.status!=="returned")return true;toast("First, agree to sign electronically.");location.hash="esign";return false}
 /* a household questionnaire filled out together, such as a parent with a young child */
-function together(parent,p){clearTimeout(SAVET);const A=ctx();const kind=parent.sub==="adult_child"?"adult_child":"household";const Qd=APQ[kind];const secs=Qd.sections({}).map(x=>Object.assign({},x,{who:"hh"}));
- const it={key:"together",kind:"qform",title:"Household member questionnaire",sections:secs};CUR=it;FILES=[];SIGS={};DIRTY=false;
- const D={acName:p.name,acRelation:p.relation,acPhone:p.phone||"",acEmail:p.email||"",acStreet:p.street||"",acCity:p.city||"",hmName:p.name,hmRelation:p.relation,hmYoung:p.age!=null?(p.age<=10?"A child 10 or younger (a parent may help)":"Someone 11 or older"):""};
- let h=`<a href="#" class="back" id="tback">&larr; Back to ${kind==="household"?"household":"adult children"} questionnaires</a><h1>Questionnaire for ${esc(p.name)}</h1><div class="card doc">${kind==="household"&&!(p.age!=null&&p.age>=11)?`<p>Sit down together and fill this out with ${esc(first(p.name))}. Ask each question and write their answers in their own words. There are no right or wrong answers.</p>`:`<p>Hand your phone or computer to ${esc(first(p.name))} so they can answer on their own, in their own words. Once sent, the answers go only to Benevolent House and do not show in your portal.</p>`}<p><b>Please finish in one sitting.</b> These answers are not saved until you press Send.</p></div>`;
+function together(parent,p){clearTimeout(SAVET);const A=ctx();const kind=p.kind||parent.sub,little=kind!=="adult_child"&&!(p.age!=null&&p.age>=11),baby=kind!=="adult_child"&&p.age!=null&&p.age<3;const Qd=APQ[kind];const secs=Qd.sections({}).map(x=>Object.assign({},x,{who:"hh"}));
+ const it={key:"together",kind:"qform",title:Qd.title,sections:secs};CUR=it;FILES=[];SIGS={};DIRTY=false;
+ const D={acName:p.name,acRelation:p.relation,acPhone:p.phone||"",acEmail:p.email||"",acStreet:p.street||"",acCity:p.city||"",hmName:p.name,hmRelation:p.relation,hmLivesWith:p.where||"",hmPhone:p.phone||"",hmYoung:p.age!=null?(p.age<3?"A baby or toddler under 3 (a parent answers)":p.age<=10?"A child 10 or younger (a parent may help)":"Someone 11 or older"):""};
+ let h=`<a href="#" class="back" id="tback">&larr; Back to the questionnaires</a><h1>Questionnaire for ${esc(p.name)}</h1><div class="card doc">${baby?`<p>Answer these questions for ${esc(first(p.name))}.</p>`:little?`<p>Sit down together and fill this out with ${esc(first(p.name))}. Ask each question and write their answers in their own words. There are no right or wrong answers.</p>`:`<p>Hand your phone or computer to ${esc(first(p.name))} so they can answer on their own, in their own words. Once sent, the answers go only to Benevolent House and do not show in your portal.</p>`}<p><b>Please finish in one sitting.</b> These answers are not saved until you press Send.</p></div>`;
  secs.forEach((sec,si)=>{h+=renderSection(it,sec,si,A,D,false)});
  h+=`<div class="sign"><h2 style="margin-top:0">Finish</h2><p>${esc(Qd.attest)}</p><div class="sigp"><div class="fld"><label for="tg_nm" class="req">Name of the person filling this out</label><input type="text" id="tg_nm" autocomplete="name"></div></div>
   <div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Send to Benevolent House</button></div></div>`;
@@ -820,7 +820,7 @@ const AP_FAQ={tab:"Questions and answers",intro:"The questions families ask us m
  {h:"Who can apply?",body:"Adults 18 or older, whether single, married or partnered, renting or owning their home. A spouse or partner who lives in the home applies too. Each caregiver needs a background check, pre-service training and CPR and First Aid."},
  {h:"Who needs a background check?",body:"Each caregiver, and everyone 14 or older who lives in your home or is a frequent visitor. Once you list them in your application, we can email each person who is 18 or older their own form, or you can fill it out together. A parent signs for anyone under 18."},
  {h:"How does fingerprinting work?",body:"Everyone 18 and older is fingerprinted. You do not need to call anyone: after Benevolent House submits the background checks, the state emails each person instructions to schedule fingerprinting online, at a location, day and time that works for them. That is why we ask for each adult's email address. Watch for that email, and check your spam folder."},
- {h:"Who fills out a questionnaire?",body:"Everyone age 3 and older who lives in your home, and each of your adult children who live elsewhere. You send each person a link from your checklist, or fill one out together with a younger child. You can see when each one is finished."},
+ {h:"Who fills out a questionnaire?",body:"Everyone who lives in your home, and each of your children who live elsewhere, at any age. You send each person a link from your checklist, or help a younger child fill one out. You can see when each one is finished. Then we follow up by phone."},
  {h:"How do references work?",body:"You need at least 1 family reference and 2 community references, and you may add up to 2 family and 5 community references. Enter each person's name and email in your checklist and press Send. We send them a short form, and you can see when each one is finished. Their answers are confidential."},
  {h:"What trainings do we take?",body:"Your pre-service trainings are on your Trainings page, and each caregiver completes their own. You also need current CPR and First Aid covering infants, children and adults. Benevolent House teaches CPR and First Aid for $40 per person, paid directly to the trainer; call us to join a class."},
  {h:"How much does it cost?",steps:[
