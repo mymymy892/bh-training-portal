@@ -315,7 +315,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.class
 <script src="childrecs.js?v=20261226c" defer></script>
 <script src="finished.js?v=20261225a" defer></script>
 <script src="glance.js?v=20261221s3" defer></script>
-<script src="activity.js?v=20261229y" defer></script>
+<script src="activity.js?v=20270101q" defer></script>
 <script src="../onboard/ob-items.js?v=20261221" defer></script>
 <script src="onboarding.js?v=20261223b" defer></script>
 <script src="../apply/ap-items.js?v=20261231z" defer></script>
@@ -857,7 +857,7 @@ function renderToday(){DN.at("today",null,"Today");const H=homesList();const by=
  const quiet=!tr?[]:app.filter(x=>{const ids=PEOPLE.filter(p=>x.people.some(a=>a.email===(p.email||"").toLowerCase())).map(p=>p.id);const last=ids.map(id=>activity(id).last).filter(Boolean).sort().pop();/* Dec 24, 2026 (Ms. Orr): a family that has never signed in counts only from the day its welcome email went out; on hold is never listed */const from=last||AP_WELCOME[nm(x.home)];return !!from&&Date.now()-new Date(from)>30*864e5});
  const noPref=act.filter(x=>!x.prefs&&!x.matched);
  const items=[];const oq=openQs();
- if(oq.length)items.push({k:"Questions",c:"r",h:`<a href="#" data-tgo="qs">${oq.length===1?"1 caregiver question needs":oq.length+" caregiver questions need"} an answer.</a>${oq.map(q=>{const p=qPerson(q),w=p?(p.full_name||p.email):"A caregiver";return `<div style="margin-top:8px">${esc(w)} (${esc(courseTitle(q.course_code))}): "${esc(q.question.length>90?q.question.slice(0,90)+"…":q.question)}"${AN("question|"+q.id,"Question from "+w,q.asked_at)}</div>`}).join("")}`});
+ if(oq.length)items.push({k:"Questions",c:"r",h:`<a href="#" data-tgo="qs">${oq.length===1?"1 caregiver question needs":oq.length+" caregiver questions need"} an answer.</a>${oq.map(q=>{const p=qPerson(q),w=p?(p.full_name||p.email):"A caregiver";return `<div style="margin-top:8px" data-gotrow="${esc(q.id)}">${esc(w)} (${esc(courseTitle(q.course_code))}): "${esc(q.question)}"<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 2px"><button type="button" class="btn ghost sm" data-gotit="${esc(q.id)}" aria-label="Got it, clear the question from ${esc(w)}">Got it</button><button type="button" class="btn ghost sm" data-gotans="${esc(q.id)}" aria-label="Write how the question from ${esc(w)} was answered">Write an answer note</button></div>${AN("question|"+q.id,"Question from "+w,q.asked_at)}</div>`}).join("")}`});
  {const ip=PEOPLE.map(p=>({p,x:holdState(p)})).filter(o=>o.x&&o.x.ready&&!o.x.off).map(o=>Object.assign(o,{days:Math.max(0,Math.floor((Date.now()-new Date(o.x.since))/864e5))})).sort((a,b)=>b.days-a.days);
   if(ip.length)items.push({k:"Trainings",c:ip.some(o=>o.days>14)?"r":"b",h:`${ip.length===1?"1 person is":ip.length+" people are"} ready for hold practice, the last step of PAPH. Do it at their First Aid and CPR class or at a home visit, then click the name and check it off.${ip.map(({p,x})=>`<div style="margin-top:8px"><a href="#" data-paph="${esc(p.id)}">${esc(p.full_name||p.email)}</a>${x.cpr?" also needs First Aid and CPR.":"."}${!x.app&&p.home_label&&BH_GROUP(typeOf(p))==="caregiver"?x.mate?" The other caregiver has finished.":" No one in this home has finished it.":""}${AN("paph|"+p.id,"Hold practice for "+(p.full_name||p.email),x.since)}</div>`).join("")}`})}
  six.forEach(x=>items.push({k:"Homes",c:"r",h:`<a href="#" data-thome="${esc(x.home)}">${esc(x.home)}</a> has been inactive ${esc(x.span.text)}. Consider closing or keeping it inactive.${AN("inactive|"+x.home+"|"+x.span.sixDate,x.home+", inactive home",x.span.sixDate)}`}));
@@ -1232,6 +1232,19 @@ function qRerender(after){const y=window.scrollY;after();window.scrollTo(0,y);co
 function wireQs(after){document.querySelectorAll("[data-qp]").forEach(a=>a.onclick=e=>{e.preventDefault();openFull(a.dataset.qp)});
  document.querySelectorAll("[data-qform]").forEach(f=>f.onsubmit=async e=>{e.preventDefault();const id=+f.dataset.qform;const b=f.querySelector("button");if(b.disabled)return;const n=($("#qn_"+id)||{}).value||"";b.disabled=true;const{data,error}=await BHC.client().rpc("answer_question",{p_id:id,p_note:n.trim()||null});b.disabled=false;if(error){toast("Could not save: "+error.message);return}BHC.log("question_answered",String(id));await loadQuestions();toast(data?"Marked answered":"Already marked answered");qRerender(after)});
  document.querySelectorAll("[data-qreopen]").forEach(a=>a.onclick=async e=>{e.preventDefault();if(!confirm("Put this question back on the unanswered list? The answer note will be kept in the history."))return;const{error}=await BHC.client().rpc("reopen_question",{p_id:+a.dataset.qreopen});if(error){toast("Could not reopen: "+error.message);return}await loadQuestions();toast("Reopened");qRerender(after)})}
+/* Jan 1, 2027 (Ms. Orr): one click clears a question from Today. It is saved as handled with the name, date and time, and Undo puts it back. */
+document.addEventListener("click",async e=>{const g=e.target.closest("[data-gotit],[data-gotans],[data-gotundo]");if(!g||g.disabled)return;e.preventDefault();
+ if(g.dataset.gotans){await showQuestions();const f=$("#qn_"+g.dataset.gotans);if(f){f.scrollIntoView({block:"center"});f.focus({preventScroll:true})}return}
+ const undo=!!g.dataset.gotundo,id=+(g.dataset.gotundo||g.dataset.gotit),row=g.closest("[data-gotrow]");g.disabled=true;let r;
+ try{r=undo?await BHC.client().rpc("reopen_question",{p_id:id}):await BHC.client().rpc("answer_question",{p_id:id,p_note:"Got it. Cleared from the Today page."})}catch(x){r={error:x}}
+ if(r.error){g.disabled=false;toast("Could not save: "+(r.error.message||"check your connection and try again."));return}
+ BHC.log(undo?"question_reopened":"question_answered",String(id));await loadQuestions();
+ const n=openQs().length;navCount($("#navQs"),n,"unanswered");const li=row&&row.closest("li"),top=li&&li.querySelector('[data-tgo="qs"]');
+ if(top)top.textContent=n?(n===1?"1 caregiver question needs":n+" caregiver questions need")+" an answer.":"All caregiver questions are cleared.";
+ const show=on=>row.querySelectorAll(".an,.noprint").forEach(x=>x.style.display=on?(x.matches(".noprint")?"flex":""):"none");
+ if(row&&undo){const st=row.querySelector("[data-gotst]");if(st)st.remove();show(true);const b=row.querySelector("[data-gotit]");if(b){b.disabled=false;b.focus({preventScroll:true})}toast("Put back on the list");return}
+ if(row){show(false);row.insertAdjacentHTML("beforeend",`<div class="small" data-gotst role="status" style="margin-top:4px">Cleared. <a href="#" data-gotundo="${id}">Undo</a></div>`);row.querySelector("[data-gotundo]").focus({preventScroll:true})}
+ toast(r.data?"Cleared":"Already cleared")});
 async function showQuestions(){await loadQuestions();renderQuestions()}
 function renderQuestions(){DN.at("questions",null,"Questions");const open=openQs(),done=QUESTIONS.filter(q=>q.answered_at);
  let h=nav("questions")+`<h1>Caregiver questions</h1><p class="lead">Questions caregivers type in a training. The leadership team gets an email when a new one comes in; replying to that email goes straight to the caregiver. Mark each one answered here so everyone can see it was handled. Families do not see this page.</p>`;
