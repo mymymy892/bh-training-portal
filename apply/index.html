@@ -217,6 +217,7 @@ function pill(it){if(locked(it))return `<span class="pill lock">Opens at your fi
 async function boot(){
  if(!window.BHC||!BHC.available()){app.innerHTML=`<div class="card">The portal could not load. Please refresh the page.</div>`;return}
  const s=await BHC.session();if(!s)return signInView();
+ if(BHC.isShared(s.user.email)){/* the second caregiver was training: the application opens under the email they share */app.innerHTML=`<div class="card"><p>Opening your application\u2026</p></div>`;try{await BHC.switchTo("main");location.reload()}catch(x){app.innerHTML=`<div class="card"><p>We could not open your application just now. ${esc(x.message||"")}</p><p><a class="btn" href="/apply/">Try again</a></p></div>`}return}
  ME={email:(s.user.email||"").toLowerCase(),id:s.user.id};$("#who").textContent=ME.email;$("#av").textContent=(ME.email[0]||"B").toUpperCase();
  $("#av").onclick=()=>{const m=$("#menu");m.classList.toggle("open");$("#av").setAttribute("aria-expanded",m.classList.contains("open"))};
  $("#out").onclick=e=>{e.preventDefault();BHC.signOut().then(()=>location.href="/apply/")};

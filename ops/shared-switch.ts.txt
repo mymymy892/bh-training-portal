@@ -1,0 +1,44 @@
+// Jan 1, 2027 (Ms. Orr): two caregivers who share one email switch between their own training records on one sign-in.
+// The caller must already be signed in. It can only move between an email and the record that shares it (shared-training-v1.sql), never to anyone else, and never to a staff account.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+const CORS = { "Access-Control-Allow-Origin": "https://portal.benevolenthouse.org", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
+    const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
+    const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    const { data: u } = await sb.auth.getUser(tok);
+    const caller = (u?.user?.email || "").toLowerCase();
+    if (!caller) return json({ error: "Please sign in again." }, 401);
+    const { to } = await req.json().catch(() => ({}));
+    if (to !== "main" && to !== "second") return json({ error: "Not allowed." }, 400);
+    const COLS = "email,full_name,home_label,caregiver_type,access,active,permissions,shares_email";
+    const { data: me } = await sb.from("approved_people").select(COLS).eq("email", caller).eq("active", true).maybeSingle();
+    if (!me || me.access !== "caregiver") return json({ error: "Not allowed." }, 403);
+    const main = me.shares_email || me.email;
+    const q = sb.from("approved_people").select(COLS).eq("active", true).eq("access", "caregiver");
+    const { data: t } = await (to === "main" ? q.eq("email", main) : q.eq("shares_email", main)).maybeSingle();
+    if (!t || (t.permissions || []).length) return json({ error: "Not allowed." }, 403);
+    if (t.email === caller) return json({ same: true });
+    const make = () => sb.auth.admin.generateLink({ type: "magiclink", email: t.email });
+    if (to === "second") {
+      // the first time: give the record its own sign-in. No email goes out.
+      const { data: p } = await sb.from("profiles").select("id,full_name,home_label").eq("email", t.email).maybeSingle();
+      if (!p) {
+        const { data: nu, error } = await sb.auth.admin.createUser({ email: t.email, email_confirm: true, user_metadata: { full_name: t.full_name, home_label: t.home_label, caregiver_type: t.caregiver_type } });
+        if (error && !/already/i.test(error.message)) throw error;
+        if (nu?.user) {
+          const { data: p2 } = await sb.from("profiles").select("id").eq("id", nu.user.id).maybeSingle();
+          const row = { email: t.email, full_name: t.full_name, home_label: t.home_label, caregiver_type: t.caregiver_type };
+          const r = p2 ? await sb.from("profiles").update(row).eq("id", nu.user.id) : await sb.from("profiles").insert({ id: nu.user.id, ...row });
+          if (r.error) throw r.error;
+        }
+      } else if (p.full_name !== t.full_name || p.home_label !== t.home_label) await sb.from("profiles").update({ full_name: t.full_name, home_label: t.home_label }).eq("id", p.id);
+    }
+    const { data: l, error } = await make();
+    if (error || !l?.properties?.hashed_token) throw error || new Error("no link");
+    await sb.from("access_log").insert({ actor: u!.user!.id, action: "switch_person", target: t.full_name || t.email });
+    return json({ token_hash: l.properties.hashed_token });
+  } catch (e) { console.error("shared-switch", (e as Error).message); return json({ error: "We could not switch just now. Please try again." }, 500); }
+});

@@ -16,6 +16,21 @@
 //   with no Social Security or driver's license numbers. These emails cannot be resent from Sent Emails, where the copies can be changed.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import * as PL from "npm:pdf-lib@1.17.1";
+// SHARE v1 (Jan 1, 2027, Ms. Orr): a caregiver who shares an email has a training record whose address has no mailbox (shared-training-v1.sql).
+// Any email addressed to that record goes to the shared email instead, once.
+{ const go = globalThis.fetch.bind(globalThis), TAIL = "@shared.benevolenthouse.org";
+  globalThis.fetch = async (u: any, o?: any) => {
+    if (String(u) === "https://api.resend.com/emails" && o && typeof o.body === "string" && o.body.includes(TAIL)) {
+      const m = JSON.parse(o.body), all = new Set<string>(), list = (v: any): string[] => v == null ? [] : Array.isArray(v) ? v : [v], bare = (x: string) => (x.match(/<([^>]+)>/)?.[1] || x).trim().toLowerCase();
+      for (const k of ["to", "cc", "bcc"]) for (const x of list(m[k])) if (bare(x).endsWith(TAIL)) all.add(bare(x));
+      const real: Record<string, string> = {};
+      if (all.size) { const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!; const r = await go(Deno.env.get("SUPABASE_URL") + "/rest/v1/approved_people?select=email,shares_email&email=in.(" + [...all].map((x) => encodeURIComponent('"' + x + '"')).join(",") + ")", { headers: { apikey: key, Authorization: "Bearer " + key } }); for (const p of await r.json()) real[p.email] = p.shares_email; }
+      const seen = new Set<string>();
+      for (const k of ["to", "cc", "bcc"]) if (m[k] != null) { m[k] = list(m[k]).map((x) => bare(x).endsWith(TAIL) ? real[bare(x)] || "" : x).filter((x) => x && !seen.has(bare(x)) && seen.add(bare(x))); if (!m[k].length) delete m[k]; }
+      o = { ...o, body: JSON.stringify(m) };
+    }
+    return go(u, o);
+  }; }
 const { PDFDocument, StandardFonts, rgb } = PL as any;
 
 const FROM = "Benevolent House <welcome@notify.benevolenthouse.org>";

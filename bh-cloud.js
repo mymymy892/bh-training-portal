@@ -62,7 +62,16 @@ window.BHC=(function(){
   const path=(forUser||s.user.id)+"/"+String(code).replace(/[^A-Za-z0-9-]/g,"")+"-"+Date.now()+"."+ext;
   const{error}=await client().storage.from("certificates").upload(path,file,{upsert:false,contentType:TYPES[ext]});if(error)throw error;return path}
  async function log(action,target){const s=await session();if(!s)return;try{await client().from("access_log").insert({actor:s.user.id,action,target:target||null})}catch(e){}}
- return{available,client,session,profile,asUser,sendCode,verify,saveProfile,signOut,clearLocal,getProgress,putProgress,flush,flushAll,addCompletion,retryCompletions,myCompletions,myLegacy,visit,uploadCert,log}
+ /* Jan 1, 2027 (Ms. Orr): two caregivers who share one email. Each has their own training record; this moves between them without a new code */
+ const SHARE_TAIL="@shared.benevolenthouse.org",isShared=e=>String(e||"").toLowerCase().endsWith(SHARE_TAIL);
+ async function people(){const s=await session();if(!s)return[];try{const{data,error}=await client().rpc("shared_people");return error?[]:(data||[])}catch(e){return[]}}
+ async function switchTo(who){const s=await session();if(!s)throw new Error("Please sign in again.");
+  await flushAll();await retryCompletions();const waiting=cq();if(Object.keys(pending).length||waiting.some(x=>x.uid===s.user.id))throw new Error("Your last step has not saved yet. Check your internet connection, then try again.");
+  const r=await fetch(URL+"/functions/v1/shared-switch",{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+s.access_token},body:JSON.stringify({to:who})});const j=await r.json().catch(()=>({}));
+  if(j.same)return true;if(!r.ok||!j.token_hash)throw new Error(j.error||"We could not switch just now. Please try again.");
+  const{error}=await client().auth.verifyOtp({token_hash:j.token_hash,type:"magiclink"});if(error)throw new Error("We could not switch just now. Please try again.");
+  me=null;meLoaded=false;uid=null;clearLocal();cqSet(waiting);return true}
+ return{people,switchTo,isShared,available,client,session,profile,asUser,sendCode,verify,saveProfile,signOut,clearLocal,getProgress,putProgress,flush,flushAll,addCompletion,retryCompletions,myCompletions,myLegacy,visit,uploadCert,log}
 })();
 
 /* Shared sign-in panel used by the portal home and the courses.
@@ -106,3 +115,14 @@ window.BHSignIn=function(host,onDone,opts){
  step1(opts.message);const pf=opts.prefill||{};[["bhsName",pf.name],["bhsEmail",pf.email],["bhsHome",pf.home]].forEach(([id,v])=>{const el=host.querySelector("#"+id);if(el&&v)el.value=v});if(pf.role){const sel=host.querySelector("#bhsRole");if(sel)sel.value=pf.role}};
 window.BHSignInCSS=`.bhs h2{margin:0 0 6px}.bhs-sub{margin:0 0 14px;color:inherit;opacity:.85}.bhs-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.bhs-row{grid-template-columns:1fr}}.bhs label{display:block;font-weight:600;margin:10px 0 4px}.bhs input,.bhs select{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border:1px solid #c9c2b4;border-radius:8px;background:#fff;color:#1f2a24}.bhs-code{font-size:1.6rem;letter-spacing:.35em;max-width:240px;text-align:center}.bhs-err{color:#a33a2a;min-height:1.2em;margin:8px 0 0;font-weight:600}.bhs-fine{font-size:.88rem;opacity:.75}.bhs-note{background:#FFF4D6;color:#5c4500;border-radius:8px;padding:10px 12px;margin:12px 0 0;font-weight:600}`;
 (function(){try{const s=document.createElement("style");s.textContent=window.BHSignInCSS;document.head.appendChild(s)}catch(e){}})();
+/* "Who is training?" bar: only where two caregivers share one email, on the trainings page and every course. Never on the application or staff pages. */
+(function(){const P=location.pathname;if(/^\/(admin|apply|sign|auth|onboard)\//.test(P)||/[?&]view=/.test(location.search))return;
+ const e=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),f=n=>String(n||"").trim().split(/\s+/)[0];let last="";
+ async function draw(){let L=[];try{L=await BHC.people()}catch(x){}const old=document.getElementById("bhWho");if(L.length<2){if(old)old.remove();return}const me=L.find(x=>x.is_me)||L[0],o=L.find(x=>!x.is_me);
+  const d=old||document.createElement("div");d.id="bhWho";d.className="noprint";d.setAttribute("role","region");d.setAttribute("aria-label","Who is training");
+  d.innerHTML=`<div><span><b>${e(me.full_name)}</b> is training now.</span><button type="button">Switch to ${e(f(o.full_name))}</button><small role="status"></small></div>`;
+  if(!old)document.body.insertBefore(d,document.body.firstChild);
+  const b=d.querySelector("button"),m=d.querySelector("small");b.onclick=async()=>{b.disabled=true;m.textContent="Switching\u2026";try{await BHC.switchTo(o.who);location.reload()}catch(x){b.disabled=false;m.textContent=x.message}}}
+ const st=document.createElement("style");st.textContent="#bhWho{background:#E3F3E9;border-bottom:2px solid #2E7D4F;color:#1f2a24;font:16px/1.4 system-ui,Arial,sans-serif}#bhWho>div{max-width:1080px;margin:0 auto;padding:8px 16px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}#bhWho button{font:inherit;font-weight:700;min-height:44px;padding:8px 16px;border:2px solid #226040;border-radius:8px;background:#226040;color:#fff;cursor:pointer}#bhWho small{flex-basis:100%;font-size:15px;color:#7a2a1c}#bhWho small:empty{display:none}@media print{#bhWho{display:none}}";document.head.appendChild(st);
+ const go=async()=>{const s=await BHC.session();const k=s?s.user.id:"";if(k===last)return;last=k;draw()};
+ const boot=()=>{if(!BHC.available())return;go();try{BHC.client().auth.onAuthStateChange(()=>setTimeout(go,0))}catch(x){}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot()})();
