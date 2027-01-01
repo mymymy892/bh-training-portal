@@ -1317,11 +1317,16 @@ async function startPreview(){const id=new URLSearchParams(location.search).get(
  const bar=document.createElement("div");bar.className="noprint";bar.setAttribute("role","status");bar.style.cssText="position:sticky;top:0;z-index:50;background:#FFF4D6;border-bottom:2px solid #E9B949;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:.95rem";
  bar.innerHTML=`<b>Previewing the Staff Dashboard as ${esc(PREVIEW.name)}.</b><span>This is what their access shows. Nothing you click here is saved or sent.</span><a class="btn ghost sm" href="./">Exit preview</a>`;document.body.prepend(bar)}
 /* Dec 31, 2026 (Haddie): each open tab had its own 30-minute clock, so a tab left open in the background signed her out of the one she was working in.
-   The clock is now shared by every tab: staff are signed out only after 30 minutes with no activity in any of them. */
-const IDLE=30*60*1000,IK="bh_staff_active";let idleT=null,idleW=0,idleMine=Date.now(),LEAVING=false;
+   The clock is now shared by every tab: staff are signed out only after the limit passes with no activity in any of them.
+   Ms. Orr, Dec 31, 2026: the limit is 8 hours, a full work day, for her, Mr. Orr and Ms. Mashburn. Everyone else keeps 30 minutes. bh-cloud.js counts activity on the other portal pages. */
+const IDLE=30*60*1000,IDLE_DAY=8*60*60*1000,DAY_STAFF=["torr@benevolenthouse.org","corr@benevolenthouse.org","hmashburn@benevolenthouse.org"],IK="bh_staff_active";let idleT=null,idleW=0,idleMine=Date.now(),LEAVING=false;
+const idleMax=()=>{const m=PREVIEW&&PREVIEW.me||ME;return m&&DAY_STAFF.includes(String(m._email||m.email||"").toLowerCase())?IDLE_DAY:IDLE};
+let idleOn=false;
 const idleLast=()=>{let t=0;try{t=+localStorage.getItem(IK)||0}catch(e){}return Math.max(idleMine,t<=Date.now()?t:0)};
-function idleArm(ms){clearTimeout(idleT);idleT=setTimeout(async()=>{const left=IDLE-(Date.now()-idleLast());if(left>1000)return idleArm(left);if(!(await BHC.session()))return signedOut();LEAVING=true;if(window.paperworkFlush)await window.paperworkFlush();await BHC.signOut();location.reload()},Math.max(ms,1000))}
-function idle(){const n=Date.now();idleMine=n;if(n-idleW>5000){idleW=n;try{localStorage.setItem(IK,String(n))}catch(e){}}idleArm(IDLE)}
+function idleArm(ms){clearTimeout(idleT);idleT=setTimeout(()=>{const left=idleMax()-(Date.now()-idleLast());if(left>1000)return idleArm(left);idleOut()},Math.max(ms,1000))}
+async function idleOut(){if(LEAVING)return;if(!(await BHC.session()))return signedOut();LEAVING=true;if(window.paperworkFlush)await window.paperworkFlush();await BHC.signOut();location.reload()}
+/* a computer that slept past the limit is signed out when someone touches it, not welcomed back */
+function idle(){const n=Date.now();if(LEAVING)return;if(idleOn&&n-idleLast()>idleMax()){idleOut();return}idleOn=true;idleMine=n;if(n-idleW>5000){idleW=n;try{localStorage.setItem(IK,String(n))}catch(e){}}idleArm(idleMax())}
 /* signed out in another tab: say so in plain words, and leave what was typed on the screen */
 function signedOut(){if(LEAVING||!ME||document.getElementById("soBar"))return;const d=document.createElement("div");d.id="soBar";d.className="noprint";d.setAttribute("role","alert");d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:9999;background:#FFF4D6;border-bottom:3px solid #E9B949;padding:14px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 4px 18px rgba(0,0,0,.18)";
  d.innerHTML='<span style="flex:1;min-width:220px"><b>You are signed out.</b> Copy anything you typed on this page, then sign in again. Everything you already saved is safe.</span><button type="button" class="btn sm">Sign in again</button>';d.querySelector("button").onclick=()=>{LEAVING=true;location.reload()};document.body.appendChild(d)}

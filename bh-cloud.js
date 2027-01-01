@@ -38,6 +38,8 @@ window.BHC=(function(){
  async function flushAll(){await Promise.all(Object.keys(pending).map(flush))}
  async function flush(code){const it=pending[code];if(!it)return;delete pending[code];clearTimeout(timers[code]);const s=await session();if(!s||s.user.id!==it.uid)return;
   try{const{error}=await client().from("course_progress").upsert({user_id:it.uid,course_code:code,state:it.state,updated_at:new Date().toISOString()},{onConflict:"user_id,course_code"});if(error)pending[code]=pending[code]||it}catch(e){pending[code]=pending[code]||it}}
+ /* Dec 31, 2026: using any portal page counts as activity for the Staff Dashboard's sign-out clock (admin/index.html) */
+ if(!/^\/admin\//.test(location.pathname)){let w=0;["click","keydown","mousemove","touchstart","scroll"].forEach(ev=>document.addEventListener(ev,()=>{const n=Date.now();if(n-w<5000)return;w=n;try{if(localStorage.getItem("bh-portal-auth"))localStorage.setItem("bh_staff_active",String(n))}catch(e){}},{passive:true}))}
  window.addEventListener("pagehide",beacon);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")beacon()});
  window.addEventListener("online",()=>{flushAll();retryCompletions()});
  const CQ="bh_course_completion_queue";
