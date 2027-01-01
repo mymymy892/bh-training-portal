@@ -89,6 +89,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 .lrow .cl{font-size:.78rem;color:var(--muted);font-weight:700;margin-bottom:2px;display:block}
 .lrow .rm{position:absolute;right:0;top:6px;background:none;border:0;color:var(--red);font:inherit;font-size:.85rem;cursor:pointer;text-decoration:underline}
 .addrow{margin:8px 0 4px}
+.part{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #EEE6DA}.part .btn,.part .pill{flex:none}
 .total{display:flex;justify-content:space-between;background:var(--sand);border-radius:10px;padding:10px 14px;margin-top:12px;font-weight:700}
 .agree{border:1px solid var(--line);border-radius:14px;margin:14px 0;overflow:hidden;background:#fff}.agree>h3{background:var(--sand);padding:12px 18px;margin:0;font-size:1.05rem}
 .agree .doc{padding:6px 18px 4px}.agree .ok{display:flex;gap:10px;align-items:flex-start;padding:12px 18px;border-top:1px solid #F1EAE1;background:#FCFAF6;font-weight:700}.agree .ok input{width:22px;height:22px;flex:none}
@@ -153,7 +154,7 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible,a:focus-visible{outli
 <script src="/vendor/supabase-2.117.3.js"></script>
 <script src="/bh-cloud.js"></script>
 <script src="/help.js?v=20261227a" defer></script>
-<script src="ap-items.js?v=20261231x"></script>
+<script src="ap-items.js?v=20261231y"></script>
 <script src="sigs.js?v=1"></script>
 <script src="f2954.js?v=2"></script>
 <script src="ap-q.js?v=20261231x"></script>
@@ -433,7 +434,7 @@ function openItem(it){if(it.kind==="invites")return invPage(it);if(it.kind==="vi
  if(st==="signing"){const sr=(r.signers||[]).map(x=>x.name).join(" and ");h+=awaitsMe(it.key)?`<div class="notice"><b>${esc(sr)} signed this on ${esc(longD(r.submitted_at))}.</b> Please review the answers below, then add your signature at the bottom. It goes to Benevolent House once you have both signed.</div>`:`<div class="okbox"><b>You signed this on ${esc(longD(r.submitted_at))}.</b> It is waiting for the other caregiver to sign from their own sign-in. It goes to Benevolent House once you have both signed. <a href="#" id="nudge">Email them a reminder</a></div>`}
  if(st==="draft"&&r&&r.updated_at)h+=`<div class="notice">You started this on ${esc(longD(r.updated_at))}. Pick up where you left off.</div>`;
  if(r&&r.files&&r.files.length)h+=`<p class="small"><b>${it.kind==="upload"?"Your files":st==="signing"?"Signed so far":"Your signed copy"}:</b> ${r.files.map((f,n)=>`<a href="#" class="ofile" data-p="${esc(f)}">${it.kind==="upload"?"file "+(n+1):it.key==="fvd"?(n===r.files.length-1?"open the signed form":"earlier copy, one signature"):n?"attachment "+n:"open the signed PDF"}</a>`).join(" · ")}</p>`;
- if(it.doc)h+=`<div class="card doc">${DOCS[it.doc](A)}</div>`;
+ if(it.doc)h+=`<div class="card doc">${DOCS[it.doc](A)}</div>`;if(it.key==="questionnaire"&&!ro)h+=`<div class="card" id="parts"></div>`;
  const own=it.key==="hmbgc",allOwn=own&&A.hm.length>0&&!A.hmForm.length;if(own)h+=bgPeople(A,ro,r);
  if(it.kind==="upload"&&!(st==="approved"&&canNewer(it))){h+=`<div class="card doc"><p>${it.help||""}</p>${!ro&&r&&(r.files||[]).length&&!(r.data||{}).not_applicable?`<p><b>The files you already sent stay with us.</b> Add only what is new or missing.</p>`:""}${ro?"":uploadBox(it.key,true)}${it.exp?expBox(it,A,ro):""}</div>`;
   if(!ro)h+=`<div class="err" id="er" role="alert"></div><div class="actions"><button class="btn" id="send">Send to Benevolent House</button>${NA[it.key]?`<button class="btn ghost" id="na">${NA[it.key][0]}</button>`:""}</div>`}
@@ -449,7 +450,7 @@ function openItem(it){if(it.kind==="invites")return invPage(it);if(it.kind==="vi
  if($("#nwGo"))$("#nwGo").onclick=()=>sendDoc(it);wireNone();
  $$(".drop").forEach(wireDrop);$$(".sigbox canvas").forEach(sigInit);
  app.querySelectorAll("input,select,textarea").forEach(e=>{e.addEventListener("input",onEdit);e.addEventListener("change",onEdit)});
- applyShow();totals();liveLists();
+ applyShow();totals();liveLists();SEEN=screenVals();parts();
  if($("#send"))$("#send").onclick=()=>it.kind==="upload"?sendUpload():sendSigned(true);
  if($("#draft"))$("#draft").onclick=()=>saveDraft(true);
  if($("#na"))$("#na").onclick=notApplicable;
@@ -488,7 +489,7 @@ function resSummary(box){const now=new Date(),cur=now.getFullYear()*12+now.getMo
  const n=cov.size,yrs=Math.floor(n/12),mos=n%12,ok=n>=119&&!bad;
  const html=`<b style="color:${ok?"var(--green-dk)":"var(--brown-dk)"}">${ok?"&#10003; ":""}Covered: ${yrs} ${yrs===1?"year":"years"}${mos?" "+mos+" "+(mos===1?"month":"months"):""} of the last 10 years</b>${bad?`<div class="small" style="color:var(--red)">Check the dates: each address needs a From month, and To must come after From.</div>`:""}${!ok&&gaps.length?`<div class="small">Still missing: ${gaps.slice(0,4).map(([a,b])=>a===b?ymText(a):ymText(a)+" to "+ymText(b)).join("; ")}${gaps.length>4?" and more":""}</div>`:""}`;
  return {ok,html,rows}}
-function onEdit(){DIRTY=true;applyShow();totals();liveLists();if(CUR&&CUR.kind==="form"&&!PREVIEW){clearTimeout(SAVET);SAVET=setTimeout(()=>saveDraft(false),5000)}}
+function onEdit(){DIRTY=true;applyShow();totals();liveLists();parts();if(CUR&&CUR.kind==="form"&&!PREVIEW){clearTimeout(SAVET);SAVET=setTimeout(()=>saveDraft(false),5000)}}
 
 function people(sec,A){if(sec.when&&!sec.when(A))return [];if(sec.who==="cg"){const nm=CUR&&CUR.key==="application"&&A.names.length<2?A.names.concat([REC.name2||"Second caregiver"]):A.names;return nm.map((n,i)=>({P:"cg"+(i+1),title:n,i}))}if(sec.who==="hm")return A.hmForm.map((m,i)=>({P:"hm"+m.n,title:m.name,i,m}));return [{P:"",title:"",i:0}]}
 function renderSection(it,sec,si,A,D,ro){let h="";people(sec,A).forEach(pp=>{
@@ -573,9 +574,51 @@ function validate(it,o){$$(".miss").forEach(e=>e.classList.remove("miss"));$$(".
 
 /* ---------- drafts ---------- */
 function publicOnly(o){const p={};Object.keys(o).forEach(k=>{if(!AP.PRIVATE_FIELD(k))p[k]=o[k]});return p}
+/* Dec 31, 2026 (Ms. Orr): both caregivers can work on a form at the same time. Each save sends only what this person changed (draft-merge-v1.sql),
+   and the other caregiver's newest answers then appear on this screen. */
+let SEEN={},SAVING=null,LIVE=null;
+const canon=v=>{if(v==null||v==="")return "";if(Array.isArray(v)){const a=v.map(canon).filter(x=>x!=="");return a.length?JSON.stringify(a):""}
+ if(typeof v==="object"){const k=Object.keys(v).filter(x=>x!=="age"&&canon(v[x])!=="").sort();return k.length?JSON.stringify(k.map(x=>[x,canon(v[x])])):""}return String(v).trim().replace(/\r\n/g,"\n")};
+const same=(a,b)=>canon(a)===canon(b);
+function screenVals(){const o={};$$(".fld").forEach(fl=>{if(fl.dataset.k){const v=valOf(fl);if(v!=null)o[fl.dataset.k]={v,on:!gone(fl)}}});AGREEMENTS.forEach(a=>{const e=$("#ag_"+a.k);if(e)o[a.k]={v:e.checked,on:true}});return o}
+function myChanges(){const now=screenVals(),set={},base={},fill={},away=[],long=[],row=(ROWS[CUR.key]||{}).data||{};
+ Object.keys(now).forEach(k=>{if(AP.PRIVATE_FIELD(k))return;const n=now[k],b=SEEN[k];if(n.on&&(!b||!same(n.v,b.v)||(!b.on&&!same(n.v,row[k])))){set[k]=n.v;if(row[k]!==undefined)base[k]=b&&b.mine!==undefined?b.mine:row[k];const fl=$(`.fld[data-k="${k}"]`);if(fl&&["textarea","list"].includes(fl.dataset.t))long.push(k)}
+  else if(n.on&&row[k]===undefined&&canon(n.v)!=="")fill[k]=n.v;
+  else if(!n.on&&b&&b.on&&row[k]!==undefined)away.push(k)});return {now,set,base,fill,away,long}}
+function putVal(fl,v){const k=fl.dataset.k,t=fl.dataset.t;
+ if(t==="radio"){fl.querySelectorAll("input").forEach(e=>e.checked=e.value===v);return}
+ if(t==="checks"){fl.querySelectorAll("input").forEach(e=>e.checked=(Array.isArray(v)?v:[]).includes(e.value));return}
+ if(t==="list"){const box=document.getElementById("f_"+k);if(!box)return;box.innerHTML=(Array.isArray(v)&&v.length?v:[{}]).map(rw=>listRow(colsOf(k),rw,false)).join("");box.querySelectorAll("input,select").forEach(e=>{e.addEventListener("input",onEdit);e.addEventListener("change",onEdit)});return}
+ const e=document.getElementById("f_"+k);if(!e)return;const foc=document.activeElement===e&&e.tagName==="TEXTAREA",back=foc?e.value.length-e.selectionEnd:0;e.value=v==null?"":v;if(foc){const at=Math.max(0,e.value.length-back);e.setSelectionRange(at,at)}}
+/* show the newest saved answers. sent: what this person's save held, or null when only looking */
+function takeIn(row,sent){const old=(ROWS[CUR.key]||{}).data||{},d=(row&&row.data)||{};const now=screenVals();let n=0;
+ $$(".fld").forEach(fl=>{const k=fl.dataset.k;if(!k||!now[k]||AP.PRIVATE_FIELD(k))return;const cur=now[k].v,b=SEEN[k]?SEEN[k].v:"",mine=sent&&k in sent,was=mine?sent[k]:b;
+  if(!same(cur,was)){/* typed while this was saving, or not saved yet: keep it, and remember what it was typed over */SEEN[k]=mine?{v:sent[k],on:true,mine:sent[k]}:Object.assign({},SEEN[k],{mine:SEEN[k]&&SEEN[k].mine!==undefined?SEEN[k].mine:(old[k]===undefined?"":old[k])});return}
+  const theirs=k in d?!same(d[k],cur)&&(mine||!same(d[k],old[k])):k in old&&!mine&&!same(cur,"");
+  if(theirs){putVal(fl,d[k]);n++}
+  SEEN[k]={v:valOf(fl),on:true}});
+ if(row)ROWS[CUR.key]=row;applyShow();totals();liveLists();const v2=screenVals();Object.keys(v2).forEach(k=>{if(SEEN[k])SEEN[k].on=v2[k].on;else SEEN[k]={v:v2[k].v,on:v2[k].on}});AGREEMENTS.forEach(a=>{if(v2[a.k])SEEN[a.k]=v2[a.k]});parts();return n}
+const otherName=()=>{const A=ctx();return first((MYROLE()==="Caregiver 2"?A.names[0]:A.names[1])||"The other caregiver")};
+function takenOver(row,key){/* the other caregiver signed or sent it while it was open here */if(!row||!["signing","submitted","approved"].includes(row.status)||["signing","submitted","approved"].includes(stOf(key)))return false;ROWS[key]=row;DIRTY=false;const it=ITEMS.find(i=>i.key===key);if(CUR&&CUR.key===key){openItem(it);toast(row.status==="signing"?`${otherName()} just signed this. Please look over the answers.`:"This was just sent to Benevolent House. You are seeing the latest copy.")}return true}
+async function saveNow(){/* one save at a time; throws if it cannot save. Returns how many of the other caregiver's answers came in */
+ if(SAVING){try{await SAVING}catch(e){}}const key=CUR.key,c=myChanges();
+ SAVING=(async()=>{const{data,error}=await sb().rpc("ap_draft",{p_item:key,p_set:c.set,p_base:c.base,p_gone:c.away,p_long:c.long,p_fill:c.fill});if(error)throw error;
+  if(takenOver(data,key))return -1;if(!CUR||CUR.key!==key){ROWS[key]=data;return 0}const n=takeIn(data,Object.assign({},c.fill,c.set));DIRTY=Object.keys(myChanges().set).length>0;return n})();
+ try{return await SAVING}finally{SAVING=null}}
 async function saveDraft(say){if(!CUR||CUR.kind!=="form"||PREVIEW||BUSY)return;clearTimeout(SAVET);const st=stOf(CUR.key);if(st==="approved")return;
  if(st==="signing")return;if(st==="submitted"){if(say)toast("This was already sent. To change it, update your answers and press Sign and send again.");return}
- const o=publicOnly(readAll());{const pr=ROWS[CUR.key]&&ROWS[CUR.key].data;if(pr&&pr.bh_note)o.bh_note=pr.bh_note}try{const{data,error}=await sb().rpc("ap_submit",{p_item:CUR.key,p_data:o,p_files:[],p_signers:[],p_final:false});if(error)throw error;ROWS[CUR.key]=data;DIRTY=false;if(say){toast("Saved. You can finish later.");location.hash=""}}catch(x){if(say)toast("That did not save: "+(x.message||x))}}
+ try{const n=await saveNow();if(n===-1)return;if(say){toast("Saved. You can finish later.");location.hash=""}else if(n)toast(`${otherName()}'s newest answers are on your screen.`)}catch(x){if(say)toast("That did not save: "+(x.message||x))}}
+async function lookAgain(){if(!CUR||CUR.kind!=="form"||PREVIEW||BUSY||SAVING||document.visibilityState==="hidden"||!REC||!REC.email2||["signing","submitted","approved"].includes(stOf(CUR.key)))return;const key=CUR.key;
+ const{data}=await sb().from("applicant_items").select("*").eq("applicant_id",REC.id).eq("item",key).maybeSingle();if(!data||!CUR||CUR.key!==key||BUSY||SAVING)return;if(takenOver(data,key))return;
+ if(data.updated_at===(ROWS[key]||{}).updated_at)return;if(takeIn(data,null))toast(`${otherName()}'s newest answers are on your screen.`)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")lookAgain().catch(()=>{})});
+setInterval(()=>lookAgain().catch(()=>{}),20000);
+/* questionnaire: how far along each part is, and a way to jump to the next blank */
+function parts(){const box=$("#parts");if(!box||!CUR)return;const A=ctx(),P=[["hh",A.second?"Your answers together":"Your household"],["cg1",A.names[0]],A.second?["cg2",A.names[1]]:null].filter(Boolean);
+ const of=k=>/^cg1/.test(k)?"cg1":/^cg2/.test(k)?"cg2":"hh",T={};P.forEach(p=>T[p[0]]={n:0,d:0,next:null});
+ $$(".fld").forEach(fl=>{if(gone(fl)||fl.dataset.req!=="1")return;const t=T[of(fl.dataset.k)];if(!t)return;t.n++;const v=valOf(fl);if(v&&v.length)t.d++;else if(!t.next)t.next=fl});
+ box.innerHTML=`<h3 style="margin:0 0 4px">Where you are</h3>${P.map(([k,n])=>{const t=T[k];return `<div class="part"><div><b>${esc(k==="hh"||!A.second?n:n+"'s own answers")}</b><div class="small muted">${t.d} of ${t.n} answered</div></div>${t.next?`<button type="button" class="btn sm ghost" data-next="${k}">${t.d?"Next blank":"Start"}</button>`:`<span class="pill ok">&#10003; Done</span>`}</div>`}).join("")}`;
+ box.querySelectorAll("[data-next]").forEach(b=>b.onclick=()=>{parts();const fl=T[b.dataset.next].next;if(!fl)return;fl.scrollIntoView({behavior:"smooth",block:"center"});const e=fl.querySelector("textarea,input:not([readonly]),select");if(e)setTimeout(()=>e.focus({preventScroll:true}),450)})}
 
 /* ---------- signatures ---------- */
 function signers(it,A){if(it.sign==="cg"){const nm=it.key==="application"&&A.names.length<2?A.names.concat([REC.name2||"Second caregiver"]):A.names;return nm.map((n,i)=>({id:"s"+i,name:n,role:i?"Caregiver 2":"Caregiver 1"}))}if(it.sign==="cg1")return [{id:"s0",name:A.names[0],role:"Caregiver 1"}];
@@ -613,6 +656,8 @@ function sigPng(S){const cv=S.cv,d=cv.getContext("2d").getImageData(0,0,cv.width
  if(c<=a||e<=b)return null;const o=document.createElement("canvas");o.width=c-a+8;o.height=e-b+8;o.getContext("2d").drawImage(cv,a-4,b-4,o.width,o.height,0,0,o.width,o.height);return o.toDataURL("image/png")}
 
 async function sendSigned(){if(BUSY||PREVIEW)return;clearTimeout(SAVET);const it=CUR,A=ctx(),er=$("#er");er.textContent="";
+ if(it.kind==="form"&&!["signing","submitted","approved"].includes(stOf(it.key))){const b0=$("#send");b0.disabled=true;let n=0;try{n=await saveNow()}catch(x){er.textContent="That did not save: "+(x.message||x)+". Please try again.";b0.disabled=false;return}if(n===-1||CUR!==it)return;b0.disabled=false;
+  if(n){er.textContent=`${otherName()} added answers while you had this open. They are on your screen now. Please look them over, then press the button again.`;return}}
  const o=readAll();const bad=validate(it,o);if(bad){er.textContent=bad.msg;bad.el&&bad.el.scrollIntoView({behavior:"smooth",block:"center"});return}
  {const S=shortOnes();if(S.length){er.textContent=`${S.length===1?"One answer is":S.length+" answers are"} short. Add a few more details, or check "This is my full answer" under ${S.length===1?"it":"each one"}. Then press the button again.`;S[0].closest(".fld").scrollIntoView({behavior:"smooth",block:"center"});return}}
  if(it.key!=="esign"&&awaitsMe("esign")){toast("First, add your signature to the consent to sign electronically.");location.hash="esign";return}
