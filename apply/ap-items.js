@@ -71,6 +71,11 @@ finance:A=>`<p class="lede">Texas rules ask us to understand your household's fi
 <p>Foster care reimbursement is for the child's care. It begins only after a child is placed in your home, and it is paid for each day the child is in your care. Monthly amounts are fine as close estimates. You will upload proof of income separately.</p>`,
 questionnaire:A=>`<p class="lede">This is the heart of your home study. It tells your family's story in your own words: how you were raised, ${A&&A.second?"how your relationship began, ":""}how you handle hard days, and how you would care for a child who has been through loss and trauma.</p>
 <p>Take your time. Most families finish over two or three sittings, and your answers save as you go. Honest answers matter more than polished ones. Your home study writer will talk through your answers with you during your interviews.</p>
+<h4>Please tell us the whole story</h4>
+<p>We write your home study from these answers, and it is how a child's support team gets to know you before they ever meet you. Short answers leave blanks that we have to call you about. You do not need to be a good writer. Write the way you talk, and aim for a few sentences or more.</p>
+<ul><li><b>A short answer:</b> "We met at work."</li>
+<li><b>An answer that helps:</b> "We met in 2009 at the hospital in Waxahachie. I was new and lost, and he walked me to the right floor. He came back at lunch to see if I was okay. I told my sister that night that I had met somebody kind."</li></ul>
+<p><b>Tip:</b> on a phone, tap the microphone on your keyboard and say your answer out loud.</p>
 <h4>Who answers what</h4>
 <ul><li><b>Your household's questions:</b> ${A&&A.second?"the two of you answer these together":"you answer these"}.</li>
 <li><b>Questions with a caregiver's name:</b> ${A&&A.second?"each of you answers your own. Not together right now? Press Save and finish later. Then the other caregiver signs in with their own email and answers their part. Sign once both parts are done":"these are about you"}.</li>${A&&hhPeople(A).length?`
@@ -413,46 +418,46 @@ const ITEMS=[
     ["hhWater","Do you have any of these on or near your property?","checks",1,["In-ground pool","Above-ground pool","Hot tub or spa","Pond, lake, river or creek","None of these"]],
     ["hhWaterSafety","Describe the safety measures for each one (fences, gates, alarms, covers)","textarea",1,null,{show:"hhWater~In-ground pool|Above-ground pool|Hot tub or spa|Pond, lake, river or creek"}]]},
    {t:"Your household",who:"hh",f:[
-    ["hhDecisions","How do you make decisions and share responsibilities in your home?","textarea",1],
-    ["hhExtendedFamily","Tell us about your extended family, how they feel about you fostering or adopting, and how they will support you","textarea",1],
-    ["hhHouseholdAttitudes","How do the others in your home, including your children, feel about fostering or adopting, and how will each one help?","textarea",1],
+    ["hhDecisions","How do you make decisions and share responsibilities in your home?","textarea",1,null,{ask:"Who handles the money, meals, school and chores? Think of a recent big decision. How did you make it?"}],
+    ["hhExtendedFamily","Tell us about your extended family, how they feel about you fostering or adopting, and how they will support you","textarea",1,null,{ask:"Who are you closest to? What did they say when you told them? Who lives nearby and can help?"}],
+    ["hhHouseholdAttitudes","How do the others in your home, including your children, feel about fostering or adopting, and how will each one help?","textarea",1,null,{ask:"What has each person said about it? What are they excited or worried about? What will each one do to help?"}],
     ["hhMembersHealthGate","Does anyone else in your home have, or have they ever had, a physical health, mental health, alcohol or drug concern?","radio",1,YN],
     ["hhMembersHealth","Please explain","textarea",1,null,{show:"hhMembersHealthGate=Yes"}],
-    ["hhSupport","Who supports you? Friends, church, community groups and others you can lean on","textarea",1],
+    ["hhSupport","Who supports you? Friends, church, community groups and others you can lean on","textarea",1,null,{ask:"Who would you call at 2 a.m.? Who could bring a meal, give a ride or sit with a child? Tell us their names and how you know them."}],
     ["hhReligion","What role does faith or spirituality play in your home, if any? How would you support a child whose beliefs are different from yours?","textarea",1],
     ["hhReligionMedical","Would any belief affect your willingness to get medical or mental health care for a child?","radio",1,YN],
     ["hhReligionMedicalExplain","Please explain, and how you would make sure the child still receives the care their support team directs","textarea",1,null,{show:"hhReligionMedical=Yes"}]]},
    {t:"Your story together",who:"hh",when:A=>A.second,intro:"Your home study tells your relationship as a story, so please write it like one. Places, dates and small moments all help. Answer these together. If you are applying with a relative or friend instead of a spouse or partner, tell us the story of that relationship.",f:[
-    ["hhMet","How did you meet? Tell us when, where, and what drew you to each other","textarea",1],
-    ["hhCourtship","How did your relationship grow from there? Walk us through it with dates, such as when you started dating, moved in together, got engaged and married","textarea",1,null,{help:"Share the moments that mattered most. Skip any part that does not apply to you."}],
-    ["hhTogetherNow","What does your relationship look like today? What do you enjoy doing together, and how do you stay close?","textarea",1],
-    ["hhDisagree","Every couple disagrees. What do you disagree about most, and how do you work it out?","textarea",1],
-    ["hhHardTime","What is the hardest thing you have been through together, and how did it change your relationship?","textarea",1],
-    ["hhProtect","How will you support each other, and protect your time together, once a child joins your home?","textarea",1]]},
+    ["hhMet","How did you meet? Tell us when, where, and what drew you to each other","textarea",1,null,{ask:"When and where was it? Who spoke first? What did each of you notice about the other? What made you want to see each other again?"}],
+    ["hhCourtship","How did your relationship grow from there? Walk us through it with dates, such as when you started dating, moved in together, got engaged and married","textarea",1,null,{ask:"Where did you go on early dates? When did you know this was the one? How did the proposal happen, and what was the wedding like? Skip any part that does not apply to you."}],
+    ["hhTogetherNow","What does your relationship look like today? What do you enjoy doing together, and how do you stay close?","textarea",1,null,{ask:"What does a good evening or weekend look like for the two of you? What makes you laugh? What does each of you do that makes the other feel loved?"}],
+    ["hhDisagree","Every couple disagrees. What do you disagree about most, and how do you work it out?","textarea",1,null,{ask:"Think of the last time. What was it about, what did each of you do, and how did you make up?"}],
+    ["hhHardTime","What is the hardest thing you have been through together, and how did it change your relationship?","textarea",1,null,{ask:"What happened, and about when? How did each of you handle it? What did you learn about each other?"}],
+    ["hhProtect","How will you support each other, and protect your time together, once a child joins your home?","textarea",1,null,{ask:"Who will you lean on when you are tired? How will you share the work? How will you make time for each other?"}]]},
    {t:"Your children who live outside your home",who:"hh",intro:"Anything you already told us is filled in. Please check it, and add each child's address, phone number and email. If you have no children who live somewhere else, answer No to both questions.",f:KIDS_OUT},
    {t:"Parenting",who:"hh",f:[
     ["hhParenting","What do you believe children need to grow and thrive?","textarea",1],
     ["hhExpectations","What will you expect of a child in your home, and how will you build their self-esteem? How would you adjust if a child is not ready for what you expect?","textarea",1],
-    ["hhDiscipline","How do you guide behavior and set house rules? What do you do when a rule is broken, and how do you change that for a child's age and needs?","textarea",1],
-    ["hhTrauma","How might abuse, neglect, being taken advantage of, or being separated from family affect a child, and how would you respond?","textarea",1],
-    ["hhBirthFamily","How do you feel about a child's birth family, and how would you support visits and reunification?","textarea",1],
+    ["hhDiscipline","How do you guide behavior and set house rules? What do you do when a rule is broken, and how do you change that for a child's age and needs?","textarea",1,null,{ask:"Give a real example. What was the rule, what did the child do, and what did you do next?"}],
+    ["hhTrauma","How might abuse, neglect, being taken advantage of, or being separated from family affect a child, and how would you respond?","textarea",1,null,{ask:"How might it show up at bedtime, at meals, at school or after a visit? What would you say and do?"}],
+    ["hhBirthFamily","How do you feel about a child's birth family, and how would you support visits and reunification?","textarea",1,null,{ask:"How would you talk about the child's parents in front of the child? What would you do before and after a visit?"}],
     ["hhCulture","How would you honor a child's race, culture, language and background if they are different from yours?","textarea",1],
     ["hhSexEd","How would you teach body safety and answer a child's questions about their body and relationships, at their age level?","textarea",1],
     ["hhTeamwork","How will you work with the child's caseworker, therapist, school and Benevolent House?","textarea",1],
-    ["hhReimburse","In your own words, how does foster care reimbursement work, and how will you cover a child's needs until the first payment arrives?","textarea",1,null,{help:"Reimbursement begins after a child is placed and helps pay for that child's care. It is not income for household bills. The first payment can come four to eight weeks after a child arrives. If you are applying only to adopt, write Not applicable."}]]},
+    ["hhReimburse","In your own words, how does foster care reimbursement work, and how will you cover a child's needs until the first payment arrives?","textarea",1,null,{none:1,help:"Reimbursement begins after a child is placed and helps pay for that child's care. It is not income for household bills. The first payment can come four to eight weeks after a child arrives. If you are applying only to adopt, write Not applicable."}]]},
    {t:"Children you hope to care for",who:"hh",f:[
     ["hhLevel","Needs you feel ready to care for","checks",1,["Children with typical needs","Children with emotional or behavioral needs","Children with medical needs","Children with developmental or intellectual disabilities","Pregnant or parenting teens","Not sure yet"]],
     ["hhConditions","Which behaviors or needs do you feel able to handle? Which do you not feel ready for, and why?","textarea",1]]},
-   {t:"Your motivation",who:"cg",f:[["Inspired","What inspired you to foster or adopt?","textarea",1],["Ready","How long have you considered it, and what makes you feel ready now?","textarea",1],
+   {t:"Your motivation",who:"cg",f:[["Inspired","What inspired you to foster or adopt?","textarea",1,null,{ask:"Was there a moment, a person or a child that started it? What do you hope to give, and what do you hope to gain?"}],["Ready","How long have you considered it, and what makes you feel ready now?","textarea",1],
     ["HomeHope","What kind of home do you hope to give a child?","textarea",1],["Permanency","How do you feel about reunification, adoption and a child's long-term future?","textarea",1]]},
-   {t:"Your story",who:"cg",f:[["Looks","Describe yourself physically, such as your height, build, hair and eye color","textarea",1,null,{help:"Your home study describes each person so a reader can picture your family."}],
-    ["Self","Describe your personality. What are your best qualities, what would the people who know you say, and what are you working on?","textarea",1],
+   {t:"Your story",who:"cg",f:[["Looks","If someone were meeting you for the first time, what would they see?","textarea",1,null,{ask:"Your height and build, your hair and eye color, how you usually dress, your smile, glasses or tattoos, and anything else people notice.",min:12}],
+    ["Self","What kind of person are you?","textarea",1,null,{ask:"What are your best qualities? What would your closest friend say about you? What makes you laugh, and what gets under your skin? What are you working on?"}],
     ["Parents","Your parents, or the adults who raised you","list",1,null,{cols:[["name","Name","text"],["relation","Relationship","text"],["living","Living","select",["Yes","No"]],["city","City and state","text",null,{optIf:"living=No"}],["contact","How often you are in contact","text",null,{optIf:"living=No"}]]}],
     ["ParentsValues","What values or habits from how you were raised shape how you parent today?","textarea",1],
-    ["Childhood","Describe your childhood","textarea",1],
-    ["Disciplined","How were you disciplined as a child? How did you feel about it then, and how do you see it now?","textarea",1],
+    ["Childhood","Describe your childhood","textarea",1,null,{ask:"Who was in your home, and where did you live? What was a normal day like? What is a favorite memory, and what was hard? How did you get along with each parent?"}],
+    ["Disciplined","How were you disciplined as a child? How did you feel about it then, and how do you see it now?","textarea",1,null,{ask:"What did your parents do when you broke a rule? Give an example. What would you repeat, and what would you never do?"}],
     ["Siblings","Your brothers and sisters (or None)","textarea",1],
-    ["Stress","How do you manage stress?","textarea",1],["Anger","How do you handle anger or frustration?","textarea",1]]},
+    ["Stress","How do you manage stress?","textarea",1,null,{ask:"Think of a hard week. How could people tell you were stressed, and what helped?"}],["Anger","How do you handle anger or frustration?","textarea",1,null,{ask:"What makes you angry? What do you do in the moment, and what do you do afterward?"}]]},
    {t:"Your health",who:"cg",intro:"Health conditions rarely stop a family from fostering. We ask so we can plan support if you need it.",f:[
     ["MedGate","Do you have any diagnosed medical conditions, past or present?","radio",1,YN],
     ["MedConditions","Medical conditions","list",1,null,{show:"MedGate=Yes",cols:[["condition","Condition","text"],["year","Year diagnosed","text"],["status","Status","select",["Managed","Resolved","Ongoing treatment"]],["limits","Does it limit your care of children?","select",["No","Yes"]]]}],
@@ -462,7 +467,7 @@ const ITEMS=[
     ["MedsExplain","Please explain","textarea",1,null,{show:"MedsGate=Yes"}],
     ["Wellbeing","How do you care for your physical, mental and emotional health today?","textarea",1]]},
    {t:"Relationships",who:"cg",f:[
-    ["CurrentRelationship","What is strong in your relationship, and what would you like to work on? If you are single, tell us about your life and whether you are dating anyone","textarea",1,null,{help:"Each caregiver answers this one personally."}],
+    ["CurrentRelationship","What is strong in your relationship, and what would you like to work on? If you are single, tell us about your life and whether you are dating anyone","textarea",1,null,{help:"Each caregiver answers this one personally.",ask:"What does your partner do that you are grateful for? What do you wish were easier between you?"}],
     ["PrevGate","Have you had any previous marriages or long-term relationships?","radio",1,YN],
     ["Previous","Previous marriages and long-term relationships","list",1,null,{show:"PrevGate=Yes",cols:[["name","Former partner's name","text"],["type","Type","select",["Marriage","Long-term relationship","Lived together"]],["years","Years together","text"],["ended","How it ended","text"],["now","Children together, and how you get along now","text",null,{opt:1}]]}],
     ["PrevLearned","What did you learn from those relationships?","textarea",1,null,{show:"PrevGate=Yes"}]]},
@@ -472,10 +477,10 @@ const ITEMS=[
     ["SubstanceGate","Have you ever used, or been affected by someone else's use of, alcohol or drugs in a way that mattered in your life?","radio",1,YN],
     ["SubstanceStory","Please describe it and how it was resolved","textarea",1,null,{show:"SubstanceGate=Yes"}],
     ["Alcohol","Your alcohol use today","select",1,["None","Occasional (a few times a month or less)","Weekly","Daily"]],
-    ["Loss","Describe a time you experienced separation or loss, and how you got through it","textarea",1],
-    ["ChildExperience","What experience do you have caring for children?","textarea",1]]},
+    ["Loss","Describe a time you experienced separation or loss, and how you got through it","textarea",1,null,{ask:"Who or what did you lose, and about when? Who or what helped you through it? How are you today?"}],
+    ["ChildExperience","What experience do you have caring for children?","textarea",1,null,{ask:"What ages, whose children, and for how long? What did you do for them? What did you enjoy, and what was hard?"}]]},
    {t:"You and your children",who:"cg",f:[
-    ["KidsStory","Tell us about your relationship with each of your children, including grown children and any who live somewhere else","textarea",1,null,{help:"Name each child. What is going well, and what has been hard? How might it affect a child placed with you? If you have no children, write None."}],
+    ["KidsStory","Tell us about your relationship with each of your children, including grown children and any who live somewhere else","textarea",1,null,{help:"If you have no children, write None.",ask:"Name each child. What are they like, and what do you do together? What is going well, and what has been hard? How might it affect a child placed with you?",none:1}],
     ["DisciplineChange","What would you change about the way you discipline, so that it fits the Benevolent House Discipline Policy?","textarea",1,null,{help:"Children in care may never be spanked or physically disciplined in any way. <a href=\"/files/BH-Discipline-Policy.pdf\" target=\"_blank\" rel=\"noopener\">Read the Discipline Policy</a>, then tell us what is new to you."}]]},
    {t:"Everyday skills",who:"cg",f:[
     ["Skills","Caring for a child takes reading, writing and math, such as reading medicine labels, keeping records and helping with homework. Are you comfortable doing these?","radio",1,["Yes","Yes, with some help","No"]],
@@ -565,7 +570,10 @@ function mergeRows(rows){const m={},best={};ITEMS.forEach(i=>{const r=rows[i.key
   ["hhAdultKids","hhMinorKids"].forEach(k=>{if(d[k+"Gate"]&&(!best[k]||t>=best[k])){best[k]=t;m[k+"Gate"]=d[k+"Gate"];m[k]=d[k]||[]}})});return m}
 const nmk=x=>String(x||"").trim().toLowerCase();
 function inviteFor(p,V,P){const a=V.find(v=>nmk(v.name)===nmk(p.name));if(a)return a;return p.email?V.find(v=>nmk(v.email)===nmk(p.email)&&!P.some(q=>nmk(q.name)===nmk(v.name))):undefined}
-window.AP={mergeRows,inviteFor,KIDK,adopting,kinOnly,hhPeople,adultKids,ITEMS,STAGES,OPEN_STAGES,DOCS,AGREEMENTS,OFFICE,ONCALL,esc,stageIndex,PRIVATE_FIELD,YN,
+/* Dec 31, 2026 (Ms. Orr): story questions. A short answer gets a gentle nudge, and staff see which ones are still short. There is no forced word count, because that only brings filler */
+const wordsIn=v=>{const w=String(v||"").toLowerCase().match(/[a-z0-9\u00c0-\u024f']+/g)||[];return w.length>8&&new Set(w).size<w.length*.3?0:w.length};
+const shortStory=(f,v)=>{const x=f[5]||{};if(f[2]!=="textarea"||!x.ask||!String(v||"").trim())return false;if(x.none&&/^\s*(none|n\/?a|not applicable|does not apply)\.?\s*$/i.test(v))return false;return wordsIn(v)<(x.min||25)};
+window.AP={wordsIn,shortStory,mergeRows,inviteFor,KIDK,adopting,kinOnly,hhPeople,adultKids,ITEMS,STAGES,OPEN_STAGES,DOCS,AGREEMENTS,OFFICE,ONCALL,esc,stageIndex,PRIVATE_FIELD,YN,
  /* the questions that go with a saved form: a family who sent an earlier version keeps seeing that version. staff=true ignores the status */
  forRow:(it,r,staff)=>{const d=r&&r.data;if(it.key==="questionnaire"&&d&&["submitted","approved","signing"].includes(r.status)&&!("hhReimburse" in d))return Object.assign({},it,{old:true,sections:it.sections.map(z=>Object.assign({},z,{f:z.f.filter(f=>!Q_NEW.test(f[0])).map(f=>Q_OLD[f[0]]?[f[0],Q_OLD[f[0]]].concat(f.slice(2)):f)})).filter(z=>z.f.length)});return it.sectionsV1&&d&&d.hcSmoke&&!d.hcSmokeAll&&(staff||["submitted","approved","signing"].includes(r.status))?Object.assign({},it,{sections:it.sectionsV1}):it},
  familyItems:A=>ITEMS.filter(i=>i.kind!=="lead"&&(!i.when||i.when(A))),
